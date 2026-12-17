@@ -1,4 +1,4 @@
-import webpush from 'web-push'
+import { sendNotification, setVapidDetails } from 'web-push'
 import { db } from '@/shared/lib/db'
 import { Role } from '@prisma/client'
 
@@ -9,7 +9,7 @@ const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY
 const vapidEmail      = process.env.VAPID_EMAIL
 
 if (vapidPublicKey && vapidPrivateKey && vapidEmail) {
-  webpush.setVapidDetails(vapidEmail, vapidPublicKey, vapidPrivateKey)
+  setVapidDetails(vapidEmail, vapidPublicKey, vapidPrivateKey)
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ export async function sendPushNotification(
   auth:     string,
   payload:  PushPayload,
 ) {
-  return webpush.sendNotification(
+  return sendNotification(
     { endpoint, keys: { p256dh, auth } },
     JSON.stringify(payload),
   )
