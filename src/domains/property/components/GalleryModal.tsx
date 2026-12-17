@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Image from 'next/image'
-import { ImageCategory } from '@/generated/prisma/client'
+import type { ImageCategory } from '@/generated/prisma/enums'
 import { X, ChevronLeft, ChevronRight, Camera } from 'lucide-react'
 import { IMAGE_CATEGORIES, getCategoryLabel, groupImagesByCategory } from '@/shared/utils/imageCategories'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'

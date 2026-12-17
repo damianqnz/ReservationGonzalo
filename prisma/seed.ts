@@ -2,8 +2,16 @@ import { PrismaClient, Role, PropertyType, PropertyStatus, CancellationPolicy, A
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 
+function resolveDatabaseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url || url.trim() === "") {
+    throw new Error("DATABASE_URL environment variable is not set. Define it in .env.local before running the seed.");
+  }
+  return url;
+}
+
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg({ connectionString: resolveDatabaseUrl() }),
 });
 
 async function main() {

@@ -1,4 +1,4 @@
-import { ImageCategory } from '@/generated/prisma/client'
+import type { ImageCategory } from '@/generated/prisma/enums'
 
 // ─── Category config ──────────────────────────────────────────────────────────
 

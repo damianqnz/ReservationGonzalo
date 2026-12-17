@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Upload, X, Star, GripVertical, ImageOff } from 'lucide-react'
-import { ImageCategory } from '@/generated/prisma/client'
+import type { ImageCategory } from '@/generated/prisma/enums'
 import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
 

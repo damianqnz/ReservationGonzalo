@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { ImageCategory } from '@/generated/prisma/client'
+import type { ImageCategory } from '@/generated/prisma/enums'
 import { Grid2x2, Camera } from 'lucide-react'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import GalleryModal from './GalleryModal'

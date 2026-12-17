@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ImageCategory } from "@/generated/prisma/client";
+import type { ImageCategory } from "@/generated/prisma/enums";
 import PropertyMapWrapper from "@/domains/property/components/PropertyMapWrapper";
 import PropertyGallery from "@/domains/property/components/PropertyGallery";
 import { DayPicker } from "react-day-picker";
