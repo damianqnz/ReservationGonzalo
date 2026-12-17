@@ -68,3 +68,6 @@ tsconfig.seed.json
 check-role.js
 # generated Prisma client (created by postinstall: prisma generate)
 /src/generated/
+
+# ODD tracking directory
+odd/
