@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { PropertyStatus } from '@prisma/client'
+import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import PropertyCard from '@/domains/property/components/PropertyCard'

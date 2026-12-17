@@ -10,7 +10,7 @@ import {
   ImageCategory,
   RoomType,
   RoomStatus,
-} from '@prisma/client'
+} from '@/generated/prisma/client'
 
 // ─── Result type ──────────────────────────────────────────────────────────────
 

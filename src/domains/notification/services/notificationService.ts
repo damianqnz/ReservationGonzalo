@@ -1,4 +1,4 @@
-import { NotificationType, Role } from '@prisma/client'
+import { NotificationType, Role } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { CreateNotificationInput } from '@/domains/notification/types'
 

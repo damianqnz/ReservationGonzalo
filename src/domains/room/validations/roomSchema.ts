@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { RoomType, RoomStatus, ImageCategory } from '@prisma/client'
+import { RoomType, RoomStatus, ImageCategory } from '@/generated/prisma/client'
 
 // ─── Room CRUD ────────────────────────────────────────────────────────────────
 

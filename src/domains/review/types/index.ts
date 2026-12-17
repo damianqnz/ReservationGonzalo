@@ -1,4 +1,4 @@
-import { Role, Review, Property, Booking } from '@prisma/client'
+import { Role, Review, Property, Booking } from '@/generated/prisma/client'
 
 // ─── reviewService types ──────────────────────────────────────────────────────
 

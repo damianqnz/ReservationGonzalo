@@ -17,7 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react'
 import type { ReviewWithDetails } from '@/domains/review/types'
-import { Property } from '@prisma/client'
+import { Property } from '@/generated/prisma/client'
 import { sileo } from 'sileo'
 import ImportReviewModal from '@/domains/review/components/ImportReviewModal'
 import { useRouter } from 'next/navigation'

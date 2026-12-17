@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getReservation } from '@/domains/booking/services/reservationService'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import PendingPolling from '@/domains/booking/components/PendingPolling'
 
 // ─── Types ────────────────────────────────────────────────────────────────────

@@ -1,6 +1,6 @@
 import { sendNotification, setVapidDetails } from 'web-push'
 import { db } from '@/shared/lib/db'
-import { Role } from '@prisma/client'
+import { Role } from '@/generated/prisma/client'
 
 // ─── VAPID setup (runs once on module load) ───────────────────────────────────
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect, useMemo } from 'react'
-import { ImageCategory } from '@prisma/client'
+import { ImageCategory } from '@/generated/prisma/client'
 import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
 import { Star, X, Upload, ImageOff, ChevronDown } from 'lucide-react'

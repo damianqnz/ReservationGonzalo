@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import StatCard from '@/domains/analytics/components/StatCard'
 import Link from 'next/link'
 import SparklineSection from '@/domains/analytics/components/SparklineSection'

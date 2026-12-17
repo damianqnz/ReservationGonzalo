@@ -1,4 +1,4 @@
-import { ImageCategory } from '@prisma/client'
+import { ImageCategory } from '@/generated/prisma/client'
 
 // ─── Category config ──────────────────────────────────────────────────────────
 

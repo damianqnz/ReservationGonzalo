@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
-import { BookingStatus, PaymentStatus } from '@prisma/client'
+import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 
 const DAY_MS = 86_400_000
 

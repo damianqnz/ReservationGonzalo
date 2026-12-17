@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
-import { BookingStatus, PropertyStatus, RoomStatus } from '@prisma/client'
+import { BookingStatus, PropertyStatus, RoomStatus } from '@/generated/prisma/client'
 import { Suspense } from 'react'
 import SearchFilters from '@/domains/booking/components/SearchFilters'
 import ReservationsTable from '@/domains/booking/components/ReservationsTable'

@@ -1,4 +1,4 @@
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { isDateOverlap, normalizeDate } from '@/shared/utils/date'
 

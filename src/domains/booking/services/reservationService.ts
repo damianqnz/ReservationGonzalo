@@ -1,5 +1,5 @@
 import { db } from '@/shared/lib/db'
-import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus, NotificationType } from '@prisma/client'
+import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus, NotificationType } from '@/generated/prisma/client'
 import { checkAvailability, checkRoomAvailability } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'

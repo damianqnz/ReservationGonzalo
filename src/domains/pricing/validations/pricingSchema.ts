@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PricingRuleType } from '@prisma/client'
+import { PricingRuleType } from '@/generated/prisma/client'
 
 // ─── Price calculation ────────────────────────────────────────────────────────
 

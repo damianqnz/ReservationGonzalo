@@ -1,5 +1,5 @@
 import { db } from '@/shared/lib/db'
-import { Role, Review, Property, Booking } from '@prisma/client'
+import { Role, Review, Property, Booking } from '@/generated/prisma/client'
 import type { ListReviewsQuery, ReviewWithDetails } from '@/domains/review/types'
 
 export type { ListReviewsQuery, ReviewWithDetails }

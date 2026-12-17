@@ -1,5 +1,5 @@
 import { db } from '@/shared/lib/db'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import type { GuestBooking } from '@/domains/booking/types'
 
 /** Fields exposed to guests — never includes ownerId, owner data, paymentIntentId, ownerNotes */

@@ -1,7 +1,7 @@
 import { db } from '@/shared/lib/db'
 import { parseICalFeed, generateICalFeed } from '@/domains/calendar/lib/ical'
 import type { BookingForICal, BlockedDateForICal } from '@/domains/calendar/lib/ical'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import type { SyncResult } from '@/domains/calendar/types'
 
 const BASE_URL = process.env.NEXTAUTH_URL ?? 'http://localhost:3000'

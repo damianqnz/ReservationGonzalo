@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import { auth } from '@/shared/lib/auth'
 import {
   getReservation,
