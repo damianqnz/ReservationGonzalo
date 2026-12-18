@@ -70,7 +70,6 @@ const content = `# Tech Stack — ReservationGonzalo
 | tailwindcss | ${getPkgVersion('tailwindcss')} |
 | lucide-react | ${getPkgVersion('lucide-react')} |
 | class-variance-authority | ${getPkgVersion('class-variance-authority')} |
-| clsx | ${getPkgVersion('clsx')} |
 
 ## Validación & Formularios
 | Paquete | Versión |
