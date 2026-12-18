@@ -32,6 +32,10 @@ type LangCode = (typeof LANGUAGES)[number]["code"];
 const LOCALE_COOKIE = "rg-locale";
 const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
+function persistLocaleCookie(code: LangCode) {
+  document.cookie = `${LOCALE_COOKIE}=${code.toLowerCase()}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+}
+
 // ---------------------------------------------------------------------------
 // User avatar helpers
 // ---------------------------------------------------------------------------
@@ -270,7 +274,7 @@ export default function Navbar() {
   }, []);
 
   function handleSelectLang(code: LangCode) {
-    document.cookie = `${LOCALE_COOKIE}=${code.toLowerCase()}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+    persistLocaleCookie(code);
     setLangOpen(false);
     router.refresh();
   }
