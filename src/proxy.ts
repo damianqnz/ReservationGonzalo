@@ -1,19 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/shared/lib/auth'
-
-// Locale helpers are duplicated from `src/i18n/request.ts` on purpose: importing that
-// module here would pull next-intl's server runtime into the proxy bundle.
-const LOCALE_COOKIE = 'rg-locale'
-const SUPPORTED_LOCALES = ['pt', 'en', 'es'] as const
-const DEFAULT_LOCALE = 'pt'
-const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
-
-type Locale = (typeof SUPPORTED_LOCALES)[number]
-
-function normalizeLocale(value: string | undefined): Locale | null {
-  const base = value?.trim().toLowerCase().split('-')[0]
-  return SUPPORTED_LOCALES.find((locale) => locale === base) ?? null
-}
+import {
+  LOCALE_COOKIE,
+  COOKIE_MAX_AGE,
+  DEFAULT_LOCALE,
+  normalizeLocale,
+  type Locale,
+} from '@/i18n/config'
 
 function localeFromAcceptLanguage(header: string | null): Locale {
   if (!header) return DEFAULT_LOCALE
@@ -45,7 +38,7 @@ function withLocaleCookie(request: NextRequest, response: NextResponse): NextRes
     name: LOCALE_COOKIE,
     value: localeFromAcceptLanguage(request.headers.get('accept-language')),
     path: '/',
-    maxAge: LOCALE_COOKIE_MAX_AGE,
+    maxAge: COOKIE_MAX_AGE,
     sameSite: 'lax',
   })
 

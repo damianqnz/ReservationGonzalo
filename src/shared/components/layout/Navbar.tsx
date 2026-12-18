@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
+import { LOCALE_COOKIE, COOKIE_MAX_AGE } from "@/i18n/config";
 import {
   BookOpen,
   Info,
@@ -28,12 +29,8 @@ const LANGUAGES = [
 
 type LangCode = (typeof LANGUAGES)[number]["code"];
 
-// Cookie name is shared by contract with `src/i18n/request.ts` and `src/proxy.ts`.
-const LOCALE_COOKIE = "rg-locale";
-const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-
 function persistLocaleCookie(code: LangCode) {
-  document.cookie = `${LOCALE_COOKIE}=${code.toLowerCase()}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+  document.cookie = `${LOCALE_COOKIE}=${code.toLowerCase()}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`;
 }
 
 // ---------------------------------------------------------------------------
@@ -49,6 +46,7 @@ function UserAvatar({
   name?: string | null;
   role?: string | null;
 }) {
+  const t = useTranslations("Layout.Nav");
   const initial = name?.charAt(0).toUpperCase() ?? "?";
   const isOwnerOrAdmin = role === "OWNER" || role === "ADMIN";
 
@@ -56,7 +54,7 @@ function UserAvatar({
     return (
       <Image
         src={image}
-        alt={name ?? "User"}
+        alt={name ?? t("userAvatar")}
         width={32}
         height={32}
         className="w-8 h-8 rounded-full object-cover"

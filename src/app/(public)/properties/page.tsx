@@ -1,12 +1,16 @@
 import type { Metadata } from 'next'
+import { getTranslations } from 'next-intl/server'
 import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import PropertyCard from '@/domains/property/components/PropertyCard'
 
-export const metadata: Metadata = {
-  title: 'Propriedades',
-  description: 'Todos os alojamentos disponíveis.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Properties.metadata')
+  return {
+    title: t('title'),
+    description: t('description'),
+  }
 }
 
 interface Props {
@@ -18,6 +22,7 @@ interface Props {
  * Supports optional ?ownerId= filter to show properties by a specific host.
  */
 export default async function PropertiesPage({ searchParams }: Props) {
+  const t = await getTranslations('Properties.list')
   const { ownerId, page: pageStr } = await searchParams
   const page = Math.max(1, parseInt(pageStr ?? '1', 10))
   const limit = 20
@@ -80,9 +85,9 @@ export default async function PropertiesPage({ searchParams }: Props) {
       <header className="bg-white border-b border-surface">
         <div className="container-main py-6">
           <h1 className="text-[24px] font-display font-bold text-text-main">
-            Propriedades disponíveis
+            {t('title')}
           </h1>
-          <p className="text-[14px] text-text-muted mt-1">{total} alojamento{total !== 1 ? 's' : ''}</p>
+          <p className="text-[14px] text-text-muted mt-1">{t('count', { count: total })}</p>
         </div>
       </header>
 
@@ -90,7 +95,7 @@ export default async function PropertiesPage({ searchParams }: Props) {
         {cards.length === 0 ? (
           <div className="text-center py-16 text-text-muted">
             <span className="material-symbols-outlined text-[48px] mb-3 block">home</span>
-            <p className="text-[16px]">Nenhuma propriedade disponível de momento.</p>
+            <p className="text-[16px]">{t('empty')}</p>
           </div>
         ) : (
           <>
@@ -110,18 +115,18 @@ export default async function PropertiesPage({ searchParams }: Props) {
                     href={`?${ownerId ? `ownerId=${ownerId}&` : ''}page=${page - 1}`}
                     className="px-4 py-2 rounded-lg border border-surface text-[14px] hover:bg-surface transition-colors"
                   >
-                    Anterior
+                    {t('previous')}
                   </a>
                 )}
                 <span className="text-[13px] text-text-muted px-2">
-                  Página {page} de {totalPages}
+                  {t('pageInfo', { page, total: totalPages })}
                 </span>
                 {page < totalPages && (
                   <a
                     href={`?${ownerId ? `ownerId=${ownerId}&` : ''}page=${page + 1}`}
                     className="px-4 py-2 rounded-lg border border-surface text-[14px] hover:bg-surface transition-colors"
                   >
-                    Seguinte
+                    {t('next')}
                   </a>
                 )}
               </div>

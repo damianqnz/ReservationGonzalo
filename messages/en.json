@@ -15,7 +15,618 @@
       "signOut": "Sign out",
       "about": "About us",
       "myBookings": "My bookings",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "userAvatar": "User"
+    },
+    "Footer": {
+      "description": "Redefining luxury and comfort in high-end holiday rentals.",
+      "company": "Company",
+      "about": "About me",
+      "legal": "Legal",
+      "privacy": "Privacy Policy",
+      "terms": "Terms & Conditions",
+      "cookies": "Cookies",
+      "help": "Help",
+      "contact": "Contact",
+      "faq": "Support",
+      "copyright": "© 2026 ReservationGonzalo. All rights reserved.",
+      "official": "Official Gonzalo page"
+    },
+    "Dashboard": {
+      "sidebar": {
+        "expand": "Expand sidebar",
+        "collapse": "Collapse sidebar",
+        "portal": "Admin Portal",
+        "signingOut": "Signing out...",
+        "signOut": "Sign out",
+        "nav": {
+          "dashboard": "Dashboard",
+          "reservations": "Bookings",
+          "calendar": "Calendar",
+          "properties": "Properties",
+          "reviews": "Reviews",
+          "clients": "Clients",
+          "analytics": "Analytics",
+          "coupons": "Coupons",
+          "notifications": "Notifications",
+          "settings": "Settings"
+        }
+      },
+      "topbar": {
+        "userFallback": "User",
+        "searchPlaceholder": "Search reviews, bookings or properties...",
+        "notificationTitle": "🔔 New notification",
+        "notificationFallback": "A new update has arrived",
+        "view": "View",
+        "notifications": "Notifications",
+        "openInbox": "Open inbox",
+        "roleLabel": "Property Manager",
+        "profile": "My profile",
+        "signingOut": "Signing out...",
+        "signOut": "Sign out"
+      }
+    },
+    "CookieBanner": {
+      "ariaLabel": "Cookie preferences",
+      "description": "We use cookies to improve your experience, analyse traffic and personalise content. By continuing to browse, you accept our",
+      "policy": "Cookie Policy",
+      "reject": "Reject",
+      "accept": "Accept all"
+    }
+  },
+  "Home": {
+    "hero": {
+      "imageAlt": "Holiday home with private pool near the beach in Cascais, Portugal",
+      "reviews": "120+ reviews",
+      "titleLine1": "Holiday home with pool",
+      "titleHighlight": "200m from the beach",
+      "titleAfter": "in Cascais",
+      "subtitle1": "Book directly and save on fees.",
+      "subtitle2": "Ideal for families and groups.",
+      "amenities": {
+        "beach": "200m from the beach",
+        "pool": "Private pool",
+        "bedrooms": "4 bedrooms",
+        "guests": "Up to 10 people",
+        "bathrooms": "2 bathrooms"
+      },
+      "trust": {
+        "direct": "Direct booking",
+        "noFees": "No fees",
+        "instant": "Instant confirmation"
+      }
+    },
+    "search": {
+      "dateRange": "{from} → {to} ({nights, plural, =1 {1 night} other {# nights}})",
+      "checkInOut": "Check-in / Check-out",
+      "dates": "Dates",
+      "clearDates": "Clear dates",
+      "guests": "Guests",
+      "adults": "Adults",
+      "adultsAge": "13 years or older",
+      "lessAdults": "Fewer adults",
+      "moreAdults": "More adults",
+      "children": "Children",
+      "childrenAge": "Up to 12 years",
+      "lessChildren": "Fewer children",
+      "moreChildren": "More children",
+      "searching": "Searching…",
+      "search": "Search",
+      "guestsWithChildren": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}",
+      "guestsOnly": "{adults, plural, =1 {# guest} other {# guests}}"
+    },
+    "results": {
+      "more": "+{count} more",
+      "from": "From",
+      "perNight": "/night",
+      "total": "Total: €{total} ({nights, plural, =1 {1 night} other {# nights}})",
+      "viewDetails": "View details",
+      "count": "{count, plural, =1 {1 property available} other {# properties available}}",
+      "close": "Close",
+      "unavailableTitle": "No availability",
+      "unavailableSubtitle": "No availability for the selected dates",
+      "changeDates": "Change dates"
+    },
+    "datesModal": {
+      "weekdays": "S,M,T,W,T,F,S",
+      "title": "Select dates",
+      "close": "Close",
+      "selected": "Selected dates",
+      "selectedRange": "12 Feb - 15 Feb",
+      "confirm": "Confirm",
+      "months": {
+        "february": "February 2026",
+        "march": "March 2026"
+      }
+    },
+    "guestsModal": {
+      "title": "Guests",
+      "adults": "Adults",
+      "adultsAge": "13+ years",
+      "children": "Children",
+      "childrenAge": "2-12 years",
+      "save": "Save"
+    },
+    "trustBadges": {
+      "bestRate": "Best rate",
+      "flexibleCancellation": "Flexible cancellation",
+      "support": "24/7 support"
+    },
+    "whyDirect": {
+      "title": "Why book with me?",
+      "benefits": {
+        "price": {
+          "title": "Best Price Guaranteed",
+          "description": "Avoid the hidden fees of big platforms. By booking directly, you guarantee the lowest available rate."
+        },
+        "secure": {
+          "title": "Secure Booking",
+          "description": "Encrypted payment process and instant confirmation. Your stay is guaranteed the moment you book."
+        },
+        "personal": {
+          "title": "Personal Service",
+          "description": "Talk directly to me. I'm here to help plan every detail of your stay."
+        }
+      }
+    },
+    "featured": {
+      "title": "My properties - Your comfort",
+      "subtitle": "Choose from the available options for your stay, an entire property or the different room types.",
+      "priceFrom": "From €{price}"
+    }
+  },
+  "Properties": {
+    "metadata": {
+      "title": "Properties",
+      "description": "All available accommodation."
+    },
+    "list": {
+      "title": "Available properties",
+      "count": "{count, plural, =1 {# property} other {# properties}}",
+      "empty": "No properties available at the moment.",
+      "previous": "Previous",
+      "pageInfo": "Page {page} of {total}",
+      "next": "Next"
+    }
+  },
+  "Property": {
+    "metadata": {
+      "notFound": "Property not found"
+    },
+    "card": {
+      "perNight": "/night"
+    },
+    "gallery": {
+      "noPhotos": "No photos",
+      "viewPhotos": "View {total} photos"
+    },
+    "galleryModal": {
+      "lightboxClose": "Close lightbox",
+      "previousPhoto": "Previous photo",
+      "nextPhoto": "Next photo",
+      "subtitle": "Photo gallery · {count, plural, =1 {# image} other {# images}}",
+      "closeGallery": "Close gallery",
+      "close": "Close",
+      "allPhotos": "All photos",
+      "all": "All ({count})",
+      "photoCount": "{count, plural, =1 {# photo} other {# photos}}"
+    },
+    "map": {
+      "loading": "Loading map...",
+      "ariaLabel": "Approximate location map of {title}",
+      "notice": "The exact location will be shared after the booking is confirmed."
+    },
+    "datePicker": {
+      "selectCheckIn": "Select check-in",
+      "selectCheckOut": "Now select check-out",
+      "rangeStatus": "Check-in: {from} → Check-out: {to} · {nights, plural, =1 {1 night} other {# nights}}",
+      "clear": "Clear",
+      "confirm": "Confirm dates →",
+      "panelTitle": "Select your stay dates",
+      "close": "Close"
+    },
+    "guestForm": {
+      "title": "Booking details",
+      "fullName": "Full name",
+      "namePlaceholder": "Jane Smith",
+      "email": "Email",
+      "emailPlaceholder": "jane@example.com",
+      "phone": "Phone",
+      "phonePlaceholder": "+351 912 345 678",
+      "guestCount": "Number of guests",
+      "maxGuests": "Maximum {count, plural, =1 {# guest} other {# guests}}",
+      "message": "Message to the host",
+      "messagePlaceholder": "Estimated arrival time, special requests…",
+      "country": "Country of residence",
+      "countryPlaceholder": "Select your country…",
+      "acceptTermsPrefix": "I accept the",
+      "acceptTermsLink": "Terms & Conditions",
+      "acceptPrivacyPrefix": "I accept the",
+      "acceptPrivacyLink": "Privacy Policy",
+      "acceptMarketing": "I agree to receive offers and promotions by email",
+      "errorFallback": "An error occurred while creating the booking.",
+      "errorConnection": "Connection error. Please try again.",
+      "cancel": "Cancel",
+      "submitting": "Processing…",
+      "submit": "Confirm booking",
+      "validation": {
+        "nameMin": "Name must be at least 2 characters",
+        "emailInvalid": "Invalid email",
+        "guestCountMin": "Minimum 1 guest",
+        "messageMax": "Maximum 500 characters",
+        "countryRequired": "Country of residence is required",
+        "termsRequired": "You must accept the Terms & Conditions",
+        "privacyRequired": "You must accept the Privacy Policy"
+      },
+      "countries": {
+        "PT": "Portugal",
+        "ES": "Spain",
+        "FR": "France",
+        "DE": "Germany",
+        "GB": "United Kingdom",
+        "IT": "Italy",
+        "NL": "Netherlands",
+        "BE": "Belgium",
+        "CH": "Switzerland",
+        "BR": "Brazil",
+        "AD": "Andorra",
+        "AO": "Angola",
+        "AR": "Argentina",
+        "AT": "Austria",
+        "AU": "Australia",
+        "CA": "Canada",
+        "CL": "Chile",
+        "CN": "China",
+        "CO": "Colombia",
+        "CV": "Cape Verde",
+        "CZ": "Czech Republic",
+        "DK": "Denmark",
+        "EE": "Estonia",
+        "FI": "Finland",
+        "GR": "Greece",
+        "HR": "Croatia",
+        "HU": "Hungary",
+        "IE": "Ireland",
+        "IL": "Israel",
+        "IN": "India",
+        "IS": "Iceland",
+        "JP": "Japan",
+        "KR": "South Korea",
+        "LT": "Lithuania",
+        "LU": "Luxembourg",
+        "LV": "Latvia",
+        "MA": "Morocco",
+        "MX": "Mexico",
+        "MZ": "Mozambique",
+        "NO": "Norway",
+        "NZ": "New Zealand",
+        "PE": "Peru",
+        "PL": "Poland",
+        "RO": "Romania",
+        "RU": "Russia",
+        "SE": "Sweden",
+        "SG": "Singapore",
+        "SI": "Slovenia",
+        "SK": "Slovakia",
+        "ST": "Sao Tome and Principe",
+        "TL": "Timor-Leste",
+        "TR": "Turkey",
+        "UA": "Ukraine",
+        "US": "United States",
+        "UY": "Uruguay",
+        "VE": "Venezuela",
+        "ZA": "South Africa"
+      }
+    },
+    "shareModal": {
+      "copiedToast": "Link copied!",
+      "emailBody": "Check out this property:\n{url}",
+      "title": "Share property",
+      "copyLabel": "Or copy the link",
+      "copy": "Copy",
+      "copied": "Copied!"
+    },
+    "back": "Back",
+    "share": "Share",
+    "hostLabel": "Host: {name}",
+    "priceFrom": "From",
+    "perNight": "/night",
+    "nights": "{count, plural, =1 {1 night} other {# nights}}",
+    "total": "Total: €{total}",
+    "viewMore": "Show more",
+    "viewLess": "Show less",
+    "aboutTitle": "About this property",
+    "bookNow": "Book now",
+    "checkAvailability": "Check availability",
+    "source": {
+      "manual": "Imported"
+    },
+    "price": {
+      "longStayPercent": "{value}% discount",
+      "longStayFixed": "€{value} discount",
+      "longStaySuffix": "on long stays (≥7 nights)",
+      "weekendSpecial": "Special weekend price"
+    },
+    "type": {
+      "apartment": "Entire apartment",
+      "house": "Entire house",
+      "villa": "Entire villa",
+      "studio": "Entire studio",
+      "room": "Private room",
+      "single": "Single Room",
+      "double": "Double Room",
+      "twin": "Twin Room",
+      "suite": "Suite",
+      "juniorSuite": "Junior Suite",
+      "family": "Family Room",
+      "entirePlace": "Entire Place"
+    },
+    "specs": {
+      "bedrooms": "{count, plural, =1 {# bedroom} other {# bedrooms}}",
+      "floors": "{count, plural, =1 {# floor} other {# floors}}",
+      "elevator": "Elevator access 🛗",
+      "stairs": "Stairs access 🪜"
+    },
+    "reviews": {
+      "count": "{count, plural, =1 {# review} other {# reviews}}",
+      "cleanliness": "Cleanliness",
+      "location": "Location",
+      "communication": "Communication",
+      "ownerReply": "Host reply:",
+      "showAll": "Show all {count} reviews",
+      "emptyTitle": "No reviews yet",
+      "emptySubtitle": "Be the first to review this stay!",
+      "disclaimer": "Reviews are collected automatically after check-out. Only verified guests can leave a review."
+    },
+    "tags": {
+      "guests": "{count} guests",
+      "bedrooms": "{count, plural, =1 {# bedroom} other {# bedrooms}}",
+      "beds": "{count, plural, =1 {# bed} other {# beds}}",
+      "bathrooms": "{count, plural, =1 {# bathroom} other {# bathrooms}}"
+    },
+    "quickInfo": {
+      "title": "Quick info",
+      "arrival": "Arrival",
+      "arrivalAutonomous": "Self check-in",
+      "arrivalGuided": "Hosted check-in",
+      "guests": "Guests",
+      "maxGuests": "Maximum {count, plural, =1 {# guest} other {# guests}}",
+      "linens": "Bed and bath linen",
+      "linensIncluded": "Towels and bed linen included ✓",
+      "linensNotIncluded": "Not included",
+      "livingRoom": "Living room",
+      "beds": "Beds",
+      "bathroom": "Bathroom",
+      "bathroomNumbered": "Bathroom {number}",
+      "private": "Private",
+      "shared": "Shared",
+      "pets": "Pets",
+      "petsAllowed": "Allowed ✓",
+      "petsNotAllowed": "Not allowed",
+      "children": "Children",
+      "childrenWelcome": "Welcome ✓",
+      "childrenNotRecommended": "Not recommended"
+    },
+    "host": {
+      "title": "Managed by",
+      "avatarAlt": "Host",
+      "since": "Host since {year}",
+      "license": "AL licence: {number}",
+      "descriptionFallback": "The host is available to answer your questions whenever needed.",
+      "sendMessage": "Send message"
+    },
+    "services": {
+      "title": "What this place offers",
+      "showAll": "Show all {count} services"
+    },
+    "rules": {
+      "title": "House rules",
+      "arrival": {
+        "title": "Arrival",
+        "checkIn": "• Check-in: from",
+        "checkOut": "• Check-out: until",
+        "deposit": "• Security deposit:",
+        "depositSuffix": "(refunded after check-out)",
+        "parking": "• Parking: {info}",
+        "extraServices": "• Extra services: {info}",
+        "pets": "• Pets: {status}",
+        "allowed": "Allowed ✓",
+        "notAllowed": "Not allowed ✗",
+        "children": "• Children: {status}",
+        "childrenWelcome": "Welcome ✓",
+        "childrenNotRecommended": "Not recommended ✗"
+      },
+      "cancellation": {
+        "title": "Cancellation policy",
+        "flexibleTitle": "Flexible Policy",
+        "moderateTitle": "Moderate Policy",
+        "strictTitle": "Strict Policy",
+        "flexibleDescription": "Free cancellation up to 24 hours before arrival. After that deadline, 1 night will be charged.",
+        "moderateDescription": "Free cancellation up to 5 days before arrival. After that deadline, 50% of the total amount is refunded.",
+        "strictDescription": "No refund after booking confirmation. In exceptional cases, contact the host.",
+        "freeUntil": "Free cancellation up to {days} days before arrival."
+      },
+      "rules": {
+        "title": "Rules",
+        "smokingAllowed": "🚬 Smoking allowed",
+        "smokingForbidden": "🚭 No smoking",
+        "petsAllowed": "🐾 Pets allowed",
+        "petsForbidden": "🚫 Pets not allowed",
+        "childrenWelcome": "👶 Children welcome",
+        "childrenNotRecommended": "🔞 Not recommended for children",
+        "additional": "Additional rules:"
+      },
+      "about": {
+        "title": "About",
+        "empty": "No description available."
+      },
+      "space": {
+        "title": "Space",
+        "summary": "This space sleeps {maxGuests, plural, =1 {# guest} other {# guests}}, with {bedrooms, plural, =1 {# bedroom} other {# bedrooms}} and {bathrooms, plural, =1 {# bathroom} other {# bathrooms}}.",
+        "area": "Total area of {area} m².",
+        "floors": "{count, plural, =1 {# floor} other {# floors}}",
+        "elevator": "Elevator access."
+      },
+      "access": {
+        "title": "Access",
+        "autonomous": "Self check-in — you will receive all access instructions after the booking is confirmed.",
+        "guided": "Hosted check-in — the host will welcome you in person.",
+        "fallback": "Access information available after booking."
+      },
+      "interaction": {
+        "title": "Interaction",
+        "fallback": "The host is always available to answer your questions. For a faster reply, use the platform messaging system by clicking the chat button in the bottom right corner."
+      },
+      "additional": {
+        "title": "Additional information"
+      }
+    },
+    "rooms": {
+      "title": "Choose your room",
+      "subtitle": "Select the option that best suits your needs.",
+      "or": "or",
+      "includesAll": "Includes all rooms",
+      "chooseRoom": "Choose room"
+    },
+    "location": {
+      "title": "Location",
+      "unavailable": "Location unavailable"
+    }
+  },
+  "Faq": {
+    "hero": {
+      "eyebrow": "Help and support",
+      "title": "Frequently asked questions",
+      "subtitle": "Find answers about bookings, payments, check-in and much more.",
+      "categoriesAria": "Question categories"
+    },
+    "search": {
+      "label": "Search questions",
+      "placeholder": "Search questions…",
+      "clearAria": "Clear search",
+      "resultsFor": "{count, plural, =1 {# result for} other {# results for}}",
+      "noResultsTitle": "No results found",
+      "noResultsHint": "Try other words or",
+      "clearInline": "clear the search"
+    },
+    "cta": {
+      "title": "Didn't find the answer you were looking for?",
+      "subtitle": "Contact us directly. We reply in under 2 hours.",
+      "portal": "Manage my booking"
+    },
+    "categories": {
+      "reservas": {
+        "title": "Bookings",
+        "description": "Everything about creating, managing and cancelling your booking.",
+        "questions": {
+          "q1": {
+            "q": "Where can I find my confirmation code?",
+            "a": "Your booking is linked to your email address. You received a confirmation email that includes the confirmation code (format RG-XXXXXX) and the access PIN for the guest portal."
+          },
+          "q2": {
+            "q": "How can I contact the host?",
+            "a": "You can contact us through the live chat available on the website or by email. We usually reply in under 2 hours during service hours."
+          },
+          "q3": {
+            "q": "Can I extend my booking?",
+            "a": "If the dates are available, you can make a new booking for the additional period. Otherwise, get in touch with us and we'll try to find a solution."
+          },
+          "q4": {
+            "q": "How can I cancel my booking?",
+            "a": "You can cancel your booking directly in the guest portal up to the deadline set by the cancellation policy. After that deadline, the booking is non-refundable."
+          }
+        }
+      },
+      "precos": {
+        "title": "Prices and discounts",
+        "description": "Pricing policies, long-stay discounts and seasonal promotions.",
+        "questions": {
+          "q1": {
+            "q": "How are nightly prices calculated?",
+            "a": "The nightly price may vary depending on the season, special dates and availability. The exact price for your dates is always shown before you confirm the booking."
+          },
+          "q2": {
+            "q": "Is there a discount for long stays?",
+            "a": "Yes. Stays of 7 nights or more get an automatic 10% discount applied to the base nightly price. The discount is shown in the price breakdown before you pay."
+          },
+          "q3": {
+            "q": "Are there any additional fees besides the nightly price?",
+            "a": "The final price includes 6% VAT on accommodation. There are no service fees or additional commissions — what you see is what you pay."
+          }
+        }
+      },
+      "checkin": {
+        "title": "Check-in and check-out",
+        "description": "Times, property access and arrival and departure procedures.",
+        "questions": {
+          "q1": {
+            "q": "What are the check-in and check-out times?",
+            "a": "Check-in is from 3:00 pm and check-out is until 11:00 am. Times outside this range can be agreed directly with the host, subject to availability."
+          },
+          "q2": {
+            "q": "How does property access work?",
+            "a": "Detailed access instructions are sent by email 24 hours before check-in. They include the access method and the exact location of the property."
+          },
+          "q3": {
+            "q": "What should I do if I arrive outside the agreed time?",
+            "a": "Contact us in advance via chat. We always try to accommodate late arrivals. For arrivals after 10:00 pm, a special arrangement may be needed."
+          }
+        }
+      },
+      "pagamentos": {
+        "title": "Payments and refunds",
+        "description": "Accepted payment methods, invoicing and refund policy.",
+        "questions": {
+          "q1": {
+            "q": "Which payment methods are accepted?",
+            "a": "We accept credit and debit cards (Visa, Mastercard, American Express) processed securely via Stripe. We do not accept bank transfers or cash."
+          },
+          "q2": {
+            "q": "How long does a refund take after a cancellation?",
+            "a": "Refunds are processed within 5 to 10 business days after the cancellation is confirmed, depending on the card issuer."
+          },
+          "q3": {
+            "q": "Can I request an invoice with a tax number?",
+            "a": "Yes. Provide your tax number and billing details during the booking process or contact us after confirmation. The simplified invoice is issued within 5 business days."
+          }
+        }
+      },
+      "propriedade": {
+        "title": "The property",
+        "description": "WiFi, amenities, included services and house rules.",
+        "questions": {
+          "q1": {
+            "q": "What is the maximum capacity of the property?",
+            "a": "The maximum capacity is shown on each property page. Hosting more people than the booked capacity is not permitted."
+          },
+          "q2": {
+            "q": "Is WiFi included? What is the speed?",
+            "a": "Yes, high-speed WiFi is included at no extra cost. The fibre connection provides speeds suitable for remote work or streaming."
+          },
+          "q3": {
+            "q": "Are pets allowed?",
+            "a": "The pet policy is shown on the property listing. If in doubt, contact us before booking."
+          }
+        }
+      },
+      "portal": {
+        "title": "Guest portal",
+        "description": "Portal access, booking history and personal data management.",
+        "questions": {
+          "q1": {
+            "q": "How do I access the guest portal?",
+            "a": "The portal is available at /portal. Access is via your email address and the booking confirmation code. No account is required."
+          },
+          "q2": {
+            "q": "Can I see my previous bookings?",
+            "a": "Yes. In the portal you can view all bookings linked to your email, including past stays and their documents."
+          },
+          "q3": {
+            "q": "How do I request deletion of my personal data?",
+            "a": "In accordance with the GDPR, you can request the deletion of your data through the portal or by email. Data is anonymised within 30 days, preserving financial records required by law."
+          }
+        }
+      }
     }
   }
 }

@@ -1,7 +1,9 @@
+import { getTranslations } from "next-intl/server";
 import { db } from "@/shared/lib/db";
 import PropertyCard from "@/domains/property/components/PropertyCard";
 
 export default async function FeaturedProperties() {
+  const t = await getTranslations("Home.featured");
   const dbProperties = await db.property.findMany({
     where: {
       status: "ACTIVE",
@@ -41,17 +43,17 @@ export default async function FeaturedProperties() {
       alt: p.images[0]?.alt || p.title,
       rating: avgRating,
       location: `${p.city}, Portugal`,
-      price: `Desde ${p.pricePerNight}€`,
+      price: t("priceFrom", { price: p.pricePerNight }),
     };
   });
 
   return (
     <section className="mt-10 container-main">
       <h2 className="font-display font-bold text-[24px] text-text-main mb-6 pt-6">
-        O meu alojamentos - Tua comodidade
+        {t("title")}
       </h2>
       <p className="font-display font-regular text-[16px] text-text-main mb-6 pt-6 pb-8">
-        Escolhe entre as opções disponíveis para a tua estadia, alojamento enteiro ou os diferentes tipos de quarto.
+        {t("subtitle")}
       </p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-8">
         {properties.map((property) => (

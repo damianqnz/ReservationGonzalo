@@ -3,6 +3,7 @@
 import L from "leaflet";
 import { MapContainer, TileLayer, Circle, Marker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import { useTranslations } from "next-intl";
 
 // ─── Fix Leaflet default icon paths for Next.js bundling ─────────────────────
 const defaultIconProto = L.Icon.Default.prototype as unknown as Record<
@@ -42,6 +43,7 @@ export default function PropertyMap({
   radius = 300,
   propertyTitle,
 }: PropertyMapProps) {
+  const t = useTranslations("Property.map");
   const offsetLat = (JITTER_LAT - 0.5) * (radius / 55_000);
   const offsetLng = (JITTER_LNG - 0.5) * (radius / 45_000);
 
@@ -79,7 +81,7 @@ export default function PropertyMap({
             zIndex: 0,
             isolation: "isolate"
           }}
-          aria-label={`Mapa de localização aproximada de ${propertyTitle}`}
+          aria-label={t("ariaLabel", { title: propertyTitle })}
         >
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -101,7 +103,7 @@ export default function PropertyMap({
       <div className="mt-3 flex items-start gap-2 px-3 py-2.5 bg-gray-50 rounded-lg">
         <span className="text-base leading-none mt-0.5">📍</span>
         <p className="text-[13px] text-gray-500 leading-relaxed">
-          A localização exata será partilhada após a confirmação da reserva.
+          {t("notice")}
         </p>
       </div>
     </div>

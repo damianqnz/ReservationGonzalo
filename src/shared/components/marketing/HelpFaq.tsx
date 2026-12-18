@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import {
   Search,
   ChevronDown,
@@ -31,132 +32,38 @@ type FaqCategory = {
 
 // ── Data ───────────────────────────────────────────────────────────────────
 
-const faqCategories: FaqCategory[] = [
+const faqStructure = [
   {
     id: 'reservas',
     icon: BookOpen,
-    title: 'Reservas',
-    description: 'Tudo sobre criar, gerir e cancelar a tua reserva.',
-    questions: [
-      {
-        q: 'Onde posso encontrar o meu código de confirmação?',
-        a: 'A tua reserva está associada ao teu endereço de e-mail. Recebeste uma confirmação por e-mail que inclui o código de confirmação (formato RG-XXXXXX) e o PIN de acesso ao portal do hóspede.',
-      },
-      {
-        q: 'Como posso contactar o anfitrião?',
-        a: 'Podes contactar-nos através do chat em direto disponível no site ou por e-mail. Respondemos normalmente em menos de 2 horas durante o horário de atendimento.',
-      },
-      {
-        q: 'É possível estender a minha reserva?',
-        a: 'Se as datas estiverem disponíveis, podes fazer uma nova reserva para o período adicional. Caso contrário, entra em contacto connosco e tentamos encontrar uma solução.',
-      },
-      {
-        q: 'Como posso cancelar a minha reserva?',
-        a: 'Podes cancelar a tua reserva diretamente no portal do hóspede até ao prazo estabelecido pela política de cancelamento. Após esse prazo, a reserva não é reembolsável.',
-      },
-    ],
+    questionKeys: ['q1', 'q2', 'q3', 'q4'],
   },
   {
     id: 'precos',
     icon: Tag,
-    title: 'Preços e descontos',
-    description: 'Políticas de preços, descontos por longa estadia e promoções sazonais.',
-    questions: [
-      {
-        q: 'Como são calculados os preços por noite?',
-        a: 'O preço por noite pode variar consoante a época do ano, datas especiais e disponibilidade. O preço exato para as tuas datas é sempre indicado antes de confirmares a reserva.',
-      },
-      {
-        q: 'Existe desconto para estadias longas?',
-        a: 'Sim. Estadias de 7 noites ou mais têm um desconto automático de 10% aplicado ao preço base por noite. O desconto é visível na simulação de preço antes de pagar.',
-      },
-      {
-        q: 'Há taxas adicionais para além do preço por noite?',
-        a: 'O preço final inclui o IVA de 6% sobre o alojamento. Não há taxas de serviço nem comissões adicionais — o que vês é o que pagas.',
-      },
-    ],
+    questionKeys: ['q1', 'q2', 'q3'],
   },
   {
     id: 'checkin',
     icon: Key,
-    title: 'Check-in e check-out',
-    description: 'Horários, acesso à propriedade e procedimentos de entrada e saída.',
-    questions: [
-      {
-        q: 'Qual é o horário de check-in e check-out?',
-        a: 'O check-in é a partir das 15h00 e o check-out até às 11h00. Horários fora deste intervalo podem ser acordados diretamente com o anfitrião, sujeitos a disponibilidade.',
-      },
-      {
-        q: 'Como funciona o acesso à propriedade?',
-        a: 'As instruções detalhadas de acesso são enviadas por e-mail 24 horas antes do check-in. Incluem o método de acesso e a localização exata da propriedade.',
-      },
-      {
-        q: 'O que faço se chegar fora do horário combinado?',
-        a: 'Contacta-nos com antecedência através do chat. Tentamos sempre acomodar chegadas tardias. Para chegadas após as 22h00, pode ser necessário um arranjo especial.',
-      },
-    ],
+    questionKeys: ['q1', 'q2', 'q3'],
   },
   {
     id: 'pagamentos',
     icon: CreditCard,
-    title: 'Pagamentos e devoluções',
-    description: 'Métodos de pagamento aceites, faturação e política de reembolsos.',
-    questions: [
-      {
-        q: 'Quais os métodos de pagamento aceites?',
-        a: 'Aceitamos cartão de crédito e débito (Visa, Mastercard, American Express) processados de forma segura através da Stripe. Não aceitamos transferências bancárias nem dinheiro.',
-      },
-      {
-        q: 'Quanto tempo demora o reembolso após um cancelamento?',
-        a: 'Os reembolsos são processados em 5 a 10 dias úteis após a confirmação do cancelamento, dependendo do banco emissor do cartão.',
-      },
-      {
-        q: 'Posso solicitar uma fatura com NIF?',
-        a: 'Sim. Indica o teu NIF e dados de faturação durante o processo de reserva ou contacta-nos após a confirmação. A fatura simplificada é emitida em até 5 dias úteis.',
-      },
-    ],
+    questionKeys: ['q1', 'q2', 'q3'],
   },
   {
     id: 'propriedade',
     icon: Home,
-    title: 'A propriedade',
-    description: 'WiFi, comodidades, serviços incluídos e regras da casa.',
-    questions: [
-      {
-        q: 'Qual é a capacidade máxima da propriedade?',
-        a: 'A capacidade máxima está indicada na página de cada alojamento. Não é permitida a hospedagem de pessoas além da capacidade contratada.',
-      },
-      {
-        q: 'O WiFi está incluído? Qual a velocidade?',
-        a: 'Sim, o WiFi de alta velocidade está incluído sem custo adicional. A ligação por fibra garante velocidades adequadas para teletrabalho ou streaming.',
-      },
-      {
-        q: 'São permitidos animais de estimação?',
-        a: 'A política de animais de estimação está indicada na ficha do alojamento. Em caso de dúvida, contacta-nos antes de reservar.',
-      },
-    ],
+    questionKeys: ['q1', 'q2', 'q3'],
   },
   {
     id: 'portal',
     icon: UserCircle,
-    title: 'Portal do hóspede',
-    description: 'Acesso ao portal, histórico de reservas e gestão de dados pessoais.',
-    questions: [
-      {
-        q: 'Como acedo ao portal do hóspede?',
-        a: 'O portal está disponível em /portal. O acesso é feito com o teu endereço de e-mail e o código de confirmação da reserva. Não é necessária uma conta.',
-      },
-      {
-        q: 'Posso ver o histórico das minhas reservas anteriores?',
-        a: 'Sim. No portal podes consultar todas as reservas associadas ao teu e-mail, incluindo o histórico de estadias passadas e os respetivos documentos.',
-      },
-      {
-        q: 'Como solicito a eliminação dos meus dados pessoais?',
-        a: 'Em conformidade com o RGPD, podes solicitar a eliminação dos teus dados através do portal ou por e-mail. Os dados são anonimizados em até 30 dias, preservando os registos financeiros obrigatórios por lei.',
-      },
-    ],
+    questionKeys: ['q1', 'q2', 'q3'],
   },
-]
+] as const
 
 // ── Wave divider (reutilizada do AboutUs) ──────────────────────────────────
 
@@ -187,9 +94,25 @@ function WaveDivider({
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function HelpFaq() {
+  const t = useTranslations('Faq')
   const [searchQuery, setSearchQuery] = useState('')
   const [openCat, setOpenCat] = useState<string | null>('reservas')
   const [openQuestions, setOpenQuestions] = useState<Set<string>>(new Set())
+
+  const faqCategories = useMemo<FaqCategory[]>(
+    () =>
+      faqStructure.map((cat) => ({
+        id: cat.id,
+        icon: cat.icon,
+        title: t(`categories.${cat.id}.title`),
+        description: t(`categories.${cat.id}.description`),
+        questions: cat.questionKeys.map((qKey) => ({
+          q: t(`categories.${cat.id}.questions.${qKey}.q`),
+          a: t(`categories.${cat.id}.questions.${qKey}.a`),
+        })),
+      })),
+    [t],
+  )
 
   // Real-time filter: when searching, show all matching categories expanded
   const displayed = useMemo<FaqCategory[]>(() => {
@@ -209,7 +132,7 @@ export default function HelpFaq() {
           cat.title.toLowerCase().includes(q) ||
           cat.description.toLowerCase().includes(q),
       )
-  }, [searchQuery])
+  }, [searchQuery, faqCategories])
 
   const isSearching = searchQuery.trim().length > 0
 
@@ -268,16 +191,13 @@ export default function HelpFaq() {
             <div className="max-w-2xl mx-auto text-center space-y-6">
               <AnimatedSection>
                 <p className="text-sm font-medium text-secondary uppercase tracking-widest">
-                  {/* i18n: faq.hero.eyebrow */}
-                  Ajuda e suporte
+                  {t('hero.eyebrow')}
                 </p>
                 <h1 className="font-display font-extrabold text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.1] tracking-tight text-text-main mt-2">
-                  {/* i18n: faq.hero.title */}
-                  Perguntas frequentes
+                  {t('hero.title')}
                 </h1>
                 <p className="text-base text-text-secondary leading-relaxed mt-3 max-w-lg mx-auto">
-                  {/* i18n: faq.hero.subtitle */}
-                  Encontra respostas sobre reservas, pagamentos, check-in e muito mais.
+                  {t('hero.subtitle')}
                 </p>
               </AnimatedSection>
 
@@ -285,8 +205,7 @@ export default function HelpFaq() {
               <AnimatedSection delay={100}>
                 <div className="relative max-w-lg mx-auto mt-6">
                   <label htmlFor="faq-search" className="sr-only">
-                    {/* i18n: faq.search.label */}
-                    Pesquisar perguntas
+                    {t('search.label')}
                   </label>
                   <Search
                     size={18}
@@ -298,14 +217,14 @@ export default function HelpFaq() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
-                    placeholder="Pesquisar perguntas…"
+                    placeholder={t('search.placeholder')}
                     className="w-full h-12 pl-11 pr-10 bg-surface border border-border rounded-xl text-base text-text-main placeholder:text-text-muted shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-shadow duration-150"
                     autoComplete="off"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => handleSearch('')}
-                      aria-label="Limpar pesquisa"
+                      aria-label={t('search.clearAria')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-muted hover:text-text-main hover:bg-surface-warm transition-colors duration-150 cursor-pointer"
                     >
                       <X size={16} />
@@ -325,7 +244,7 @@ export default function HelpFaq() {
             <div
               className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
               role="navigation"
-              aria-label="Categorias de perguntas"
+              aria-label={t('hero.categoriesAria')}
             >
               {faqCategories.map((cat) => {
                 const Icon = cat.icon
@@ -365,7 +284,7 @@ export default function HelpFaq() {
             {/* Search result count */}
             {isSearching && (
               <p className="text-sm text-text-muted mb-4">
-                {displayed.reduce((acc, cat) => acc + cat.questions.length, 0)} resultado(s) para&nbsp;
+                {t('search.resultsFor', { count: displayed.reduce((acc, cat) => acc + cat.questions.length, 0) })}&nbsp;
                 <span className="font-medium text-text-main">&ldquo;{searchQuery}&rdquo;</span>
               </p>
             )}
@@ -376,17 +295,15 @@ export default function HelpFaq() {
                 <div className="bg-surface border border-border rounded-2xl p-12 text-center space-y-3">
                   <Search size={32} className="text-text-muted mx-auto" aria-hidden="true" />
                   <p className="font-display font-semibold text-text-main">
-                    {/* i18n: faq.search.noResults.title */}
-                    Nenhum resultado encontrado
+                    {t('search.noResultsTitle')}
                   </p>
                   <p className="text-sm text-text-muted max-w-xs mx-auto">
-                    {/* i18n: faq.search.noResults.hint */}
-                    Tenta outras palavras ou{' '}
+                    {t('search.noResultsHint')}{' '}
                     <button
                       onClick={() => handleSearch('')}
                       className="text-primary underline underline-offset-2 cursor-pointer hover:text-primary-dark transition-colors"
                     >
-                      limpa a pesquisa
+                      {t('search.clearInline')}
                     </button>
                     .
                   </p>
@@ -561,12 +478,10 @@ export default function HelpFaq() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-display font-semibold text-text-main">
-                    {/* i18n: faq.cta.title */}
-                    Não encontraste a resposta que procuravas?
+                    {t('cta.title')}
                   </p>
                   <p className="text-sm text-text-secondary mt-1 leading-relaxed">
-                    {/* i18n: faq.cta.subtitle */}
-                    Entra em contacto connosco diretamente. Respondemos em menos de 2 horas.
+                    {t('cta.subtitle')}
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3 shrink-0">
@@ -574,8 +489,7 @@ export default function HelpFaq() {
                     href="/portal"
                     className="inline-flex items-center justify-center h-10 min-h-[44px] px-5 bg-primary text-text-inverse text-sm font-medium rounded-lg hover:bg-primary-dark transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
-                    {/* i18n: faq.cta.portal */}
-                    Gerir a minha reserva
+                    {t('cta.portal')}
                   </Link>
                 </div>
               </div>

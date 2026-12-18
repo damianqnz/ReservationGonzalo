@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
-import { ptBR } from "react-day-picker/locale";
+import { enGB, es, pt } from "react-day-picker/locale";
+import { useLocale, useTranslations } from "next-intl";
 import "react-day-picker/style.css";
 import type { SearchProperty } from "@/shared/components/marketing/SearchResultsModal";
 
@@ -15,13 +16,14 @@ const SearchResultsModal = dynamic(
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const MONTHS_PT = [
-  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
-];
+const DAY_PICKER_LOCALES = { pt, en: enGB, es } as const;
 
-function formatShortDate(d: Date): string {
-  return `${String(d.getDate()).padStart(2, "0")} ${MONTHS_PT[d.getMonth()].slice(0, 3).toLowerCase()}`;
+function formatShortDate(d: Date, locale: string): string {
+  const month = new Intl.DateTimeFormat(locale, { month: "short" })
+    .format(d)
+    .replace(/\.$/, "")
+    .toLowerCase();
+  return `${String(d.getDate()).padStart(2, "0")} ${month}`;
 }
 
 function nightsBetween(a: Date, b: Date): number {
@@ -31,6 +33,9 @@ function nightsBetween(a: Date, b: Date): number {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function SearchCard() {
+  const t = useTranslations("Home.search");
+  const locale = useLocale() as keyof typeof DAY_PICKER_LOCALES;
+
   // ── Date range state ────────────────────────────────────────────────────────
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
@@ -95,15 +100,19 @@ export default function SearchCard() {
   const totalGuests = adults + children;
 
   const dateLabel = hasRange
-    ? `${formatShortDate(dateRange!.from!)} → ${formatShortDate(dateRange!.to!)} (${nights} noite${nights !== 1 ? "s" : ""})`
+    ? t("dateRange", {
+        from: formatShortDate(dateRange!.from!, locale),
+        to: formatShortDate(dateRange!.to!, locale),
+        nights,
+      })
     : dateRange?.from
-      ? `${formatShortDate(dateRange.from)} → ?`
-      : "Check-in / Check-out";
+      ? `${formatShortDate(dateRange.from, locale)} → ?`
+      : t("checkInOut");
 
   const guestsLabel =
     children > 0
-      ? `${adults} adulto${adults !== 1 ? "s" : ""}, ${children} criança${children !== 1 ? "s" : ""}`
-      : `${adults} hóspede${adults !== 1 ? "s" : ""}`;
+      ? t("guestsWithChildren", { adults, children })
+      : t("guestsOnly", { adults });
 
   // ── Search ───────────────────────────────────────────────────────────────────
   async function handleSearch() {
@@ -146,7 +155,7 @@ export default function SearchCard() {
                 </span>
                 <div className="flex flex-col min-w-0">
                   <span className="text-[12px] font-semibold text-text-muted uppercase tracking-wider">
-                    Datas
+                    {t("dates")}
                   </span>
                   <span
                     className={`text-[15px] font-medium mt-0.5 truncate ${
@@ -163,7 +172,7 @@ export default function SearchCard() {
                       setDateRange(undefined);
                     }}
                     className="ml-auto text-text-muted hover:text-primary transition-colors flex-shrink-0"
-                    aria-label="Limpar datas"
+                    aria-label={t("clearDates")}
                   >
                     <span className="material-symbols-outlined text-[18px]">close</span>
                   </button>
@@ -188,7 +197,7 @@ export default function SearchCard() {
                     }}
                     numberOfMonths={2}
                     pagedNavigation
-                    locale={ptBR}
+                    locale={DAY_PICKER_LOCALES[locale] ?? pt}
                     disabled={[
                       { before: new Date() },
                       ...unavailableDates,
@@ -213,7 +222,7 @@ export default function SearchCard() {
                 </span>
                 <div className="flex flex-col">
                   <span className="text-[12px] font-semibold text-text-muted uppercase tracking-wider">
-                    Hóspedes
+                    {t("guests")}
                   </span>
                   <span className="text-[15px] font-medium text-text-main mt-0.5">
                     {guestsLabel}
@@ -229,15 +238,15 @@ export default function SearchCard() {
                   {/* Adults */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[14px] font-medium text-text-main">Adultos</p>
-                      <p className="text-[12px] text-text-muted">13 anos ou mais</p>
+                      <p className="text-[14px] font-medium text-text-main">{t("adults")}</p>
+                      <p className="text-[12px] text-text-muted">{t("adultsAge")}</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => setAdults((v) => Math.max(1, v - 1))}
                         disabled={adults <= 1}
                         className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label="Menos adultos"
+                        aria-label={t("lessAdults")}
                       >
                         <span className="material-symbols-outlined text-[18px]">remove</span>
                       </button>
@@ -248,7 +257,7 @@ export default function SearchCard() {
                         onClick={() => setAdults((v) => Math.min(10, v + 1))}
                         disabled={adults >= 10}
                         className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label="Mais adultos"
+                        aria-label={t("moreAdults")}
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
                       </button>
@@ -258,15 +267,15 @@ export default function SearchCard() {
                   {/* Children */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[14px] font-medium text-text-main">Crianças</p>
-                      <p className="text-[12px] text-text-muted">Até 12 anos</p>
+                      <p className="text-[14px] font-medium text-text-main">{t("children")}</p>
+                      <p className="text-[12px] text-text-muted">{t("childrenAge")}</p>
                     </div>
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => setChildren((v) => Math.max(0, v - 1))}
                         disabled={children <= 0}
                         className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label="Menos crianças"
+                        aria-label={t("lessChildren")}
                       >
                         <span className="material-symbols-outlined text-[18px]">remove</span>
                       </button>
@@ -277,7 +286,7 @@ export default function SearchCard() {
                         onClick={() => setChildren((v) => Math.min(5, v + 1))}
                         disabled={children >= 5}
                         className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label="Mais crianças"
+                        aria-label={t("moreChildren")}
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
                       </button>
@@ -296,12 +305,12 @@ export default function SearchCard() {
               {loading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  A procurar…
+                  {t("searching")}
                 </>
               ) : (
                 <>
                   <span className="material-symbols-outlined text-[20px]">search</span>
-                  Procurar
+                  {t("search")}
                 </>
               )}
             </button>

@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { nightsBetween } from '@/shared/utils/date'
 import { resolveImageUrl, getImageUrl } from '@/shared/lib/cloudinary'
 import { getCategoryLabel } from '@/shared/utils/imageCategories'
 import PropertyDetailsClient from '@/domains/property/components/PropertyDetailsClient'
+import { resolveLocale } from '@/i18n/config'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -13,12 +15,13 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const t = await getTranslations('Property.metadata')
   const { slug } = await params
   const property = await db.property.findUnique({
     where: { slug, status: PropertyStatus.ACTIVE },
     select: { title: true, description: true },
   })
-  if (!property) return { title: 'Propriedade não encontrada' }
+  if (!property) return { title: t('notFound') }
   return {
     title: property.title,
     description: property.description.slice(0, 160),
@@ -188,6 +191,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   }
 
   // ─── Schema.org metadata ───────────────────────────────────────────────────
+  const locale = resolveLocale(await getLocale())
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Accommodation',
@@ -204,7 +208,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
       url: img.publicId
         ? getImageUrl(img.publicId, { width: 1200 })
         : img.url,
-      name: `${property.title} — ${getCategoryLabel(img.category ?? 'OUTRO')}`,
+      name: `${property.title} — ${getCategoryLabel(img.category ?? 'OUTRO', locale)}`,
       description: img.alt || property.title,
       representativeOfPage: img.isCover,
     })),
