@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ResponsiveContainer, BarChart, Bar, XAxis, Tooltip, Cell } from 'recharts'
 
 interface SparkMonth {
@@ -13,20 +14,21 @@ interface Props {
 }
 
 export default function SparklineSection({ data }: Props) {
+  const t = useTranslations('Dashboard.home')
   const hasData = data.some((d) => d.bookings > 0)
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-bold text-[#1a1a2e]">Análises rápidas</h3>
-          <p className="text-xs text-slate-400">Reservas nos últimos 6 meses</p>
+          <h3 className="font-bold text-[#1a1a2e]">{t('quickAnalyticsTitle')}</h3>
+          <p className="text-xs text-slate-400">{t('quickAnalyticsSubtitle')}</p>
         </div>
         <Link
           href="/dashboard/analytics"
           className="text-[#8b1a1a] text-sm font-semibold hover:underline flex items-center gap-1"
         >
-          Ver análise completa
+          {t('viewFullAnalytics')}
           <span className="material-symbols-outlined text-base">arrow_forward</span>
         </Link>
       </div>
@@ -37,7 +39,7 @@ export default function SparklineSection({ data }: Props) {
             <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
             <Tooltip
               cursor={{ fill: '#f8fafc' }}
-              formatter={(v) => [v, 'Reservas']}
+              formatter={(v) => [v, t('sparkTooltipBookings')]}
               labelFormatter={(l) => `${l}`}
             />
             <Bar dataKey="bookings" radius={[3, 3, 0, 0]} maxBarSize={36}>
@@ -52,7 +54,7 @@ export default function SparklineSection({ data }: Props) {
         </ResponsiveContainer>
       ) : (
         <div className="h-[110px] flex items-center justify-center">
-          <p className="text-sm text-slate-400 italic">Sem reservas confirmadas nos últimos 6 meses.</p>
+          <p className="text-sm text-slate-400 italic">{t('sparkEmpty')}</p>
         </div>
       )}
     </div>

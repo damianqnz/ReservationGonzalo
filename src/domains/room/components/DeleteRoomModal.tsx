@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { sileo } from 'sileo'
+import { useTranslations } from 'next-intl'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -16,6 +17,8 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Props) {
+  const t = useTranslations('Dashboard.room.deleteModal')
+  const tCommon = useTranslations('Dashboard.common')
   const [loading, setLoading] = useState(false)
 
   // Close on Escape
@@ -36,7 +39,7 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
       const json = await res.json() as { data: unknown; error: string | null }
 
       if (!res.ok) {
-        throw new Error(typeof json.error === 'string' ? json.error : 'Erro ao eliminar')
+        throw new Error(typeof json.error === 'string' ? json.error : t('errorFallback'))
       }
 
       onDeleted()
@@ -45,14 +48,14 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
     }
 
     sileo.promise(deletePromise(), {
-      loading: { title: 'A eliminar quarto...' },
+      loading: { title: t('deletingToast') },
       success: { 
-        title: 'Quarto eliminado', 
-        description: `&ldquo;${room.name}&rdquo; foi removido com sucesso` 
+        title: t('deletedTitle'), 
+        description: t('deletedDesc', { name: room.name })
       },
       error: (err: unknown) => ({
-        title: 'Erro ao eliminar',
-        description: err instanceof Error ? err.message : 'Tente novamente'
+        title: t('errorTitle'),
+        description: err instanceof Error ? err.message : t('tryAgain')
       })
     })
     .finally(() => setLoading(false))
@@ -68,7 +71,7 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight">
-            Eliminar Quarto
+            {t('title')}
           </h2>
           <button
             onClick={onClose}
@@ -92,18 +95,18 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
           {/* Warning text */}
           <div className="text-sm text-slate-600 text-center space-y-1">
             <p>
-              Tem a certeza que deseja eliminar{' '}
-              <span className="font-bold text-[#1a1a2e]">&ldquo;{room.name}&rdquo;</span>?
+              {t('confirm')}{' '}
+              <span className="font-bold text-[#1a1a2e]">&ldquo;{room.name}&rdquo;</span>{t('question')}
             </p>
             <p className="text-xs text-slate-400">
-              As imagens e dados do quarto serão permanentemente eliminados.
+              {t('desc')}
             </p>
           </div>
 
           <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-amber-800">
             <span className="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
             <p className="text-xs">
-              Quartos com reservas ativas <strong>não podem ser eliminados</strong>. Cancele as reservas primeiro.
+              {t('warningBefore')} <strong>{t('warningStrong')}</strong>{t('warningAfter')}
             </p>
           </div>
 
@@ -117,7 +120,7 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
             disabled={loading}
             className="px-5 py-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-40"
           >
-            Cancelar
+            {tCommon('cancel')}
           </button>
           <button
             type="button"
@@ -128,12 +131,12 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
             {loading ? (
               <>
                 <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
-                A eliminar...
+                {t('deleting')}
               </>
             ) : (
               <>
                 <Trash2 size={14} />
-                Eliminar Quarto
+                {t('deleteButton')}
               </>
             )}
           </button>

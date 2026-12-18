@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Settings, ExternalLink } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import NotificationPreferences from './NotificationPreferences'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -19,17 +20,17 @@ interface NotificationItem {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function timeAgo(dateStr: string): string {
+function timeAgoParts(dateStr: string): { key: string; count?: number } {
   const diff = Date.now() - new Date(dateStr).getTime()
   const mins  = Math.floor(diff / 60_000)
   const hours = Math.floor(diff / 3_600_000)
   const days  = Math.floor(diff / 86_400_000)
 
-  if (mins < 1)   return 'agora mesmo'
-  if (mins < 60)  return `há ${mins} minuto${mins > 1 ? 's' : ''}`
-  if (hours < 24) return `há ${hours} hora${hours > 1 ? 's' : ''}`
-  if (days === 1) return 'ontem'
-  return `há ${days} dias`
+  if (mins < 1)   return { key: 'time.now' }
+  if (mins < 60)  return { key: 'time.minutes', count: mins }
+  if (hours < 24) return { key: 'time.hours', count: hours }
+  if (days === 1) return { key: 'time.yesterday' }
+  return { key: 'time.days', count: days }
 }
 
 function notifIcon(type: string): { emoji: string; color: string } {
@@ -84,6 +85,7 @@ interface Props {
 }
 
 export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
+  const t = useTranslations('Dashboard.notifications')
   const router = useRouter()
   const panelRef = useRef<HTMLDivElement>(null)
   const [items,   setItems]   = useState<NotificationItem[]>([])
@@ -146,6 +148,11 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
 
   const unread = items.filter((n) => !n.isRead).length
 
+  function timeAgo(dateStr: string): string {
+    const parts = timeAgoParts(dateStr)
+    return parts.count === undefined ? t(parts.key) : t(parts.key, { count: parts.count })
+  }
+
   return (
     <>
       <div
@@ -157,7 +164,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
           <h3 className="text-sm font-bold text-[#1a1a2e]">
-            Notificações
+            {t('panel.title')}
             {unread > 0 && (
               <span className="ml-2 text-[10px] font-bold bg-[#8b1a1a] text-white px-1.5 py-0.5 rounded-full">
                 {unread}
@@ -170,13 +177,13 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
                 onClick={markAllRead}
                 className="text-[11px] text-slate-500 hover:text-[#1a1a2e] transition-colors font-medium"
               >
-                Marcar todas como lidas
+                {t('panel.markAllRead')}
               </button>
             )}
             <button
               onClick={() => setPrefOpen(true)}
               className="p-1 text-slate-400 hover:text-slate-600 transition-colors rounded hover:bg-slate-100"
-              title="Preferências"
+              title={t('panel.preferences')}
             >
               <Settings size={15} />
             </button>
@@ -194,7 +201,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-400">
               <span className="text-4xl mb-3">🎉</span>
-              <p className="text-sm font-medium">Sem notificações novas</p>
+              <p className="text-sm font-medium">{t('panel.empty')}</p>
             </div>
           ) : (
             items.map((item) => {
@@ -242,7 +249,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
             onClick={onClose}
             className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-slate-500 hover:text-[#1a1a2e] transition-colors"
           >
-            Ver todas as notificações
+            {t('panel.viewAll')}
             <ExternalLink size={12} />
           </Link>
         </div>

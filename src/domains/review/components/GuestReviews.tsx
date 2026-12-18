@@ -1,6 +1,14 @@
 import { db } from "@/shared/lib/db";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { enUS, es, pt } from "date-fns/locale";
+import { getLocale, getTranslations } from "next-intl/server";
+import { resolveLocale, type Locale } from "@/i18n/config";
+
+const DATE_FNS_LOCALES: Record<Locale, typeof pt> = {
+  pt,
+  en: enUS,
+  es,
+};
 
 function StarRow({ rating }: { rating: number }) {
   return (
@@ -21,6 +29,9 @@ function StarRow({ rating }: { rating: number }) {
 }
 
 export default async function GuestReviews() {
+  const t = await getTranslations("Guest.reviews");
+  const locale = resolveLocale(await getLocale());
+
   const dbReviews = await db.review.findMany({
     where: {
       isPublished: true,
@@ -38,24 +49,27 @@ export default async function GuestReviews() {
     },
   });
 
-  const reviews = dbReviews.map((r) => ({
-    text: r.comment || "",
-    author: r.guestName,
-    initial: r.guestName.charAt(0).toUpperCase(),
-    stay: r.booking
-      ? `Estadia em ${format(r.booking.checkIn, "MMMM yyyy", { locale: ptBR })}`
-      : r.stayDate
-      ? `Estadia em ${format(new Date(r.stayDate), "MMMM yyyy", { locale: ptBR })}`
-      : 'Estadia verificada',
-    rating: r.rating,
-  }));
+  const reviews = dbReviews.map((r) => {
+    const stayDate = r.booking?.checkIn ?? (r.stayDate ? new Date(r.stayDate) : null);
+    return {
+      text: r.comment || "",
+      author: r.guestName,
+      initial: r.guestName.charAt(0).toUpperCase(),
+      stay: stayDate
+        ? t("stayIn", {
+            date: format(stayDate, "MMMM yyyy", { locale: DATE_FNS_LOCALES[locale] }),
+          })
+        : t("verifiedStay"),
+      rating: r.rating,
+    };
+  });
 
   if (reviews.length === 0) return null;
 
   return (
     <section className="mt-16 mb-16 container-main overflow-hidden">
       <h2 className="font-display font-bold text-[24px] text-text-main mb-6 pt-8">
-        O que dizem os hóspedes
+        {t("title")}
       </h2>
       <div className="flex overflow-x-auto hide-scrollbar gap-4 pb-4 snap-x">
         {reviews.map((review, idx) => (

@@ -5,6 +5,8 @@ import { Upload, X, Star, GripVertical, ImageOff } from 'lucide-react'
 import type { ImageCategory } from '@/generated/prisma/enums'
 import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
+import { useLocale, useTranslations } from 'next-intl'
+import { resolveLocale } from '@/i18n/config'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,6 +45,8 @@ export default function ImageUploader({
   imageBaseUrl,
   onCategoryChanged,
 }: ImageUploaderProps) {
+  const t = useTranslations('Dashboard.property.uploader')
+  const locale = resolveLocale(useLocale())
   const [images, setImages] = useState<UploadedImage[]>(
     [...initialImages].sort((a, b) => a.order - b.order)
   )
@@ -57,7 +61,7 @@ export default function ImageUploader({
   async function handleFiles(fileList: FileList) {
     const files = Array.from(fileList)
     if (images.length + files.length > maxImages) {
-      setUploadError(`Máximo ${maxImages} imagens permitidas.`)
+      setUploadError(t('maxImages', { max: maxImages }))
       return
     }
     setUploadError(null)
@@ -83,7 +87,7 @@ export default function ImageUploader({
       const uploadData = await uploadRes.json()
 
       if (!uploadRes.ok || uploadData.error) {
-        setUploadError(uploadData.error ?? 'Erro ao fazer upload.')
+        setUploadError(uploadData.error ?? t('uploadError'))
         return
       }
 
@@ -110,13 +114,13 @@ export default function ImageUploader({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ publicId }),
         })
-        setUploadError(saveData.error ?? 'Erro ao guardar imagem.')
+        setUploadError(saveData.error ?? t('saveError'))
         return
       }
 
       setImages((prev) => [...prev, saveData.data as UploadedImage])
     } catch {
-      setUploadError('Erro de ligação. Tente novamente.')
+      setUploadError(t('connectionError'))
     } finally {
       setIsUploading(false)
     }
@@ -130,7 +134,7 @@ export default function ImageUploader({
       const res = await fetch(`${imageBaseUrl}/${image.id}`, { method: 'DELETE' })
       if (!res.ok) {
         const data = await res.json()
-        setUploadError(data.error ?? 'Erro ao eliminar imagem.')
+        setUploadError(data.error ?? t('deleteError'))
         return
       }
       const remaining = images.filter((i) => i.id !== image.id)
@@ -141,7 +145,7 @@ export default function ImageUploader({
         setImages(remaining)
       }
     } catch {
-      setUploadError('Erro ao eliminar imagem.')
+      setUploadError(t('deleteError'))
     }
   }
 
@@ -158,12 +162,12 @@ export default function ImageUploader({
       })
       if (!res.ok) {
         const data = await res.json()
-        setUploadError(data.error ?? 'Erro ao definir capa.')
+        setUploadError(data.error ?? t('coverError'))
         return
       }
       setImages(base.map((img) => ({ ...img, isCover: img.id === target.id })))
     } catch {
-      setUploadError('Erro ao definir capa.')
+      setUploadError(t('coverError'))
     }
   }
 
@@ -176,16 +180,16 @@ export default function ImageUploader({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category }),
       })
-      if (!res.ok) throw new Error('Erro ao guardar categoria')
+      if (!res.ok) throw new Error(t('categoryError'))
       setImages((prev) =>
         prev.map((img) => (img.id === image.id ? { ...img, category } : img))
       )
       onCategoryChanged?.(image.id, category)
     }
     sileo.promise(catPromise(), {
-      loading: { title: 'A guardar…' },
-      success: { title: 'Categoria guardada', description: IMAGE_CATEGORIES[category].label.pt },
-      error:   { title: 'Erro', description: 'Não foi possível guardar a categoria' },
+      loading: { title: t('saving') },
+      success: { title: t('categorySaved'), description: IMAGE_CATEGORIES[category].label[locale] },
+      error:   { title: t('categorySaveErrorTitle'), description: t('categorySaveErrorDesc') },
     })
   }
 
@@ -259,16 +263,16 @@ export default function ImageUploader({
           {isUploading ? (
             <div className="flex flex-col items-center gap-3 text-slate-500">
               <div className="w-8 h-8 border-2 border-[#8b1a1a]/30 border-t-[#8b1a1a] rounded-full animate-spin" />
-              <p className="text-sm font-medium">A fazer upload…</p>
+              <p className="text-sm font-medium">{t('uploading')}</p>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-3 text-slate-400 select-none">
               <Upload size={32} className="text-slate-300" />
               <div>
                 <p className="text-sm font-semibold text-slate-600">
-                  Arraste imagens aqui ou clique para selecionar
+                  {t('dropTitle')}
                 </p>
-                <p className="text-xs mt-1">JPG, PNG, WebP · máx. 10 MB · até {maxImages} imagens</p>
+                <p className="text-xs mt-1">{t('dropHint', { max: maxImages })}</p>
               </div>
             </div>
           )}
@@ -286,7 +290,7 @@ export default function ImageUploader({
       {images.length > 0 && (
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-            {images.length} imagem{images.length !== 1 ? 'ns' : ''} · arraste para reordenar
+            {t('imagesCount', { count: images.length })}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {images.map((img, index) => {
@@ -329,7 +333,7 @@ export default function ImageUploader({
                   {img.isCover && (
                     <div className="absolute top-2 right-2 bg-[#8b1a1a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Star size={9} fill="white" />
-                      Capa
+                      {t('cover')}
                     </div>
                   )}
 
@@ -338,16 +342,16 @@ export default function ImageUploader({
                     {!img.isCover && (
                       <button
                         onClick={() => handleSetCover(img)}
-                        title="Definir como capa"
+                        title={t('setCover')}
                         className="opacity-0 group-hover:opacity-100 transition-opacity bg-white text-slate-700 text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-slate-50 flex items-center gap-1"
                       >
                         <Star size={10} />
-                        Capa
+                        {t('cover')}
                       </button>
                     )}
                     <button
                       onClick={() => handleDelete(img)}
-                      title="Eliminar imagem"
+                      title={t('deleteImage')}
                       className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto bg-red-600 text-white p-1.5 rounded-lg hover:bg-red-700"
                     >
                       <X size={12} />
@@ -360,19 +364,19 @@ export default function ImageUploader({
                       value={img.category ?? 'OUTRO'}
                       onChange={(e) => handleCategoryChange(img, e.target.value as ImageCategory)}
                       className="w-full text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none cursor-pointer"
-                      title="Categoria da imagem"
+                      title={t('imageCategory')}
                     >
                       {Object.entries(IMAGE_CATEGORIES)
                         .sort(([, a], [, b]) => a.order - b.order)
                         .map(([key, cfg]) => (
                           <option key={key} value={key}>
-                            {cfg.icon} {cfg.label.pt}
+                            {cfg.icon} {cfg.label[locale]}
                           </option>
                         ))}
                     </select>
                     {catConfig && (
                       <p className="text-[10px] text-slate-400 mt-0.5 text-center">
-                        {catConfig.icon} {catConfig.label.pt}
+                        {catConfig.icon} {catConfig.label[locale]}
                       </p>
                     )}
                   </div>
@@ -384,7 +388,7 @@ export default function ImageUploader({
       )}
 
       {images.length === 0 && !canUploadMore && (
-        <p className="text-sm text-slate-400 text-center">Nenhuma imagem adicionada.</p>
+        <p className="text-sm text-slate-400 text-center">{t('noImages')}</p>
       )}
     </div>
   )

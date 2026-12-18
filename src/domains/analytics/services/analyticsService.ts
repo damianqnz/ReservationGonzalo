@@ -10,8 +10,7 @@ import type { InventorySegment, AnalyticsData } from '@/domains/analytics/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const MONTHS_PT      = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-const MONTHS_FULL_PT = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+const MONTHS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']
 
 const COUNTRY_NAMES: Record<string, string> = {
   PT: 'Portugal',  ES: 'Espanha',      FR: 'França',
@@ -135,7 +134,7 @@ export async function computeAnalytics(
   const revenueBookings = allBookings.filter((b) => REVENUE_STATUSES.includes(b.status))
 
   // ── bookingsByMonth (selected year) ────────────────────────────────────────
-  const bookingsByMonth = MONTHS_PT.map((month, i) => {
+  const bookingsByMonth = MONTHS.map((month, i) => {
     const inMonth = revenueBookings.filter(
       (b) => b.checkIn.getFullYear() === year && b.checkIn.getMonth() === i,
     )
@@ -166,7 +165,7 @@ export async function computeAnalytics(
   }
   const topMonths = monthAcc
     .map((m, i) => ({
-      month:      MONTHS_FULL_PT[i],
+      month:      MONTHS[i],
       bookings:   m.bookings,
       avgRevenue: m.bookings > 0 ? Math.round(m.totalRevenue / m.bookings) : 0,
     }))
@@ -247,7 +246,7 @@ export async function computeAnalytics(
 
   // ── revenueComparison (year vs year-1) ─────────────────────────────────────
   const prevYear = year - 1
-  const revenueComparison = MONTHS_PT.map((month, i) => {
+  const revenueComparison = MONTHS.map((month, i) => {
     const curr = revenueBookings
       .filter((b) => b.checkIn.getFullYear() === year && b.checkIn.getMonth() === i)
       .reduce((s, b) => s + b.totalPrice, 0)
@@ -286,8 +285,8 @@ export async function computeAnalytics(
     directProperty:  dirSeg,
     recommendation:
       epSeg.avgValue > indSeg.avgValue * 0.8
-        ? 'A Casa Completa gera mais receita por reserva'
-        : 'Os quartos individuais são mais rentáveis no total',
+        ? 'inventoryEntirePlace'
+        : 'inventoryIndividualRooms',
   }
 
   // ── blockedOpportunities ───────────────────────────────────────────────────
@@ -330,8 +329,8 @@ export async function computeAnalytics(
     individualRooms: ltInd,
     insight:
       ltEP.avg > ltInd.avg * 1.5
-        ? 'Casas completas reservadas com muito mais antecedência'
-        : 'Padrão de reserva similar entre tipos',
+        ? 'leadTimeEntirePlace'
+        : 'leadTimeSimilar',
   }
 
   // ── alosAnalysis ───────────────────────────────────────────────────────────
@@ -350,8 +349,8 @@ export async function computeAnalytics(
     individualRooms: alosInd,
     insight:
       alosInd > 0 && alosInd < 2
-        ? '⚠️ Estadias curtas nos quartos aumentam custos de limpeza. Considere mínimo de 2 noites.'
-        : 'Duração de estadia saudável',
+        ? 'alosWarning'
+        : 'alosHealthy',
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -424,10 +423,10 @@ export async function computeAnalytics(
     const rate = v.total > 0
       ? Math.round((v.cancelled / v.total) * 1000) / 10
       : 0
-    let recommendation = 'Taxa normal'
-    if      (rate > 30) recommendation = '⚠️ Taxa alta — verificar condições deste canal'
-    else if (rate > 15) recommendation = 'Atenção — taxa acima da média'
-    else if (rate <  5) recommendation = '✅ Excelente — canal muito fiável'
+    let recommendation = 'cancelNormal'
+    if      (rate > 30) recommendation = 'cancelHigh'
+    else if (rate > 15) recommendation = 'cancelAboveAvg'
+    else if (rate <  5) recommendation = 'cancelExcellent'
     return { source, totalBookings: v.total, cancelled: v.cancelled, cancellationRate: rate, recommendation }
   })
 
@@ -453,7 +452,7 @@ export async function computeAnalytics(
     },
   })
 
-  const ltbByMonth = MONTHS_PT.map((month, i) => {
+  const ltbByMonth = MONTHS.map((month, i) => {
     const inMonth    = searchEvents.filter((e) => e.createdAt.getFullYear() === year && e.createdAt.getMonth() === i)
     const conversions = inMonth.filter((e) => e.convertedToBooking).length
     const searches   = inMonth.length
@@ -463,7 +462,7 @@ export async function computeAnalytics(
   const ltbPropMap = new Map<string, { title: string; searches: number; conversions: number }>()
   for (const e of searchEvents) {
     const pid   = e.propertyId ?? 'unknown'
-    const title = e.property?.title ?? 'Desconhecido'
+    const title = e.property?.title ?? 'ltbUnknownProperty'
     const entry = ltbPropMap.get(pid) ?? { title, searches: 0, conversions: 0 }
     entry.searches++
     if (e.convertedToBooking) entry.conversions++
@@ -483,12 +482,12 @@ export async function computeAnalytics(
     ? Math.round((ltbTotalConversions / ltbTotalSearches) * 1000) / 10
     : 0
   const ltbInsight = ltbTotalSearches === 0
-    ? 'Sem dados de pesquisa ainda'
+    ? 'ltbNoDataInsight'
     : ltbConversionRate >= 20
-      ? '✅ Taxa de conversão excelente'
+      ? 'ltbExcellent'
       : ltbConversionRate >= 10
-        ? 'Taxa de conversão na média do mercado'
-        : '⚠️ Taxa de conversão baixa — considere melhorar preços ou fotos'
+        ? 'ltbAverage'
+        : 'ltbLow'
 
   const lookToBook = {
     totalSearches:    ltbTotalSearches,

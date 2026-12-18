@@ -7,6 +7,7 @@ import { sileo } from 'sileo'
 import BedPicker from '@/domains/room/components/BedPicker'
 import ServicesChecklist from '@/domains/room/components/ServicesChecklist'
 import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
+import { useTranslations } from 'next-intl'
 
 // ─── Slug helper ──────────────────────────────────────────────────────────────
 
@@ -24,15 +25,19 @@ function generateSlug(val: string): string {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ROOM_TYPES = [
-  { value: 'SINGLE', label: 'Individual' },
-  { value: 'DOUBLE', label: 'Duplo' },
-  { value: 'TWIN', label: 'Twin' },
-  { value: 'SUITE', label: 'Suite' },
-  { value: 'JUNIOR_SUITE', label: 'Suite Junior' },
-  { value: 'FAMILY', label: 'Familiar' },
-  { value: 'STUDIO', label: 'Estúdio' },
-  { value: 'ENTIRE_PLACE', label: 'Alojamento completo' },
-]
+  { value: 'SINGLE', key: 'single' },
+  { value: 'DOUBLE', key: 'double' },
+  { value: 'TWIN', key: 'twin' },
+  { value: 'SUITE', key: 'suite' },
+  { value: 'JUNIOR_SUITE', key: 'juniorSuite' },
+  { value: 'FAMILY', key: 'family' },
+  { value: 'STUDIO', key: 'studio' },
+  { value: 'ENTIRE_PLACE', key: 'entirePlace' },
+] as const
+
+const ROOM_TYPE_KEY: Record<string, (typeof ROOM_TYPES)[number]['key']> = Object.fromEntries(
+  ROOM_TYPES.map((roomType) => [roomType.value, roomType.key]),
+)
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -181,10 +186,11 @@ function Card({ title, icon, children }: { title: string; icon?: string; childre
 // ─── Step indicator ───────────────────────────────────────────────────────────
 
 function StepIndicator({ current }: { current: 1 | 2 | 3 }) {
+  const t = useTranslations('Dashboard.newProperty')
   const steps = [
-    { n: 1, label: 'Informação básica' },
-    { n: 2, label: 'Quartos' },
-    { n: 3, label: 'Revisão' },
+    { n: 1, label: t('stepBasic') },
+    { n: 2, label: t('stepRooms') },
+    { n: 3, label: t('stepReview') },
   ]
 
   return (
@@ -246,6 +252,8 @@ function Step1({
   onContinue: () => void   // hasRooms=true: save DRAFT → step 2
   onSaveDirect: () => void   // hasRooms=false: save → redirect
 }) {
+  const t = useTranslations('Dashboard.newProperty')
+  const tCommon = useTranslations('Dashboard.common')
   function set(field: keyof Step1State, value: string | boolean) {
     setForm((prev) => {
       const next = { ...prev, [field]: value }
@@ -264,231 +272,231 @@ function Step1({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Card title="Informação básica" icon="info">
-        <Field label="Título" required error={errors.title}>
-          <input className={INPUT} placeholder="Apartamento moderno em Lisboa"
+      <Card title={t('cardBasic')} icon="info">
+        <Field label={t('titleLabel')} required error={errors.title}>
+          <input className={INPUT} placeholder={t('titlePlaceholder')}
             value={form.title} onChange={(e) => set('title', e.target.value)} />
         </Field>
 
-        <Field label="Slug (URL)" required error={errors.slug}>
-          <input className={INPUT} placeholder="apartamento-moderno-lisboa"
+        <Field label={t('slugLabel')} required error={errors.slug}>
+          <input className={INPUT} placeholder={t('slugPlaceholder')}
             value={form.slug} onChange={(e) => { setSlugManual(true); set('slug', e.target.value) }} />
         </Field>
 
-        <Field label="Descrição principal" required error={errors.description}>
+        <Field label={t('descriptionLabel')} required error={errors.description}>
           <textarea
             className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 resize-none focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/20 focus:border-[#8b1a1a] transition"
             rows={4}
-            placeholder="Breve descrição comercial…"
+            placeholder={t('descriptionPlaceholder')}
             value={form.description}
             onChange={(e) => set('description', e.target.value)}
           />
         </Field>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Tipo de alojamento">
+          <Field label={t('typeLabel')}>
             <select className={SELECT} value={form.type} onChange={(e) => set('type', e.target.value)}>
-              <option value="APARTMENT">Apartamento</option>
-              <option value="HOUSE">Casa</option>
-              <option value="VILLA">Vila</option>
-              <option value="STUDIO">Estúdio</option>
-              <option value="ROOM">Quarto</option>
+              <option value="APARTMENT">{t('typeApartment')}</option>
+              <option value="HOUSE">{t('typeHouse')}</option>
+              <option value="VILLA">{t('typeVilla')}</option>
+              <option value="STUDIO">{t('typeStudio')}</option>
+              <option value="ROOM">{t('typeRoom')}</option>
             </select>
           </Field>
         </div>
       </Card>
 
-      <Card title="Localização" icon="location_on">
-        <Field label="Morada" required error={errors.address}>
-          <input className={INPUT} placeholder="Rua do Carmo 45"
+      <Card title={t('locationTitle')} icon="location_on">
+        <Field label={t('addressLabel')} required error={errors.address}>
+          <input className={INPUT} placeholder={t('addressPlaceholder')}
             value={form.address} onChange={(e) => set('address', e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Cidade" required error={errors.city}>
-            <input className={INPUT} placeholder="Lisboa"
+          <Field label={t('cityLabel')} required error={errors.city}>
+            <input className={INPUT} placeholder={t('cityPlaceholder')}
               value={form.city} onChange={(e) => set('city', e.target.value)} />
           </Field>
-          <Field label="Código postal">
+          <Field label={t('zipLabel')}>
             <input className={INPUT} placeholder="1200-011"
               value={form.zipCode} onChange={(e) => set('zipCode', e.target.value)} />
           </Field>
         </div>
       </Card>
 
-      <Card title="Detalhes do alojamento" icon="home">
+      <Card title={t('detailsTitle')} icon="home">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Field label="Hóspedes máx." required error={errors.maxGuests}>
+          <Field label={t('maxGuestsLabel')} required error={errors.maxGuests}>
             <input className={INPUT} type="number" min={1} value={form.maxGuests}
               onChange={(e) => set('maxGuests', e.target.value)} />
           </Field>
-          <Field label="Quartos">
+          <Field label={t('bedroomsLabel')}>
             <input className={INPUT} type="number" min={0} value={form.bedrooms}
               onChange={(e) => set('bedrooms', e.target.value)} />
           </Field>
-          <Field label="Casas de banho">
+          <Field label={t('bathroomsLabel')}>
             <input className={INPUT} type="number" min={0} value={form.bathrooms}
               onChange={(e) => set('bathrooms', e.target.value)} />
           </Field>
-          <Field label="Camas">
+          <Field label={t('bedsLabel')}>
             <input className={INPUT} type="number" min={1} value={form.beds}
               onChange={(e) => set('beds', e.target.value)} />
           </Field>
         </div>
-        <Field label="Área (m²)">
+        <Field label={t('areaLabel')}>
           <input className={INPUT} type="number" min={1} value={form.area}
             onChange={(e) => set('area', e.target.value)} placeholder="0" />
         </Field>
       </Card>
 
       {/* ── Detalhes do espaço (Modified from HEAD) ── */}
-      <Card title="Detalhes do espaço" icon="architecture">
-        <Field label="Tipo de chegada">
+      <Card title={t('spaceDetailsTitle')} icon="architecture">
+        <Field label={t('arrivalTypeLabel')}>
           <div className="flex flex-wrap gap-4 mt-2">
             <label className="flex-1 min-w-[200px] cursor-pointer group">
               <input type="radio" name="arrivalType" className="sr-only"
                 checked={form.arrivalType === 'autonomous'} onChange={() => set('arrivalType', 'autonomous')} />
               <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'autonomous' ? 'border-[#8b1a1a] bg-[#8b1a1a]/5' : 'border-slate-100 hover:border-slate-200'}`}>
-                <p className="font-bold text-sm text-[#1a1a2e]">Chegada autónoma</p>
-                <p className="text-xs text-slate-500 mt-1">O hóspede recebe instruções e acede sozinho</p>
+                <p className="font-bold text-sm text-[#1a1a2e]">{t('arrivalAutonomous')}</p>
+                <p className="text-xs text-slate-500 mt-1">{t('arrivalAutonomousDesc')}</p>
               </div>
             </label>
             <label className="flex-1 min-w-[200px] cursor-pointer group">
               <input type="radio" name="arrivalType" className="sr-only"
                 checked={form.arrivalType === 'guided'} onChange={() => set('arrivalType', 'guided')} />
               <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'guided' ? 'border-[#8b1a1a] bg-[#8b1a1a]/5' : 'border-slate-100 hover:border-slate-200'}`}>
-                <p className="font-bold text-sm text-[#1a1a2e]">Chegada acompanhada</p>
-                <p className="text-xs text-slate-500 mt-1">O anfitrião recebe o hóspede pessoalmente</p>
+                <p className="font-bold text-sm text-[#1a1a2e]">{t('arrivalGuided')}</p>
+                <p className="text-xs text-slate-500 mt-1">{t('arrivalGuidedDesc')}</p>
               </div>
             </label>
           </div>
         </Field>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Field label="Número de pisos">
+          <Field label={t('floorsLabel')}>
             <input className={INPUT} type="number" min="1" max="20" value={form.floors}
               onChange={(e) => set('floors', e.target.value)} />
-            <p className="text-[11px] text-slate-400 mt-1">Pisos totais do alojamento</p>
+            <p className="text-[11px] text-slate-400 mt-1">{t('floorsHint')}</p>
           </Field>
           <div className="flex items-center">
             {Number(form.floors) > 1 && (
-              <ToggleSwitch checked={form.hasElevator} onChange={(v) => set('hasElevator', v)} label="Tem elevador?" />
+              <ToggleSwitch checked={form.hasElevator} onChange={(v) => set('hasElevator', v)} label={t('elevatorLabel')} />
             )}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 pt-2">
-          <ToggleSwitch checked={form.towelsIncluded} onChange={(v) => set('towelsIncluded', v)} label="Toalhas e lençóis incluídos" helper="Linho de cama e banho" />
-          <ToggleSwitch checked={form.petsAllowed} onChange={(v) => set('petsAllowed', v)} label="Animais de estimação" />
-          <ToggleSwitch checked={form.childrenAllowed} onChange={(v) => set('childrenAllowed', v)} label="Apto para crianças" helper="A partir de 2 anos" />
-          <ToggleSwitch checked={form.smokingAllowed} onChange={(v) => set('smokingAllowed', v)} label="Permitido fumar" />
+          <ToggleSwitch checked={form.towelsIncluded} onChange={(v) => set('towelsIncluded', v)} label={t('towelsLabel')} helper={t('towelsHelper')} />
+          <ToggleSwitch checked={form.petsAllowed} onChange={(v) => set('petsAllowed', v)} label={t('petsLabel')} />
+          <ToggleSwitch checked={form.childrenAllowed} onChange={(v) => set('childrenAllowed', v)} label={t('childrenLabel')} helper={t('childrenHelper')} />
+          <ToggleSwitch checked={form.smokingAllowed} onChange={(v) => set('smokingAllowed', v)} label={t('smokingLabel')} />
         </div>
       </Card>
 
       {/* ── Informação para hóspedes (Modified from HEAD) ── */}
-      <Card title="Informação para hóspedes" icon="chat">
+      <Card title={t('guestInfoTitle')} icon="chat">
         <div className="space-y-5">
-          <Field label="Descrição detalhada do espaço">
+          <Field label={t('spaceDescriptionLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-32 resize-none"
-              placeholder="Como está organizado o espaço, quartos, áreas comuns..."
+              placeholder={t('spaceDescriptionPlaceholder')}
               value={form.spaceDescription} onChange={(e) => set('spaceDescription', e.target.value)} />
           </Field>
-          <Field label="Instruções de acesso">
+          <Field label={t('accessInfoLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-24 resize-none"
-              placeholder="Como entrar no prédio, códigos, chaves..."
+              placeholder={t('accessInfoPlaceholder')}
               value={form.accessInfo} onChange={(e) => set('accessInfo', e.target.value)} />
           </Field>
-          <Field label="Interação com hóspedes">
+          <Field label={t('interactionLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-24 resize-none"
-              placeholder="Disponibilidade para apoio durante a estadia..."
+              placeholder={t('interactionPlaceholder')}
               value={form.interactionInfo} onChange={(e) => set('interactionInfo', e.target.value)} />
           </Field>
-          <Field label="Informação adicional">
+          <Field label={t('additionalLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-24 resize-none"
-              placeholder="Eventos locais, transportes, dicas..."
+              placeholder={t('additionalPlaceholder')}
               value={form.additionalInfo} onChange={(e) => set('additionalInfo', e.target.value)} />
           </Field>
         </div>
       </Card>
 
-      <Card title="Regras e Comodidades extra" icon="rule">
+      <Card title={t('rulesTitle')} icon="rule">
         <div className="space-y-5">
-          <Field label="Estacionamento">
+          <Field label={t('parkingLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-20 resize-none"
-              placeholder="Informação sobre onde estacionar…"
+              placeholder={t('parkingPlaceholder')}
               value={form.parkingInfo} onChange={(e) => set('parkingInfo', e.target.value)} />
           </Field>
-          <Field label="Serviços extra">
+          <Field label={t('extraServicesLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-20 resize-none"
-              placeholder="Pequeno-almoço, transfer, etc…"
+              placeholder={t('extraServicesPlaceholder')}
               value={form.extraServices} onChange={(e) => set('extraServices', e.target.value)} />
           </Field>
-          <Field label="Normas da casa">
+          <Field label={t('houseRulesLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-24 resize-none"
-              placeholder="Horário de silêncio, lixo, etc…"
+              placeholder={t('houseRulesPlaceholder')}
               value={form.houseRules} onChange={(e) => set('houseRules', e.target.value)} />
           </Field>
         </div>
       </Card>
 
-      <Card title="Sobre o anfitrião" icon="person">
+      <Card title={t('hostTitle')} icon="person">
         <div className="space-y-5">
-          <Field label="Número de licença AL">
+          <Field label={t('licenseLabel')}>
             <input className={INPUT} placeholder="XXXXX/AL" value={form.licenseNumber} onChange={(e) => set('licenseNumber', e.target.value)} />
           </Field>
-          <Field label="Biografia do anfitrião">
+          <Field label={t('hostBioLabel')}>
             <textarea className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm h-32 resize-none"
-              placeholder="Fale um pouco sobre si…"
+              placeholder={t('hostBioPlaceholder')}
               value={form.hostDescription} onChange={(e) => set('hostDescription', e.target.value)} />
           </Field>
         </div>
       </Card>
 
-      <Card title="Preços e Datas" icon="payments">
+      <Card title={t('pricingTitle')} icon="payments">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label="Preço / noite (€)" required error={errors.pricePerNight}>
+          <Field label={t('priceLabel')} required error={errors.pricePerNight}>
             <input className={INPUT} type="number" min={0} step="0.01" value={form.pricePerNight}
               onChange={(e) => set('pricePerNight', e.target.value)} />
           </Field>
-          <Field label="Taxa limpeza (€)">
+          <Field label={t('cleaningLabel')}>
             <input className={INPUT} type="number" min={0} value={form.cleaningFee}
               onChange={(e) => set('cleaningFee', e.target.value)} />
           </Field>
-          <Field label="Depósito (€)">
+          <Field label={t('depositLabel')}>
             <input className={INPUT} type="number" min={0} value={form.securityDeposit}
               onChange={(e) => set('securityDeposit', e.target.value)} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Check-in">
+          <Field label={t('checkIn')}>
             <input className={INPUT} type="time" value={form.checkInTime}
               onChange={(e) => set('checkInTime', e.target.value)} />
           </Field>
-          <Field label="Check-out">
+          <Field label={t('checkOut')}>
             <input className={INPUT} type="time" value={form.checkOutTime}
               onChange={(e) => set('checkOutTime', e.target.value)} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Noites mínimas">
+          <Field label={t('minNightsLabel')}>
             <input className={INPUT} type="number" min={1} value={form.minNights}
               onChange={(e) => set('minNights', e.target.value)} />
           </Field>
-          <Field label="Noites máximas">
+          <Field label={t('maxNightsLabel')}>
             <input className={INPUT} type="number" min={1} value={form.maxNights}
               onChange={(e) => set('maxNights', e.target.value)} />
           </Field>
         </div>
-        <Field label="Política de cancelamento">
+        <Field label={t('policyLabel')}>
           <select className={SELECT} value={form.cancellationPolicy}
             onChange={(e) => set('cancellationPolicy', e.target.value)}>
-            <option value="FLEXIBLE">Flexível — cancelamento gratuito até 24h antes</option>
-            <option value="MODERATE">Moderada — reembolso parcial até 5 dias antes</option>
-            <option value="STRICT">Estrita — não reembolsável</option>
+            <option value="FLEXIBLE">{t('policyFlexible')}</option>
+            <option value="MODERATE">{t('policyModerate')}</option>
+            <option value="STRICT">{t('policyStrict')}</option>
           </select>
         </Field>
 
         <div className="pt-2">
-          <Field label="Dias para cancelamento gratuito">
+          <Field label={t('cancellationDaysLabel')}>
             <input className={INPUT} type="number" min="0" value={form.cancellationDays}
               onChange={(e) => set('cancellationDays', e.target.value)} />
           </Field>
@@ -503,7 +511,7 @@ function Step1({
             onChange={(e) => set('hasRooms', e.target.checked)}
           />
           <span className="text-sm font-semibold text-slate-700">
-            Esta propriedade permite reservar quartos individuais separadamente
+            {t('hasRoomsLabel')}
           </span>
         </label>
       </Card>
@@ -511,9 +519,9 @@ function Step1({
       {/* ── hasRooms=true notice ── */}
       {form.hasRooms && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl px-5 py-4 text-sm text-blue-800">
-          <p className="font-semibold mb-1">Propriedade com quartos individuais</p>
+          <p className="font-semibold mb-1">{t('hasRoomsNoticeTitle')}</p>
           <p className="text-blue-700">
-            Os detalhes de camas e comodidades serão configurados em cada quarto individualmente no próximo passo.
+            {t('hasRoomsNoticeDesc')}
           </p>
         </div>
       )}
@@ -521,24 +529,24 @@ function Step1({
       {/* ── Configuração do espaço (only when hasRooms=false) ── */}
       {!form.hasRooms && (
         <>
-          <Card title="Casa de banho" icon="bathtub">
-            <Field label="Tipo de casa de banho">
+          <Card title={t('bathroomTitle')} icon="bathtub">
+            <Field label={t('bathroomTypeLabel')}>
               <select className={SELECT} value={form.bathroomType}
                 onChange={(e) => set('bathroomType', e.target.value)}>
-                <option value="private">Casa de banho privada</option>
-                <option value="shared">Casa de banho partilhada</option>
+                <option value="private">{tCommon('bathroomType.private')}</option>
+                <option value="shared">{tCommon('bathroomType.shared')}</option>
               </select>
             </Field>
           </Card>
 
-          <Card title="Camas do alojamento" icon="bed">
+          <Card title={t('bedsCardTitle')} icon="bed">
             <BedPicker
               value={spaceConfig.bedsList}
               onChange={(v) => setSpaceConfig((p) => ({ ...p, bedsList: v }))}
             />
           </Card>
 
-          <Card title="Serviços incluídos" icon="check_circle">
+          <Card title={t('servicesCardTitle')} icon="check_circle">
             <ServicesChecklist
               value={spaceConfig.services}
               onChange={(v) => setSpaceConfig((p) => ({ ...p, services: v }))}
@@ -558,7 +566,7 @@ function Step1({
       <div className="flex items-center gap-3 pb-8">
         <Link href="/dashboard/properties"
           className="px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-          Cancelar
+          {tCommon('cancel')}
         </Link>
         <button
           type="submit"
@@ -566,11 +574,11 @@ function Step1({
           className="ml-auto px-8 py-2.5 bg-[#8b1a1a] hover:bg-[#6d1414] text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-60"
         >
           {isSubmitting ? (
-            <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> A guardar…</>
+            <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('saving')}</>
           ) : form.hasRooms ? (
-            <>Continuar <span className="material-symbols-outlined text-base">arrow_forward</span></>
+            <>{t('continue')} <span className="material-symbols-outlined text-base">arrow_forward</span></>
           ) : (
-            <><span className="material-symbols-outlined text-lg">add</span> Criar Propriedade</>
+            <><span className="material-symbols-outlined text-lg">add</span> {t('createProperty')}</>
           )}
         </button>
       </div>
@@ -591,6 +599,8 @@ function InlineRoomForm({
   onSaved: (room: RoomDraft) => void
   onCancel: () => void
 }) {
+  const t = useTranslations('Dashboard.newProperty')
+  const tCommon = useTranslations('Dashboard.common')
   const [name, setName] = useState('')
   const [type, setType] = useState('DOUBLE')
   const [price, setPrice] = useState('')
@@ -611,11 +621,11 @@ function InlineRoomForm({
 
   async function handleSave() {
     if (!name.trim()) {
-      setError('O nome do quarto é obrigatório')
+      setError(t('nameRequired'))
       return
     }
     if (!price || Number(price) <= 0) {
-      setError('O preço por noite é obrigatório')
+      setError(t('priceRequired'))
       return
     }
     setSaving(true)
@@ -640,7 +650,7 @@ function InlineRoomForm({
       })
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error || 'Erro ao guardar quarto')
+        setError(json.error || t('saveRoomError'))
         return
       }
       onSaved({
@@ -656,44 +666,45 @@ function InlineRoomForm({
       })
       reset()
       sileo.success({
-        title: 'Quarto adicionado!',
-        description: `${name.trim()} foi adicionado com sucesso`,
+        title: t('roomAddedTitle'),
+        description: t('roomAddedDesc', { name: name.trim() }),
       })
     } catch {
-      setError('Erro de ligação. Tente novamente')
+      setError(t('connectionError'))
     } finally {
       setSaving(false)
     }
   }
 
-  const roomTypeLabel = ROOM_TYPES.find((t) => t.value === type)?.label ?? type
+  const roomTypeKey = ROOM_TYPE_KEY[type]
+  const roomTypeLabel = roomTypeKey ? tCommon(`roomType.${roomTypeKey}`) : type
 
   return (
     <div className="border-2 border-[#8b1a1a]/20 rounded-2xl bg-white p-5 space-y-4">
       <h4 className="text-sm font-bold text-[#1a1a2e] flex items-center gap-2">
         <span className="material-symbols-outlined text-[#8b1a1a] text-base">add_box</span>
-        Novo quarto
+        {t('newRoomTitle')}
       </h4>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Nome do quarto" required>
-          <input className={INPUT} placeholder="ex: Quarto Vista Mar" value={name} onChange={(e) => setName(e.target.value)} />
+        <Field label={t('roomNameLabel')} required>
+          <input className={INPUT} placeholder={t('roomNamePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
-        <Field label="Tipo">
+        <Field label={t('roomTypeLabel')}>
           <select className={SELECT} value={type} onChange={(e) => setType(e.target.value)}>
-            {ROOM_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            {ROOM_TYPES.map((roomType) => <option key={roomType.value} value={roomType.value}>{tCommon(`roomType.${roomType.key}`)}</option>)}
           </select>
         </Field>
-        <Field label="Preço por noite (€)" required>
+        <Field label={t('priceLabelRoom')} required>
           <input className={INPUT} type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
-        <Field label="Hóspedes máx.">
+        <Field label={t('maxGuestsLabel')}>
           <input className={INPUT} type="number" min={1} value={maxGuests} onChange={(e) => setMaxGuests(e.target.value)} />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Quartos">
+        <Field label={t('bedroomsLabel')}>
           <input
             className={INPUT}
             type="number"
@@ -703,7 +714,7 @@ function InlineRoomForm({
             onChange={(e) => setBedrooms(e.target.value)}
           />
         </Field>
-        <Field label="Casas de banho">
+        <Field label={t('bathroomsLabel')}>
           <input
             className={INPUT}
             type="number"
@@ -715,15 +726,15 @@ function InlineRoomForm({
         </Field>
       </div>
 
-      <Field label="Casa de banho">
+      <Field label={t('bathroomTitle')}>
         <select className={SELECT} value={bathroomType} onChange={(e) => setBathroomType(e.target.value)}>
-          <option value="private">Casa de banho privada</option>
-          <option value="shared">Casa de banho partilhada</option>
+          <option value="private">{tCommon('bathroomType.private')}</option>
+          <option value="shared">{tCommon('bathroomType.shared')}</option>
         </select>
       </Field>
 
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Camas</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{t('bedsTitle')}</p>
         <BedPicker value={bedsList} onChange={setBedsList} />
       </div>
 
@@ -732,7 +743,7 @@ function InlineRoomForm({
           <span className="material-symbols-outlined text-base text-slate-400 group-open:rotate-90 transition-transform">
             chevron_right
           </span>
-          Serviços e comodidades
+          {t('servicesTitle')}
         </summary>
         <div className="mt-3">
           <ServicesChecklist value={services} onChange={setServices} />
@@ -744,9 +755,9 @@ function InlineRoomForm({
       )}
 
       <div className="flex gap-3 pt-1">
-        <button type="button" onClick={onCancel} className="px-5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Cancelar</button>
+        <button type="button" onClick={onCancel} className="px-5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">{tCommon('cancel')}</button>
         <button type="button" onClick={handleSave} disabled={saving} className="ml-auto px-6 py-2 bg-[#1a1a2e] text-white rounded-xl text-sm font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2">
-          {saving ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> A guardar…</> : <><span className="material-symbols-outlined text-base">add</span> Adicionar quarto — {roomTypeLabel}</>}
+          {saving ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('saving')}</> : <><span className="material-symbols-outlined text-base">add</span> {t('addRoom', { type: roomTypeLabel })}</>}
         </button>
       </div>
     </div>
@@ -764,8 +775,9 @@ function Step2({
   onBack: () => void
   onContinue: () => void
 }) {
+  const t = useTranslations('Dashboard.newProperty')
+  const tCommon = useTranslations('Dashboard.common')
   const [showForm, setShowForm] = useState(false)
-  const ROOM_TYPE_LABELS: Record<string, string> = Object.fromEntries(ROOM_TYPES.map((t) => [t.value, t.label]))
 
   function removeRoom(localId: string) {
     setRooms((prev) => prev.filter((r) => r.localId !== localId))
@@ -774,8 +786,8 @@ function Step2({
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-xl font-extrabold text-[#1a1a2e] tracking-tight">Adicione os quartos</h3>
-        <p className="text-sm text-slate-500 mt-1">Mínimo 1 quarto necessário para continuar.</p>
+        <h3 className="text-xl font-extrabold text-[#1a1a2e] tracking-tight">{t('roomsTitle')}</h3>
+        <p className="text-sm text-slate-500 mt-1">{t('roomsSubtitle')}</p>
       </div>
 
       <section className="space-y-4">
@@ -786,9 +798,9 @@ function Step2({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-[#1a1a2e] text-sm truncate">{room.name}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{ROOM_TYPE_LABELS[room.type] ?? room.type}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">{ROOM_TYPE_KEY[room.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[room.type]}`) : room.type}</span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">€{room.pricePerNight}/noite · {room.maxGuests} hóspedes</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{t('pricePerNight', { price: String(room.pricePerNight) })} · {t('guestsCount', { count: room.maxGuests })}</p>
                 </div>
                 <button onClick={() => removeRoom(room.localId)} className="text-slate-400 hover:text-red-500 transition-colors p-1.5 rounded-lg hover:bg-red-50"><span className="material-symbols-outlined text-base">delete</span></button>
               </div>
@@ -797,7 +809,7 @@ function Step2({
         )}
 
         {rooms.length === 0 && !showForm && (
-          <p className="text-sm text-slate-400 italic">Nenhum quarto adicionado ainda.</p>
+          <p className="text-sm text-slate-400 italic">{t('noRooms')}</p>
         )}
 
         {showForm && (
@@ -815,10 +827,10 @@ function Step2({
 
       <div className="flex items-center gap-3 pb-8 pt-4 border-t border-slate-100">
         <button type="button" onClick={onBack} className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
-          <span className="material-symbols-outlined text-base">arrow_back</span> Voltar
+          <span className="material-symbols-outlined text-base">arrow_back</span> {tCommon('back')}
         </button>
         <button type="button" onClick={onContinue} disabled={rooms.length === 0} className="ml-auto px-8 py-2.5 bg-[#8b1a1a] hover:bg-[#6d1414] text-white rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-40">
-          Continuar <span className="material-symbols-outlined text-base">arrow_forward</span>
+          {t('continue')} <span className="material-symbols-outlined text-base">arrow_forward</span>
         </button>
       </div>
     </div>
@@ -835,10 +847,11 @@ function Step3({
   propertyId: string
   onBack: () => void
 }) {
+  const t = useTranslations('Dashboard.newProperty')
+  const tCommon = useTranslations('Dashboard.common')
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [apiError, setApiError] = useState<string | null>(null)
-  const ROOMS_LABELS = Object.fromEntries(ROOM_TYPES.map((t) => [t.value, t.label]))
 
   async function handleFinalize() {
     setSaving(true); setApiError(null)
@@ -850,12 +863,12 @@ function Step3({
       })
       if (!res.ok) {
         const json = await res.json()
-        setApiError(json.error || 'Erro ao publicar.')
+        setApiError(json.error || t('publishError'))
         return
       }
       router.push(`/dashboard/properties/${propertyId}/images?created=1`)
     } catch {
-      setApiError('Erro de ligação.')
+      setApiError(t('connectionError'))
     } finally {
       setSaving(false)
     }
@@ -864,24 +877,24 @@ function Step3({
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-        <h3 className="text-sm font-bold text-[#1a1a2e] uppercase tracking-wider">Propriedade</h3>
+        <h3 className="text-sm font-bold text-[#1a1a2e] uppercase tracking-wider">{t('propertyTitle')}</h3>
         <p className="font-bold text-lg">{form.title}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-slate-600">
-          <p>Localização: <strong>{form.city}, {form.country}</strong></p>
-          <p>Preço base: <strong>€{form.pricePerNight}/noite</strong></p>
-          <p>Ocupação: <strong>até {form.maxGuests} hóspedes</strong></p>
-          <p>Tipo: <strong>{form.type}</strong></p>
+          <p>{t('locationLine', { value: `${form.city}, ${form.country}` })}</p>
+          <p>{t('basePriceLine', { value: t('pricePerNight', { price: String(form.pricePerNight) }) })}</p>
+          <p>{t('occupancyLine', { value: t('upToGuests', { count: form.maxGuests }) })}</p>
+          <p>{t('typeLine', { value: form.type })}</p>
         </div>
       </div>
 
       {rooms.length > 0 && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
-          <h3 className="text-sm font-bold text-[#1a1a2e] uppercase tracking-wider">Quartos ({rooms.length})</h3>
+          <h3 className="text-sm font-bold text-[#1a1a2e] uppercase tracking-wider">{t('roomsReviewTitle', { count: rooms.length })}</h3>
           <div className="divide-y divide-slate-100">
             {rooms.map((r) => (
               <div key={r.localId} className="py-2 flex justify-between text-sm">
-                <span>{r.name} ({ROOMS_LABELS[r.type] || r.type})</span>
-                <span className="font-bold">€{r.pricePerNight}/noite</span>
+                <span>{r.name} ({ROOM_TYPE_KEY[r.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[r.type]}`) : r.type})</span>
+                <span className="font-bold">{t('pricePerNight', { price: String(r.pricePerNight) })}</span>
               </div>
             ))}
           </div>
@@ -891,9 +904,9 @@ function Step3({
       {apiError && <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">{apiError}</div>}
 
       <div className="flex items-center gap-3 pb-8 pt-4 border-t border-slate-100">
-        <button type="button" onClick={onBack} className="px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Voltar</button>
+        <button type="button" onClick={onBack} className="px-6 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors">{tCommon('back')}</button>
         <button type="button" onClick={handleFinalize} disabled={saving} className="ml-auto px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition-all flex items-center gap-2 disabled:opacity-60">
-          {saving ? 'A publicar…' : <><span className="material-symbols-outlined text-base">check</span> Publicar propriedade</>}
+          {saving ? t('publishing') : <><span className="material-symbols-outlined text-base">check</span> {t('publish')}</>}
         </button>
       </div>
     </div>
@@ -903,6 +916,7 @@ function Step3({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function NewPropertyPage() {
+  const t = useTranslations('Dashboard.newProperty')
   const router = useRouter()
   const [step, setStep] = useState<1 | 2 | 3>(1)
   const [form, setForm] = useState<Step1State>(STEP1_INITIAL)
@@ -916,12 +930,12 @@ export default function NewPropertyPage() {
 
   function validateStep1(): boolean {
     const e: Partial<Record<keyof Step1State, string>> = {}
-    if (!form.title.trim()) e.title = 'Título é obrigatório'
-    if (!form.slug.trim()) e.slug = 'Slug é obrigatório'
-    if (!form.description.trim()) e.description = 'Descrição é obrigatória'
-    if (!form.address.trim()) e.address = 'Morada é obrigatória'
-    if (!form.city.trim()) e.city = 'Cidade é obrigatória'
-    if (!form.pricePerNight || Number(form.pricePerNight) <= 0) e.pricePerNight = 'Preço inválido'
+    if (!form.title.trim()) e.title = t('errors.titleRequired')
+    if (!form.slug.trim()) e.slug = t('errors.slugRequired')
+    if (!form.description.trim()) e.description = t('errors.descriptionRequired')
+    if (!form.address.trim()) e.address = t('errors.addressRequired')
+    if (!form.city.trim()) e.city = t('errors.cityRequired')
+    if (!form.pricePerNight || Number(form.pricePerNight) <= 0) e.pricePerNight = t('errors.priceInvalid')
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -985,10 +999,10 @@ export default function NewPropertyPage() {
         body: JSON.stringify(buildPayload('ACTIVE')),
       })
       const data = await res.json()
-      if (!res.ok) { setApiError(data.error || 'Erro ao criar.'); return }
+      if (!res.ok) { setApiError(data.error || t('errors.createError')); return }
       router.push(`/dashboard/properties/${data.data.id}/images?created=1`)
     } catch {
-      setApiError('Erro de ligação.')
+      setApiError(t('connectionError'))
     } finally {
       setIsSubmitting(false)
     }
@@ -1004,10 +1018,10 @@ export default function NewPropertyPage() {
         body: JSON.stringify(buildPayload('DRAFT')),
       })
       const data = await res.json()
-      if (!res.ok) { setApiError(data.error || 'Erro ao guardar.'); return }
+      if (!res.ok) { setApiError(data.error || t('errors.saveError')); return }
       setPropertyId(data.data.id); setStep(2)
     } catch {
-      setApiError('Erro de ligação.')
+      setApiError(t('connectionError'))
     } finally {
       setIsSubmitting(false)
     }
@@ -1021,8 +1035,8 @@ export default function NewPropertyPage() {
         <button onClick={() => step > 1 ? setStep((s) => (s - 1) as 1 | 2) : router.back()}
           className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 transition-colors"><span className="material-symbols-outlined text-lg">arrow_back</span></button>
         <div>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">Nova Propriedade</h2>
-          <p className="text-sm text-slate-500">{step === 1 ? 'Configure os dados principais' : step === 2 ? 'Adicione os quartos' : 'Confirmação final'}</p>
+          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('mainTitle')}</h2>
+          <p className="text-sm text-slate-500">{step === 1 ? t('step1Subtitle') : step === 2 ? t('step2Subtitle') : t('step3Subtitle')}</p>
         </div>
       </div>
 

@@ -5,30 +5,31 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import BedPicker from '@/domains/room/components/BedPicker'
 import ServicesChecklist from '@/domains/room/components/ServicesChecklist'
+import { useTranslations } from 'next-intl'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ROOM_TYPES = [
-  { value: 'SINGLE',       label: 'Individual'          },
-  { value: 'DOUBLE',       label: 'Duplo'               },
-  { value: 'TWIN',         label: 'Twin'                },
-  { value: 'SUITE',        label: 'Suite'               },
-  { value: 'JUNIOR_SUITE', label: 'Suite Junior'        },
-  { value: 'FAMILY',       label: 'Familiar'            },
-  { value: 'STUDIO',       label: 'Estúdio'             },
-  { value: 'ENTIRE_PLACE', label: 'Alojamento completo' },
-]
+  { value: 'SINGLE',       key: 'single'      },
+  { value: 'DOUBLE',       key: 'double'      },
+  { value: 'TWIN',         key: 'twin'        },
+  { value: 'SUITE',        key: 'suite'       },
+  { value: 'JUNIOR_SUITE', key: 'juniorSuite' },
+  { value: 'FAMILY',       key: 'family'      },
+  { value: 'STUDIO',       key: 'studio'      },
+  { value: 'ENTIRE_PLACE', key: 'entirePlace' },
+] as const
 
 const ROOM_STATUSES = [
-  { value: 'ACTIVE',      label: 'Ativo'           },
-  { value: 'INACTIVE',    label: 'Inativo'         },
-  { value: 'MAINTENANCE', label: 'Em manutenção'   },
-]
+  { value: 'ACTIVE',      key: 'active'      },
+  { value: 'INACTIVE',    key: 'inactive'    },
+  { value: 'MAINTENANCE', key: 'maintenance' },
+] as const
 
 const BATHROOM_TYPES = [
-  { value: 'private', label: 'Casa de banho privada'    },
-  { value: 'shared',  label: 'Casa de banho partilhada' },
-]
+  { value: 'private', key: 'private' },
+  { value: 'shared',  key: 'shared'  },
+] as const
 
 // ─── Form state ───────────────────────────────────────────────────────────────
 
@@ -48,6 +49,8 @@ interface FormState {
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function NewRoomPage() {
+  const t = useTranslations('Dashboard.rooms')
+  const tCommon = useTranslations('Dashboard.common')
   const router     = useRouter()
   const params     = useParams<{ id: string }>()
   const propertyId = params.id
@@ -105,7 +108,7 @@ export default function NewRoomPage() {
 
       router.push(`/dashboard/properties/${propertyId}/rooms/${json.data.id}/images`)
     } catch {
-      setError('Erro de ligação. Tente novamente.')
+      setError(t('connectionError'))
     } finally {
       setLoading(false)
     }
@@ -118,42 +121,42 @@ export default function NewRoomPage() {
         <Link
           href={`/dashboard/properties/${propertyId}/rooms`}
           className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
-          title="Voltar"
+          title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
         <div>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">Novo Quarto</h2>
-          <p className="text-slate-500 text-sm mt-0.5">Preencha os detalhes do quarto.</p>
+          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('newTitle')}</h2>
+          <p className="text-slate-500 text-sm mt-0.5">{t('newSubtitle')}</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
 
         {/* ── Informações gerais ──────────────────────────────────────── */}
-        <Section title="Informações gerais" icon="info">
+        <Section title={t('generalTitle')} icon="info">
 
           {/* Name */}
           <div>
-            <Label required>Nome do quarto</Label>
+            <Label required>{t('nameLabel')}</Label>
             <input
               type="text"
               required
               value={form.name}
               onChange={(e) => set('name', e.target.value)}
-              placeholder="ex: Quarto Duplo Vista Mar"
+              placeholder={t('namePlaceholder')}
               className={inputCls}
             />
           </div>
 
           {/* Description */}
           <div>
-            <Label>Descrição</Label>
+            <Label>{t('descriptionLabel')}</Label>
             <textarea
               rows={3}
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
-              placeholder="Descrição opcional do quarto..."
+              placeholder={t('descriptionPlaceholder')}
               className={`${inputCls} resize-none`}
             />
           </div>
@@ -161,27 +164,27 @@ export default function NewRoomPage() {
           {/* Type + Status */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label required>Tipo</Label>
+              <Label required>{t('typeLabel')}</Label>
               <select
                 required
                 value={form.type}
                 onChange={(e) => set('type', e.target.value)}
                 className={`${inputCls} bg-white`}
               >
-                {ROOM_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>{t.label}</option>
+                {ROOM_TYPES.map((roomType) => (
+                  <option key={roomType.value} value={roomType.value}>{tCommon(`roomType.${roomType.key}`)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <Label>Estado</Label>
+              <Label>{t('statusLabel')}</Label>
               <select
                 value={form.status}
                 onChange={(e) => set('status', e.target.value)}
                 className={`${inputCls} bg-white`}
               >
-                {ROOM_STATUSES.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
+                {ROOM_STATUSES.map((status) => (
+                  <option key={status.value} value={status.value}>{tCommon(`roomStatus.${status.key}`)}</option>
                 ))}
               </select>
             </div>
@@ -190,7 +193,7 @@ export default function NewRoomPage() {
           {/* Guests + Price */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label required>Hóspedes máx.</Label>
+              <Label required>{t('maxGuestsLabel')}</Label>
               <input
                 type="number"
                 required
@@ -202,7 +205,7 @@ export default function NewRoomPage() {
               />
             </div>
             <div>
-              <Label required>Preço por noite (€)</Label>
+              <Label required>{t('priceLabel')}</Label>
               <input
                 type="number"
                 required
@@ -218,7 +221,7 @@ export default function NewRoomPage() {
           {/* Bedrooms + Order */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Quartos</Label>
+              <Label>{t('bedroomsLabel')}</Label>
               <input
                 type="number"
                 min={0}
@@ -229,7 +232,7 @@ export default function NewRoomPage() {
               />
             </div>
             <div>
-              <Label>Ordem de exibição</Label>
+              <Label>{t('orderLabel')}</Label>
               <input
                 type="number"
                 min={0}
@@ -242,23 +245,23 @@ export default function NewRoomPage() {
         </Section>
 
         {/* ── WC ──────────────────────────────────────────────────────── */}
-        <Section title="Casa de banho" icon="bathtub">
+        <Section title={t('bathroomTitle')} icon="bathtub">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label required>Tipo</Label>
+              <Label required>{t('bathroomTypeLabel')}</Label>
               <select
                 required
                 value={form.bathroomType}
                 onChange={(e) => set('bathroomType', e.target.value)}
                 className={`${inputCls} bg-white`}
               >
-                {BATHROOM_TYPES.map((b) => (
-                  <option key={b.value} value={b.value}>{b.label}</option>
+                {BATHROOM_TYPES.map((bathroomType) => (
+                  <option key={bathroomType.value} value={bathroomType.value}>{tCommon(`bathroomType.${bathroomType.key}`)}</option>
                 ))}
               </select>
             </div>
             <div>
-              <Label>Nº de casas de banho</Label>
+              <Label>{t('bathroomsLabel')}</Label>
               <input
                 type="number"
                 min={0}
@@ -272,12 +275,12 @@ export default function NewRoomPage() {
         </Section>
 
         {/* ── Camas ───────────────────────────────────────────────────── */}
-        <Section title="Camas" icon="bed">
+        <Section title={t('bedsTitle')} icon="bed">
           <BedPicker value={bedsList} onChange={setBedsList} />
         </Section>
 
         {/* ── Serviços incluídos ──────────────────────────────────────── */}
-        <Section title="Serviços incluídos" icon="check_circle">
+        <Section title={t('servicesTitle')} icon="check_circle">
           <ServicesChecklist value={services} onChange={setServices} />
         </Section>
 
@@ -295,13 +298,13 @@ export default function NewRoomPage() {
             disabled={loading}
             className="bg-[#8b1a1a] text-white px-8 py-2.5 rounded-xl font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
           >
-            {loading ? 'A criar...' : 'Criar quarto'}
+            {loading ? t('creating') : t('create')}
           </button>
           <Link
             href={`/dashboard/properties/${propertyId}/rooms`}
             className="px-6 py-2.5 rounded-xl font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors text-sm"
           >
-            Cancelar
+            {tCommon('cancel')}
           </Link>
         </div>
       </form>

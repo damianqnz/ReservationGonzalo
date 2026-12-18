@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 interface PendingPollingProps {
   bookingId: string
@@ -9,6 +10,7 @@ interface PendingPollingProps {
 
 export default function PendingPolling({ bookingId: _bookingId }: PendingPollingProps) {
   const router = useRouter()
+  const t = useTranslations('Guest.polling')
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -42,9 +44,9 @@ export default function PendingPolling({ bookingId: _bookingId }: PendingPolling
           />
         </svg>
       </div>
-      <h1 className="mb-3 text-xl font-bold font-display">A processar pagamento...</h1>
+      <h1 className="mb-3 text-xl font-bold font-display">{t('title')}</h1>
       <p className="text-gray-500">
-        A aguardar confirmação do pagamento. Esta página actualiza-se automaticamente.
+        {t('description')}
       </p>
     </div>
   )

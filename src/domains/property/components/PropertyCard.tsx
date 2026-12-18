@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { getImageUrl } from "@/shared/lib/cloudinary";
 
 interface PropertyCardProps {
@@ -15,7 +16,7 @@ interface PropertyCardProps {
   guests?: number;
 }
 
-export default function PropertyCard({
+export default async function PropertyCard({
   image,
   publicId,
   alt,
@@ -28,6 +29,7 @@ export default function PropertyCard({
   checkOut,
   guests,
 }: PropertyCardProps) {
+  const t = await getTranslations("Property.card");
   // Build URL with optional query parameters
   const query = new URLSearchParams();
   if (checkIn) query.set("checkIn", checkIn);
@@ -81,7 +83,7 @@ export default function PropertyCard({
             <span className="font-display font-bold text-text-main">
               {price}
             </span>
-            <span className="text-[14px] text-text-muted">/noite</span>
+            <span className="text-[14px] text-text-muted">{t("perNight")}</span>
           </div>
           <span className="material-symbols-outlined text-primary group-hover:translate-x-1 transition-transform">
             arrow_forward

@@ -2,21 +2,13 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import type { ClientRow } from '@/app/api/dashboard/clients/route'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PAGE_SIZE = 20
 
-const COUNTRY_NAMES: Record<string, string> = {
-  PT: 'Portugal',       ES: 'Espanha',        FR: 'França',
-  DE: 'Alemanha',       GB: 'Reino Unido',    IT: 'Itália',
-  BR: 'Brasil',         NL: 'Países Baixos',  BE: 'Bélgica',
-  US: 'Estados Unidos', CH: 'Suíça',          AT: 'Áustria',
-  PL: 'Polónia',        SE: 'Suécia',         NO: 'Noruega',
-  DK: 'Dinamarca',      FI: 'Finlândia',      IE: 'Irlanda',
-  CA: 'Canadá',         AU: 'Austrália',
-}
 
 const SOURCE_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
   DIRECT:  { label: 'Website',  bg: 'bg-emerald-50', text: 'text-emerald-700' },
@@ -32,20 +24,31 @@ const COUNTRY_FLAGS: Record<string, string> = {
   DK: '🇩🇰', FI: '🇫🇮', IE: '🇮🇪', CA: '🇨🇦', AU: '🇦🇺',
 }
 
-function countryDisplay(code: string | null): string {
+function countryName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
+function countryDisplay(code: string | null, locale: string): string {
   if (!code) return ''
   const flag = COUNTRY_FLAGS[code.toUpperCase()] ?? '🌍'
-  const name = COUNTRY_NAMES[code.toUpperCase()] ?? code
+  const name = countryName(code.toUpperCase(), locale)
   return `${flag} ${name}`
 }
 
-function fmtCurrency(amount: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount)
+function fmtCurrency(amount: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
-function fmtDate(dateStr: string): string {
-  const [y, m, d] = dateStr.split('-')
-  return `${d}/${m}/${y}`
+function fmtDate(dateStr: string, locale: string): string {
+  return new Date(`${dateStr}T00:00:00`).toLocaleDateString(locale, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -63,6 +66,9 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ClientsClient({ initialClients, properties }: Props) {
+  const t = useTranslations('Dashboard.clients')
+  const locale = useLocale()
+
   // ── Filters ──────────────────────────────────────────────────────────────
   const [search,      setSearch]      = useState('')
   const [country,     setCountry]     = useState('')
@@ -146,10 +152,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
     return {
       total:    total,
       marketing: marketingCount,
-      topCountry: topCountry ? countryDisplay(topCountry) : '—',
+      topCountry: topCountry ? countryDisplay(topCountry, locale) : '—',
       avgSpent,
     }
-  }, [clients, total])
+  }, [clients, total, locale])
 
   // ── Export URL (mirrors current filters) ─────────────────────────────────
   function exportUrl(): string {
@@ -169,9 +175,9 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       {/* Header */}
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">Clientes</h2>
+          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
           <p className="text-slate-500 mt-1">
-            {total} cliente{total !== 1 ? 's' : ''} no total
+            {t('totalCount', { count: total })}
           </p>
         </div>
         <a
@@ -180,16 +186,16 @@ export default function ClientsClient({ initialClients, properties }: Props) {
           className="flex items-center gap-2 bg-[#1a1a2e] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity active:scale-95"
         >
           <span className="material-symbols-outlined text-base">download</span>
-          Exportar CSV
+          {t('exportCsv')}
         </a>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Clientes"         value={String(stats.total)} />
-        <StatCard label="Aceitaram Marketing"    value={String(stats.marketing)} />
-        <StatCard label="País mais frequente"    value={stats.topCountry} small />
-        <StatCard label="Gasto médio / cliente"  value={fmtCurrency(stats.avgSpent)} />
+        <StatCard label={t('statTotal')}         value={String(stats.total)} />
+        <StatCard label={t('statMarketing')}    value={String(stats.marketing)} />
+        <StatCard label={t('statTopCountry')}    value={stats.topCountry} small />
+        <StatCard label={t('statAvgSpent')}  value={fmtCurrency(stats.avgSpent, locale)} />
       </div>
 
       {/* Filters */}
@@ -202,7 +208,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
             </span>
             <input
               type="text"
-              placeholder="Pesquisar por nome ou email"
+              placeholder={t('searchPlaceholder')}
               value={search}
               onChange={(e) => {
                 prepareForFilterChange()
@@ -221,10 +227,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
             }}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
           >
-            <option value="">Todos os países</option>
+            <option value="">{t('allCountries')}</option>
             {allCountries.map((c) => (
               <option key={c} value={c}>
-                {COUNTRY_FLAGS[c] ?? '🌍'} {COUNTRY_NAMES[c] ?? c}
+                {COUNTRY_FLAGS[c] ?? '🌍'} {countryName(c, locale)}
               </option>
             ))}
           </select>
@@ -238,10 +244,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
             }}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
           >
-            <option value="all">Todos os períodos</option>
-            <option value="30d">Últimos 30 dias</option>
-            <option value="90d">Últimos 90 dias</option>
-            <option value="1y">Último ano</option>
+            <option value="all">{t('allPeriods')}</option>
+            <option value="30d">{t('last30')}</option>
+            <option value="90d">{t('last90')}</option>
+            <option value="1y">{t('lastYear')}</option>
           </select>
 
           {/* Property (only if multiple) */}
@@ -254,7 +260,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
               }}
               className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
             >
-              <option value="">Todas as propriedades</option>
+              <option value="">{t('allProperties')}</option>
               {properties.map((p) => (
                 <option key={p.id} value={p.id}>{p.title}</option>
               ))}
@@ -283,7 +289,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
                 }`}
               />
             </button>
-            <span className="text-sm text-slate-600 font-medium">Só marketing</span>
+            <span className="text-sm text-slate-600 font-medium">{t('onlyMarketing')}</span>
           </label>
 
           {hasFilters && (
@@ -292,7 +298,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
               className="text-sm text-slate-500 hover:text-[#8b1a1a] flex items-center gap-1"
             >
               <span className="material-symbols-outlined text-base">close</span>
-              Limpar filtros
+              {t('clearFilters')}
             </button>
           )}
         </div>
@@ -301,7 +307,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       {/* Table */}
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="py-20 text-center text-slate-400 text-sm">A carregar...</div>
+          <div className="py-20 text-center text-slate-400 text-sm">{t('loading')}</div>
         ) : pageClients.length === 0 ? (
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (
@@ -310,15 +316,15 @@ export default function ClientsClient({ initialClients, properties }: Props) {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50">
-                    <Th>Cliente</Th>
-                    <Th>País</Th>
-                    <Th>Telefone</Th>
-                    <Th>Canal</Th>
-                    <Th>Reservas</Th>
-                    <Th>Total Gasto</Th>
-                    <Th>Última Reserva</Th>
-                    <Th>Marketing</Th>
-                    <Th>Ações</Th>
+                    <Th>{t('thClient')}</Th>
+                    <Th>{t('thCountry')}</Th>
+                    <Th>{t('thPhone')}</Th>
+                    <Th>{t('thChannel')}</Th>
+                    <Th>{t('thBookings')}</Th>
+                    <Th>{t('thTotalSpent')}</Th>
+                    <Th>{t('thLastBooking')}</Th>
+                    <Th>{t('thMarketing')}</Th>
+                    <Th>{t('thActions')}</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
@@ -333,7 +339,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
             {total > PAGE_SIZE && (
               <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100">
                 <p className="text-xs text-slate-500">
-                  Mostrando {fromIdx}–{toIdx} de {total} clientes
+                  {t('pagination', { from: fromIdx, to: toIdx, total })}
                 </p>
                 <div className="flex items-center gap-2">
                   <PaginationBtn
@@ -379,6 +385,8 @@ function Th({ children }: { children: React.ReactNode }) {
 }
 
 function ClientRow({ client: c }: { client: ClientRow }) {
+  const t = useTranslations('Dashboard.clients')
+  const locale = useLocale()
   return (
     <tr className="hover:bg-slate-50 transition-colors">
       {/* Cliente */}
@@ -390,7 +398,7 @@ function ClientRow({ client: c }: { client: ClientRow }) {
       {/* País */}
       <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
         {c.guestCountry
-          ? `${COUNTRY_FLAGS[c.guestCountry.toUpperCase()] ?? '🌍'} ${COUNTRY_NAMES[c.guestCountry.toUpperCase()] ?? c.guestCountry}`
+          ? `${COUNTRY_FLAGS[c.guestCountry.toUpperCase()] ?? '🌍'} ${countryName(c.guestCountry.toUpperCase(), locale)}`
           : <span className="text-slate-300">—</span>
         }
       </td>
@@ -428,12 +436,12 @@ function ClientRow({ client: c }: { client: ClientRow }) {
 
       {/* Total Gasto */}
       <td className="px-6 py-4">
-        <span className="font-bold text-[#1a1a2e]">{fmtCurrency(c.totalSpent)}</span>
+        <span className="font-bold text-[#1a1a2e]">{fmtCurrency(c.totalSpent, locale)}</span>
       </td>
 
       {/* Última Reserva */}
       <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
-        {fmtDate(c.lastBooking)}
+        {fmtDate(c.lastBooking, locale)}
       </td>
 
       {/* Marketing */}
@@ -447,7 +455,7 @@ function ClientRow({ client: c }: { client: ClientRow }) {
           href={`/dashboard/reservations?search=${encodeURIComponent(c.guestEmail)}`}
           className="text-xs font-semibold text-[#8b1a1a] border border-[#8b1a1a]/30 rounded-lg px-3 py-1.5 hover:bg-[#8b1a1a]/5 transition-colors whitespace-nowrap"
         >
-          Ver reservas
+          {t('viewBookings')}
         </Link>
       </td>
     </tr>
@@ -469,18 +477,19 @@ function PaginationBtn({
 }
 
 function EmptyState({ hasFilters, onClear }: { hasFilters: boolean; onClear: () => void }) {
+  const t = useTranslations('Dashboard.clients')
   return (
     <div className="py-20 text-center">
       <span className="material-symbols-outlined text-4xl text-slate-300">group_off</span>
       <p className="text-slate-400 mt-3 font-medium">
-        {hasFilters ? 'Nenhum cliente corresponde aos filtros' : 'Nenhum cliente encontrado'}
+        {hasFilters ? t('emptyFiltered') : t('empty')}
       </p>
       {hasFilters && (
         <button
           onClick={onClear}
           className="mt-3 text-sm text-[#8b1a1a] hover:underline"
         >
-          Limpar filtros
+          {t('clearFilters')}
         </button>
       )}
     </div>

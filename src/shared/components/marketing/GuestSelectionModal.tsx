@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 interface GuestSelectionModalProps {
   open: boolean;
@@ -17,6 +18,7 @@ export default function GuestSelectionModal({
   initialAdults = 2,
   initialChildren = 0,
 }: GuestSelectionModalProps) {
+  const t = useTranslations("Home.guestsModal");
   const [adults, setAdults] = useState(initialAdults);
   const [children, setChildren] = useState(initialChildren);
 
@@ -44,7 +46,7 @@ export default function GuestSelectionModal({
           </div>
 
           {/* Header */}
-          <h2 className="text-xl font-bold text-text-main mb-6">Hóspedes</h2>
+          <h2 className="text-xl font-bold text-text-main mb-6">{t("title")}</h2>
 
           {/* Stepper Rows */}
           <div className="flex flex-col gap-6 mb-8">
@@ -52,10 +54,10 @@ export default function GuestSelectionModal({
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
                 <span className="text-base font-semibold text-text-main">
-                  Adultos
+                  {t("adults")}
                 </span>
                 <span className="text-sm text-text-muted mt-0.5">
-                  13+ anos
+                  {t("adultsAge")}
                 </span>
               </div>
               <div className="flex items-center gap-4">
@@ -86,10 +88,10 @@ export default function GuestSelectionModal({
             <div className="flex items-center justify-between">
               <div className="flex flex-col">
                 <span className="text-base font-semibold text-text-main">
-                  Crianças
+                  {t("children")}
                 </span>
                 <span className="text-sm text-text-muted mt-0.5">
-                  2-12 anos
+                  {t("childrenAge")}
                 </span>
               </div>
               <div className="flex items-center gap-4">
@@ -122,7 +124,7 @@ export default function GuestSelectionModal({
               onClick={handleSave}
               className="w-full bg-primary hover:bg-primary/90 text-white font-semibold text-base py-4 rounded-xl shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-[0.98]"
             >
-              Guardar
+              {t("save")}
             </button>
           </div>
         </div>

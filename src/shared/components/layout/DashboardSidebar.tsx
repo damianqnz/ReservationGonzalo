@@ -4,24 +4,25 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 // ─── Nav config ───────────────────────────────────────────────────────────────
 
 const navItems = [
-  { name: 'Dashboard',       icon: 'dashboard',      href: '/dashboard'                    },
-  { name: 'Reservas',        icon: 'calendar_month', href: '/dashboard/reservations'       },
-  { name: 'Calendário',      icon: 'calendar_today', href: '/dashboard/calendar'           },
-  { name: 'Propriedades',    icon: 'domain',         href: '/dashboard/properties'         },
-  { name: 'Avaliações',      icon: 'star',           href: '/dashboard/reviews'            },
-  { name: 'Clientes',        icon: 'group',          href: '/dashboard/clients'            },
-  { name: 'Análises',        icon: 'leaderboard',    href: '/dashboard/analytics'          },
-  { name: 'Cupões',          icon: 'local_offer',    href: '/dashboard/coupons'            },
-  { name: 'Notificações',    icon: 'notifications',  href: '/dashboard/notifications'      },
+  { labelKey: 'dashboard',      icon: 'dashboard',      href: '/dashboard'                    },
+  { labelKey: 'reservations',   icon: 'calendar_month', href: '/dashboard/reservations'       },
+  { labelKey: 'calendar',       icon: 'calendar_today', href: '/dashboard/calendar'           },
+  { labelKey: 'properties',     icon: 'domain',         href: '/dashboard/properties'         },
+  { labelKey: 'reviews',        icon: 'star',           href: '/dashboard/reviews'            },
+  { labelKey: 'clients',        icon: 'group',          href: '/dashboard/clients'            },
+  { labelKey: 'analytics',      icon: 'leaderboard',    href: '/dashboard/analytics'          },
+  { labelKey: 'coupons',        icon: 'local_offer',    href: '/dashboard/coupons'            },
+  { labelKey: 'notifications',  icon: 'notifications',  href: '/dashboard/notifications'      },
 ]
 
 const bottomNavItems = [
-  { name: 'Configurações', icon: 'settings', href: '/dashboard/settings' },
+  { labelKey: 'settings', icon: 'settings', href: '/dashboard/settings' },
 ]
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -41,6 +42,7 @@ export default function DashboardSidebar({
   unreadCount = 0, 
   pendingReviewsCount = 0 
 }: Props) {
+  const t = useTranslations('Layout.Dashboard.sidebar')
   const pathname   = usePathname()
   const [signingOut, setSigningOut] = useState(false)
 
@@ -59,7 +61,7 @@ export default function DashboardSidebar({
       <button
         onClick={onToggle}
         className="absolute -right-3 top-8 w-6 h-6 bg-white border border-slate-200 rounded-full shadow-sm flex items-center justify-center text-slate-500 hover:text-[#1a1a2e] hover:border-slate-300 transition-colors z-10"
-        title={collapsed ? 'Expandir sidebar' : 'Recolher sidebar'}
+        title={collapsed ? t('expand') : t('collapse')}
       >
         {collapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
       </button>
@@ -80,7 +82,7 @@ export default function DashboardSidebar({
                 ReservationGonzalo
               </h1>
               <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">
-                Portal do Administrador
+                {t('portal')}
               </p>
             </div>
           </div>
@@ -91,11 +93,12 @@ export default function DashboardSidebar({
       <nav className="flex-1 space-y-1">
         {navItems.map((item) => {
           const isActive = pathname === item.href
+          const name = t(`nav.${item.labelKey}`)
           return (
             <Link
               key={item.href}
               href={item.href}
-              title={collapsed ? item.name : undefined}
+              title={collapsed ? name : undefined}
               className={`flex items-center gap-3 py-3 transition-colors duration-200 cursor-pointer active:scale-95 ${
                 collapsed ? 'justify-center px-3' : 'px-6'
               } ${
@@ -107,7 +110,7 @@ export default function DashboardSidebar({
               <span className="material-symbols-outlined shrink-0">{item.icon}</span>
               {!collapsed && (
                 <span className="flex-1 flex items-center justify-between">
-                  {item.name}
+                  {name}
                   {item.href === '/dashboard/notifications' && unreadCount > 0 && (
                     <span className="text-[9px] font-bold bg-[#8b1a1a] text-white px-1.5 py-0.5 rounded-full leading-none">
                       {unreadCount > 9 ? '9+' : unreadCount}
@@ -129,11 +132,12 @@ export default function DashboardSidebar({
       <div className={`mt-auto space-y-1 ${collapsed ? 'px-2' : 'px-4'}`}>
         {bottomNavItems.map((item) => {
           const isActive = pathname === item.href
+          const name = t(`nav.${item.labelKey}`)
           return (
             <Link
               key={item.href}
               href={item.href}
-              title={collapsed ? item.name : undefined}
+              title={collapsed ? name : undefined}
               className={`flex items-center gap-3 py-3 transition-colors duration-200 cursor-pointer ${
                 collapsed ? 'justify-center px-1' : 'px-4'
               } ${
@@ -143,7 +147,7 @@ export default function DashboardSidebar({
               }`}
             >
               <span className="material-symbols-outlined shrink-0">{item.icon}</span>
-              {!collapsed && <span>{item.name}</span>}
+              {!collapsed && <span>{name}</span>}
             </Link>
           )
         })}
@@ -151,13 +155,13 @@ export default function DashboardSidebar({
         <button
           onClick={handleSignOut}
           disabled={signingOut}
-          title={collapsed ? (signingOut ? 'A sair...' : 'Sair') : undefined}
+          title={collapsed ? (signingOut ? t('signingOut') : t('signOut')) : undefined}
           className={`w-full flex items-center gap-3 py-3 text-slate-500 hover:text-[#8b1a1a] hover:bg-slate-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
             collapsed ? 'justify-center px-1' : 'px-4'
           }`}
         >
           <span className="material-symbols-outlined shrink-0">logout</span>
-          {!collapsed && <span>{signingOut ? 'A sair...' : 'Sair'}</span>}
+          {!collapsed && <span>{signingOut ? t('signingOut') : t('signOut')}</span>}
         </button>
       </div>
     </aside>

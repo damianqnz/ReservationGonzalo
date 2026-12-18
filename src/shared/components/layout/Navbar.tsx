@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
+import { LOCALE_COOKIE, COOKIE_MAX_AGE } from "@/i18n/config";
 import {
   BookOpen,
   Info,
@@ -26,23 +29,8 @@ const LANGUAGES = [
 
 type LangCode = (typeof LANGUAGES)[number]["code"];
 
-const LANG_KEY = "lang";
-const langListeners = new Set<() => void>();
-
-function subscribeLang(listener: () => void) {
-  langListeners.add(listener);
-  return () => {
-    langListeners.delete(listener);
-  };
-}
-
-function getLangSnapshot(): LangCode {
-  const saved = localStorage.getItem(LANG_KEY) as LangCode | null;
-  return saved && LANGUAGES.some((l) => l.code === saved) ? saved : "PT";
-}
-
-function getLangServerSnapshot(): LangCode {
-  return "PT";
+function persistLocaleCookie(code: LangCode) {
+  document.cookie = `${LOCALE_COOKIE}=${code.toLowerCase()}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax`;
 }
 
 // ---------------------------------------------------------------------------
@@ -58,6 +46,7 @@ function UserAvatar({
   name?: string | null;
   role?: string | null;
 }) {
+  const t = useTranslations("Layout.Nav");
   const initial = name?.charAt(0).toUpperCase() ?? "?";
   const isOwnerOrAdmin = role === "OWNER" || role === "ADMIN";
 
@@ -65,7 +54,7 @@ function UserAvatar({
     return (
       <Image
         src={image}
-        alt={name ?? "User"}
+        alt={name ?? t("userAvatar")}
         width={32}
         height={32}
         className="w-8 h-8 rounded-full object-cover"
@@ -94,6 +83,7 @@ function UserAvatar({
 
 function UserMenu() {
   const { data: session } = useSession();
+  const t = useTranslations("Layout.Nav");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -114,13 +104,13 @@ function UserMenu() {
   const userName = session?.user?.name ?? "";
   const userEmail = session?.user?.email ?? "";
   const badgeLabel =
-    role === "OWNER" ? "Proprietário" : role === "ADMIN" ? "Admin" : null;
+    role === "OWNER" ? t("badgeOwner") : role === "ADMIN" ? t("badgeAdmin") : null;
 
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label="Menú de usuario"
+        aria-label={t("userMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
         className="flex items-center gap-2 text-text-main hover:text-primary transition-colors"
@@ -165,7 +155,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <LayoutDashboard size={18} />
-                Dashboard
+                {t("dashboard")}
               </Link>
               <Link
                 href="/dashboard/settings"
@@ -174,7 +164,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <Settings size={18} />
-                O meu perfil
+                {t("profile")}
               </Link>
               <div className="border-t border-surface my-1" />
               <button
@@ -186,7 +176,7 @@ function UserMenu() {
                 className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-[#8b1a1a] hover:bg-surface transition-colors"
               >
                 <LogOut size={18} />
-                Sair
+                {t("signOut")}
               </button>
             </>
           )}
@@ -201,7 +191,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <Info size={18} />
-                Sobre nós
+                {t("about")}
               </Link>
               <Link
                 href={
@@ -214,7 +204,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <BookOpen size={18} />
-                As minhas reservas
+                {t("myBookings")}
               </Link>
               <div className="border-t border-surface my-1" />
               {!isLoggedIn && (
@@ -227,7 +217,7 @@ function UserMenu() {
                   <span className="material-symbols-outlined text-[18px]">
                     login
                   </span>
-                  Iniciar sessão
+                  {t("signIn")}
                 </Link>
               )}
               {isGuest && (
@@ -240,7 +230,7 @@ function UserMenu() {
                   className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-[#8b1a1a] hover:bg-surface transition-colors"
                 >
                   <LogOut size={18} />
-                  Sair
+                  {t("signOut")}
                 </button>
               )}
             </>
@@ -256,12 +246,14 @@ function UserMenu() {
 // ---------------------------------------------------------------------------
 
 export default function Navbar() {
+  const t = useTranslations("Layout.Nav");
+  const router = useRouter();
+  const locale = useLocale();
   const [scrolled, setScrolled] = useState(false);
-  const activeLang = useSyncExternalStore(subscribeLang, getLangSnapshot, getLangServerSnapshot);
+  const activeLang: LangCode =
+    LANGUAGES.find((lang) => lang.code === locale.toUpperCase())?.code ?? "PT";
   const [langOpen, setLangOpen] = useState(false);
-  const [toastVisible, setToastVisible] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -280,13 +272,9 @@ export default function Navbar() {
   }, []);
 
   function handleSelectLang(code: LangCode) {
-    localStorage.setItem(LANG_KEY, code);
-    for (const listener of langListeners) listener();
+    persistLocaleCookie(code);
     setLangOpen(false);
-
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastVisible(true);
-    toastTimerRef.current = setTimeout(() => setToastVisible(false), 3000);
+    router.refresh();
   }
 
   return (
@@ -310,7 +298,7 @@ export default function Navbar() {
               className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors"
             >
               <HelpCircle size={16} />
-              <span className="hidden sm:inline">Ajuda</span>
+              <span className="hidden sm:inline">{t("help")}</span>
             </Link>
 
             {/* Language selector */}
@@ -318,6 +306,7 @@ export default function Navbar() {
               <button
                 onClick={() => setLangOpen((v) => !v)}
                 className="flex items-center gap-1 text-[14px] font-bold text-text-main hover:text-primary transition-colors"
+                aria-label={t("languageSelector")}
                 aria-haspopup="listbox"
                 aria-expanded={langOpen}
               >
@@ -356,12 +345,6 @@ export default function Navbar() {
           </div>
         </div>
       </header>
-
-      {toastVisible && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-text-main text-white text-[13px] font-medium px-4 py-2 rounded-full shadow-lg pointer-events-none">
-          Em breve disponível neste idioma
-        </div>
-      )}
     </>
   );
 }

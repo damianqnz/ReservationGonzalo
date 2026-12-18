@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import Image from 'next/image'
+import { useLocale, useTranslations } from 'next-intl'
 import type { ImageCategory } from '@/generated/prisma/enums'
 import { X, ChevronLeft, ChevronRight, Camera } from 'lucide-react'
 import { IMAGE_CATEGORIES, getCategoryLabel, groupImagesByCategory } from '@/shared/utils/imageCategories'
@@ -30,6 +31,8 @@ function Lightbox({
   startIndex: number
   onClose: () => void
 }) {
+  const t = useTranslations('Property.galleryModal')
+  const locale = useLocale() as 'pt' | 'en' | 'es'
   const [idx, setIdx] = useState(startIndex)
   const touchStartX = useRef<number | null>(null)
 
@@ -58,13 +61,13 @@ function Lightbox({
              {idx + 1} / {images.length}
           </span>
           <span className="text-white/70 text-xs mt-0.5">
-            {catConfig.icon} {catConfig.label.pt}
+            {catConfig.icon} {getCategoryLabel(current.category, locale)}
           </span>
         </div>
         <button
           onClick={onClose}
           className="text-white hover:bg-white/10 p-2 rounded-full transition-colors"
-          aria-label="Fechar lightbox"
+          aria-label={t("lightboxClose")}
         >
           <X size={24} />
         </button>
@@ -97,14 +100,14 @@ function Lightbox({
         <button
           onClick={(e) => { e.stopPropagation(); prev(); }}
           className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white rounded-full p-3 transition-all backdrop-blur-sm"
-          aria-label="Foto anterior"
+          aria-label={t("previousPhoto")}
         >
           <ChevronLeft size={32} />
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); next(); }}
           className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 bg-white/10 hover:bg-white/20 text-white rounded-full p-3 transition-all backdrop-blur-sm"
-          aria-label="Próxima foto"
+          aria-label={t("nextPhoto")}
         >
           <ChevronRight size={32} />
         </button>
@@ -132,6 +135,8 @@ export default function GalleryModal({
   initialCategory,
   initialImageIndex = 0,
 }: GalleryModalProps) {
+  const t = useTranslations('Property.galleryModal')
+  const locale = useLocale() as 'pt' | 'en' | 'es'
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [activeCategory, setActiveCategory] = useState<ImageCategory | 'ALL'>(
     initialCategory ?? 'ALL'
@@ -195,14 +200,14 @@ export default function GalleryModal({
         <header className="flex items-center justify-between px-4 md:px-8 py-4 border-b border-slate-200 bg-white sticky top-0 z-20">
           <div className="flex flex-col">
             <h2 className="text-slate-900 font-bold text-lg md:text-xl line-clamp-1">{propertyTitle}</h2>
-            <p className="text-slate-500 text-xs md:text-sm font-medium">Galeria de fotos · {images.length} imagens</p>
+            <p className="text-slate-500 text-xs md:text-sm font-medium">{t('subtitle', { count: images.length })}</p>
           </div>
           <button
             onClick={onClose}
             className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-bold text-sm px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
-            aria-label="Fechar galeria"
+            aria-label={t("closeGallery")}
           >
-            Fechar <X size={18} />
+            {t("close")} <X size={18} />
           </button>
         </header>
 
@@ -222,7 +227,7 @@ export default function GalleryModal({
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                <span>Todas as fotos</span>
+                <span>{t('allPhotos')}</span>
                 <span className={`text-[11px] px-2 py-0.5 rounded-full ${activeCategory === 'ALL' ? 'bg-white/20' : 'bg-slate-100'}`}>
                   {images.length}
                 </span>
@@ -246,7 +251,7 @@ export default function GalleryModal({
                   >
                     <span className="flex items-center gap-3">
                       <span className="text-base">{cfg.icon}</span>
-                      {getCategoryLabel(category)}
+                      {getCategoryLabel(category, locale)}
                     </span>
                     <span className={`text-[11px] px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20' : 'bg-slate-100'}`}>
                       {catImages.length}
@@ -272,7 +277,7 @@ export default function GalleryModal({
                     : 'bg-white text-slate-600 border-slate-200'
                 }`}
               >
-                Todas ({images.length})
+                {t('all', { count: images.length })}
               </button>
               {grouped.map(({ category, images: catImages }) => {
                 const cfg = IMAGE_CATEGORIES[category]
@@ -287,7 +292,7 @@ export default function GalleryModal({
                         : 'bg-white text-slate-600 border-slate-200'
                     }`}
                   >
-                    {cfg.icon} {getCategoryLabel(category)} ({catImages.length})
+                    {cfg.icon} {getCategoryLabel(category, locale)} ({catImages.length})
                   </button>
                 )
               })}
@@ -310,9 +315,9 @@ export default function GalleryModal({
                       <div className="flex items-center gap-3 mb-6">
                         <span className="text-2xl">{cfg.icon}</span>
                         <h3 className="text-slate-900 font-extrabold text-xl md:text-2xl tracking-tight">
-                          {getCategoryLabel(category)}
+                          {getCategoryLabel(category, locale)}
                           <span className="text-slate-400 font-medium text-sm md:text-base ml-3">
-                            {catImages.length} foto{catImages.length !== 1 ? 's' : ''}
+                            {t('photoCount', { count: catImages.length })}
                           </span>
                         </h3>
                       </div>

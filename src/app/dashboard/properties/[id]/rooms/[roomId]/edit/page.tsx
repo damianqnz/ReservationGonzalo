@@ -3,12 +3,15 @@ import Link from 'next/link'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import RoomEditForm from '@/domains/room/components/RoomEditForm'
+import { getTranslations } from 'next-intl/server'
 
 interface Props {
   params: Promise<{ id: string; roomId: string }>
 }
 
 export default async function EditRoomPage({ params }: Props) {
+  const t = await getTranslations('Dashboard.rooms')
+  const tCommon = await getTranslations('Dashboard.common')
   const session = await auth()
   if (!session?.user) redirect('/login')
   if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') redirect('/dashboard')
@@ -46,7 +49,7 @@ export default async function EditRoomPage({ params }: Props) {
         <Link
           href={`/dashboard/properties/${id}/rooms`}
           className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
-          title="Voltar"
+          title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
@@ -54,7 +57,7 @@ export default async function EditRoomPage({ params }: Props) {
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-0.5">
             {room.property.title}
           </p>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">Editar Quarto</h2>
+          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('editTitle')}</h2>
           <p className="text-slate-500 text-sm mt-0.5">{room.name}</p>
         </div>
       </div>

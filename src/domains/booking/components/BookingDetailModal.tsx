@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
+import { useLocale, useTranslations } from 'next-intl'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -12,55 +13,53 @@ const COUNTRY_FLAGS: Record<string, string> = {
   DK: '🇩🇰', FI: '🇫🇮', IE: '🇮🇪', CA: '🇨🇦', AU: '🇦🇺',
 }
 
-const COUNTRY_NAMES: Record<string, string> = {
-  PT: 'Portugal',       ES: 'Espanha',        FR: 'França',
-  DE: 'Alemanha',       GB: 'Reino Unido',    IT: 'Itália',
-  BR: 'Brasil',         NL: 'Países Baixos',  BE: 'Bélgica',
-  US: 'Estados Unidos', CH: 'Suíça',          AT: 'Áustria',
-  PL: 'Polónia',        SE: 'Suécia',         NO: 'Noruega',
-  DK: 'Dinamarca',      FI: 'Finlândia',      IE: 'Irlanda',
-  CA: 'Canadá',         AU: 'Austrália',
+const PAYMENT_STATUS_CONFIG: Record<string, { key: 'unpaid' | 'partial' | 'paid' | 'refunded'; cls: string }> = {
+  UNPAID:   { key: 'unpaid',   cls: 'bg-red-50 text-red-700'          },
+  PARTIAL:  { key: 'partial',  cls: 'bg-amber-50 text-amber-700'      },
+  PAID:     { key: 'paid',     cls: 'bg-emerald-50 text-emerald-700'  },
+  REFUNDED: { key: 'refunded', cls: 'bg-slate-100 text-slate-600'     },
 }
 
-const PAYMENT_STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
-  UNPAID:   { label: 'Não pago',     cls: 'bg-red-50 text-red-700'          },
-  PARTIAL:  { label: 'Parcial',      cls: 'bg-amber-50 text-amber-700'      },
-  PAID:     { label: 'Pago',         cls: 'bg-emerald-50 text-emerald-700'  },
-  REFUNDED: { label: 'Reembolsado',  cls: 'bg-slate-100 text-slate-600'     },
+const SOURCE_CONFIG: Record<string, { key: 'direct' | 'airbnb' | 'booking' | 'manual'; cls: string }> = {
+  DIRECT:  { key: 'direct',  cls: 'bg-emerald-50 text-emerald-700' },
+  AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-50 text-orange-700'  },
+  BOOKING: { key: 'booking', cls: 'bg-blue-50 text-blue-700'      },
+  MANUAL:  { key: 'manual',  cls: 'bg-slate-100 text-slate-500'   },
 }
 
-const SOURCE_CONFIG: Record<string, { label: string; cls: string }> = {
-  DIRECT:  { label: 'Website',  cls: 'bg-emerald-50 text-emerald-700' },
-  AIRBNB:  { label: 'Airbnb',   cls: 'bg-orange-50 text-orange-700'  },
-  BOOKING: { label: 'Booking',  cls: 'bg-blue-50 text-blue-700'      },
-  MANUAL:  { label: 'Manual',   cls: 'bg-slate-100 text-slate-500'   },
-}
-
-const ROOM_TYPE_LABELS: Record<string, string> = {
-  ENTIRE_PLACE: 'Alojamento Completo',
-  DOUBLE:       'Quarto Duplo',
-  SINGLE:       'Quarto Individual',
-  TWIN:         'Quarto Twin',
-  SUITE:        'Suite',
-  JUNIOR_SUITE: 'Suite',
-  FAMILY:       'Quarto Família',
-  STUDIO:       'Studio',
+const ROOM_TYPE_KEY: Record<string, 'entirePlace' | 'double' | 'single' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'> = {
+  ENTIRE_PLACE: 'entirePlace',
+  DOUBLE:       'double',
+  SINGLE:       'single',
+  TWIN:         'twin',
+  SUITE:        'suite',
+  JUNIOR_SUITE: 'juniorSuite',
+  FAMILY:       'family',
+  STUDIO:       'studio',
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function fmtDate(isoStr: string): string {
+function fmtDate(isoStr: string, locale: string): string {
   const d = new Date(isoStr)
-  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return d.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
-function fmtTime(isoStr: string): string {
+function fmtTime(isoStr: string, locale: string): string {
   const d = new Date(isoStr)
-  return d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+  return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
 }
 
-function fmtCurrency(amount: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount)
+function fmtCurrency(amount: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
+}
+
+function countryName(code: string, fallback: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? fallback
+  } catch {
+    return fallback
+  }
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -74,6 +73,9 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function BookingDetailModal({ booking: b, isOpen, onClose }: Props) {
+  const t = useTranslations('Dashboard.booking')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = useLocale()
   // Close on Escape
   useEffect(() => {
     if (!isOpen) return
@@ -86,15 +88,22 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
 
   const countryCode   = b.guestCountry?.toUpperCase() ?? ''
   const countryLabel  = countryCode
-    ? `${COUNTRY_FLAGS[countryCode] ?? '🌍'} ${COUNTRY_NAMES[countryCode] ?? b.guestCountry}`
+    ? `${COUNTRY_FLAGS[countryCode] ?? '🌍'} ${countryName(countryCode, b.guestCountry ?? countryCode, locale)}`
     : null
 
-  const paymentCfg = PAYMENT_STATUS_CONFIG[b.paymentStatus] ?? { label: b.paymentStatus, cls: 'bg-slate-100 text-slate-600' }
-  const sourceCfg  = SOURCE_CONFIG[b.source] ?? { label: b.source, cls: 'bg-slate-100 text-slate-600' }
+  const paymentCfgRaw = PAYMENT_STATUS_CONFIG[b.paymentStatus]
+  const paymentCfg = paymentCfgRaw
+    ? { label: t(`detail.paymentStatus.${paymentCfgRaw.key}`), cls: paymentCfgRaw.cls }
+    : { label: b.paymentStatus, cls: 'bg-slate-100 text-slate-600' }
+  const sourceCfgRaw = SOURCE_CONFIG[b.source]
+  const sourceCfg = sourceCfgRaw
+    ? { label: t(`detail.sources.${sourceCfgRaw.key}`), cls: sourceCfgRaw.cls }
+    : { label: b.source, cls: 'bg-slate-100 text-slate-600' }
 
-  const unitLabel = b.room
-    ? (ROOM_TYPE_LABELS[b.room.type] ?? b.room.type)
-    : (ROOM_TYPE_LABELS[b.property.type] ?? 'Propriedade Completa')
+  const unitType = b.room ? b.room.type : b.property.type
+  const unitLabel = ROOM_TYPE_KEY[unitType]
+    ? t(`detail.roomTypes.${ROOM_TYPE_KEY[unitType]}`)
+    : (b.room ? unitType : t('detail.fullProperty'))
 
   return (
     <div
@@ -106,7 +115,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Reserva</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('detail.labelReservation')}</p>
             <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight font-mono">
               #{b.confirmationCode}
             </h2>
@@ -123,27 +132,27 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
         <div className="px-6 py-5 space-y-6">
 
           {/* ── Hóspede ── */}
-          <Section title="Hóspede">
-            <Row label="Nome"     value={b.guestName} />
-            <Row label="Email"    value={b.guestEmail} />
-            <Row label="Telefone" value={b.guestPhone ?? 'N/A'} />
-            <Row label="País"     value={countryLabel ?? 'N/A'} />
+          <Section title={t('detail.guest')}>
+            <Row label={t('detail.name')}     value={b.guestName} />
+            <Row label={t('detail.email')}    value={b.guestEmail} />
+            <Row label={t('detail.phone')} value={b.guestPhone ?? t('detail.notAvailable')} />
+            <Row label={t('detail.country')}     value={countryLabel ?? t('detail.notAvailable')} />
           </Section>
 
           {/* ── Estadia ── */}
-          <Section title="Estadia">
-            <Row label="Check-in"  value={`${fmtDate(b.checkIn)} às ${fmtTime(b.checkIn)}`} />
-            <Row label="Check-out" value={`${fmtDate(b.checkOut)} às ${fmtTime(b.checkOut)}`} />
-            <Row label="Noites"    value={String(b.nights)} />
-            <Row label="Hóspedes" value={`${b.guestCount} pax`} />
+          <Section title={t('detail.stay')}>
+            <Row label={t('detail.checkIn')}  value={t('detail.atTime', { date: fmtDate(b.checkIn, locale), time: fmtTime(b.checkIn, locale) })} />
+            <Row label={t('detail.checkOut')} value={t('detail.atTime', { date: fmtDate(b.checkOut, locale), time: fmtTime(b.checkOut, locale) })} />
+            <Row label={t('detail.nights')}    value={String(b.nights)} />
+            <Row label={t('detail.guests')} value={t('detail.pax', { count: b.guestCount })} />
           </Section>
 
           {/* ── Unidade ── */}
-          <Section title="Unidade">
-            <Row label="Propriedade" value={b.property.title} />
-            {b.room && <Row label="Tipo" value={b.room.name} />}
+          <Section title={t('detail.unit')}>
+            <Row label={t('detail.property')} value={b.property.title} />
+            {b.room && <Row label={t('detail.type')} value={b.room.name} />}
             <div className="flex items-start gap-3 py-1.5">
-              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">Categoria</span>
+              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{t('detail.category')}</span>
               <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600`}>
                 {unitLabel}
               </span>
@@ -151,26 +160,26 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
           </Section>
 
           {/* ── Pagamento ── */}
-          <Section title="Pagamento">
-            <Row label="Total" value={fmtCurrency(b.totalPrice)} bold />
+          <Section title={t('detail.payment')}>
+            <Row label={t('detail.total')} value={fmtCurrency(b.totalPrice, locale)} bold />
             <div className="flex items-start gap-3 py-1.5">
-              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">Estado</span>
+              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{t('detail.status')}</span>
               <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${paymentCfg.cls}`}>
                 {paymentCfg.label}
               </span>
             </div>
             <div className="flex items-start gap-3 py-1.5">
-              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">Canal</span>
+              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{t('detail.channel')}</span>
               <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${sourceCfg.cls}`}>
                 {sourceCfg.label}
               </span>
             </div>
-            <Row label="Cupão" value={b.couponCode ?? 'N/A'} />
+            <Row label={t('detail.coupon')} value={b.couponCode ?? t('detail.notAvailable')} />
           </Section>
 
           {/* ── Mensagem ── */}
           {b.guestMessage && (
-            <Section title="Mensagem do Hóspede">
+            <Section title={t('detail.guestMessage')}>
               <p className="text-sm text-slate-600 italic leading-relaxed">
                 &ldquo;{b.guestMessage}&rdquo;
               </p>
@@ -184,7 +193,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
             onClick={onClose}
             className="px-6 py-2 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
           >
-            Fechar
+            {tCommon('close')}
           </button>
         </div>
       </div>

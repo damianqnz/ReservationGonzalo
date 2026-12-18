@@ -6,6 +6,7 @@ import { Suspense } from 'react'
 import SearchFilters from '@/domains/booking/components/SearchFilters'
 import ReservationsTable from '@/domains/booking/components/ReservationsTable'
 import AddBookingButton from '@/domains/booking/components/AddBookingButton'
+import { getTranslations } from 'next-intl/server'
 
 const PAGE_SIZE = 20
 
@@ -61,6 +62,7 @@ interface PageProps {
 }
 
 export default async function ReservationsPage({ searchParams }: PageProps) {
+  const t = await getTranslations('Dashboard.reservations')
   const session = await auth()
   if (!session?.user) redirect('/login')
 
@@ -218,9 +220,9 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">Reservas</h2>
+          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
           <p className="text-slate-500 mt-1">
-            {total} reserva{total !== 1 ? 's' : ''} encontrada{total !== 1 ? 's' : ''}
+            {t('count', { count: total })}
           </p>
         </div>
         <AddBookingButton properties={propertiesForModal} />

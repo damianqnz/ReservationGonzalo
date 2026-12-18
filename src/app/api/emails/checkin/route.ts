@@ -1,11 +1,20 @@
+import type { ReactNode } from 'react'
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { checkinReminderSchema } from '@/domains/notification/validations/notificationSchema'
+import {
+  getEmailsTranslator,
+  INTL_LOCALES,
+  type EmailTranslator,
+} from '@/domains/notification/services/emailService'
+import type { Locale } from '@/i18n/config'
 
 // ─── Email HTML builder ───────────────────────────────────────────────────────
 
 function buildEmailHtml(params: {
+  t:                  EmailTranslator
+  lang:               Locale
   guestName:          string
   propertyTitle:      string
   checkIn:            string
@@ -19,6 +28,7 @@ function buildEmailHtml(params: {
   contactPhone:       string | null
 }): string {
   const {
+    t, lang,
     guestName, propertyTitle, checkIn, checkOut, unitName,
     accessCode, wifiName, wifiPassword, floor, accessInstructions, contactPhone,
   } = params
@@ -32,7 +42,7 @@ function buildEmailHtml(params: {
       : ''
 
   return `<!DOCTYPE html>
-<html lang="pt">
+<html lang="${lang}">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:40px 16px;">
@@ -41,32 +51,32 @@ function buildEmailHtml(params: {
         <!-- Header -->
         <tr>
           <td style="background:#8b1a1a;padding:32px;text-align:center;">
-            <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">Bem-vindo/a ao ${propertyTitle}! 🏠</h1>
+            <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">${t('checkin.heading', { property: propertyTitle })}</h1>
             <p style="margin:8px 0 0;color:#e8c4c4;font-size:14px;">${unitName} · ${checkIn} → ${checkOut}</p>
           </td>
         </tr>
         <!-- Greeting -->
         <tr>
           <td style="padding:28px 32px 16px;">
-            <p style="margin:0;color:#1a1a2e;font-size:16px;">Olá <strong>${guestName}</strong>! 👋</p>
+            <p style="margin:0;color:#1a1a2e;font-size:16px;">${t.markup('checkin.greeting', { name: guestName, strong: (chunks: ReactNode) => `<strong>${chunks}</strong>` })}</p>
             <p style="margin:12px 0 0;color:#64748b;font-size:14px;line-height:1.6;">
-              Estamos muito contentes por tê-lo/a connosco. Aqui estão todos os dados de que vai precisar para uma estadia perfeita.
+              ${t('checkin.intro')}
             </p>
           </td>
         </tr>
         <!-- Access data -->
         <tr>
           <td style="padding:0 32px 24px;">
-            <h2 style="margin:0 0 16px;color:#1a1a2e;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Dados de Acesso</h2>
+            <h2 style="margin:0 0 16px;color:#1a1a2e;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${t('checkin.accessTitle')}</h2>
             <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
-              ${row('🔑', 'Código', accessCode)}
-              ${row('📶', 'WiFi', wifiName ? `${wifiName}${wifiPassword ? ` / ${wifiPassword}` : ''}` : null)}
-              ${row('🏠', 'Localização', floor)}
-              ${row('📞', 'Contacto', contactPhone)}
+              ${row('🔑', t('checkin.rowCode'), accessCode)}
+              ${row('📶', t('checkin.rowWifi'), wifiName ? `${wifiName}${wifiPassword ? ` / ${wifiPassword}` : ''}` : null)}
+              ${row('🏠', t('checkin.rowLocation'), floor)}
+              ${row('📞', t('checkin.rowContact'), contactPhone)}
             </table>
             ${accessInstructions
               ? `<div style="margin-top:16px;padding:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;">
-                   <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.05em;">📋 Instruções de chegada</p>
+                   <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.05em;">${t('checkin.instructionsTitle')}</p>
                    <p style="margin:0;font-size:14px;color:#1a1a2e;white-space:pre-wrap;line-height:1.6;">${accessInstructions}</p>
                  </div>`
               : ''}
@@ -75,7 +85,7 @@ function buildEmailHtml(params: {
         <!-- Footer -->
         <tr>
           <td style="padding:24px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-            <p style="margin:0;color:#64748b;font-size:13px;">Boa estadia! 😊</p>
+            <p style="margin:0;color:#64748b;font-size:13px;">${t('checkin.footerStay')}</p>
             <p style="margin:8px 0 0;color:#94a3b8;font-size:12px;">ReservationGonzalo · Lisboa, Portugal</p>
           </td>
         </tr>
@@ -164,12 +174,21 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const MONTHS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-  const fmtD = (d: Date) => `${d.getUTCDate()} ${MONTHS_PT[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+  const { locale, t } = await getEmailsTranslator()
+
+  const fmtD = (d: Date) =>
+    d.toLocaleDateString(INTL_LOCALES[locale], {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
   const p = booking.property
   const unitName = booking.room?.name ?? p.title
 
   const html = buildEmailHtml({
+    t,
+    lang:               locale,
     guestName:          booking.guestName,
     propertyTitle:      p.title,
     checkIn:            fmtD(booking.checkIn),
@@ -193,7 +212,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         from:    RESEND_FROM_EMAIL,
         to:      booking.guestEmail,
-        subject: `Bem-vindo/a ao ${p.title}! 🏠 Dados de acesso`,
+        subject: t('checkin.subject', { property: p.title }),
         html,
       }),
     })

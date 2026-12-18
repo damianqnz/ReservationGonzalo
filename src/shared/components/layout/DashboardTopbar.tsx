@@ -5,6 +5,7 @@ import { useSession, signOut } from 'next-auth/react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
 import NotificationPanel from '@/domains/notification/components/NotificationPanel'
 
@@ -16,6 +17,7 @@ interface DashboardTopbarProps {
 export default function DashboardTopbar({ unreadCount: initialCount = 0, collapsed = false }: DashboardTopbarProps) {
   const { data: session } = useSession()
   const router = useRouter()
+  const t = useTranslations('Layout.Dashboard.topbar')
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [signingOut,   setSigningOut]   = useState(false)
   const [bellOpen,     setBellOpen]     = useState(false)
@@ -24,7 +26,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
   const dropdownRef = useRef<HTMLDivElement>(null)
   const bellRef     = useRef<HTMLDivElement>(null)
 
-  const userName  = session?.user?.name  ?? 'Utilizador'
+  const userName  = session?.user?.name  ?? t('userFallback')
   const userEmail = session?.user?.email ?? ''
   const userImage = session?.user?.image ?? null
   const initial   = userName.charAt(0).toUpperCase()
@@ -56,10 +58,10 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
             const latest = notifications.find(n => !n.read) || notifications[0]
             if (latest) {
               sileo.info({
-                title: '🔔 Nova notificação',
-                description: latest.title || 'Chegou uma nova atualização',
+                title: t('notificationTitle'),
+                description: latest.title || t('notificationFallback'),
                 button: {
-                  title: 'Ver',
+                  title: t('view'),
                   onClick: () => router.push('/dashboard/notifications')
                 }
               })
@@ -74,7 +76,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
 
     const id = setInterval(() => { void poll() }, 30_000)
     return () => clearInterval(id)
-  }, [router])
+  }, [router, t])
 
   const handleUnreadChange = useCallback((count: number) => {
     setUnread(count)
@@ -98,7 +100,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
           </span>
           <input
             className="w-full bg-slate-50 border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-0"
-            placeholder="Pesquisar análises, reservas ou propriedades..."
+            placeholder={t('searchPlaceholder')}
             type="text"
           />
         </div>
@@ -110,7 +112,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
           <div ref={bellRef} className="relative">
             <button
               onClick={() => setBellOpen((v) => !v)}
-              aria-label="Notificações"
+              aria-label={t('notifications')}
               className="relative p-2 hover:bg-slate-100 rounded-full transition-all"
             >
               <span className="material-symbols-outlined text-slate-500">notifications</span>
@@ -131,7 +133,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
 
           <button
             onClick={() => window.open('https://app.tawk.to/#/inbox', '_blank')}
-            title="Abrir caixa de mensagens"
+            title={t('openInbox')}
             className="p-2 hover:bg-slate-100 rounded-full transition-all"
           >
             <span className="material-symbols-outlined text-slate-500">chat_bubble</span>
@@ -150,7 +152,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
           >
             <div className="text-right hidden sm:block">
               <p className="text-sm font-bold text-[#1a1a2e]">{userName}</p>
-              <p className="text-[10px] text-slate-500">Gerente de Propriedade</p>
+              <p className="text-[10px] text-slate-500">{t('roleLabel')}</p>
             </div>
             <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-slate-200 flex items-center justify-center bg-[#1a1a2e]">
               {userImage ? (
@@ -178,7 +180,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
                 className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px] text-slate-500">manage_accounts</span>
-                O meu perfil
+                {t('profile')}
               </Link>
 
               <Link
@@ -188,7 +190,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
                 className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px] text-slate-500">notifications</span>
-                Notificações
+                {t('notifications')}
                 {unread > 0 && (
                   <span className="ml-auto text-[10px] font-bold bg-[#8b1a1a] text-white px-1.5 py-0.5 rounded-full">
                     {unread > 9 ? '9+' : unread}
@@ -205,7 +207,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
                 className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#8b1a1a] hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[18px]">logout</span>
-                {signingOut ? 'A terminar sessão...' : 'Terminar sessão'}
+                {signingOut ? t('signingOut') : t('signOut')}
               </button>
             </div>
           )}

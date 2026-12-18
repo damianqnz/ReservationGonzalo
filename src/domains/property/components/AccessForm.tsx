@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { sileo } from 'sileo'
+import { useTranslations } from 'next-intl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -24,6 +25,8 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AccessForm({ property: initial }: Props) {
+  const t = useTranslations('Dashboard.property.access')
+  const tCommon = useTranslations('Dashboard.common')
   const router = useRouter()
 
   const [form, setForm] = useState({
@@ -64,20 +67,20 @@ export default function AccessForm({ property: initial }: Props) {
         }),
       })
 
-      if (!res.ok) throw new Error('Erro ao guardar')
+      if (!res.ok) throw new Error(t('errorFallback'))
       router.refresh()
       return res
     }
 
     sileo.promise(savePromise(), {
-      loading: { title: 'A guardar...' },
+      loading: { title: t('savingToast') },
       success: { 
-        title: 'Dados guardados!', 
-        description: 'Informações de acesso atualizadas' 
+        title: t('savedTitle'), 
+        description: t('savedDesc') 
       },
       error: { 
-        title: 'Erro', 
-        description: 'Não foi possível guardar os dados de acesso' 
+        title: t('errorTitle'), 
+        description: t('errorDesc') 
       }
     })
     .finally(() => setSaving(false))
@@ -89,19 +92,19 @@ export default function AccessForm({ property: initial }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Access code */}
         <div>
-          <Label>Código da caixa de chaves</Label>
-          <Input {...field('accessCode')} placeholder="Ex: 1234#" />
+          <Label>{t('codeLabel')}</Label>
+          <Input {...field('accessCode')} placeholder={t('codePlaceholder')} />
         </div>
 
         {/* WiFi name */}
         <div>
-          <Label>Nome da rede WiFi</Label>
-          <Input {...field('wifiName')} placeholder="Ex: Casa_Chiado_5G" />
+          <Label>{t('wifiNameLabel')}</Label>
+          <Input {...field('wifiName')} placeholder={t('wifiNamePlaceholder')} />
         </div>
 
         {/* WiFi password */}
         <div>
-          <Label>Password do WiFi</Label>
+          <Label>{t('wifiPasswordLabel')}</Label>
           <div className="relative">
             <input
               {...field('wifiPassword')}
@@ -123,23 +126,23 @@ export default function AccessForm({ property: initial }: Props) {
 
         {/* Floor */}
         <div>
-          <Label>Piso e porta</Label>
-          <Input {...field('floor')} placeholder="Ex: 3º Dto" />
+          <Label>{t('floorLabel')}</Label>
+          <Input {...field('floor')} placeholder={t('floorPlaceholder')} />
         </div>
 
         {/* Contact phone */}
         <div>
-          <Label>Telefone de contacto</Label>
-          <Input {...field('contactPhone')} type="tel" placeholder="Ex: +351 912 345 678" />
+          <Label>{t('contactLabel')}</Label>
+          <Input {...field('contactPhone')} type="tel" placeholder={t('contactPlaceholder')} />
         </div>
 
         {/* Instructions — full width */}
         <div className="md:col-span-2">
-          <Label>Instruções de chegada</Label>
+          <Label>{t('instructionsLabel')}</Label>
           <textarea
             {...field('accessInstructions')}
             rows={4}
-            placeholder="Ex: Entre pelo portão principal, suba as escadas e é o segundo apartamento à esquerda..."
+            placeholder={t('instructionsPlaceholder')}
             className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
           />
         </div>
@@ -152,14 +155,14 @@ export default function AccessForm({ property: initial }: Props) {
           onClick={() => router.push('/dashboard/properties')}
           className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
         >
-          Cancelar
+          {tCommon('cancel')}
         </button>
         <button
           type="submit"
           disabled={saving}
           className="flex items-center gap-2 px-6 py-2.5 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {saving ? 'A guardar...' : 'Guardar alterações'}
+          {saving ? tCommon('saving') : t('saveChanges')}
           <span className="material-symbols-outlined text-base">save</span>
         </button>
       </div>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -46,21 +47,21 @@ interface Props {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function fmtDate(iso: string) {
-  return new Date(iso + 'T00:00:00Z').toLocaleDateString('pt-PT', {
+function fmtDate(iso: string, locale: string) {
+  return new Date(iso + 'T00:00:00Z').toLocaleDateString(locale, {
     day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
   })
 }
 
-function fmtCurrency(n: number) {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n)
+function fmtCurrency(n: number, locale: string) {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(n)
 }
 
 const RULE_META = {
-  WEEKEND_MARKUP:     { label: 'Suplemento fim de semana',         hint: '% ou € adicionada por noite de sexta/sábado' },
-  LONG_STAY_DISCOUNT: { label: 'Desconto estadia longa (7+ noites)', hint: '% ou € descontados do total' },
-  MINIMUM_PRICE:      { label: 'Preço mínimo por noite',            hint: 'Preço mínimo em € por noite (isPercentage ignorado)' },
-}
+  WEEKEND_MARKUP:     { labelKey: 'ruleWeekendLabel', hintKey: 'ruleWeekendHint' },
+  LONG_STAY_DISCOUNT: { labelKey: 'ruleLongStayLabel', hintKey: 'ruleLongStayHint' },
+  MINIMUM_PRICE:      { labelKey: 'ruleMinPriceLabel', hintKey: 'ruleMinPriceHint' },
+} as const
 
 // ─── Seasonal Price Form ───────────────────────────────────────────────────────
 
@@ -79,6 +80,9 @@ export default function PricingClient({
   propertyId, propertyTitle, basePrice,
   initialRooms, initialSeasonalPrices, initialPricingRules,
 }: Props) {
+  const t = useTranslations('Dashboard.pricing')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = useLocale()
 
   // ── State ──────────────────────────────────────────────────────────────────
   const [seasonalPrices, setSeasonalPrices] = useState<SeasonalPrice[]>(initialSeasonalPrices)
@@ -169,7 +173,7 @@ export default function PricingClient({
       const json = await res.json()
 
       if (!res.ok) {
-        setFormError(typeof json.error === 'string' ? json.error : 'Erro ao guardar temporada.')
+        setFormError(typeof json.error === 'string' ? json.error : t('errors.saveSeason'))
         return
       }
 
@@ -180,14 +184,14 @@ export default function PricingClient({
       }
       closeForm()
     } catch {
-      setFormError('Erro de ligação.')
+      setFormError(t('errors.connection'))
     } finally {
       setFormLoading(false)
     }
   }
 
   async function handleSeasonalDelete(id: string) {
-    if (!confirm('Eliminar esta temporada?')) return
+    if (!confirm(t('errors.deleteConfirm'))) return
     try {
       const res = await fetch(`/api/properties/${propertyId}/pricing/${id}?kind=seasonal`, {
         method: 'DELETE',
@@ -260,7 +264,7 @@ export default function PricingClient({
       })
       const json = await res.json()
       if (!res.ok) {
-        setRuleError(typeof json.error === 'string' ? json.error : 'Erro ao guardar regra.')
+        setRuleError(typeof json.error === 'string' ? json.error : t('errors.saveRule'))
       } else {
         setPricingRules((prev) => {
           const without = prev.filter((r) => r.type !== type)
@@ -268,7 +272,7 @@ export default function PricingClient({
         })
       }
     } catch {
-      setRuleError('Erro de ligação.')
+      setRuleError(t('errors.connection'))
     }
     setRuleLoading(null)
   }
@@ -286,12 +290,12 @@ export default function PricingClient({
       const res = await fetch(`/api/pricing?${params.toString()}`)
       const json = await res.json()
       if (!res.ok || !json.data) {
-        setSimError(typeof json.error === 'string' ? json.error : 'Erro no simulador.')
+        setSimError(typeof json.error === 'string' ? json.error : t('errors.simulator'))
       } else {
         setSimResult(json.data)
       }
     } catch {
-      setSimError('Erro de ligação.')
+      setSimError(t('errors.connection'))
     }
     setSimLoading(false)
   }
@@ -312,9 +316,9 @@ export default function PricingClient({
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-0.5">
             {propertyTitle}
           </p>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">Gestão de Preços</h2>
+          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            Preço base: {fmtCurrency(basePrice)}/noite
+            {t('basePrice', { price: fmtCurrency(basePrice, locale) })}
           </p>
         </div>
       </div>
@@ -323,9 +327,9 @@ export default function PricingClient({
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-[#1a1a2e]">Preços por temporada</h3>
+            <h3 className="text-base font-bold text-[#1a1a2e]">{t('seasonalTitle')}</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Defina preços especiais para períodos específicos (ex: verão, natal).
+              {t('seasonalSubtitle')}
             </p>
           </div>
           {!showForm && (
@@ -334,7 +338,7 @@ export default function PricingClient({
               className="flex items-center gap-1.5 text-sm font-semibold text-[#8b1a1a] border border-[#8b1a1a]/30 rounded-lg px-4 py-2 hover:bg-[#8b1a1a]/5 transition-colors"
             >
               <span className="material-symbols-outlined text-sm">add</span>
-              Adicionar temporada
+              {t('addSeasonal')}
             </button>
           )}
         </div>
@@ -346,19 +350,19 @@ export default function PricingClient({
             className="border border-slate-200 rounded-xl p-5 space-y-4 bg-slate-50"
           >
             <h4 className="text-sm font-bold text-[#1a1a2e]">
-              {editingId ? 'Editar temporada' : 'Nova temporada'}
+              {editingId ? t('editSeasonal') : t('newSeasonal')}
             </h4>
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Nome <span className="text-red-500">*</span>
+                {t('nameLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 required
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="ex: Verão 2026"
+                placeholder={t('namePlaceholder')}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a]"
               />
             </div>
@@ -366,7 +370,7 @@ export default function PricingClient({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Data de início <span className="text-red-500">*</span>
+                  {t('startDate')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   required
@@ -378,7 +382,7 @@ export default function PricingClient({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Data de fim <span className="text-red-500">*</span>
+                  {t('endDate')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   required
@@ -393,7 +397,7 @@ export default function PricingClient({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Preço/noite (€) <span className="text-red-500">*</span>
+                  {t('pricePerNight')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   required
@@ -407,7 +411,7 @@ export default function PricingClient({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Mín. noites (opcional)
+                  {t('minNights')}
                 </label>
                 <input
                   type="number"
@@ -422,14 +426,14 @@ export default function PricingClient({
             {rooms.length > 0 && (
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  Aplicar a
+                  {t('applyTo')}
                 </label>
                 <select
                   value={form.roomId}
                   onChange={(e) => setForm((p) => ({ ...p, roomId: e.target.value }))}
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a] bg-white"
                 >
-                  <option value="">Toda a propriedade</option>
+                  <option value="">{t('entireProperty')}</option>
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>{r.name}</option>
                   ))}
@@ -447,14 +451,14 @@ export default function PricingClient({
                 disabled={formLoading}
                 className="bg-[#8b1a1a] text-white px-6 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition disabled:opacity-50"
               >
-                {formLoading ? 'A guardar…' : editingId ? 'Guardar alterações' : 'Criar temporada'}
+                {formLoading ? t('saving') : editingId ? t('saveChanges') : t('createSeasonal')}
               </button>
               <button
                 type="button"
                 onClick={closeForm}
                 className="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 transition"
               >
-                Cancelar
+                {tCommon('cancel')}
               </button>
             </div>
           </form>
@@ -463,7 +467,7 @@ export default function PricingClient({
         {/* List */}
         {seasonalPrices.length === 0 ? (
           <p className="text-sm text-slate-400 text-center py-4">
-            Nenhuma temporada configurada.
+            {t('emptySeasonal')}
           </p>
         ) : (
           <div className="divide-y divide-slate-100">
@@ -472,26 +476,26 @@ export default function PricingClient({
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold text-[#1a1a2e] truncate">{s.name}</p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {fmtDate(s.startDate)} — {fmtDate(s.endDate)}
-                    {s.minNights ? ` · mín. ${s.minNights} noite${s.minNights !== 1 ? 's' : ''}` : ''}
-                    {s.roomId ? ` · ${rooms.find((r) => r.id === s.roomId)?.name ?? 'Quarto'}` : ' · Toda a propriedade'}
+                    {fmtDate(s.startDate, locale)} — {fmtDate(s.endDate, locale)}
+                    {s.minNights ? t('minNightsSuffix', { count: s.minNights }) : ''}
+                    {s.roomId ? t('roomSuffix', { name: rooms.find((r) => r.id === s.roomId)?.name ?? t('roomFallback') }) : t('propertySuffix')}
                   </p>
                 </div>
                 <p className="text-sm font-bold text-[#1a1a2e] shrink-0">
-                  {fmtCurrency(s.pricePerNight)}/noite
+                  {t('perNight', { price: fmtCurrency(s.pricePerNight, locale) })}
                 </p>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => openEdit(s)}
                     className="p-1.5 rounded-lg hover:bg-slate-100 transition text-slate-400 hover:text-slate-600"
-                    title="Editar"
+                    title={tCommon('edit')}
                   >
                     <span className="material-symbols-outlined text-sm">edit</span>
                   </button>
                   <button
                     onClick={() => handleSeasonalDelete(s.id)}
                     className="p-1.5 rounded-lg hover:bg-red-50 transition text-slate-400 hover:text-red-600"
-                    title="Eliminar"
+                    title={tCommon('delete')}
                   >
                     <span className="material-symbols-outlined text-sm">delete</span>
                   </button>
@@ -505,9 +509,9 @@ export default function PricingClient({
       {/* ── Section 2: Pricing Rules ─────────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
         <div>
-          <h3 className="text-base font-bold text-[#1a1a2e]">Regras de preço</h3>
+          <h3 className="text-base font-bold text-[#1a1a2e]">{t('rulesTitle')}</h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Ative e configure suplementos e descontos automáticos.
+            {t('rulesSubtitle')}
           </p>
         </div>
 
@@ -532,8 +536,8 @@ export default function PricingClient({
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-[#1a1a2e]">{meta.label}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{meta.hint}</p>
+                    <p className="text-sm font-semibold text-[#1a1a2e]">{t(meta.labelKey)}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{t(meta.hintKey)}</p>
                   </div>
                   {/* Toggle */}
                   <button
@@ -555,7 +559,7 @@ export default function PricingClient({
                   <div className="mt-3 flex items-end gap-3">
                     <div className="flex-1">
                       <label className="block text-xs font-semibold text-slate-600 mb-1">
-                        {isMin ? 'Valor mínimo (€)' : rv.isPercentage ? 'Percentagem (%)' : 'Valor fixo (€)'}
+                        {isMin ? t('minValueLabel') : rv.isPercentage ? t('percentageLabel') : t('fixedValueLabel')}
                       </label>
                       <input
                         type="number"
@@ -596,7 +600,7 @@ export default function PricingClient({
                       disabled={ruleLoading === type}
                       className="shrink-0 bg-[#8b1a1a] text-white px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition disabled:opacity-50"
                     >
-                      {ruleLoading === type ? '…' : 'Guardar'}
+                      {ruleLoading === type ? '…' : tCommon('save')}
                     </button>
                   </div>
                 )}
@@ -609,15 +613,15 @@ export default function PricingClient({
       {/* ── Section 3: Price Simulator ───────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
         <div>
-          <h3 className="text-base font-bold text-[#1a1a2e]">Simulador de preço</h3>
+          <h3 className="text-base font-bold text-[#1a1a2e]">{t('simTitle')}</h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Calcule o preço final para um período de datas com as regras atuais.
+            {t('simSubtitle')}
           </p>
         </div>
 
         <form onSubmit={handleSimulate} className="flex flex-wrap gap-4 items-end">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Check-in</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">{t('checkIn')}</label>
             <input
               required
               type="date"
@@ -627,7 +631,7 @@ export default function PricingClient({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Check-out</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">{t('checkOut')}</label>
             <input
               required
               type="date"
@@ -642,7 +646,7 @@ export default function PricingClient({
             disabled={simLoading}
             className="bg-[#8b1a1a] text-white px-6 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition disabled:opacity-50"
           >
-            {simLoading ? 'A calcular…' : 'Calcular'}
+            {simLoading ? t('calculating') : t('calculate')}
           </button>
         </form>
 
@@ -653,42 +657,42 @@ export default function PricingClient({
         {simResult && (
           <div className="border border-slate-200 rounded-xl p-5 space-y-2.5 bg-slate-50">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-              Detalhes do preço — {simResult.nights} noite{simResult.nights !== 1 ? 's' : ''}
+              {t('breakdownTitle', { nights: t('nightsCount', { count: simResult.nights }) })}
             </h4>
 
             <div className="flex justify-between text-sm text-slate-600">
               <span>
-                {fmtCurrency(simResult.baseSubtotal / simResult.nights)} × {simResult.nights} noite{simResult.nights !== 1 ? 's' : ''}
+                {t('nightsLine', { price: fmtCurrency(simResult.baseSubtotal / simResult.nights, locale), nights: t('nightsCount', { count: simResult.nights }) })}
               </span>
-              <span>{fmtCurrency(simResult.baseSubtotal)}</span>
+              <span>{fmtCurrency(simResult.baseSubtotal, locale)}</span>
             </div>
 
             {simResult.weekendMarkup > 0 && (
               <div className="flex justify-between text-sm text-slate-600">
-                <span>Suplemento fim de semana ({simResult.weekendNights} noite{simResult.weekendNights !== 1 ? 's' : ''})</span>
-                <span>+{fmtCurrency(simResult.weekendMarkup)}</span>
+                <span>{t('weekendLine', { nights: t('nightsCount', { count: simResult.weekendNights }) })}</span>
+                <span>+{fmtCurrency(simResult.weekendMarkup, locale)}</span>
               </div>
             )}
 
             {simResult.longStayDiscount > 0 && (
               <div className="flex justify-between text-sm text-green-700">
-                <span>Desconto estadia longa</span>
-                <span>−{fmtCurrency(simResult.longStayDiscount)}</span>
+                <span>{t('longStayLine')}</span>
+                <span>−{fmtCurrency(simResult.longStayDiscount, locale)}</span>
               </div>
             )}
 
             <div className="border-t border-slate-200 pt-2.5 flex justify-between">
               <span className="text-sm font-bold text-[#1a1a2e]">
-                Total alojamento
+                {t('totalAccommodation')}
               </span>
               <span className="text-sm font-bold text-[#1a1a2e]">
-                {fmtCurrency(simResult.totalPrice)}
+                {fmtCurrency(simResult.totalPrice, locale)}
               </span>
             </div>
 
             <p className="text-xs text-slate-500">
-              Média: {fmtCurrency(simResult.pricePerNight)}/noite
-              {' · '}Taxa de limpeza e depósito adicionados na reserva.
+              {t('averageLine', { price: fmtCurrency(simResult.pricePerNight, locale) })}
+              {t('cleaningNote')}
             </p>
           </div>
         )}

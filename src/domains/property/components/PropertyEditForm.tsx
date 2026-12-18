@@ -7,6 +7,7 @@ import { sileo } from 'sileo'
 import BedPicker from '@/domains/room/components/BedPicker'
 import ServicesChecklist from '@/domains/room/components/ServicesChecklist'
 import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
+import { useTranslations } from 'next-intl'
 
 const PropertyMapWrapper = dynamic(() => import('@/domains/property/components/PropertyMapWrapper'), {
   ssr: false,
@@ -74,6 +75,9 @@ function parseJsonArray(raw: string | null): string[] {
 }
 
 export default function PropertyEditForm({ property: initial }: Props) {
+  const t = useTranslations('Dashboard.property.edit')
+  const tAccess = useTranslations('Dashboard.property.access')
+  const tCommon = useTranslations('Dashboard.common')
   const router  = useRouter()
   const [form,  setForm]  = useState(initial)
   const [saving, setSaving] = useState(false)
@@ -146,20 +150,20 @@ export default function PropertyEditForm({ property: initial }: Props) {
         }),
       })
 
-      if (!res.ok) throw new Error('Erro ao guardar')
+      if (!res.ok) throw new Error(t('saveErrorFallback'))
       router.refresh()
       return res
     }
 
     sileo.promise(savePromise(), {
-      loading: { title: 'A guardar...' },
+      loading: { title: t('savingToast') },
       success: { 
-        title: 'Guardado!', 
-        description: 'Propriedade atualizada com sucesso' 
+        title: t('savedTitle'), 
+        description: t('savedDesc') 
       },
       error: { 
-        title: 'Erro', 
-        description: 'Não foi possível guardar as alterações' 
+        title: t('errorTitle'), 
+        description: t('errorDesc') 
       }
     })
     .finally(() => setSaving(false))
@@ -177,7 +181,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       const json = await res.json()
       
       if (!res.ok || !json.data) {
-        throw new Error(typeof json.error === 'string' ? json.error : 'Endereço não encontrado.')
+        throw new Error(typeof json.error === 'string' ? json.error : t('addressNotFound'))
       }
       
       setForm((prev) => ({ ...prev, latitude: json.data.lat, longitude: json.data.lng }))
@@ -185,14 +189,14 @@ export default function PropertyEditForm({ property: initial }: Props) {
     }
 
     sileo.promise(geocodePromise(), {
-      loading: { title: 'A geocodificar...' },
+      loading: { title: t('geocoding') },
       success: { 
-        title: 'Localização encontrada!', 
-        description: 'Coordenadas atualizadas no mapa' 
+        title: t('geocodeSuccessTitle'), 
+        description: t('geocodeSuccessDesc') 
       },
       error: (err) => ({
-        title: 'Erro na localização',
-        description: err instanceof Error ? err.message : 'Não foi possível encontrar o endereço'
+        title: t('geocodeErrorTitle'),
+        description: err instanceof Error ? err.message : t('geocodeErrorDesc')
       })
     })
     .finally(() => setGeocoding(false))
@@ -203,14 +207,14 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
       {/* ── Informações Gerais ─────────────────────────────────────────────── */}
       <section>
-        <h2 className="text-lg font-bold text-[#1a1a2e] mb-4">Informações Gerais</h2>
+        <h2 className="text-lg font-bold text-[#1a1a2e] mb-4">{t('generalTitle')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
-            <Label>Título</Label>
+            <Label>{t('titleLabel')}</Label>
             <Input {...field('title')} required />
           </div>
           <div className="md:col-span-2">
-            <Label>Descrição</Label>
+            <Label>{t('descriptionLabel')}</Label>
             <textarea
               {...field('description')}
               rows={4}
@@ -219,37 +223,37 @@ export default function PropertyEditForm({ property: initial }: Props) {
             />
           </div>
           <div>
-            <Label>Endereço</Label>
+            <Label>{t('addressLabel')}</Label>
             <Input {...field('address')} required />
           </div>
           <div>
-            <Label>Cidade</Label>
+            <Label>{t('cityLabel')}</Label>
             <Input {...field('city')} required />
           </div>
           <div>
-            <Label>Código Postal</Label>
+            <Label>{t('zipLabel')}</Label>
             <Input {...field('zipCode')} />
           </div>
           <div>
-            <Label>Preço / Noite (€)</Label>
+            <Label>{t('priceLabel')}</Label>
             <Input {...field('pricePerNight')} type="number" min="0" step="0.01" required />
           </div>
           <div>
-            <Label>Taxa de Limpeza (€)</Label>
+            <Label>{t('cleaningLabel')}</Label>
             <Input {...field('cleaningFee')} type="number" min="0" step="0.01" />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-4 mt-4">
           <div>
-            <Label>Hóspedes máx.</Label>
+            <Label>{t('maxGuestsLabel')}</Label>
             <Input {...field('maxGuests')} type="number" min="1" required />
           </div>
           <div>
-            <Label>Quartos</Label>
+            <Label>{t('bedroomsLabel')}</Label>
             <Input {...field('bedrooms')} type="number" min="0" required />
           </div>
           <div>
-            <Label>Casas de banho</Label>
+            <Label>{t('bathroomsLabel')}</Label>
             <Input {...field('bathrooms')} type="number" min="0" required />
           </div>
         </div>
@@ -257,10 +261,10 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
       {/* ── Detalhes do espaço ───────────────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-        <h2 className="text-lg font-bold text-[#1a1a2e]">Detalhes do espaço</h2>
+        <h2 className="text-lg font-bold text-[#1a1a2e]">{t('spaceDetailsTitle')}</h2>
         
         <div className="space-y-4">
-          <Label>Tipo de chegada</Label>
+          <Label>{t('arrivalTypeLabel')}</Label>
           <div className="flex flex-wrap gap-4">
             <label className="flex-1 min-w-[200px] cursor-pointer group">
               <input
@@ -275,8 +279,8 @@ export default function PropertyEditForm({ property: initial }: Props) {
                 ? 'border-[#8b1a1a] bg-[#8b1a1a]/5' 
                 : 'border-slate-100 hover:border-slate-200'
               }`}>
-                <p className="font-bold text-sm text-[#1a1a2e]">Chegada autónoma</p>
-                <p className="text-xs text-slate-500 mt-1">O hóspede recebe instruções e acede sozinho</p>
+                <p className="font-bold text-sm text-[#1a1a2e]">{t('arrivalAutonomous')}</p>
+                <p className="text-xs text-slate-500 mt-1">{t('arrivalAutonomousDesc')}</p>
               </div>
             </label>
             <label className="flex-1 min-w-[200px] cursor-pointer group">
@@ -292,8 +296,8 @@ export default function PropertyEditForm({ property: initial }: Props) {
                 ? 'border-[#8b1a1a] bg-[#8b1a1a]/5' 
                 : 'border-slate-100 hover:border-slate-200'
               }`}>
-                <p className="font-bold text-sm text-[#1a1a2e]">Chegada acompanhada</p>
-                <p className="text-xs text-slate-500 mt-1">O anfitrião recebe o hóspede pessoalmente</p>
+                <p className="font-bold text-sm text-[#1a1a2e]">{t('arrivalGuided')}</p>
+                <p className="text-xs text-slate-500 mt-1">{t('arrivalGuidedDesc')}</p>
               </div>
             </label>
           </div>
@@ -301,7 +305,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div>
-            <Label>Número de pisos</Label>
+            <Label>{t('floorsLabel')}</Label>
             <input
               {...field('floors')}
               type="number"
@@ -310,7 +314,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               placeholder="1"
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Pisos totais do alojamento</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('floorsHint')}</p>
           </div>
           
           <div className="flex items-center">
@@ -318,7 +322,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               <ToggleSwitch
                 checked={form.hasElevator}
                 onChange={(v) => setForm(prev => ({ ...prev, hasElevator: v }))}
-                label="Tem elevador?"
+                label={t('elevatorLabel')}
               />
             )}
           </div>
@@ -328,116 +332,116 @@ export default function PropertyEditForm({ property: initial }: Props) {
           <ToggleSwitch
             checked={form.towelsIncluded}
             onChange={(v) => setForm(prev => ({ ...prev, towelsIncluded: v }))}
-            label="Toalhas e lençóis incluídos"
-            helper="Inclui toalhas de banho e roupa de cama"
+            label={t('towelsLabel')}
+            helper={t('towelsHelper')}
           />
           <ToggleSwitch
             checked={form.petsAllowed}
             onChange={(v) => setForm(prev => ({ ...prev, petsAllowed: v }))}
-            label="Animais de estimação"
+            label={t('petsLabel')}
           />
           <ToggleSwitch
             checked={form.childrenAllowed}
             onChange={(v) => setForm(prev => ({ ...prev, childrenAllowed: v }))}
-            label="Apto para crianças"
-            helper="Crianças a partir de 2 anos"
+            label={t('childrenLabel')}
+            helper={t('childrenHelper')}
           />
           <ToggleSwitch
             checked={form.smokingAllowed}
             onChange={(v) => setForm(prev => ({ ...prev, smokingAllowed: v }))}
-            label="Permitido fumar"
+            label={t('smokingLabel')}
           />
         </div>
       </section>
 
       {/* ── Informação para hóspedes ──────────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-        <h2 className="text-lg font-bold text-[#1a1a2e]">Informação para hóspedes</h2>
+        <h2 className="text-lg font-bold text-[#1a1a2e]">{t('guestInfoTitle')}</h2>
         
         <div className="space-y-4">
           <div>
-            <Label>Descrição do espaço</Label>
+            <Label>{t('spaceDescriptionLabel')}</Label>
             <textarea
               {...field('spaceDescription')}
               rows={4}
-              placeholder="Descreva como está organizado o espaço, os quartos, casas de banho, áreas comuns..."
+              placeholder={t('spaceDescriptionPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Aparece na secção &quot;Espaço&quot; da página pública</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('spaceDescriptionHint')}</p>
           </div>
           
           <div>
-            <Label>Informação de acceso</Label>
+            <Label>{t('accessInfoLabel')}</Label>
             <textarea
               {...field('accessInfo')}
               rows={3}
-              placeholder="Como funciona o processo de entrada, localização das chaves, códigos de acesso..."
+              placeholder={t('accessInfoPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Aparece na secção &quot;Acesso&quot; da página pública</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('accessInfoHint')}</p>
           </div>
           
           <div>
-            <Label>Interação com hóspedes</Label>
+            <Label>{t('interactionLabel')}</Label>
             <textarea
               {...field('interactionInfo')}
               rows={3}
-              placeholder="Descreva a sua disponibilidade para ajudar os hóspedes durante a estadia..."
+              placeholder={t('interactionPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Aparece na secção &quot;Interação&quot; da página pública</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('interactionHint')}</p>
           </div>
           
           <div>
-            <Label>Informação adicional (opcional)</Label>
+            <Label>{t('additionalLabel')}</Label>
             <textarea
               {...field('additionalInfo')}
               rows={3}
-              placeholder="Qualquer informação extra relevante para os hóspedes..."
+              placeholder={t('additionalPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Aparece na secção &quot;Informação adicional&quot; apenas se preenchida</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('additionalHint')}</p>
           </div>
         </div>
       </section>
 
       {/* ── Regras da casa ────────────────────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-        <h2 className="text-lg font-bold text-[#1a1a2e]">Regras da casa</h2>
+        <h2 className="text-lg font-bold text-[#1a1a2e]">{t('rulesTitle')}</h2>
         
         <div className="space-y-4">
           <div>
-            <Label>Estacionamento</Label>
+            <Label>{t('parkingLabel')}</Label>
             <textarea
               {...field('parkingInfo')}
               rows={2}
-              placeholder="Informação sobre estacionamento disponível, preço, localização..."
+              placeholder={t('parkingPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
           </div>
           
           <div>
-            <Label>Serviços extra disponíveis</Label>
+            <Label>{t('extraServicesLabel')}</Label>
             <textarea
               {...field('extraServices')}
               rows={2}
-              placeholder="Serviços adicionales que pode oferecer (transfer, pequeno-almoço, etc.)..."
+              placeholder={t('extraServicesPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
           </div>
           
           <div>
-            <Label>Normas específicas da casa</Label>
+            <Label>{t('houseRulesLabel')}</Label>
             <textarea
               {...field('houseRules')}
               rows={3}
-              placeholder="Regras específicas do seu alojamento (horário de silêncio, uso das instalações, etc.)..."
+              placeholder={t('houseRulesPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
           </div>
           
           <div className="max-w-[300px]">
-            <Label>Dias de cancelamento gratuito</Label>
+            <Label>{t('cancellationDaysLabel')}</Label>
             <input
               {...field('cancellationDays')}
               type="number"
@@ -446,36 +450,36 @@ export default function PropertyEditForm({ property: initial }: Props) {
               placeholder="0"
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Dias antes da chegada para cancelar (0 = sem cancelamento gratuito)</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('cancellationDaysHint')}</p>
           </div>
         </div>
       </section>
 
       {/* ── Sobre el anfitrión ────────────────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
-        <h2 className="text-lg font-bold text-[#1a1a2e]">Sobre o anfitrião</h2>
+        <h2 className="text-lg font-bold text-[#1a1a2e]">{t('hostTitle')}</h2>
         
         <div className="space-y-4">
           <div>
-            <Label>Número de licença AL</Label>
+            <Label>{t('licenseLabel')}</Label>
             <input
               {...field('licenseNumber')}
               type="text"
               placeholder="AL-XXXXX/XXXX"
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Número de registo de Alojamento Local</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('licenseHint')}</p>
           </div>
           
           <div>
-            <Label>Sobre mim</Label>
+            <Label>{t('hostDescriptionLabel')}</Label>
             <textarea
               {...field('hostDescription')}
               rows={4}
-              placeholder="Apresente-se aos seus hóspedes. Fale sobre si, os seus intereses, porque aluga o seu espaço..."
+              placeholder={t('hostDescriptionPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Aparece na secção &quot;Gerido por&quot; da página pública</p>
+            <p className="text-[11px] text-gray-400 mt-1">{t('hostDescriptionHint')}</p>
           </div>
         </div>
       </section>
@@ -484,35 +488,35 @@ export default function PropertyEditForm({ property: initial }: Props) {
       <section>
         <div className="flex items-center gap-2 mb-4">
           <span className="material-symbols-outlined text-[#8b1a1a]">bed</span>
-          <h2 className="text-lg font-bold text-[#1a1a2e]">Configuração do espaço</h2>
+          <h2 className="text-lg font-bold text-[#1a1a2e]">{t('spaceConfigTitle')}</h2>
         </div>
 
         {form.hasRooms ? (
           <p className="text-sm text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-4 py-3">
-            Os detalhes de camas e serviços são configurados individualmente em cada quarto.
+            {t('hasRoomsNote')}
           </p>
         ) : (
           <div className="space-y-6">
             <div>
-              <Label>Tipo de casa de banho</Label>
+              <Label>{t('bathroomTypeLabel')}</Label>
               <select
                 value={bathroomType}
                 onChange={(e) => setBathroomType(e.target.value)}
                 className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none bg-white"
               >
-                <option value="private">Casa de banho privada</option>
-                <option value="shared">Casa de banho partilhada</option>
-                <option value="ensuite">En-suite</option>
+                <option value="private">{t('bathroomPrivate')}</option>
+                <option value="shared">{t('bathroomShared')}</option>
+                <option value="ensuite">{t('bathroomEnsuite')}</option>
               </select>
             </div>
 
             <div>
-              <Label>Tipo de camas</Label>
+              <Label>{t('bedsLabel')}</Label>
               <BedPicker value={bedsList} onChange={setBedsList} />
             </div>
 
             <div>
-              <Label>Serviços incluídos</Label>
+              <Label>{t('servicesLabel')}</Label>
               <ServicesChecklist value={services} onChange={setServices} />
             </div>
           </div>
@@ -523,22 +527,22 @@ export default function PropertyEditForm({ property: initial }: Props) {
       <section id="access">
         <div className="flex items-center gap-2 mb-4">
           <span className="material-symbols-outlined text-[#8b1a1a]">key</span>
-          <h2 className="text-lg font-bold text-[#1a1a2e]">Dados de Acesso</h2>
+          <h2 className="text-lg font-bold text-[#1a1a2e]">{t('accessTitle')}</h2>
         </div>
         <p className="text-sm text-slate-500 mb-6">
-          Estes dados são partilhados automaticamente com os hóspedes no check-in.
+          {t('accessSubtitle')}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label>Código da caixa de chaves</Label>
-            <Input {...field('accessCode')} placeholder="Ex: 1234#" />
+            <Label>{tAccess('codeLabel')}</Label>
+            <Input {...field('accessCode')} placeholder={tAccess('codePlaceholder')} />
           </div>
           <div>
-            <Label>Nome da rede WiFi</Label>
-            <Input {...field('wifiName')} placeholder="Ex: Casa_Chiado_5G" />
+            <Label>{tAccess('wifiNameLabel')}</Label>
+            <Input {...field('wifiName')} placeholder={tAccess('wifiNamePlaceholder')} />
           </div>
           <div>
-            <Label>Password do WiFi</Label>
+            <Label>{tAccess('wifiPasswordLabel')}</Label>
             <div className="relative">
               <input
                 {...field('wifiPassword')}
@@ -558,19 +562,19 @@ export default function PropertyEditForm({ property: initial }: Props) {
             </div>
           </div>
           <div>
-            <Label>Piso e porta</Label>
-            <Input {...field('floor')} placeholder="Ex: 3º Dto" />
+            <Label>{tAccess('floorLabel')}</Label>
+            <Input {...field('floor')} placeholder={tAccess('floorPlaceholder')} />
           </div>
           <div>
-            <Label>Telefone de contacto</Label>
-            <Input {...field('contactPhone')} type="tel" placeholder="Ex: +351 912 345 678" />
+            <Label>{tAccess('contactLabel')}</Label>
+            <Input {...field('contactPhone')} type="tel" placeholder={tAccess('contactPlaceholder')} />
           </div>
           <div className="md:col-span-2">
-            <Label>Instruções de chegada</Label>
+            <Label>{tAccess('instructionsLabel')}</Label>
             <textarea
               {...field('accessInstructions')}
               rows={4}
-              placeholder="Ex: Entre pelo portão principal, suba as escadas e é o segundo apartamento à esquerda..."
+              placeholder={tAccess('instructionsPlaceholder')}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
             />
           </div>
@@ -581,32 +585,31 @@ export default function PropertyEditForm({ property: initial }: Props) {
       <section>
         <div className="flex items-center gap-2 mb-4">
           <span className="material-symbols-outlined text-[#8b1a1a]">location_on</span>
-          <h2 className="text-lg font-bold text-[#1a1a2e]">Localização no Mapa</h2>
+          <h2 className="text-lg font-bold text-[#1a1a2e]">{t('locationTitle')}</h2>
         </div>
         <p className="text-sm text-slate-500 mb-6">
-          As coordenadas são usadas para mostrar a localização aproximada aos hóspedes.
-          A morada exata nunca é revelada publicamente.
+          {t('locationSubtitle')}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <Label>Latitude</Label>
+            <Label>{t('latitudeLabel')}</Label>
             <input
               type="number"
               step="any"
               readOnly
               value={form.latitude ?? ''}
-              placeholder="Ex: 38.7169"
+              placeholder="38.7169"
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 text-slate-500 outline-none cursor-not-allowed"
             />
           </div>
           <div>
-            <Label>Longitude</Label>
+            <Label>{t('longitudeLabel')}</Label>
             <input
               type="number"
               step="any"
               readOnly
               value={form.longitude ?? ''}
-              placeholder="Ex: -9.1399"
+              placeholder="-9.1399"
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50 text-slate-500 outline-none cursor-not-allowed"
             />
           </div>
@@ -618,7 +621,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed mb-4"
         >
           <span className="material-symbols-outlined text-base">my_location</span>
-          {geocoding ? 'A geocodificar...' : 'Geocodificar endereço'}
+          {geocoding ? t('geocoding') : t('geocodeButton')}
         </button>
         {form.latitude && form.longitude && (
           <PropertyMapWrapper
@@ -637,14 +640,14 @@ export default function PropertyEditForm({ property: initial }: Props) {
           onClick={() => router.back()}
           className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
         >
-          Cancelar
+          {tCommon('cancel')}
         </button>
         <button
           type="submit"
           disabled={saving}
           className="flex items-center gap-2 px-6 py-2.5 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {saving ? 'A guardar...' : 'Guardar alterações'}
+          {saving ? tCommon('saving') : t('saveChanges')}
           <span className="material-symbols-outlined text-base">save</span>
         </button>
       </div>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import type { ImageCategory } from '@/generated/prisma/enums'
 import { Grid2x2, Camera } from 'lucide-react'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
@@ -27,6 +28,7 @@ interface PropertyGalleryProps {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PropertyGallery({ images, propertyTitle }: PropertyGalleryProps) {
+  const t = useTranslations('Property.gallery')
   const [modalOpen, setModalOpen] = useState(false)
   const [initialIndex, setInitialIndex] = useState(0)
 
@@ -35,7 +37,7 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
       <div className="w-full h-[280px] bg-slate-100 flex items-center justify-center rounded-xl">
         <div className="flex flex-col items-center gap-2 text-slate-300">
           <Camera size={48} strokeWidth={1.5} />
-          <span className="text-sm font-medium">Sem fotografias</span>
+          <span className="text-sm font-medium">{t('noPhotos')}</span>
         </div>
       </div>
     )
@@ -133,7 +135,7 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
                 className="flex items-center gap-2 bg-white text-slate-900 text-[13px] font-bold px-4 py-2 rounded-lg shadow-xl hover:bg-slate-50 transition-all transform active:scale-95"
               >
                 <Grid2x2 size={16} className="text-[#8b1a1a]" />
-                Ver {total} fotos
+                {t('viewPhotos', { total })}
               </button>
             </div>
           </div>
@@ -146,7 +148,7 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
                 className="flex items-center gap-2 bg-white text-slate-900 text-[13px] font-bold px-4 py-2 rounded-lg shadow-xl hover:bg-slate-50 transition-all transform active:scale-95"
               >
                 <Grid2x2 size={16} className="text-[#8b1a1a]" />
-                Ver {total} fotos
+                {t('viewPhotos', { total })}
               </button>
             </div>
           </div>
@@ -177,7 +179,7 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
             className="flex items-center gap-2 bg-black/60 backdrop-blur-md text-white text-[12px] font-bold px-4 py-2 rounded-full border border-white/20 shadow-lg"
           >
             <Camera size={14} />
-            Ver {total} fotos
+            {t('viewPhotos', { total })}
           </button>
         </div>
       </div>

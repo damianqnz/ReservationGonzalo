@@ -21,6 +21,7 @@ import { Property } from '@/generated/prisma/client'
 import { sileo } from 'sileo'
 import ImportReviewModal from '@/domains/review/components/ImportReviewModal'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 
 interface ReviewsClientProps {
   initialReviews: ReviewWithDetails[]
@@ -34,14 +35,17 @@ const SOURCE_COLORS: Record<string, string> = {
   MANUAL: 'bg-gray-100 text-gray-700 border-gray-200',
 }
 
-const SOURCE_LABELS: Record<string, string> = {
-  WEBSITE: 'Direta',
-  AIRBNB: 'Airbnb',
-  BOOKING: 'Booking.com',
-  MANUAL: 'Manual',
+const SOURCE_KEY: Record<string, 'website' | 'airbnb' | 'booking' | 'manual'> = {
+  WEBSITE: 'website',
+  AIRBNB: 'airbnb',
+  BOOKING: 'booking',
+  MANUAL: 'manual',
 }
 
 export default function ReviewsClient({ initialReviews, properties }: ReviewsClientProps) {
+  const t = useTranslations('Dashboard.reviews')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = useLocale()
   const router = useRouter()
   const [reviews, setReviews] = useState<ReviewWithDetails[]>(initialReviews)
   const [filterStatus, setFilterStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('all')
@@ -143,15 +147,15 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
       }
 
       sileo.success({ 
-        title: action === 'approve' ? 'Avaliação aprovada' : 
-               action === 'reject' ? 'Avaliação rejeitada' : 
-               action === 'reply' ? 'Resposta publicada' : 'Estado atualizado',
-        description: 'As alterações foram guardadas com sucesso.'
+        title: action === 'approve' ? t('toastApproved') : 
+               action === 'reject' ? t('toastRejected') : 
+               action === 'reply' ? t('toastReply') : t('toastUpdated'),
+        description: t('toastSavedDesc')
       })
     } catch (error) {
       sileo.error({ 
-        title: 'Erro na operação',
-        description: error instanceof Error ? error.message : 'Ocorreu um erro na operação.' 
+        title: t('toastErrorTitle'),
+        description: error instanceof Error ? error.message : t('toastErrorDesc') 
       })
     } finally {
       setIsSubmitting(false)
@@ -164,7 +168,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
   }
 
   const formatDate = (date: Date | string) => {
-    return new Date(date).toLocaleDateString('pt-PT', {
+    return new Date(date).toLocaleDateString(locale, {
       day: '2-digit',
       month: 'short',
       year: 'numeric'
@@ -176,24 +180,24 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-navy-900 tracking-tight">Avaliações</h1>
-          <p className="text-slate-500 mt-1">Gerencie o feedback dos seus hóspedes e importe avaliações externas.</p>
+          <h1 className="text-3xl font-bold text-navy-900 tracking-tight">{t('title')}</h1>
+          <p className="text-slate-500 mt-1">{t('subtitle')}</p>
         </div>
         <button 
           onClick={() => setIsImportModalOpen(true)}
           className="flex items-center justify-center gap-2 px-4 py-2 bg-[#8b1a1a] text-white rounded-lg hover:bg-[#a11e1e] transition-all font-semibold shadow-sm"
         >
           <Plus size={18} />
-          Importar avaliação
+          {t('importButton')}
         </button>
       </div>
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCardSimple title="Total" value={stats.total} icon={<Star size={20} />} color="blue" />
-        <StatCardSimple title="Pendentes" value={stats.pending} icon={<Calendar size={20} />} color="orange" badge={stats.pending > 0} />
-        <StatCardSimple title="Aprovadas" value={stats.approved} icon={<CheckCircle2 size={20} />} color="emerald" />
-        <StatCardSimple title="Rejeitadas" value={stats.rejected} icon={<XCircle size={20} />} color="rose" />
+        <StatCardSimple title={t('statTotal')} value={stats.total} icon={<Star size={20} />} color="blue" />
+        <StatCardSimple title={t('statPending')} value={stats.pending} icon={<Calendar size={20} />} color="orange" badge={stats.pending > 0} />
+        <StatCardSimple title={t('statApproved')} value={stats.approved} icon={<CheckCircle2 size={20} />} color="emerald" />
+        <StatCardSimple title={t('statRejected')} value={stats.rejected} icon={<XCircle size={20} />} color="rose" />
       </div>
 
       {/* Actions Row (Filters) */}
@@ -209,7 +213,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {s === 'all' ? 'Todas' : s === 'pending' ? 'Pendentes' : s === 'approved' ? 'Aprovadas' : 'Rejeitadas'}
+              {s === 'all' ? t('filterAll') : s === 'pending' ? t('filterPending') : s === 'approved' ? t('filterApproved') : t('filterRejected')}
             </button>
           ))}
         </div>
@@ -221,7 +225,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
               onChange={(e) => setFilterProperty(e.target.value)}
               className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
             >
-              <option value="all">Todas as propriedades</option>
+              <option value="all">{t('allProperties')}</option>
               {properties.map(p => (
                 <option key={p.id} value={p.id}>{p.title}</option>
               ))}
@@ -233,11 +237,11 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
               onChange={(e) => setFilterSource(e.target.value)}
               className="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-navy-500"
             >
-              <option value="all">Todas as fontes</option>
-              <option value="WEBSITE">Diretas</option>
+              <option value="all">{t('allSources')}</option>
+              <option value="WEBSITE">{t('sourceWebsitePlural')}</option>
               <option value="AIRBNB">Airbnb</option>
               <option value="BOOKING">Booking.com</option>
-              <option value="MANUAL">Manuais</option>
+              <option value="MANUAL">{t('sourceManualPlural')}</option>
             </select>
           </div>
         </div>
@@ -250,9 +254,9 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Star size={32} className="text-slate-300" />
             </div>
-            <h3 className="text-lg font-semibold text-navy-900">Ainda não tem avaliações</h3>
+            <h3 className="text-lg font-semibold text-navy-900">{t('emptyTitle')}</h3>
             <p className="text-slate-500 mt-2 max-w-md mx-auto">
-              As avaliações aparecem automaticamente após o check-out dos hóspedes ou podem ser importadas manualmente.
+              {t('emptyDesc')}
             </p>
           </div>
         ) : (
@@ -270,7 +274,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                   <div>
                     <h3 className="font-bold text-navy-900">{group.title}</h3>
                     <p className="text-xs text-slate-500">
-                      {group.reviews.length} avaliações · ⭐ {(group.reviews.reduce((acc, r) => acc + r.rating, 0) / group.reviews.length).toFixed(1)} média
+                      {t('summary', { count: group.reviews.length, avg: (group.reviews.reduce((acc, r) => acc + r.rating, 0) / group.reviews.length).toFixed(1) })}
                     </p>
                   </div>
                 </div>
@@ -292,7 +296,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                               <h4 className="font-bold text-navy-900">{review.guestName}</h4>
                               {review.source !== 'WEBSITE' && (
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${SOURCE_COLORS[review.source]}`}>
-                                  {SOURCE_LABELS[review.source]}
+                                  {SOURCE_KEY[review.source] ? t(`sources.${SOURCE_KEY[review.source]}`) : review.source}
                                 </span>
                               )}
                             </div>
@@ -314,11 +318,11 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                         {/* Status Check for side badge */}
                         <div className="flex flex-col items-end gap-2">
                           {!review.isPublished && !review.isRejected ? (
-                            <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-bold rounded-full">Pendente</span>
+                            <span className="px-2 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-bold rounded-full">{t('pending')}</span>
                           ) : review.isPublished ? (
-                            <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">Aprovada</span>
+                            <span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 text-[10px] font-bold rounded-full">{t('approved')}</span>
                           ) : (
-                            <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-full">Rejeitada</span>
+                            <span className="px-2 py-0.5 bg-rose-100 text-rose-700 text-[10px] font-bold rounded-full">{t('rejected')}</span>
                           )}
                           {review.sourceUrl && (
                             <a 
@@ -327,7 +331,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                               rel="noopener noreferrer"
                               className="text-navy-600 hover:text-navy-900 flex items-center gap-1 text-[10px] font-medium"
                             >
-                              Ver original <ExternalLink size={10} />
+                              {t('viewOriginal')} <ExternalLink size={10} />
                             </a>
                           )}
                         </div>
@@ -342,7 +346,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                         <div className="mt-4 p-4 bg-slate-50 rounded-lg border-l-4 border-navy-500">
                           <div className="flex items-center gap-2 mb-1">
                             <MessageSquare size={14} className="text-navy-600" />
-                            <span className="text-xs font-bold text-navy-900">A sua resposta:</span>
+                            <span className="text-xs font-bold text-navy-900">{t('yourReply')}</span>
                           </div>
                           <p className="text-sm text-slate-600 italic">&quot;{review.ownerReply}&quot;</p>
                         </div>
@@ -354,7 +358,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                           <textarea
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
-                            placeholder="Escreva a sua resposta..."
+                            placeholder={t('replyPlaceholder')}
                             className="w-full p-4 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-navy-500 focus:outline-none min-h-[100px]"
                           />
                           <div className="flex justify-end gap-2">
@@ -362,14 +366,14 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                               onClick={() => setReplyingTo(null)}
                               className="px-4 py-1.5 text-sm font-medium text-slate-600 hover:text-slate-800"
                             >
-                              Cancelar
+                              {tCommon('cancel')}
                             </button>
                             <button 
                               onClick={() => handleAction(review.id, 'reply', { ownerReply: replyText })}
                               disabled={!replyText.trim() || isSubmitting}
                               className="px-4 py-1.5 bg-navy-900 text-white text-sm font-bold rounded-lg hover:bg-navy-800 disabled:opacity-50"
                             >
-                              Publicar resposta
+                              {t('publishReply')}
                             </button>
                           </div>
                         </div>
@@ -383,13 +387,13 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                               onClick={() => handleAction(review.id, 'approve')}
                               className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-all text-xs font-bold"
                             >
-                              <CheckCircle2 size={14} /> Aprovar
+                              <CheckCircle2 size={14} /> {t('approve')}
                             </button>
                             <button 
                               onClick={() => handleAction(review.id, 'reject')}
                               className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-700 rounded-lg hover:bg-rose-100 transition-all text-xs font-bold"
                             >
-                              <XCircle size={14} /> Rejeitar
+                              <XCircle size={14} /> {t('reject')}
                             </button>
                           </>
                         ) : review.isPublished ? (
@@ -397,7 +401,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                             onClick={() => handleAction(review.id, 'toggle')}
                             className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-all text-xs font-bold"
                           >
-                            <Undo2 size={14} /> Cancelar aprovação
+                            <Undo2 size={14} /> {t('cancelApproval')}
                           </button>
                         ) : (
                           <>
@@ -405,7 +409,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                               onClick={() => handleAction(review.id, 'approve')}
                               className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-all text-xs font-bold"
                             >
-                              <CheckCircle2 size={14} /> Reaprovar
+                              <CheckCircle2 size={14} /> {t('reapprove')}
                             </button>
                             {/* In theory we could add a DELETE here but the request says toggle/approve/reject/reply */}
                           </>
@@ -419,7 +423,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                             }}
                             className="flex items-center gap-1.5 px-3 py-1.5 text-navy-600 hover:bg-navy-50 rounded-lg transition-all text-xs font-bold ml-auto"
                           >
-                            <MessageSquare size={14} /> {review.ownerReply ? 'Editar resposta' : 'Responder'}
+                            <MessageSquare size={14} /> {review.ownerReply ? t('editReply') : t('reply')}
                           </button>
                         )}
                       </div>

@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import {
   MapPin,
   Shield,
@@ -16,98 +17,51 @@ import { AnimatedSection } from '@/shared/components/ui/AnimatedSection'
 
 // ── Static data ────────────────────────────────────────────────────────────
 
-type Benefit = { icon: LucideIcon; title: string; description: string }
-type TrustBadge = { icon: LucideIcon; label: string; value: string }
-type Review = { text: string; author: string; country: string; stars: number }
+type Benefit = { icon: LucideIcon; key: 'commission' | 'personal' | 'transparent' | 'flexible' }
+type TrustBadge = {
+  icon: LucideIcon
+  labelKey: 'licenseLabel' | 'paymentsLabel' | 'directLabel' | 'hostSinceLabel'
+  valueKey: 'licenseValue' | 'paymentsValue' | 'directValue' | 'hostSinceValue'
+}
+type Review = { key: 'maria' | 'james' | 'carlos'; stars: number }
 
 const directBookingBenefits: Benefit[] = [
-  {
-    icon: Wallet,
-    title: 'Sem comissões',
-    description:
-      'Quando reservas diretamente comigo, pagas o preço real — sem taxas de serviço nem comissões de plataformas.',
-  },
-  {
-    icon: MessageCircle,
-    title: 'Trato pessoal',
-    description:
-      'Falo diretamente contigo. Sem call centers nem chatbots — sou eu que respondo às tuas perguntas.',
-  },
-  {
-    icon: Eye,
-    title: 'Preços transparentes',
-    description:
-      'O que vês é o que pagas. Desagregação completa do preço antes de confirmares a reserva.',
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Cancelamento flexível',
-    description:
-      'Políticas claras e flexíveis. Se precisares de ajuda, estou aqui para encontrar uma solução.',
-  },
+  { icon: Wallet, key: 'commission' },
+  { icon: MessageCircle, key: 'personal' },
+  { icon: Eye, key: 'transparent' },
+  { icon: CalendarCheck, key: 'flexible' },
 ]
 
 const guestReviews: Review[] = [
-  {
-    text: 'A casa do Gonzalo é um lugar incrível. A decoração, a piscina e a simpatia do anfitrião fizeram da nossa estadia algo inesquecível.',
-    author: 'Maria S.',
-    country: 'Portugal',
-    stars: 5,
-  },
-  {
-    text: 'Booking directly with Gonzalo was the best decision. Clear communication, fair prices, and a house that felt like home.',
-    author: 'James & Lucy T.',
-    country: 'United Kingdom',
-    stars: 5,
-  },
-  {
-    text: 'La casa superó todas nuestras expectativas. Gonzalo estuvo siempre disponible y la ubicación en Cascais es perfecta.',
-    author: 'Carlos R.',
-    country: 'España',
-    stars: 5,
-  },
+  { key: 'maria', stars: 5 },
+  { key: 'james', stars: 5 },
+  { key: 'carlos', stars: 5 },
 ]
 
 const trustBadges: TrustBadge[] = [
-  {
-    icon: Shield,
-    label: 'Licença AL',
-    value: 'nº XXXXX', // TODO: Replace with real AL license number
-  },
-  {
-    icon: CreditCard,
-    label: 'Pagamentos seguros',
-    value: 'powered by Stripe',
-  },
-  {
-    icon: CheckCircle,
-    label: 'Reserva direta',
-    value: 'sem intermediários',
-  },
-  {
-    icon: Star,
-    label: 'Anfitrião desde',
-    value: '20XX', // TODO: Replace with real year
-  },
+  { icon: Shield, labelKey: 'licenseLabel', valueKey: 'licenseValue' },
+  { icon: CreditCard, labelKey: 'paymentsLabel', valueKey: 'paymentsValue' },
+  { icon: CheckCircle, labelKey: 'directLabel', valueKey: 'directValue' },
+  { icon: Star, labelKey: 'hostSinceLabel', valueKey: 'hostSinceValue' },
 ]
 
 const houseFeatures = [
-  'Terraço exterior',
-  'Piscina exterior',
-  'Jardim com buganvílias',
-  'WiFi alta velocidade',
-  'Casa de banho em mármore',
-  'A 5 min da praia',
-]
+  'terrace',
+  'pool',
+  'garden',
+  'wifi',
+  'marbleBathroom',
+  'beach',
+] as const
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function StarRating({ count = 5 }: { count?: number }) {
+function StarRating({ count = 5, ariaLabel }: { count?: number; ariaLabel: string }) {
   return (
     <div
       className="flex items-center gap-0.5"
       role="img"
-      aria-label={`${count} de 5 estrelas`}
+      aria-label={ariaLabel}
     >
       {Array.from({ length: count }).map((_, i) => (
         <Star key={i} size={14} className="text-primary fill-primary" strokeWidth={0} />
@@ -152,7 +106,9 @@ function WaveDivider({
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export default function AboutUs() {
+export default async function AboutUs() {
+  const t = await getTranslations('About')
+
   return (
     <main>
       {/* ── 1. HERO — no animation: above the fold, loads immediately ────── */}
@@ -163,42 +119,35 @@ export default function AboutUs() {
           <div className="space-y-5 max-w-2xl">
             {/* Eyebrow */}
             <p className="text-sm font-medium text-secondary uppercase tracking-widest">
-              {/* i18n: about.hero.eyebrow */}
-              O teu próximo refúgio em Portugal
+              {t('hero.eyebrow')}
             </p>
 
             {/* Heading with decorative left accent */}
             <div className="flex items-start gap-4">
               <div className="hidden sm:block w-1 self-stretch rounded-full bg-primary mt-1 mb-1 shrink-0" aria-hidden="true" />
               <h1 className="font-display font-extrabold text-[clamp(2rem,5vw,3rem)] leading-[1.1] tracking-tight text-text-main">
-                {/* i18n: about.hero.title */}
-                Sobre mim
+                {t('hero.title')}
               </h1>
             </div>
 
             {/* Subtitle */}
             <p className="text-lg text-text-secondary leading-relaxed max-w-prose">
-              {/* i18n: about.hero.subtitle */}
-              Sou o Gonzalo, e abri as portas da minha casa em Cascais para
-              viajantes que procuram uma experiência autêntica — longe dos hotéis
-              sem alma e das plataformas impessoais.
+              {t('hero.subtitle')}
             </p>
 
             {/* Credential pills — decorative trust anchors */}
             <div className="flex flex-wrap gap-2 pt-1">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border text-sm text-text-secondary shadow-soft">
                 <MapPin size={13} className="text-secondary shrink-0" aria-hidden="true" />
-                Cascais, Portugal
+                {t('hero.location')}
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent-light border border-accent/30 text-sm text-accent-dark shadow-soft">
                 <CheckCircle size={13} className="text-accent shrink-0" aria-hidden="true" />
-                {/* i18n: about.hero.pill.verified */}
-                Anfitrião verificado
+                {t('hero.verifiedPill')}
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-light border border-primary/20 text-sm text-primary-dark shadow-soft">
                 <Shield size={13} className="text-primary-dark shrink-0" aria-hidden="true" />
-                {/* i18n: about.hero.pill.direct */}
-                Reserva direta
+                {t('hero.directPill')}
               </span>
             </div>
           </div>
@@ -212,7 +161,7 @@ export default function AboutUs() {
           <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light shadow-medium">
             <Image
               src="https://picsum.photos/seed/portugal-house-exterior/1280/720"
-              alt="Casa de Gonzalo em Cascais — fachada exterior com paredes amarelo-ocre e jardim com buganvílias"
+              alt={t('hero.imageAlt')}
               fill
               priority
               className="object-cover"
@@ -235,30 +184,12 @@ export default function AboutUs() {
           <AnimatedSection>
             <div className="space-y-6">
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
-                {/* i18n: about.story.title */}
-                A minha história
+                {t('story.title')}
               </h2>
               <div className="space-y-4 text-base text-text-secondary leading-relaxed">
-                <p>
-                  {/* i18n: about.story.p1 */}
-                  Sempre vivi em Cascais e sempre me orgulhei desta casa — das suas
-                  paredes de ocre, do jardim com calçada portuguesa, das buganvílias
-                  que trepam pela varanda. Um dia percebi que queria partilhá-la com
-                  pessoas que soubessem apreciar tudo isso.
-                </p>
-                <p>
-                  {/* i18n: about.story.p2 */}
-                  Comecei por estar em plataformas, mas rapidamente percebi que
-                  prefiro o contacto direto: conhecer quem vai ficar na minha casa,
-                  responder pessoalmente às perguntas e garantir que tudo está
-                  perfeito à tua chegada.
-                </p>
-                <p>
-                  {/* i18n: about.story.p3 */}
-                  Reservar diretamente comigo significa preços mais justos para ti
-                  e uma experiência mais pessoal para ambos. É por isso que
-                  construí este site.
-                </p>
+                <p>{t('story.p1')}</p>
+                <p>{t('story.p2')}</p>
+                <p>{t('story.p3')}</p>
               </div>
 
               {/* Host profile card */}
@@ -271,7 +202,7 @@ export default function AboutUs() {
                 <div className="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light ring-2 ring-primary/30 shadow-soft shrink-0">
                   <Image
                     src="https://picsum.photos/seed/host-portrait-male/200/200"
-                    alt="Gonzalo, anfitrião da casa em Cascais"
+                    alt={t('story.hostImageAlt')}
                     fill
                     className="object-cover"
                     sizes="56px"
@@ -279,13 +210,11 @@ export default function AboutUs() {
                 </div>
                 <div>
                   <p className="font-display font-semibold text-text-main leading-tight">
-                    {/* i18n: about.host.name */}
-                    Gonzalo
+                    {t('story.hostName')}
                   </p>
                   <p className="text-sm text-text-secondary flex items-center gap-1.5 mt-0.5">
                     <Shield size={12} className="text-accent shrink-0" aria-hidden="true" />
-                    {/* i18n: about.host.verified */}
-                    Anfitrião verificado · Cascais, Portugal
+                    {t('story.hostVerified')}
                   </p>
                 </div>
                 <div className="ml-auto pl-4 border-l border-border shrink-0">
@@ -307,7 +236,7 @@ export default function AboutUs() {
             <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light shadow-medium">
               <Image
                 src="https://picsum.photos/seed/warm-interior-living/900/600"
-                alt="Interior da casa em Cascais — sala de estar com pavimento de madeira e decoração portuguesa"
+                alt={t('story.interiorImageAlt')}
                 fill
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -334,7 +263,7 @@ export default function AboutUs() {
             <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light shadow-medium">
               <Image
                 src="https://picsum.photos/seed/mediterranean-garden-pool/900/600"
-                alt="Jardim e piscina exterior da casa em Cascais — área de lazer com buganvílias e mobiliário em vime"
+                alt={t('house.gardenImageAlt')}
                 fill
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 50vw"
@@ -345,24 +274,11 @@ export default function AboutUs() {
           <AnimatedSection delay={150}>
             <div className="space-y-6">
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
-                {/* i18n: about.house.title */}
-                A minha casa
+                {t('house.title')}
               </h2>
               <div className="space-y-4 text-base text-text-secondary leading-relaxed">
-                <p>
-                  {/* i18n: about.house.p1 */}
-                  É uma casa portuguesa tradicional em Cascais, com as paredes de
-                  ocre que lhe dão aquele calor mediterrânico. A varanda e a piscina
-                  são o lugar perfeito para as tardes de verão — e o jardim com
-                  buganvílias cria uma atmosfera que não se inventa.
-                </p>
-                <p>
-                  {/* i18n: about.house.p2 */}
-                  Lá dentro, misturei o conforto moderno com a alma portuguesa:
-                  pavimentos de madeira, tapetes artesanais, camas de ferro forjado
-                  e uma casa de banho em mármore com chuveiro envidraçado. Confortável
-                  sem perder o carácter.
-                </p>
+                <p>{t('house.p1')}</p>
+                <p>{t('house.p2')}</p>
               </div>
 
               {/* Feature grid with stagger */}
@@ -373,8 +289,7 @@ export default function AboutUs() {
                       <div className="w-5 h-5 rounded-full bg-accent-light flex items-center justify-center shrink-0">
                         <CheckCircle size={12} className="text-accent" aria-hidden="true" />
                       </div>
-                      {/* i18n: about.house.feature */}
-                      <span>{feature}</span>
+                      <span>{t(`house.features.${feature}`)}</span>
                     </li>
                   </AnimatedSection>
                 ))}
@@ -393,13 +308,10 @@ export default function AboutUs() {
           <AnimatedSection>
             <div className="text-center max-w-2xl mx-auto space-y-3">
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
-                {/* i18n: about.direct.title */}
-                Por que reservar diretamente comigo?
+                {t('direct.title')}
               </h2>
               <p className="text-base text-text-secondary">
-                {/* i18n: about.direct.subtitle */}
-                Quando reservas comigo diretamente, ganhas muito mais do que um
-                alojamento.
+                {t('direct.subtitle')}
               </p>
             </div>
           </AnimatedSection>
@@ -408,7 +320,7 @@ export default function AboutUs() {
             {directBookingBenefits.map((benefit, i) => {
               const Icon = benefit.icon
               return (
-                <AnimatedSection key={benefit.title} delay={i * 80}>
+                <AnimatedSection key={benefit.key} delay={i * 80}>
                   {/* group enables icon scale on card hover */}
                   <div className="group bg-surface border border-border rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-3 h-full cursor-default">
                     {/* Icon scales up on card hover via group */}
@@ -416,12 +328,10 @@ export default function AboutUs() {
                       <Icon size={20} className="text-accent-dark" aria-hidden="true" />
                     </div>
                     <h3 className="font-display font-semibold text-xl text-text-main">
-                      {/* i18n: about.direct.card.title */}
-                      {benefit.title}
+                      {t(`direct.benefits.${benefit.key}.title`)}
                     </h3>
                     <p className="text-sm text-text-secondary leading-relaxed">
-                      {/* i18n: about.direct.card.desc */}
-                      {benefit.description}
+                      {t(`direct.benefits.${benefit.key}.description`)}
                     </p>
                   </div>
                 </AnimatedSection>
@@ -440,19 +350,17 @@ export default function AboutUs() {
           <AnimatedSection>
             <div className="text-center max-w-xl mx-auto space-y-3">
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
-                {/* i18n: about.reviews.title */}
-                O que dizem os hóspedes
+                {t('reviews.title')}
               </h2>
               <p className="text-base text-text-secondary">
-                {/* i18n: about.reviews.subtitle */}
-                Experiências reais de quem ficou na minha casa.
+                {t('reviews.subtitle')}
               </p>
             </div>
           </AnimatedSection>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {guestReviews.map((review, i) => (
-              <AnimatedSection key={review.author} delay={i * 100}>
+              <AnimatedSection key={review.key} delay={i * 100}>
                 {/* Review card with decorative oversized quote mark */}
                 <article className="relative bg-surface border border-border rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-4 h-full overflow-hidden">
                   {/* Decorative large quote mark — purely visual */}
@@ -464,21 +372,21 @@ export default function AboutUs() {
                   </span>
 
                   <div className="relative space-y-4">
-                    <StarRating count={review.stars} />
+                    <StarRating
+                      count={review.stars}
+                      ariaLabel={t('starRatingAria', { count: review.stars })}
+                    />
                     <blockquote>
                       <p className="text-base text-text-secondary italic leading-relaxed">
-                        {/* i18n: about.reviews.card.text */}
-                        &ldquo;{review.text}&rdquo;
+                        &ldquo;{t(`reviews.items.${review.key}.text`)}&rdquo;
                       </p>
                     </blockquote>
                     <footer className="pt-2 border-t border-border-light">
                       <p className="text-sm font-semibold text-text-main font-display">
-                        {/* i18n: about.reviews.card.author */}
-                        {review.author}
+                        {t(`reviews.items.${review.key}.author`)}
                       </p>
                       <p className="text-xs text-text-muted mt-0.5">
-                        {/* i18n: about.reviews.card.country */}
-                        {review.country}
+                        {t(`reviews.items.${review.key}.country`)}
                       </p>
                     </footer>
                   </div>
@@ -499,19 +407,17 @@ export default function AboutUs() {
             {trustBadges.map((badge, i) => {
               const Icon = badge.icon
               return (
-                <AnimatedSection key={badge.label} delay={i * 70}>
+                <AnimatedSection key={badge.labelKey} delay={i * 70}>
                   <div className="group bg-surface border border-border rounded-xl p-4 md:p-5 flex flex-col items-center text-center gap-3 shadow-soft hover:shadow-medium hover:-translate-y-0.5 transition-all duration-200 h-full">
                     <div className="w-11 h-11 rounded-full bg-primary-light flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/20 transition-transform duration-200">
                       <Icon size={20} className="text-primary-dark" aria-hidden="true" />
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-text-main">
-                        {/* i18n: about.trust.label */}
-                        {badge.label}
+                        {t(`trust.${badge.labelKey}`)}
                       </p>
                       <p className="text-xs text-text-muted mt-0.5">
-                        {/* i18n: about.trust.value */}
-                        {badge.value}
+                        {t(`trust.${badge.valueKey}`)}
                       </p>
                     </div>
                   </div>
@@ -552,19 +458,16 @@ export default function AboutUs() {
         <AnimatedSection>
           <div className="relative container-main flex flex-col items-center text-center gap-6">
             <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-inverse max-w-2xl">
-              {/* i18n: about.cta.title */}
-              Pronto para a tua próxima aventura em Portugal?
+              {t('cta.title')}
             </h2>
             <p className="text-lg text-text-inverse/80 max-w-prose">
-              {/* i18n: about.cta.subtitle */}
-              Espero receber-te em breve e mostrar-te o melhor de Cascais.
+              {t('cta.subtitle')}
             </p>
             <Link
               href="/properties"
               className="inline-flex items-center justify-center h-12 min-h-[44px] px-8 bg-text-inverse text-accent-dark font-semibold rounded-lg hover:bg-primary-light transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-inverse focus-visible:ring-offset-2 focus-visible:ring-offset-accent-dark cursor-pointer"
             >
-              {/* i18n: about.cta.button */}
-              Explorar a propriedade
+              {t('cta.button')}
             </Link>
           </div>
         </AnimatedSection>

@@ -3,19 +3,20 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Filter, X } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 const STATUS_OPTIONS = [
-  { value: '',           label: 'Todos'      },
-  { value: 'CONFIRMED',  label: 'Confirmado' },
-  { value: 'PENDING',    label: 'Pendente'   },
-  { value: 'COMPLETED',  label: 'Concluído'  },
-  { value: 'CANCELLED',  label: 'Cancelado'  },
+  { value: '',           labelKey: 'filters.all'       },
+  { value: 'CONFIRMED',  labelKey: 'filters.confirmed' },
+  { value: 'PENDING',    labelKey: 'filters.pending'   },
+  { value: 'COMPLETED',  labelKey: 'filters.completed' },
+  { value: 'CANCELLED',  labelKey: 'filters.cancelled' },
 ]
 
 const DATE_OPTIONS = [
-  { value: '',       label: 'Todos'       },
-  { value: 'week',   label: 'Esta semana' },
-  { value: 'month',  label: 'Este mês'    },
+  { value: '',       labelKey: 'filters.all'       },
+  { value: 'week',   labelKey: 'filters.thisWeek'  },
+  { value: 'month',  labelKey: 'filters.thisMonth' },
 ]
 
 interface SearchFiltersProps {
@@ -33,6 +34,7 @@ export default function SearchFilters({
   currentDateRange,
   properties,
 }: SearchFiltersProps) {
+  const t            = useTranslations('Dashboard.booking')
   const router       = useRouter()
   const searchParams = useSearchParams()
 
@@ -115,7 +117,7 @@ export default function SearchFilters({
         </span>
         <input
           type="text"
-          placeholder="Nome ou código..."
+          placeholder={t('filters.searchPlaceholder')}
           defaultValue={currentSearch}
           className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
           onKeyDown={(e) => {
@@ -136,7 +138,7 @@ export default function SearchFilters({
           }`}
         >
           <Filter size={15} />
-          <span>Filtros</span>
+          <span>{t('filters.filters')}</span>
           {activeCount > 0 && (
             <span className="absolute -top-1.5 -right-1.5 w-4 h-4 flex items-center justify-center bg-[#8b1a1a] text-white text-[10px] font-bold rounded-full">
               {activeCount}
@@ -151,7 +153,7 @@ export default function SearchFilters({
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-              <span className="text-sm font-bold text-[#1a1a2e]">Filtros</span>
+              <span className="text-sm font-bold text-[#1a1a2e]">{t('filters.filters')}</span>
               <button
                 onClick={() => setOpen(false)}
                 className="text-slate-400 hover:text-slate-600 transition-colors"
@@ -165,7 +167,7 @@ export default function SearchFilters({
               {/* Estado */}
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
-                  Estado
+                  {t('filters.status')}
                 </label>
                 <select
                   value={dStatus}
@@ -173,7 +175,7 @@ export default function SearchFilters({
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
                 >
                   {STATUS_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
+                    <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
                   ))}
                 </select>
               </div>
@@ -182,14 +184,14 @@ export default function SearchFilters({
               {properties.length > 1 && (
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
-                    Propriedade
+                    {t('filters.property')}
                   </label>
                   <select
                     value={dProperty}
                     onChange={(e) => setDProperty(e.target.value)}
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
                   >
-                    <option value="">Todas</option>
+                    <option value="">{t('filters.allProperties')}</option>
                     {properties.map((p) => (
                       <option key={p.id} value={p.id}>{p.title}</option>
                     ))}
@@ -200,7 +202,7 @@ export default function SearchFilters({
               {/* Período */}
               <div>
                 <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
-                  Período
+                  {t('filters.period')}
                 </label>
                 <select
                   value={dDate}
@@ -208,7 +210,7 @@ export default function SearchFilters({
                   className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
                 >
                   {DATE_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
+                    <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
                   ))}
                 </select>
               </div>
@@ -220,13 +222,13 @@ export default function SearchFilters({
                 onClick={clear}
                 className="flex-1 py-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
               >
-                Limpar
+                {t('filters.clear')}
               </button>
               <button
                 onClick={apply}
                 className="flex-1 py-2 text-sm font-semibold text-white bg-[#1a1a2e] rounded-lg hover:opacity-90 transition-opacity"
               >
-                Aplicar
+                {t('filters.apply')}
               </button>
             </div>
           </div>

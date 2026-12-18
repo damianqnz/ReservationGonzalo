@@ -2,8 +2,12 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { getCoupons } from '@/domains/pricing/services/couponService'
 import CouponsClient from '@/domains/pricing/components/CouponsClient'
+import { getTranslations } from 'next-intl/server'
 
-export const metadata = { title: 'Cupões — Dashboard' }
+export async function generateMetadata() {
+  const t = await getTranslations('Dashboard.coupons')
+  return { title: t('metadataTitle') }
+}
 
 export default async function CouponsPage() {
   const session = await auth()

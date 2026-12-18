@@ -3,6 +3,7 @@
 import { useEffect, type ComponentType } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Wifi,
   Wind,
@@ -102,6 +103,7 @@ function PropertyCard({
   guests?: number;
   nights?: number;
 }) {
+  const t = useTranslations("Home.results");
   const totalPrice = nights
     ? property.pricePerNight * nights + property.cleaningFee
     : null;
@@ -192,7 +194,7 @@ function PropertyCard({
                 );
               })}
               {extraCount > 0 && (
-                <span className="text-[11px] text-text-muted">+{extraCount} mais</span>
+                <span className="text-[11px] text-text-muted">{t("more", { count: extraCount })}</span>
               )}
             </div>
           )}
@@ -202,15 +204,15 @@ function PropertyCard({
         <div className="flex items-end justify-between mt-3">
           <div>
             <p className="text-[13px] font-semibold text-text-main">
-              Desde{" "}
+              {t("from")}{" "}
               <span className="text-[16px] text-primary">
                 {property.pricePerNight.toFixed(0)}€
               </span>
-              /noite
+              {t("perNight")}
             </p>
             {totalPrice !== null && nights && (
               <p className="text-[11px] text-text-muted">
-                Total: {totalPrice.toFixed(0)}€ ({nights} noite{nights !== 1 ? "s" : ""})
+                {t("total", { total: totalPrice.toFixed(0), nights })}
               </p>
             )}
           </div>
@@ -218,7 +220,7 @@ function PropertyCard({
             href={detailsHref}
             className="text-[13px] font-semibold text-white bg-primary hover:bg-primary/90 transition-colors px-3 py-1.5 rounded-lg"
           >
-            Ver detalhes
+            {t("viewDetails")}
           </Link>
         </div>
       </div>
@@ -237,6 +239,8 @@ export default function SearchResultsModal({
   onClose,
   onChangeDates,
 }: SearchResultsModalProps) {
+  const t = useTranslations("Home.results");
+
   // Lock body scroll while open
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -272,12 +276,11 @@ export default function SearchResultsModal({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-surface shrink-0">
           <h2 className="font-display font-semibold text-[17px] text-text-main">
-            {properties.length}{" "}
-            {properties.length === 1 ? "alojamento disponível" : "alojamentos disponíveis"}
+            {t("count", { count: properties.length })}
           </h2>
           <button
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={t("close")}
             className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface transition-colors text-text-muted"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
@@ -293,17 +296,17 @@ export default function SearchResultsModal({
               </span>
               <div>
                 <p className="font-display font-semibold text-[16px] text-text-main">
-                  Sem disponibilidade
+                  {t("unavailableTitle")}
                 </p>
                 <p className="text-[14px] text-text-muted mt-1">
-                  Sem disponibilidade para as datas selecionadas
+                  {t("unavailableSubtitle")}
                 </p>
               </div>
               <button
                 onClick={onChangeDates}
                 className="text-[14px] font-semibold text-primary border border-primary rounded-lg px-4 py-2 hover:bg-primary/5 transition-colors"
               >
-                Alterar datas
+                {t("changeDates")}
               </button>
             </div>
           ) : (

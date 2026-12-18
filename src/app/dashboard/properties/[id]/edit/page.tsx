@@ -3,12 +3,14 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import Link from 'next/link'
 import PropertyEditForm from '@/domains/property/components/PropertyEditForm'
+import { getTranslations } from 'next-intl/server'
 
 interface PageProps {
   params: Promise<{ id: string }>
 }
 
 export default async function PropertyEditPage({ params }: PageProps) {
+  const t = await getTranslations('Dashboard.properties')
   const session = await auth()
   if (!session?.user) redirect('/login')
 
@@ -77,21 +79,21 @@ export default async function PropertyEditPage({ params }: PageProps) {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-slate-500">
         <Link href="/dashboard/properties" className="hover:text-[#8b1a1a] transition-colors">
-          Propriedades
+          {t('listTitle')}
         </Link>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
         <span className="text-[#1a1a2e] font-medium">{propertyData.title}</span>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#1a1a2e] font-medium">Editar</span>
+        <span className="text-[#1a1a2e] font-medium">{t('editBreadcrumb')}</span>
       </div>
 
       {/* Page title */}
       <div>
         <h1 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">
-          Editar Propriedade
+          {t('editTitle')}
         </h1>
         <p className="text-slate-500 mt-1">
-          Actualiza as informações e os dados de acesso para os hóspedes.
+          {t('editSubtitle')}
         </p>
       </div>
 

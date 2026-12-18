@@ -1,12 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 interface SearchDatesModalProps {
   open: boolean;
   onClose: () => void;
   onConfirm?: (checkIn: string, checkOut: string) => void;
 }
-
-const WEEKDAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 interface MonthData {
   label: string;
@@ -20,7 +20,7 @@ interface MonthData {
 
 const months: MonthData[] = [
   {
-    label: "Fevereiro 2026",
+    label: "february",
     year: 2026,
     month: 1,
     days: 28,
@@ -29,7 +29,7 @@ const months: MonthData[] = [
     selectedEnd: 15,
   },
   {
-    label: "Março 2026",
+    label: "march",
     year: 2026,
     month: 2,
     days: 31,
@@ -38,6 +38,8 @@ const months: MonthData[] = [
 ];
 
 function CalendarMonth({ data }: { data: MonthData }) {
+  const t = useTranslations("Home.datesModal");
+  const weekdays = t("weekdays").split(",");
   const emptyCells = data.startDay;
   const { selectedStart, selectedEnd } = data;
   const hasRange = selectedStart !== undefined && selectedEnd !== undefined;
@@ -45,12 +47,12 @@ function CalendarMonth({ data }: { data: MonthData }) {
   return (
     <section>
       <h2 className="text-base font-bold mb-4 sticky top-0 bg-white/95 backdrop-blur-sm py-2 z-10 text-center">
-        {data.label}
+        {t(`months.${data.label}`)}
       </h2>
 
       {/* Weekday headers */}
       <div className="grid grid-cols-7 gap-y-2 mb-2 text-center">
-        {WEEKDAYS.map((d, i) => (
+        {weekdays.map((d, i) => (
           <div
             key={i}
             className="text-[13px] font-bold text-text-muted h-8 flex items-center justify-center"
@@ -132,6 +134,8 @@ export default function SearchDatesModal({
   open,
   onClose,
 }: SearchDatesModalProps) {
+  const t = useTranslations("Home.datesModal");
+
   if (!open) return null;
 
   return (
@@ -139,9 +143,9 @@ export default function SearchDatesModal({
       {/* Header */}
       <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-6 py-4 border-b border-surface">
         <div className="w-10" />
-        <h1 className="text-lg font-bold">Selecionar datas</h1>
+        <h1 className="text-lg font-bold">{t("title")}</h1>
         <button
-          aria-label="Fechar"
+          aria-label={t("close")}
           onClick={onClose}
           className="w-10 h-10 flex items-center justify-center text-text-main hover:bg-surface rounded-full transition-colors"
         >
@@ -162,16 +166,16 @@ export default function SearchDatesModal({
       <footer className="absolute bottom-0 left-0 right-0 bg-white border-t border-surface shadow-soft p-4 px-6 z-20">
         <div className="max-w-md mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="w-full sm:w-auto">
-            <p className="text-sm text-text-muted mb-1">Datas selecionadas</p>
+            <p className="text-sm text-text-muted mb-1">{t("selected")}</p>
             <p className="text-base font-bold text-text-main">
-              12 Fev - 15 Fev
+              {t("selectedRange")}
             </p>
           </div>
           <button
             onClick={onClose}
             className="w-full sm:w-auto min-w-[140px] h-12 bg-primary text-white font-semibold rounded-lg px-6 hover:bg-primary/90 transition-colors focus:ring-2 focus:ring-primary focus:ring-offset-2"
           >
-            Confirmar
+            {t("confirm")}
           </button>
         </div>
       </footer>

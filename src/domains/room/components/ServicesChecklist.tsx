@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 // ─── Services data ────────────────────────────────────────────────────────────
 
 export const SERVICE_CATEGORIES = [
   {
     id: 'general',
-    label: 'Condições gerais',
     services: [
       'Água quente', 'Estacionamento na rua', 'Estacionamento privado',
       'Elevador', 'Varanda', 'Caldeira', 'Aquecimento', 'Champô',
@@ -24,7 +24,6 @@ export const SERVICE_CATEGORIES = [
   },
   {
     id: 'kitchen',
-    label: 'Cozinha',
     services: [
       'Cafeteira', 'Exaustor', 'Cozinha totalmente equipada',
       'Básicos de cozinha (Panelas, azeite, sal e pimenta)', 'Congelador',
@@ -35,22 +34,18 @@ export const SERVICE_CATEGORIES = [
   },
   {
     id: 'bedroom',
-    label: 'Quarto',
     services: ['Cabides'],
   },
   {
     id: 'children',
-    label: 'Crianças',
     services: ['Adequado para crianças (a partir de 2 anos)'],
   },
   {
     id: 'sport',
-    label: 'Desporto',
     services: ['Ciclismo', 'Ciclismo de montanha', 'Caminhadas', 'Surf', 'Windsurf'],
   },
   {
     id: 'leisure',
-    label: 'Lazer',
     services: ['Compras', 'Museus', 'TV'],
   },
 ]
@@ -65,6 +60,7 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ServicesChecklist({ value, onChange }: Props) {
+  const t = useTranslations('Dashboard.room.services')
   const [search,   setSearch]   = useState('')
   const [openCats, setOpenCats] = useState<Record<string, boolean>>({})
 
@@ -91,7 +87,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
         </span>
         <input
           type="text"
-          placeholder="Pesquisar serviço..."
+          placeholder={t('searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a]"
@@ -102,7 +98,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
       <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
         {SERVICE_CATEGORIES.map((cat) => {
           const filtered = query
-            ? cat.services.filter((s) => s.toLowerCase().includes(query))
+            ? cat.services.filter((s) => s.toLowerCase().includes(query) || String(t(`serviceLabels.${s}`)).toLowerCase().includes(query))
             : cat.services
 
           if (filtered.length === 0) return null
@@ -118,7 +114,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
                 onClick={() => toggleCategory(cat.id)}
                 className="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
               >
-                <span className="text-sm font-semibold text-[#1a1a2e]">{cat.label}</span>
+                <span className="text-sm font-semibold text-[#1a1a2e]">{t(`categories.${cat.id}`)}</span>
                 <div className="flex items-center gap-2">
                   {selectedInCat > 0 && (
                     <span className="text-[10px] font-bold px-2 py-0.5 bg-[#8b1a1a] text-white rounded-full">
@@ -151,7 +147,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
                         className="w-4 h-4 rounded border-slate-300 text-[#8b1a1a] focus:ring-[#8b1a1a]/30 cursor-pointer"
                       />
                       <span className="text-sm text-slate-600 group-hover:text-[#1a1a2e] transition-colors leading-tight">
-                        {svc}
+                        {t(`serviceLabels.${svc}`)}
                       </span>
                     </label>
                   ))}
@@ -166,10 +162,10 @@ export default function ServicesChecklist({ value, onChange }: Props) {
       {value.length > 0 && (
         <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
           <p className="text-xs font-bold text-slate-500 mb-1">
-            Serviços selecionados ({value.length}):
+            {t('selected', { count: value.length })}
           </p>
           <p className="text-xs text-slate-600 leading-relaxed">
-            {value.join(', ')}
+            {value.map((svc) => t(`serviceLabels.${svc}`)).join(', ')}
           </p>
         </div>
       )}

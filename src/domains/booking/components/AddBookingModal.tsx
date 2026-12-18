@@ -3,31 +3,19 @@
 import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { sileo } from 'sileo'
+import { useLocale, useTranslations } from 'next-intl'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const COUNTRIES = [
-  { value: 'PT', label: 'Portugal' },
-  { value: 'ES', label: 'Espanha' },
-  { value: 'FR', label: 'França' },
-  { value: 'DE', label: 'Alemanha' },
-  { value: 'GB', label: 'Reino Unido' },
-  { value: 'IT', label: 'Itália' },
-  { value: 'NL', label: 'Países Baixos' },
-  { value: 'BE', label: 'Bélgica' },
-  { value: 'CH', label: 'Suíça' },
-  { value: 'AT', label: 'Áustria' },
-  { value: 'SE', label: 'Suécia' },
-  { value: 'NO', label: 'Noruega' },
-  { value: 'DK', label: 'Dinamarca' },
-  { value: 'PL', label: 'Polónia' },
-  { value: 'US', label: 'Estados Unidos' },
-  { value: 'CA', label: 'Canadá' },
-  { value: 'BR', label: 'Brasil' },
-  { value: 'AU', label: 'Austrália' },
-  { value: 'JP', label: 'Japão' },
-  { value: 'CN', label: 'China' },
-]
+const COUNTRY_CODES = ['PT', 'ES', 'FR', 'DE', 'GB', 'IT', 'NL', 'BE', 'CH', 'AT', 'SE', 'NO', 'DK', 'PL', 'US', 'CA', 'BR', 'AU', 'JP', 'CN']
+
+function countryLabel(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -96,13 +84,16 @@ function calcNights(checkIn: string, checkOut: string): number {
   return Math.max(0, Math.round(diff / (1000 * 60 * 60 * 24)))
 }
 
-function fmtCurrency(n: number) {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n)
+function fmtCurrency(n: number, locale: string) {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(n)
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function AddBookingModal({ isOpen, onClose, onCreated, properties }: Props) {
+  const t = useTranslations('Dashboard.booking')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = useLocale()
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [loading,     setLoading]     = useState(false)
   const [availability, setAvailability] = useState<'available' | 'unavailable' | 'unknown'>('unknown')
@@ -172,7 +163,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (nights <= 0) { 
-      sileo.error({ title: 'Datas inválidas', description: 'A data de checkout deve ser posterior ao checkin' })
+      sileo.error({ title: t('addModal.errors.invalidDatesTitle'), description: t('addModal.errors.invalidDatesDesc') })
       return 
     }
 
@@ -204,7 +195,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
       const json = await res.json() as { data: unknown; error: string | null }
 
       if (!res.ok) {
-        throw new Error(typeof json.error === 'string' ? json.error : 'Erro ao criar reserva')
+        throw new Error(typeof json.error === 'string' ? json.error : t('addModal.errors.createErrorFallback'))
       }
 
       onCreated()
@@ -213,14 +204,14 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
     }
 
     sileo.promise(addPromise(), {
-      loading: { title: 'A criar reserva...' },
+      loading: { title: t('addModal.errors.creatingToast') },
       success: { 
-        title: 'Reserva criada!', 
-        description: `A reserva para ${form.guestName} foi registada com sucesso` 
+        title: t('addModal.errors.createdTitle'), 
+        description: t('addModal.errors.createdDesc', { name: form.guestName }) 
       },
       error: (err: unknown) => ({
-        title: 'Erro ao criar reserva',
-        description: err instanceof Error ? err.message : 'Tente novamente'
+        title: t('addModal.errors.createErrorTitle'),
+        description: err instanceof Error ? err.message : t('addModal.errors.tryAgain')
       })
     })
     .finally(() => setLoading(false))
@@ -239,7 +230,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
           <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight flex items-center gap-2">
             <Plus size={18} className="text-[#8b1a1a]" />
-            Nova Reserva Manual
+            {t('addModal.title')}
           </h2>
           <button
             onClick={onClose}
@@ -255,9 +246,9 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
           <div className="px-6 py-5 space-y-6">
 
             {/* ── Unidade ─────────────────────────────────────────────── */}
-            <Section title="Unidade" icon="home_work">
+            <Section title={t('addModal.unit')} icon="home_work">
               <div>
-                <Label required>Propriedade</Label>
+                <Label required>{t('addModal.property')}</Label>
                 <select
                   required
                   value={form.propertyId}
@@ -279,7 +270,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                   }}
                   className={selectCls}
                 >
-                  <option value="">Selecionar propriedade...</option>
+                  <option value="">{t('addModal.selectProperty')}</option>
                   {properties.map((p) => (
                     <option key={p.id} value={p.id}>{p.title}</option>
                   ))}
@@ -288,7 +279,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 
               {selectedProperty?.hasRooms && selectedProperty.rooms.length > 0 && (
                 <div>
-                  <Label>Quarto</Label>
+                  <Label>{t('addModal.room')}</Label>
                   <select
                     value={form.roomId}
                     onChange={(e) => {
@@ -308,10 +299,10 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                     }}
                     className={selectCls}
                   >
-                    <option value="">Selecionar quarto...</option>
+                    <option value="">{t('addModal.selectRoom')}</option>
                     {selectedProperty.rooms.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.name} {r.type === 'ENTIRE_PLACE' ? '(Alojamento completo)' : ''}
+                        {r.name} {r.type === 'ENTIRE_PLACE' ? t('addModal.entirePlaceSuffix') : ''}
                       </option>
                     ))}
                   </select>
@@ -320,10 +311,10 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
             </Section>
 
             {/* ── Datas ───────────────────────────────────────────────── */}
-            <Section title="Datas" icon="calendar_month">
+            <Section title={t('addModal.dates')} icon="calendar_month">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label required>Check-in</Label>
+                  <Label required>{t('addModal.checkIn')}</Label>
                   <input
                     type="date"
                     required
@@ -341,7 +332,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                   />
                 </div>
                 <div>
-                  <Label required>Check-out</Label>
+                  <Label required>{t('addModal.checkOut')}</Label>
                   <input
                     type="date"
                     required
@@ -356,7 +347,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
               {nights > 0 && (
                 <p className="text-xs font-semibold text-slate-500">
                   <span className="material-symbols-outlined text-sm align-middle mr-1">nights_stay</span>
-                  {nights} noite{nights !== 1 ? 's' : ''}
+                  {t('addModal.nights', { count: nights })}
                 </p>
               )}
 
@@ -364,40 +355,40 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
               {checking && (
                 <p className="text-xs text-slate-400 flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
-                  A verificar disponibilidade...
+                  {t('addModal.checking')}
                 </p>
               )}
               {!checking && availability === 'unavailable' && (
                 <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-amber-800 text-xs font-semibold">
                   <span className="material-symbols-outlined text-base">warning</span>
-                  Existem reservas nestas datas
+                  {t('addModal.unavailable')}
                 </div>
               )}
               {!checking && availability === 'available' && nights > 0 && (
                 <p className="text-xs text-emerald-600 flex items-center gap-1 font-semibold">
                   <span className="material-symbols-outlined text-sm">check_circle</span>
-                  Datas disponíveis
+                  {t('addModal.available')}
                 </p>
               )}
             </Section>
 
             {/* ── Hóspede ─────────────────────────────────────────────── */}
-            <Section title="Hóspede" icon="person">
+            <Section title={t('addModal.guest')} icon="person">
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2">
-                  <Label required>Nome completo</Label>
+                  <Label required>{t('addModal.fullName')}</Label>
                   <input
                     type="text"
                     required
                     value={form.guestName}
                     onChange={(e) => set('guestName', e.target.value)}
-                    placeholder="ex: João Silva"
+                    placeholder={t('addModal.namePlaceholder')}
                     className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <Label required>Email</Label>
+                  <Label required>{t('addModal.email')}</Label>
                   <input
                     type="email"
                     required
@@ -409,7 +400,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label>Telefone</Label>
+                  <Label>{t('addModal.phone')}</Label>
                   <input
                     type="tel"
                     value={form.guestPhone}
@@ -420,7 +411,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label required>Nº de hóspedes</Label>
+                  <Label required>{t('addModal.guestCount')}</Label>
                   <input
                     type="number"
                     required
@@ -433,26 +424,26 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label>País</Label>
+                  <Label>{t('addModal.country')}</Label>
                   <select
                     value={form.guestCountry}
                     onChange={(e) => set('guestCountry', e.target.value)}
                     className={selectCls}
                   >
-                    <option value="">Selecionar país...</option>
-                    {COUNTRIES.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
+                    <option value="">{t('addModal.selectCountry')}</option>
+                    {COUNTRY_CODES.map((code) => (
+                      <option key={code} value={code}>{countryLabel(code, locale)}</option>
                     ))}
                   </select>
                 </div>
 
                 <div className="col-span-2">
-                  <Label>Mensagem / Notas</Label>
+                  <Label>{t('addModal.messageNotes')}</Label>
                   <textarea
                     rows={3}
                     value={form.guestMessage}
                     onChange={(e) => set('guestMessage', e.target.value)}
-                    placeholder="Notas internas sobre esta reserva..."
+                    placeholder={t('addModal.messagePlaceholder')}
                     className={`${inputCls} resize-none`}
                   />
                 </div>
@@ -460,10 +451,10 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
             </Section>
 
             {/* ── Pagamento ───────────────────────────────────────────── */}
-            <Section title="Pagamento" icon="payments">
+            <Section title={t('addModal.payment')} icon="payments">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label required>Preço por noite (€)</Label>
+                  <Label required>{t('addModal.pricePerNight')}</Label>
                   <input
                     type="number"
                     required
@@ -476,7 +467,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label>Taxa de limpeza (€)</Label>
+                  <Label>{t('addModal.cleaningFee')}</Label>
                   <input
                     type="number"
                     min={0}
@@ -488,7 +479,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label>Depósito de segurança (€)</Label>
+                  <Label>{t('addModal.securityDeposit')}</Label>
                   <input
                     type="number"
                     min={0}
@@ -500,15 +491,15 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label required>Estado de pagamento</Label>
+                  <Label required>{t('addModal.paymentStatus')}</Label>
                   <select
                     required
                     value={form.paymentStatus}
                     onChange={(e) => set('paymentStatus', e.target.value as 'PAID' | 'UNPAID')}
                     className={selectCls}
                   >
-                    <option value="PAID">Pago</option>
-                    <option value="UNPAID">Sem pagamento</option>
+                    <option value="PAID">{t('addModal.paid')}</option>
+                    <option value="UNPAID">{t('addModal.unpaid')}</option>
                   </select>
                 </div>
               </div>
@@ -516,20 +507,20 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
               {/* Total */}
               {nights > 0 && (
                 <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-600">Total calculado</span>
+                  <span className="text-sm font-semibold text-slate-600">{t('addModal.totalCalculated')}</span>
                   <span className="text-base font-extrabold text-[#1a1a2e]">
-                    {fmtCurrency(total)}
+                    {fmtCurrency(total, locale)}
                   </span>
                 </div>
               )}
 
               <div>
-                <Label>Notas do proprietário</Label>
+                <Label>{t('addModal.ownerNotes')}</Label>
                 <textarea
                   rows={2}
                   value={form.ownerNotes}
                   onChange={(e) => set('ownerNotes', e.target.value)}
-                  placeholder="Notas privadas sobre esta reserva..."
+                  placeholder={t('addModal.ownerNotesPlaceholder')}
                   className={`${inputCls} resize-none`}
                 />
               </div>
@@ -548,7 +539,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
             disabled={loading}
             className="px-5 py-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-40"
           >
-            Cancelar
+            {tCommon('cancel')}
           </button>
           <button
             type="submit"
@@ -560,12 +551,12 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
             {loading ? (
               <>
                 <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
-                A criar...
+                {t('addModal.creating')}
               </>
             ) : (
               <>
                 <Plus size={15} />
-                Criar Reserva
+                {t('addModal.create')}
               </>
             )}
           </button>
