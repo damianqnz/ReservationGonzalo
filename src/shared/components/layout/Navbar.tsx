@@ -284,12 +284,12 @@ export default function Navbar() {
           }`}
       >
         <div className="container-main flex items-center justify-between h-full">
-          <a
+          <Link
             href="/"
             className="font-display font-bold text-[20px] tracking-tight text-text-main"
           >
             ReservationGonzalo
-          </a>
+          </Link>
 
           <div className="flex items-center gap-4">
             {/* Ajuda */}

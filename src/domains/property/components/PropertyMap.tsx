@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import L from "leaflet";
 import { MapContainer, TileLayer, Circle, Marker } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -16,6 +15,10 @@ L.Icon.Default.mergeOptions({
   iconUrl: "/leaflet/marker-icon.png",
   shadowUrl: "/leaflet/marker-shadow.png",
 });
+
+// Stable random jitter generated once per page load (changes on full-page reload)
+const JITTER_LAT = Math.random();
+const JITTER_LNG = Math.random();
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -39,13 +42,8 @@ export default function PropertyMap({
   radius = 300,
   propertyTitle,
 }: PropertyMapProps) {
-  // Generate a stable random offset per mount (changes on full-page reload)
-  const [offsetLat, offsetLng] = useMemo(() => {
-    const oLat = (Math.random() - 0.5) * (radius / 55_000);
-    const oLng = (Math.random() - 0.5) * (radius / 45_000);
-    return [oLat, oLng];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // intentionally empty — new offset only on remount
+  const offsetLat = (JITTER_LAT - 0.5) * (radius / 55_000);
+  const offsetLng = (JITTER_LNG - 0.5) * (radius / 45_000);
 
   const pinLat = lat + offsetLat;
   const pinLng = lng + offsetLng;

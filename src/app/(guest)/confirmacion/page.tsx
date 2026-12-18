@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import Link from 'next/link'
 import { getReservation } from '@/domains/booking/services/reservationService'
 import { BookingStatus } from '@/generated/prisma/client'
 import PendingPolling from '@/domains/booking/components/PendingPolling'
@@ -36,13 +37,13 @@ function CancelledCard() {
         <p className="mb-8 text-gray-500">
           O pagamento foi cancelado. A sua reserva ainda está pendente.
         </p>
-        <a
+        <Link
           href="/"
           className="inline-flex items-center gap-2 rounded-2xl bg-gray-900 px-6 py-3 font-semibold text-white transition hover:bg-gray-700"
         >
           <span className="material-symbols-outlined text-sm">arrow_back</span>
           Voltar ao início
-        </a>
+        </Link>
       </div>
     </div>
   )
@@ -54,13 +55,13 @@ function NotFoundCard() {
       <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-xl">
         <h1 className="mb-3 text-2xl font-bold font-display">Reserva não encontrada</h1>
         <p className="mb-8 text-gray-500">Não foi possível encontrar a sua reserva.</p>
-        <a
+        <Link
           href="/"
           className="inline-flex items-center gap-2 rounded-2xl bg-gray-900 px-6 py-3 font-semibold text-white transition hover:bg-gray-700"
         >
           <span className="material-symbols-outlined text-sm">arrow_back</span>
           Voltar ao início
-        </a>
+        </Link>
       </div>
     </div>
   )

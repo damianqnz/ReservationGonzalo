@@ -1,5 +1,6 @@
 import { db } from '@/shared/lib/db'
 import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus, NotificationType } from '@/generated/prisma/client'
+import type { Prisma } from '@/generated/prisma/client'
 import { checkAvailability, checkRoomAvailability } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'
@@ -312,10 +313,10 @@ export async function cancelReservation(id: string) {
 /**
  * Updates a reservation's basic fields (status, notes, etc.)
  */
-export async function updateReservation(id: string, data: any) {
+export async function updateReservation(id: string, data: Record<string, unknown>) {
   return db.booking.update({
     where: { id },
-    data,
+    data: data as Prisma.BookingUpdateInput,
     select: BOOKING_SELECT,
   })
 }
@@ -426,7 +427,7 @@ export async function createManualBooking(input: CreateManualBookingInput) {
  * Used when the entire place is booked.
  */
 async function blockAllRoomsForDates(
-  tx: any,
+  tx: Prisma.TransactionClient,
   propertyId: string,
   excludeRoomId: string,
   checkIn: Date,
