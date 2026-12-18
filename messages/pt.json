@@ -494,6 +494,12 @@
     }
   },
   "Faq": {
+    "metadata": {
+      "title": "Perguntas Frequentes — ReservationGonzalo | Alojamento em Cascais",
+      "description": "Respostas às perguntas mais comuns sobre reservas, check-in, pagamentos, cancelamentos e a propriedade em Cascais. Apoio direto com o anfitrião Gonzalo.",
+      "ogTitle": "Perguntas Frequentes — ReservationGonzalo",
+      "ogDescription": "Tudo o que precisas de saber sobre reservas, pagamentos, check-in e a propriedade em Cascais."
+    },
     "hero": {
       "eyebrow": "Ajuda e suporte",
       "title": "Perguntas frequentes",
@@ -627,6 +633,604 @@
           }
         }
       }
+    }
+  },
+  "About": {
+    "metadata": {
+      "title": "Sobre mim — ReservationGonzalo | Alojamento Local em Cascais",
+      "description": "Sou o Gonzalo, anfitrião da tua próxima estadia em Cascais, Portugal. Reserva diretamente comigo — sem comissões, sem intermediários, com atenção personalizada.",
+      "ogTitle": "Sobre mim — ReservationGonzalo | Alojamento Local em Cascais",
+      "ogDescription": "Sou o Gonzalo, anfitrião da tua próxima estadia em Cascais. Reserva diretamente comigo — sem comissões, com atenção personalizada.",
+      "twitterTitle": "Sobre mim — ReservationGonzalo",
+      "twitterDescription": "Alojamento local em Cascais. Reserva diretamente com o Gonzalo — sem comissões.",
+      "imageAlt": "Casa de Gonzalo em Cascais — Alojamento Local com reserva direta",
+      "jsonLdDescription": "Alojamento local em Cascais, Portugal. Casa tradicional portuguesa com piscina, jardim e terraço. Reserva direta com o anfitrião Gonzalo.",
+      "amenityPool": "Piscina exterior",
+      "amenityWifi": "WiFi alta velocidade",
+      "amenityTerrace": "Terraço exterior",
+      "amenityGarden": "Jardim privado",
+      "amenityBbq": "Área de BBQ"
+    },
+    "hero": {
+      "eyebrow": "O teu próximo refúgio em Portugal",
+      "title": "Sobre mim",
+      "subtitle": "Sou o Gonzalo, e abri as portas da minha casa em Cascais para viajantes que procuram uma experiência autêntica — longe dos hotéis sem alma e das plataformas impessoais.",
+      "location": "Cascais, Portugal",
+      "verifiedPill": "Anfitrião verificado",
+      "directPill": "Reserva direta",
+      "imageAlt": "Casa de Gonzalo em Cascais — fachada exterior com paredes amarelo-ocre e jardim com buganvílias"
+    },
+    "story": {
+      "title": "A minha história",
+      "p1": "Sempre vivi em Cascais e sempre me orgulhei desta casa — das suas paredes de ocre, do jardim com calçada portuguesa, das buganvílias que trepam pela varanda. Um dia percebi que queria partilhá-la com pessoas que soubessem apreciar tudo isso.",
+      "p2": "Comecei por estar em plataformas, mas rapidamente percebi que prefiro o contacto direto: conhecer quem vai ficar na minha casa, responder pessoalmente às perguntas e garantir que tudo está perfeito à tua chegada.",
+      "p3": "Reservar diretamente comigo significa preços mais justos para ti e uma experiência mais pessoal para ambos. É por isso que construí este site.",
+      "hostImageAlt": "Gonzalo, anfitrião da casa em Cascais",
+      "hostName": "Gonzalo",
+      "hostVerified": "Anfitrião verificado · Cascais, Portugal",
+      "interiorImageAlt": "Interior da casa em Cascais — sala de estar com pavimento de madeira e decoração portuguesa"
+    },
+    "house": {
+      "title": "A minha casa",
+      "p1": "É uma casa portuguesa tradicional em Cascais, com as paredes de ocre que lhe dão aquele calor mediterrânico. A varanda e a piscina são o lugar perfeito para as tardes de verão — e o jardim com buganvílias cria uma atmosfera que não se inventa.",
+      "p2": "Lá dentro, misturei o conforto moderno com a alma portuguesa: pavimentos de madeira, tapetes artesanais, camas de ferro forjado e uma casa de banho em mármore com chuveiro envidraçado. Confortável sem perder o carácter.",
+      "gardenImageAlt": "Jardim e piscina exterior da casa em Cascais — área de lazer com buganvílias e mobiliário em vime",
+      "features": {
+        "terrace": "Terraço exterior",
+        "pool": "Piscina exterior",
+        "garden": "Jardim com buganvílias",
+        "wifi": "WiFi alta velocidade",
+        "marbleBathroom": "Casa de banho em mármore",
+        "beach": "A 5 min da praia"
+      }
+    },
+    "direct": {
+      "title": "Por que reservar diretamente comigo?",
+      "subtitle": "Quando reservas comigo diretamente, ganhas muito mais do que um alojamento.",
+      "benefits": {
+        "commission": {
+          "title": "Sem comissões",
+          "description": "Quando reservas diretamente comigo, pagas o preço real — sem taxas de serviço nem comissões de plataformas."
+        },
+        "personal": {
+          "title": "Trato pessoal",
+          "description": "Falo diretamente contigo. Sem call centers nem chatbots — sou eu que respondo às tuas perguntas."
+        },
+        "transparent": {
+          "title": "Preços transparentes",
+          "description": "O que vês é o que pagas. Desagregação completa do preço antes de confirmares a reserva."
+        },
+        "flexible": {
+          "title": "Cancelamento flexível",
+          "description": "Políticas claras e flexíveis. Se precisares de ajuda, estou aqui para encontrar uma solução."
+        }
+      }
+    },
+    "reviews": {
+      "title": "O que dizem os hóspedes",
+      "subtitle": "Experiências reais de quem ficou na minha casa.",
+      "items": {
+        "maria": {
+          "text": "A casa do Gonzalo é um lugar incrível. A decoração, a piscina e a simpatia do anfitrião fizeram da nossa estadia algo inesquecível.",
+          "author": "Maria S.",
+          "country": "Portugal"
+        },
+        "james": {
+          "text": "Booking directly with Gonzalo was the best decision. Clear communication, fair prices, and a house that felt like home.",
+          "author": "James & Lucy T.",
+          "country": "Reino Unido"
+        },
+        "carlos": {
+          "text": "La casa superó todas nuestras expectativas. Gonzalo estuvo siempre disponible y la ubicación en Cascais es perfecta.",
+          "author": "Carlos R.",
+          "country": "Espanha"
+        }
+      }
+    },
+    "trust": {
+      "licenseLabel": "Licença AL",
+      "licenseValue": "nº XXXXX",
+      "paymentsLabel": "Pagamentos seguros",
+      "paymentsValue": "powered by Stripe",
+      "directLabel": "Reserva direta",
+      "directValue": "sem intermediários",
+      "hostSinceLabel": "Anfitrião desde",
+      "hostSinceValue": "20XX"
+    },
+    "cta": {
+      "title": "Pronto para a tua próxima aventura em Portugal?",
+      "subtitle": "Espero receber-te em breve e mostrar-te o melhor de Cascais.",
+      "button": "Explorar a propriedade"
+    },
+    "starRatingAria": "{count} de 5 estrelas"
+  },
+  "Legal": {
+    "privacy": {
+      "metadata": {
+        "title": "Política de Privacidade",
+        "description": "Saiba como a ReservationGonzalo recolhe, utiliza e protege os seus dados pessoais."
+      },
+      "back": "Voltar ao início",
+      "title": "Política de Privacidade",
+      "updated": "Última atualização: Março 2026",
+      "s1": {
+        "title": "1. Responsável pelo Tratamento",
+        "intro": "O responsável pelo tratamento dos seus dados pessoais é:",
+        "entityLabel": "Entidade:",
+        "entityValue": "ReservationGonzalo",
+        "emailLabel": "Email:",
+        "addressLabel": "Morada:",
+        "addressValue": "Lisboa, Portugal",
+        "contact": "Para qualquer questão relacionada com a proteção dos seus dados, contacte-nos através do email acima indicado."
+      },
+      "s2": {
+        "title": "2. Dados que Recolhemos",
+        "intro": "Recolhemos apenas os dados estritamente necessários para a prestação dos nossos serviços:",
+        "identificationTitle": "Dados de identificação",
+        "idName": "Nome completo",
+        "idEmail": "Endereço de email",
+        "idPhone": "Número de telefone (opcional)",
+        "idCountry": "País de residência",
+        "bookingTitle": "Dados de reserva",
+        "bookingDates": "Datas de check-in e check-out",
+        "bookingGuests": "Número de hóspedes",
+        "bookingMessages": "Mensagens trocadas no processo de reserva",
+        "bookingCode": "Código de confirmação da reserva",
+        "paymentTitle": "Dados de pagamento",
+        "paymentBefore": "Os dados de pagamento (número de cartão, CVV, etc.) são processados diretamente pela",
+        "paymentStripe": "Stripe, Inc.",
+        "paymentAfter": "e nunca são armazenados nos nossos servidores. Apenas guardamos o identificador da intenção de pagamento para rastreabilidade.",
+        "navigationTitle": "Dados de navegação",
+        "navIp": "Endereço IP",
+        "navBrowser": "Informação do browser e dispositivo",
+        "navPages": "Páginas visitadas (mediante consentimento para cookies de análise)"
+      },
+      "s3": {
+        "title": "3. Finalidade do Tratamento",
+        "intro": "Os seus dados são tratados para as seguintes finalidades:",
+        "bookingLabel": "Gestão de reservas:",
+        "bookingDesc": "processar, confirmar e gerir a sua reserva, incluindo comunicações sobre check-in, check-out e instruções da propriedade.",
+        "paymentLabel": "Processamento de pagamentos:",
+        "paymentDesc": "garantir a segurança e rastreabilidade das transações financeiras.",
+        "commsLabel": "Comunicações sobre a reserva:",
+        "commsDesc": "envio de confirmações, lembretes e informações relevantes para a sua estadia.",
+        "marketingLabel": "Marketing e promoções:",
+        "marketingDesc": "apenas com o seu consentimento expresso, poderemos enviar informações sobre ofertas e novidades. Pode retirar o consentimento a qualquer momento.",
+        "legalLabel": "Cumprimento de obrigações legais:",
+        "legalDesc": "faturação, obrigações fiscais e comunicações legalmente exigidas."
+      },
+      "s4": {
+        "title": "4. Base Legal do Tratamento",
+        "contractLabel": "Execução de contrato",
+        "contractDesc": "(artigo 6.º, n.º 1, al. b) do RGPD) — para o processamento de reservas e comunicações associadas.",
+        "consentLabel": "Consentimento",
+        "consentDesc": "(artigo 6.º, n.º 1, al. a) do RGPD) — para o envio de comunicações de marketing. Pode retirar o consentimento a qualquer momento sem prejuízo para o contrato.",
+        "legalLabel": "Obrigação legal",
+        "legalDesc": "(artigo 6.º, n.º 1, al. c) do RGPD) — para cumprimento de obrigações fiscais e contabilísticas previstas na lei portuguesa."
+      },
+      "s5": {
+        "title": "5. Partilha de Dados com Terceiros",
+        "intro": "Os seus dados podem ser partilhados com os seguintes subcontratantes, exclusivamente para as finalidades indicadas:",
+        "stripeDesc": "processamento de pagamentos. Política de privacidade disponível em stripe.com/privacy.",
+        "resendDesc": "envio de emails transacionais (confirmações, lembretes).",
+        "cloudinaryDesc": "alojamento de imagens das propriedades (não inclui dados pessoais dos hóspedes).",
+        "noSellStrong": "Não vendemos, alugamos nem cedemos os seus dados pessoais a terceiros",
+        "noSellRest": "para fins comerciais ou de marketing sem o seu consentimento expresso."
+      },
+      "s6": {
+        "title": "6. Conservação dos Dados",
+        "bookingLabel": "Dados de reserva e faturação:",
+        "bookingMid": "conservados durante",
+        "bookingYears": "10 anos",
+        "bookingAfter": ", conforme as obrigações fiscais previstas no Código do IVA e no Código do IRC.",
+        "marketingLabel": "Dados de marketing:",
+        "marketingDesc": "conservados até à retirada do consentimento. Após retirada, os dados serão eliminados no prazo de 30 dias.",
+        "navigationLabel": "Dados de navegação (cookies):",
+        "navigationBefore": "conforme definido na nossa",
+        "navigationLink": "Política de Cookies",
+        "navigationAfter": "."
+      },
+      "s7": {
+        "title": "7. Os Seus Direitos",
+        "intro": "Nos termos do RGPD, tem os seguintes direitos relativamente aos seus dados pessoais:",
+        "accessLabel": "Direito de acesso",
+        "accessDesc": "saber quais os dados que tratamos sobre si.",
+        "rectificationLabel": "Direito de retificação",
+        "rectificationDesc": "corrigir dados incorretos ou incompletos.",
+        "erasureLabel": "Direito ao apagamento (\"direito a ser esquecido\")",
+        "erasureDesc": "solicitar a eliminação dos seus dados, exceto quando existam obrigações legais que o impeçam.",
+        "portabilityLabel": "Direito à portabilidade",
+        "portabilityDesc": "receber os seus dados num formato estruturado e legível por máquina.",
+        "objectionLabel": "Direito de oposição",
+        "objectionDesc": "opor-se ao tratamento para fins de marketing direto.",
+        "limitationLabel": "Direito de limitação",
+        "limitationDesc": "solicitar a suspensão temporária do tratamento em determinadas circunstâncias.",
+        "contactBefore": "Para exercer qualquer um destes direitos, contacte-nos por email:",
+        "contactAfter": "Responderemos no prazo máximo de 30 dias.",
+        "complaintBefore": "Tem também o direito de apresentar reclamação à",
+        "complaintAuthority": "Comissão Nacional de Proteção de Dados (CNPD)",
+        "complaintMiddle": "em"
+      },
+      "s8": {
+        "title": "8. Cookies",
+        "textBefore": "Utilizamos cookies para melhorar a sua experiência de navegação. Para informação detalhada sobre os cookies que utilizamos e como os gerir, consulte a nossa",
+        "link": "Política de Cookies",
+        "textAfter": "."
+      },
+      "s9": {
+        "title": "9. Alterações a Esta Política",
+        "text": "Reservamo-nos o direito de atualizar esta Política de Privacidade para refletir alterações legais, técnicas ou de negócio. Em caso de alterações significativas, notificaremos os hóspedes com reservas ativas por email. A data da última atualização está indicada no topo desta página."
+      }
+    },
+    "terms": {
+      "metadata": {
+        "title": "Termos e Condições",
+        "description": "Termos e condições de utilização e reserva na ReservationGonzalo."
+      },
+      "back": "Voltar ao início",
+      "title": "Termos e Condições",
+      "updated": "Última atualização: Março 2026",
+      "s1": {
+        "title": "1. Identificação",
+        "intro": "Os presentes Termos e Condições regulam a utilização da plataforma e os serviços de reserva prestados por:",
+        "entityLabel": "Entidade:",
+        "entityValue": "ReservationGonzalo",
+        "seatLabel": "Sede:",
+        "seatValue": "Lisboa, Portugal",
+        "emailLabel": "Email:",
+        "registrationLabel": "Registo de Alojamento Local:",
+        "registrationValue": "[AL-NÚMERO]",
+        "acceptance": "Ao efetuar uma reserva na nossa plataforma, o hóspede declara ter lido, compreendido e aceite os presentes Termos e Condições."
+      },
+      "s2": {
+        "title": "2. Processo de Reserva",
+        "h21": "2.1 Como fazer uma reserva",
+        "p21": "Para efetuar uma reserva, o hóspede deverá selecionar as datas pretendidas, indicar o número de hóspedes, preencher os dados de identificação e proceder ao pagamento através da nossa plataforma segura.",
+        "h22": "2.2 Confirmação",
+        "p22Before": "A reserva considera-se confirmada apenas após a receção do pagamento integral. Após confirmação, o hóspede receberá um email com o",
+        "p22Strong": "código de confirmação no formato RG-XXXXXX",
+        "p22After": ", que servirá de comprovativo da reserva.",
+        "h23": "2.3 Disponibilidade",
+        "p23": "A disponibilidade apresentada na plataforma é atualizada em tempo real. Em caso de indisponibilidade após o pagamento (situação excecional), o hóspede será reembolsado na totalidade.",
+        "h24": "2.4 Reservas pendentes",
+        "p24": "Uma reserva iniciada mas não paga fica em estado pendente durante 15 minutos, após os quais é automaticamente cancelada e as datas ficam novamente disponíveis."
+      },
+      "s3": {
+        "title": "3. Pagamentos",
+        "b1Before": "Todos os pagamentos são processados de forma segura pela",
+        "b1Strong": "Stripe, Inc.",
+        "b1After": ", em conformidade com o padrão PCI DSS.",
+        "b2Before": "A moeda de faturação é o",
+        "b2Strong": "Euro (EUR)",
+        "b2After": ".",
+        "b3": "O preço total apresentado inclui o preço por noite, a taxa de limpeza e o depósito de segurança aplicável, bem como todas as taxas legalmente exigidas.",
+        "b4": "Poderão ser aplicados descontos automáticos para estadias iguais ou superiores a 7 noites.",
+        "b5": "O IVA aplicável (taxa reduzida de 6% sobre alojamento) está incluído no preço apresentado, conforme a legislação fiscal portuguesa."
+      },
+      "s4": {
+        "title": "4. Política de Cancelamento",
+        "intro": "A política de cancelamento aplicável a cada reserva é indicada na página da propriedade antes da confirmação. Existem três políticas possíveis:",
+        "flexibleTitle": "Flexível",
+        "flexibleBefore": "Reembolso total (exceto taxas de serviço não reembolsáveis) se o cancelamento for efetuado",
+        "flexibleStrong": "até 24 horas antes do check-in",
+        "flexibleAfter": ". Cancelamentos posteriores não têm direito a reembolso.",
+        "moderateTitle": "Moderada",
+        "moderateBefore": "Reembolso de 50% do valor da estadia se o cancelamento for efetuado",
+        "moderateStrong": "até 5 dias antes do check-in",
+        "moderateAfter": ". Cancelamentos mais tardios não têm direito a reembolso.",
+        "strictTitle": "Rigorosa",
+        "strictStrong": "Sem reembolso",
+        "strictAfter": " após confirmação da reserva, independentemente da data de cancelamento. Recomendamos a contratação de seguro de viagem.",
+        "cancelContact": "Para cancelar uma reserva, contacte-nos através do email reservas@reservationgonzalo.pt indicando o código de confirmação."
+      },
+      "s5": {
+        "title": "5. Check-in e Check-out",
+        "checkInLabel": "Check-in:",
+        "checkInBefore": "a partir das",
+        "checkInTime": "15:00",
+        "checkInAfter": ", salvo indicação contrária na página da propriedade. Check-in antecipado sujeito a disponibilidade.",
+        "checkOutLabel": "Check-out:",
+        "checkOutBefore": "até às",
+        "checkOutTime": "11:00",
+        "checkOutAfter": ". Check-out tardio sujeito a disponibilidade e pode implicar custos adicionais.",
+        "accessBefore": "As instruções de acesso à propriedade (código de entrada, localização das chaves, etc.) serão enviadas por email",
+        "accessStrong": "48 horas antes do check-in",
+        "accessAfter": ".",
+        "idDoc": "O hóspede deve apresentar documento de identificação válido no momento do check-in, conforme exigido pela legislação de Alojamento Local."
+      },
+      "s6": {
+        "title": "6. Responsabilidades do Hóspede",
+        "damage": "O hóspede é responsável por quaisquer danos causados na propriedade durante a sua estadia, incluindo danos causados por acompanhantes.",
+        "depositBefore": "O",
+        "depositStrong": "depósito de segurança",
+        "depositMid": "(quando aplicável) será cobrado no momento da reserva e devolvido no prazo de",
+        "depositDays": "7 dias úteis",
+        "depositAfter": "após o check-out, desde que não existam danos a reportar.",
+        "parties": "É proibido organizar festas, eventos ou reuniões que perturbem o sossego dos vizinhos, sob pena de cancelamento imediato da reserva sem reembolso.",
+        "maxGuests": "O número máximo de hóspedes indicado na reserva não pode ser excedido.",
+        "rules": "O hóspede deve respeitar as regras de condomínio e as normas locais aplicáveis."
+      },
+      "s7": {
+        "title": "7. Propriedade Intelectual",
+        "p1": "Todo o conteúdo presente nesta plataforma — incluindo textos, fotografias, logótipos, design e código — é propriedade da ReservationGonzalo ou dos seus licenciadores, estando protegido pelas leis de propriedade intelectual aplicáveis.",
+        "p2": "É proibida a reprodução, distribuição ou utilização comercial de qualquer conteúdo sem autorização prévia e escrita."
+      },
+      "s8": {
+        "title": "8. Lei Aplicável e Foro Competente",
+        "p1Before": "Os presentes Termos e Condições são regidos pela",
+        "p1Law": "lei portuguesa",
+        "p1Mid": ". Em caso de litígio, as partes acordam submeter-se à jurisdição exclusiva dos",
+        "p1Courts": "Tribunais de Lisboa",
+        "p1After": ", sem prejuízo do direito do consumidor a recorrer a meios alternativos de resolução de litígios.",
+        "p2Before": "Para resolução extrajudicial de conflitos, o hóspede pode recorrer ao Centro de Arbitragem de Conflitos de Consumo de Lisboa (CACCL) em",
+        "p2After": "."
+      }
+    },
+    "cookies": {
+      "metadata": {
+        "title": "Política de Cookies",
+        "description": "Saiba quais os cookies que utilizamos e como os gerir."
+      },
+      "back": "Voltar ao início",
+      "title": "Política de Cookies",
+      "updated": "Última atualização: Março 2026",
+      "reset": "Redefinir preferências de cookies",
+      "s1": {
+        "title": "1. O que são cookies?",
+        "p1": "Os cookies são pequenos ficheiros de texto que são colocados no seu dispositivo (computador, smartphone ou tablet) quando visita um website. Permitem que o site memorize as suas preferências e comportamentos de navegação para melhorar a sua experiência.",
+        "p2": "Os cookies não contêm vírus nem executam programas. São completamente seguros e amplamente utilizados em toda a internet."
+      },
+      "s2": {
+        "title": "2. Cookies que utilizamos",
+        "tableName": "Nome",
+        "tableType": "Tipo",
+        "tablePurpose": "Finalidade",
+        "tableDuration": "Duração",
+        "essentialTitle": "Cookies Essenciais",
+        "essentialDesc": "Estes cookies são necessários para o funcionamento básico do site e não podem ser desativados. Não requerem consentimento.",
+        "essentialType": "Essencial",
+        "consentPurpose": "Guardar preferências de cookies do utilizador",
+        "sessionPurpose": "Manter a sessão autenticada no painel de administração",
+        "secureSessionPurpose": "Versão segura (HTTPS) do token de sessão",
+        "oneYear": "1 ano",
+        "thirtyDays": "30 dias",
+        "analyticsTitle": "Cookies de Análise",
+        "analyticsDesc": "Estes cookies permitem-nos compreender como os visitantes interagem com o site, ajudando-nos a melhorá-lo. Apenas são ativados com o seu consentimento.",
+        "analyticsType": "Análise",
+        "gaPurpose": "Google Analytics — identificar utilizadores únicos",
+        "gidPurpose": "Google Analytics — distinguir utilizadores",
+        "twoYears": "2 anos",
+        "twentyFourHours": "24 horas",
+        "marketingTitle": "Cookies de Marketing",
+        "marketingBefore": "De momento,",
+        "marketingStrong": "não utilizamos cookies de marketing ou publicidade",
+        "marketingAfter": "de terceiros neste website."
+      },
+      "s3": {
+        "title": "3. Como gerir os cookies",
+        "prefsTitle": "Preferências neste site",
+        "prefsDesc": "Pode alterar as suas preferências de cookies a qualquer momento:",
+        "browserTitle": "Configurações do browser",
+        "browserDesc": "Também pode gerir os cookies diretamente no seu browser. Consulte as instruções para o seu browser:",
+        "browserChromeLabel": "Google Chrome:",
+        "browserChromeDesc": "Definições → Privacidade e segurança → Cookies e outros dados de sites",
+        "browserFirefoxLabel": "Mozilla Firefox:",
+        "browserFirefoxDesc": "Definições → Privacidade e Segurança → Cookies e dados de sites",
+        "browserSafariLabel": "Safari:",
+        "browserSafariDesc": "Preferências → Privacidade → Gerir dados de websites",
+        "browserEdgeLabel": "Microsoft Edge:",
+        "browserEdgeDesc": "Definições → Privacidade, pesquisa e serviços → Cookies e permissões de sites",
+        "disclaimer": "Tenha em atenção que desativar todos os cookies pode afetar o funcionamento de algumas funcionalidades do site."
+      },
+      "s4": {
+        "title": "4. Alterações a Esta Política",
+        "p1": "Esta Política de Cookies pode ser atualizada para refletir alterações nos cookies que utilizamos ou por outros motivos operacionais, legais ou regulatórios. Recomendamos que consulte esta página periodicamente.",
+        "contactBefore": "Para qualquer questão sobre os cookies que utilizamos, contacte-nos em"
+      }
+    }
+  },
+  "Auth": {
+    "login": {
+      "imageAlt": "Interior de propriedade de luxo",
+      "heroTitle": "A tua estadia perfeita começa aqui.",
+      "benefits": {
+        "reservationsTitle": "Resumo de todas as tuas reservas",
+        "reservationsDesc": "Gere as tuas datas e alojamentos num só espaço.",
+        "supportTitle": "Suporte 24/7",
+        "supportDesc": "Estou aqui para te ajudar em cada passo da tua estadia.",
+        "checkinTitle": "Check-in simples",
+        "checkinDesc": "Acede às instruções de entrada ao instante."
+      },
+      "welcomeTitle": "Bem-vindo de novo",
+      "welcomeSubtitle": "Inicia sessão para gerir as tuas estadias.",
+      "tabLogin": "Iniciar sessão",
+      "tabBookingCode": "ID de reserva",
+      "emailLabel": "Email",
+      "emailPlaceholder": "nome@exemplo.com",
+      "passwordLabel": "Palavra-passe",
+      "errorInvalid": "Email ou password incorretos",
+      "submitting": "A entrar...",
+      "submit": "Iniciar sessão",
+      "or": "ou",
+      "redirecting": "A redirecionar...",
+      "continueGoogle": "Continuar com Google",
+      "guestTitle": "Encontre a sua reserva",
+      "guestSubtitle": "Introduza os detalhes da sua estadia para gerir a sua reserva.",
+      "guestCodeTab": "Código",
+      "guestEmailTab": "Email",
+      "codeLabel": "Código de confirmação",
+      "codePlaceholder": "Ex: RG-XXXXXX",
+      "codeHint": "Pode encontrar este código no email de confirmação.",
+      "guestEmailLabel": "Endereço de email",
+      "guestEmailPlaceholder": "o-seu@email.com",
+      "guestEmailHint": "Introduza o email utilizado na reserva.",
+      "tooManyAttempts": "Demasiadas tentativas. Tente mais tarde.",
+      "notFoundData": "Nenhuma reserva encontrada. Verifique os dados.",
+      "notFoundCode": "Nenhuma reserva encontrada. Verifique o código.",
+      "searching": "A procurar...",
+      "continue": "Continuar",
+      "helpTitle": "Precisa de ajuda com a sua reserva?",
+      "helpCenter": "Centro de ajuda",
+      "contactSupport": "Contactar suporte",
+      "copyright": "© 2026 ReservationGonzalo. Todos os direitos reservados.",
+      "footerPrivacy": "Privacidade",
+      "footerTerms": "Termos",
+      "footerSupport": "Suporte",
+      "footerAbout": "Sobre"
+    }
+  },
+  "Guest": {
+    "checkout": {
+      "secureCheckout": "Checkout seguro",
+      "backAria": "Voltar",
+      "pageTitle": "Confirmar e pagar",
+      "loadingBooking": "A carregar reserva…",
+      "loading": "A carregar…",
+      "missingBookingId": "ID de reserva em falta.",
+      "bookingNotFound": "Reserva não encontrada.",
+      "cancelledCompleted": "Esta reserva já foi cancelada ou concluída.",
+      "expiredSearch": "A reserva expirou. Por favor inicie uma nova pesquisa.",
+      "loadBookingError": "Erro ao carregar reserva.",
+      "paymentInitFallback": "Erro ao iniciar pagamento.",
+      "connectionRetry": "Erro de ligação. Por favor tente novamente.",
+      "backHome": "Voltar ao início",
+      "countdownExpired": "O tempo expirou. A sua reserva foi cancelada. A redirecionar…",
+      "countdownReserved": "A sua reserva está reservada por",
+      "guestDetailsTitle": "1. Detalhes do hóspede",
+      "labelName": "Nome",
+      "labelEmail": "Email",
+      "labelPhone": "Telefone",
+      "labelGuests": "Hóspedes",
+      "personCount": "{count, plural, =1 {# pessoa} other {# pessoas}}",
+      "paymentTitle": "2. Detalhes do pagamento",
+      "preparingPayment": "A preparar pagamento seguro…",
+      "retry": "Tentar novamente",
+      "cardLabel": "Dados do cartão",
+      "testCardPrefix": "Cartão de teste:",
+      "testCardSuffix": "· data futura · qualquer CVV",
+      "couponLabel": "Código promocional",
+      "couponPlaceholder": "Ex: DESCONTO10",
+      "couponApply": "Aplicar",
+      "couponRemoveAria": "Remover cupão",
+      "couponDiscountAmount": "{amount} de desconto",
+      "couponValidateError": "Erro ao validar cupão.",
+      "couponInvalid": "Cupão inválido.",
+      "couponApplyError": "Erro ao aplicar cupão.",
+      "couponApplyErrorRetry": "Erro ao aplicar cupão. Tente novamente.",
+      "termsAcceptPrefix": "Aceito os",
+      "termsLink": "Termos e Condições",
+      "termsAcceptMiddle": "e a",
+      "privacyLink": "Política de Privacidade",
+      "internalCardError": "Erro interno: elemento de cartão não encontrado.",
+      "paymentProcessError": "Erro ao processar o pagamento.",
+      "processing": "A processar…",
+      "confirmPay": "Confirmar e pagar — {total}",
+      "secureSsl": "Pagamento 100% seguro e encriptado com SSL",
+      "securePayment": "Pagamento 100% seguro",
+      "summaryPropertyFallback": "Propriedade",
+      "summaryCheckIn": "Check-in",
+      "summaryCheckOut": "Check-out",
+      "summaryDuration": "Duração",
+      "nights": "{count, plural, =1 {# noite} other {# noites}}",
+      "summaryGuests": "Hóspedes",
+      "priceLine": "{price} × {count, plural, =1 {# noite} other {# noites}}",
+      "weekendSupplement": "Suplemento fim de semana",
+      "longStayDiscount": "Desconto estadia longa",
+      "cleaningFee": "Taxa de limpeza",
+      "securityDeposit": "Depósito de segurança",
+      "cancellation": "Cancelação",
+      "cancellationFlexible": "Política Flexível",
+      "cancellationModerate": "Política Moderada",
+      "cancellationStrict": "Política Estrita",
+      "couponDiscount": "Desconto (cupão)",
+      "total": "Total"
+    },
+    "portal": {
+      "statusConfirmed": "Confirmada",
+      "statusPending": "Pendente",
+      "statusCancelled": "Cancelada",
+      "statusCompleted": "Concluída",
+      "statusNoShow": "Não compareceu",
+      "back": "Voltar",
+      "title": "As minhas reservas",
+      "associatedWith": "Reservas associadas a",
+      "loading": "A carregar...",
+      "errorTooMany": "Demasiadas tentativas. Tente mais tarde.",
+      "errorLoad": "Erro ao carregar as reservas.",
+      "empty": "Nenhuma reserva encontrada.",
+      "tryOther": "Tentar com outro email ou código",
+      "nights": "{count, plural, =1 {# noite} other {# noites}}",
+      "viewDetails": "Ver detalhes"
+    },
+    "portalDetail": {
+      "notFoundTitle": "Reserva não encontrada",
+      "notFoundDesc": "O código que introduziu não corresponde a nenhuma reserva.",
+      "tryAgain": "Tentar novamente",
+      "back": "Voltar",
+      "statusConfirmed": "Confirmada",
+      "statusPending": "Pendente",
+      "statusCancelled": "Cancelada",
+      "statusCompleted": "Concluída",
+      "statusNoShow": "Não compareceu",
+      "paymentUnpaid": "Por pagar",
+      "paymentPartial": "Parcialmente pago",
+      "paymentPaid": "Pago",
+      "paymentRefunded": "Reembolsado",
+      "policyFlexible": "Flexível",
+      "policyModerate": "Moderada",
+      "policyStrict": "Estrita",
+      "roomSingle": "Individual",
+      "roomDouble": "Duplo",
+      "roomTwin": "Twin",
+      "roomSuite": "Suite",
+      "roomJuniorSuite": "Suite Junior",
+      "roomFamily": "Familiar",
+      "roomStudio": "Estúdio",
+      "roomEntirePlace": "Alojamento completo",
+      "stayDates": "Datas da estadia",
+      "checkIn": "Check-in",
+      "checkInFrom": "A partir das {time}",
+      "checkOut": "Check-out",
+      "checkOutUntil": "Até às {time}",
+      "nights": "{count, plural, =1 {# noite} other {# noites}}",
+      "guests": "{count, plural, =1 {# hóspede} other {# hóspedes}}",
+      "priceSummary": "Resumo de preços",
+      "priceNightLine": "{price} × {count, plural, =1 {# noite} other {# noites}}",
+      "cleaning": "Limpeza",
+      "securityDeposit": "Depósito de segurança",
+      "discount": "Desconto",
+      "totalPaid": "Total pago",
+      "paymentStatus": "Estado do pagamento",
+      "cancellationPolicy": "Política de cancelamento",
+      "directions": "Como chegar",
+      "openMaps": "Abrir no Google Maps",
+      "downloadPdf": "Descarregar confirmação PDF"
+    },
+    "confirmation": {
+      "paymentCancelledTitle": "Pagamento cancelado",
+      "paymentCancelledDesc": "O pagamento foi cancelado. A sua reserva ainda está pendente.",
+      "notFoundTitle": "Reserva não encontrada",
+      "notFoundDesc": "Não foi possível encontrar a sua reserva.",
+      "backHome": "Voltar ao início",
+      "confirmedTitle": "Reserva Confirmada!",
+      "confirmedDesc": "O seu pagamento foi processado com sucesso.",
+      "confirmationCode": "Código de confirmação",
+      "property": "Propriedade",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "nightsLabel": "Noites",
+      "nightsValue": "{count, plural, =1 {# noite} other {# noites}}",
+      "totalPaid": "Total pago",
+      "viewDetails": "Ver detalhes da reserva"
+    },
+    "polling": {
+      "title": "A processar pagamento...",
+      "description": "A aguardar confirmação do pagamento. Esta página actualiza-se automaticamente."
+    },
+    "reviews": {
+      "title": "O que dizem os hóspedes",
+      "stayIn": "Estadia em {date}",
+      "verifiedStay": "Estadia verificada"
     }
   }
 }

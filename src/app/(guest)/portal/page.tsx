@@ -4,46 +4,44 @@ import { useEffect, useState, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Calendar, MapPin, Euro } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import type { GuestBooking } from '@/domains/booking/types'
+import { resolveLocale, type Locale } from '@/i18n/config'
+
+const INTL_LOCALES: Record<Locale, string> = {
+  pt: 'pt-PT',
+  en: 'en-GB',
+  es: 'es-ES',
+}
 
 // ── Status badge ─────────────────────────────────────────────────────────────
 
-const STATUS_CONFIG: Record<
-  string,
-  { label: string; className: string }
-> = {
-  CONFIRMED: {
-    label: 'Confirmada',
-    className: 'bg-green-100 text-green-800',
-  },
-  PENDING: {
-    label: 'Pendente',
-    className: 'bg-yellow-100 text-yellow-800',
-  },
-  CANCELLED: {
-    label: 'Cancelada',
-    className: 'bg-red-100 text-red-800',
-  },
-  COMPLETED: {
-    label: 'Concluída',
-    className: 'bg-stone-100 text-stone-600',
-  },
-  NO_SHOW: {
-    label: 'Não compareceu',
-    className: 'bg-stone-100 text-stone-600',
-  },
+const STATUS_KEYS: Record<string, string> = {
+  CONFIRMED: 'statusConfirmed',
+  PENDING: 'statusPending',
+  CANCELLED: 'statusCancelled',
+  COMPLETED: 'statusCompleted',
+  NO_SHOW: 'statusNoShow',
+}
+
+const STATUS_CLASSES: Record<string, string> = {
+  CONFIRMED: 'bg-green-100 text-green-800',
+  PENDING: 'bg-yellow-100 text-yellow-800',
+  CANCELLED: 'bg-red-100 text-red-800',
+  COMPLETED: 'bg-stone-100 text-stone-600',
+  NO_SHOW: 'bg-stone-100 text-stone-600',
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const cfg = STATUS_CONFIG[status] ?? {
-    label: status,
-    className: 'bg-stone-100 text-stone-600',
-  }
+  const t = useTranslations('Guest.portal')
+  const key = STATUS_KEYS[status]
+  const label = key ? t(key) : status
+  const className = STATUS_CLASSES[status] ?? 'bg-stone-100 text-stone-600'
   return (
     <span
-      className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${cfg.className}`}
+      className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${className}`}
     >
-      {cfg.label}
+      {label}
     </span>
   )
 }
@@ -51,17 +49,19 @@ function StatusBadge({ status }: { status: string }) {
 // ── Booking card ─────────────────────────────────────────────────────────────
 
 function BookingCard({ booking }: { booking: GuestBooking }) {
-  const checkIn = new Date(booking.checkIn).toLocaleDateString('pt-PT', {
+  const t = useTranslations('Guest.portal')
+  const locale = resolveLocale(useLocale())
+  const checkIn = new Date(booking.checkIn).toLocaleDateString(INTL_LOCALES[locale], {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   })
-  const checkOut = new Date(booking.checkOut).toLocaleDateString('pt-PT', {
+  const checkOut = new Date(booking.checkOut).toLocaleDateString(INTL_LOCALES[locale], {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   })
-  const total = new Intl.NumberFormat('pt-PT', {
+  const total = new Intl.NumberFormat(INTL_LOCALES[locale], {
     style: 'currency',
     currency: booking.currency,
   }).format(booking.totalPrice)
@@ -101,7 +101,7 @@ function BookingCard({ booking }: { booking: GuestBooking }) {
             <span>
               {checkIn} → {checkOut}
             </span>
-            <span className="text-stone-400">· {booking.nights} noites</span>
+            <span className="text-stone-400">· {t('nights', { count: booking.nights })}</span>
           </div>
           <div className="flex items-center gap-2 text-sm text-stone-600">
             <MapPin size={14} className="shrink-0 text-stone-400" />
@@ -119,7 +119,7 @@ function BookingCard({ booking }: { booking: GuestBooking }) {
           href={`/portal/${booking.confirmationCode}`}
           className="block w-full text-center bg-[#8b1a1a] hover:bg-[#6d1414] text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
         >
-          Ver detalhes
+          {t('viewDetails')}
         </Link>
       </div>
     </article>
@@ -129,6 +129,7 @@ function BookingCard({ booking }: { booking: GuestBooking }) {
 // ── Main content ─────────────────────────────────────────────────────────────
 
 function PortalListContent() {
+  const t = useTranslations('Guest.portal')
   const searchParams = useSearchParams()
   const router = useRouter()
   const email = searchParams.get('email')
@@ -156,16 +157,16 @@ function PortalListContent() {
 
         if (!res.ok) {
           if (res.status === 429) {
-            setError('Demasiadas tentativas. Tente mais tarde.')
+            setError(t('errorTooMany'))
           } else {
-            setError('Erro ao carregar as reservas.')
+            setError(t('errorLoad'))
           }
           return
         }
 
         setBookings(json.data ?? [])
       } catch {
-        if (!cancelled) setError('Erro ao carregar as reservas.')
+        if (!cancelled) setError(t('errorLoad'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -175,7 +176,7 @@ function PortalListContent() {
     return () => {
       cancelled = true
     }
-  }, [email, router])
+  }, [email, router, t])
 
   return (
     <div className="min-h-screen bg-stone-50">
@@ -186,21 +187,21 @@ function PortalListContent() {
           className="inline-flex items-center gap-1.5 text-sm text-stone-500 hover:text-stone-800 transition-colors mb-8"
         >
           <ArrowLeft size={16} />
-          Voltar
+          {t('back')}
         </Link>
 
         <h1 className="font-display text-2xl font-semibold text-stone-800 mb-1">
-          As minhas reservas
+          {t('title')}
         </h1>
         {email && (
           <p className="text-sm text-stone-500 mb-8">
-            Reservas associadas a <span className="font-medium">{email}</span>
+            {t('associatedWith')} <span className="font-medium">{email}</span>
           </p>
         )}
 
         {loading && (
           <div className="text-center py-16 text-stone-400 text-sm">
-            A carregar...
+            {t('loading')}
           </div>
         )}
 
@@ -212,12 +213,12 @@ function PortalListContent() {
 
         {!loading && !error && bookings.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-stone-500 text-sm">Nenhuma reserva encontrada.</p>
+            <p className="text-stone-500 text-sm">{t('empty')}</p>
             <Link
               href="/login"
               className="mt-4 inline-block text-sm font-semibold text-[#8b1a1a] hover:underline"
             >
-              Tentar com outro email ou código
+              {t('tryOther')}
             </Link>
           </div>
         )}
@@ -237,11 +238,12 @@ function PortalListContent() {
 // ── Page export ──────────────────────────────────────────────────────────────
 
 export default function PortalListPage() {
+  const t = useTranslations('Guest.portal')
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-stone-50 flex items-center justify-center text-stone-400 text-sm">
-          A carregar...
+          {t('loading')}
         </div>
       }
     >

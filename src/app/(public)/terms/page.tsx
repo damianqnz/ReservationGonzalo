@@ -1,14 +1,22 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
 
-export const metadata: Metadata = {
-  title: 'Termos e Condições',
-  description: 'Termos e condições de utilização e reserva na ReservationGonzalo.',
+const CONTACT_EMAIL = 'reservas@reservationgonzalo.pt'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Legal.terms.metadata')
+  return {
+    title: t('title'),
+    description: t('description'),
+  }
 }
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const t = await getTranslations('Legal.terms')
+
   return (
     <div className="bg-white min-h-screen flex flex-col">
       <Navbar />
@@ -20,201 +28,142 @@ export default function TermsPage() {
             className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-[#8b1a1a] mb-8 transition-colors"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
-            Voltar ao início
+            {t('back')}
           </Link>
 
           <header className="mb-10">
             <h1 className="text-4xl font-extrabold text-[#1a1a2e] tracking-tight mb-3">
-              Termos e Condições
+              {t('title')}
             </h1>
-            <p className="text-sm text-slate-400">Última atualização: Março 2026</p>
+            <p className="text-sm text-slate-400">{t('updated')}</p>
           </header>
 
           <div className="prose-legal">
 
             {/* 1 */}
             <section className="mb-8">
-              <h2>1. Identificação</h2>
-              <p>
-                Os presentes Termos e Condições regulam a utilização da plataforma e os serviços
-                de reserva prestados por:
-              </p>
+              <h2>{t('s1.title')}</h2>
+              <p>{t('s1.intro')}</p>
               <ul>
-                <li><strong>Entidade:</strong> ReservationGonzalo</li>
-                <li><strong>Sede:</strong> Lisboa, Portugal</li>
-                <li><strong>Email:</strong>{' '}
-                  <a href="mailto:reservas@reservationgonzalo.pt">
-                    reservas@reservationgonzalo.pt
+                <li><strong>{t('s1.entityLabel')}</strong> {t('s1.entityValue')}</li>
+                <li><strong>{t('s1.seatLabel')}</strong> {t('s1.seatValue')}</li>
+                <li><strong>{t('s1.emailLabel')}</strong>{' '}
+                  <a href={`mailto:${CONTACT_EMAIL}`}>
+                    {CONTACT_EMAIL}
                   </a>
                 </li>
-                <li><strong>Registo de Alojamento Local:</strong> [AL-NÚMERO]</li>
+                <li><strong>{t('s1.registrationLabel')}</strong> {t('s1.registrationValue')}</li>
               </ul>
-              <p>
-                Ao efetuar uma reserva na nossa plataforma, o hóspede declara ter lido, compreendido
-                e aceite os presentes Termos e Condições.
-              </p>
+              <p>{t('s1.acceptance')}</p>
             </section>
 
             {/* 2 */}
             <section className="mb-8">
-              <h2>2. Processo de Reserva</h2>
-              <h3>2.1 Como fazer uma reserva</h3>
+              <h2>{t('s2.title')}</h2>
+              <h3>{t('s2.h21')}</h3>
+              <p>{t('s2.p21')}</p>
+              <h3>{t('s2.h22')}</h3>
               <p>
-                Para efetuar uma reserva, o hóspede deverá selecionar as datas pretendidas,
-                indicar o número de hóspedes, preencher os dados de identificação e proceder
-                ao pagamento através da nossa plataforma segura.
+                {t('s2.p22Before')}{' '}
+                <strong>{t('s2.p22Strong')}</strong>
+                {t('s2.p22After')}
               </p>
-              <h3>2.2 Confirmação</h3>
-              <p>
-                A reserva considera-se confirmada apenas após a receção do pagamento integral.
-                Após confirmação, o hóspede receberá um email com o <strong>código de confirmação
-                no formato RG-XXXXXX</strong>, que servirá de comprovativo da reserva.
-              </p>
-              <h3>2.3 Disponibilidade</h3>
-              <p>
-                A disponibilidade apresentada na plataforma é atualizada em tempo real. Em caso
-                de indisponibilidade após o pagamento (situação excecional), o hóspede será
-                reembolsado na totalidade.
-              </p>
-              <h3>2.4 Reservas pendentes</h3>
-              <p>
-                Uma reserva iniciada mas não paga fica em estado pendente durante 15 minutos,
-                após os quais é automaticamente cancelada e as datas ficam novamente disponíveis.
-              </p>
+              <h3>{t('s2.h23')}</h3>
+              <p>{t('s2.p23')}</p>
+              <h3>{t('s2.h24')}</h3>
+              <p>{t('s2.p24')}</p>
             </section>
 
             {/* 3 */}
             <section className="mb-8">
-              <h2>3. Pagamentos</h2>
+              <h2>{t('s3.title')}</h2>
               <ul>
                 <li>
-                  Todos os pagamentos são processados de forma segura pela <strong>Stripe, Inc.</strong>,
-                  em conformidade com o padrão PCI DSS.
+                  {t('s3.b1Before')} <strong>{t('s3.b1Strong')}</strong>{t('s3.b1After')}
                 </li>
-                <li>A moeda de faturação é o <strong>Euro (EUR)</strong>.</li>
-                <li>
-                  O preço total apresentado inclui o preço por noite, a taxa de limpeza e o
-                  depósito de segurança aplicável, bem como todas as taxas legalmente exigidas.
-                </li>
-                <li>
-                  Poderão ser aplicados descontos automáticos para estadias iguais ou superiores
-                  a 7 noites.
-                </li>
-                <li>
-                  O IVA aplicável (taxa reduzida de 6% sobre alojamento) está incluído no preço
-                  apresentado, conforme a legislação fiscal portuguesa.
-                </li>
+                <li>{t('s3.b2Before')} <strong>{t('s3.b2Strong')}</strong>{t('s3.b2After')}</li>
+                <li>{t('s3.b3')}</li>
+                <li>{t('s3.b4')}</li>
+                <li>{t('s3.b5')}</li>
               </ul>
             </section>
 
             {/* 4 */}
             <section className="mb-8">
-              <h2>4. Política de Cancelamento</h2>
+              <h2>{t('s4.title')}</h2>
+              <p>{t('s4.intro')}</p>
+              <h3>{t('s4.flexibleTitle')}</h3>
               <p>
-                A política de cancelamento aplicável a cada reserva é indicada na página da
-                propriedade antes da confirmação. Existem três políticas possíveis:
+                {t('s4.flexibleBefore')}{' '}
+                <strong>{t('s4.flexibleStrong')}</strong>{t('s4.flexibleAfter')}
               </p>
-              <h3>Flexível</h3>
+              <h3>{t('s4.moderateTitle')}</h3>
               <p>
-                Reembolso total (exceto taxas de serviço não reembolsáveis) se o cancelamento
-                for efetuado <strong>até 24 horas antes do check-in</strong>. Cancelamentos
-                posteriores não têm direito a reembolso.
+                {t('s4.moderateBefore')}{' '}
+                <strong>{t('s4.moderateStrong')}</strong>{t('s4.moderateAfter')}
               </p>
-              <h3>Moderada</h3>
+              <h3>{t('s4.strictTitle')}</h3>
               <p>
-                Reembolso de 50% do valor da estadia se o cancelamento for efetuado
-                <strong> até 5 dias antes do check-in</strong>. Cancelamentos mais tardios não
-                têm direito a reembolso.
+                <strong>{t('s4.strictStrong')}</strong>{t('s4.strictAfter')}
               </p>
-              <h3>Rigorosa</h3>
-              <p>
-                <strong>Sem reembolso</strong> após confirmação da reserva, independentemente
-                da data de cancelamento. Recomendamos a contratação de seguro de viagem.
-              </p>
-              <p>
-                Para cancelar uma reserva, contacte-nos através do email
-                reservas@reservationgonzalo.pt indicando o código de confirmação.
-              </p>
+              <p>{t('s4.cancelContact')}</p>
             </section>
 
             {/* 5 */}
             <section className="mb-8">
-              <h2>5. Check-in e Check-out</h2>
+              <h2>{t('s5.title')}</h2>
               <ul>
                 <li>
-                  <strong>Check-in:</strong> a partir das <strong>15:00</strong>, salvo indicação
-                  contrária na página da propriedade. Check-in antecipado sujeito a disponibilidade.
+                  <strong>{t('s5.checkInLabel')}</strong> {t('s5.checkInBefore')}{' '}
+                  <strong>{t('s5.checkInTime')}</strong>{t('s5.checkInAfter')}
                 </li>
                 <li>
-                  <strong>Check-out:</strong> até às <strong>11:00</strong>. Check-out tardio
-                  sujeito a disponibilidade e pode implicar custos adicionais.
+                  <strong>{t('s5.checkOutLabel')}</strong> {t('s5.checkOutBefore')}{' '}
+                  <strong>{t('s5.checkOutTime')}</strong>{t('s5.checkOutAfter')}
                 </li>
                 <li>
-                  As instruções de acesso à propriedade (código de entrada, localização das
-                  chaves, etc.) serão enviadas por email <strong>48 horas antes do check-in</strong>.
+                  {t('s5.accessBefore')}{' '}
+                  <strong>{t('s5.accessStrong')}</strong>{t('s5.accessAfter')}
                 </li>
-                <li>
-                  O hóspede deve apresentar documento de identificação válido no momento
-                  do check-in, conforme exigido pela legislação de Alojamento Local.
-                </li>
+                <li>{t('s5.idDoc')}</li>
               </ul>
             </section>
 
             {/* 6 */}
             <section className="mb-8">
-              <h2>6. Responsabilidades do Hóspede</h2>
+              <h2>{t('s6.title')}</h2>
               <ul>
+                <li>{t('s6.damage')}</li>
                 <li>
-                  O hóspede é responsável por quaisquer danos causados na propriedade durante
-                  a sua estadia, incluindo danos causados por acompanhantes.
+                  {t('s6.depositBefore')} <strong>{t('s6.depositStrong')}</strong>{' '}
+                  {t('s6.depositMid')} <strong>{t('s6.depositDays')}</strong>{' '}
+                  {t('s6.depositAfter')}
                 </li>
-                <li>
-                  O <strong>depósito de segurança</strong> (quando aplicável) será cobrado no
-                  momento da reserva e devolvido no prazo de <strong>7 dias úteis</strong> após
-                  o check-out, desde que não existam danos a reportar.
-                </li>
-                <li>
-                  É proibido organizar festas, eventos ou reuniões que perturbem o sossego
-                  dos vizinhos, sob pena de cancelamento imediato da reserva sem reembolso.
-                </li>
-                <li>
-                  O número máximo de hóspedes indicado na reserva não pode ser excedido.
-                </li>
-                <li>
-                  O hóspede deve respeitar as regras de condomínio e as normas locais aplicáveis.
-                </li>
+                <li>{t('s6.parties')}</li>
+                <li>{t('s6.maxGuests')}</li>
+                <li>{t('s6.rules')}</li>
               </ul>
             </section>
 
             {/* 7 */}
             <section className="mb-8">
-              <h2>7. Propriedade Intelectual</h2>
-              <p>
-                Todo o conteúdo presente nesta plataforma — incluindo textos, fotografias, logótipos,
-                design e código — é propriedade da ReservationGonzalo ou dos seus licenciadores,
-                estando protegido pelas leis de propriedade intelectual aplicáveis.
-              </p>
-              <p>
-                É proibida a reprodução, distribuição ou utilização comercial de qualquer
-                conteúdo sem autorização prévia e escrita.
-              </p>
+              <h2>{t('s7.title')}</h2>
+              <p>{t('s7.p1')}</p>
+              <p>{t('s7.p2')}</p>
             </section>
 
             {/* 8 */}
             <section className="mb-8">
-              <h2>8. Lei Aplicável e Foro Competente</h2>
+              <h2>{t('s8.title')}</h2>
               <p>
-                Os presentes Termos e Condições são regidos pela <strong>lei portuguesa</strong>.
-                Em caso de litígio, as partes acordam submeter-se à jurisdição exclusiva dos
-                <strong> Tribunais de Lisboa</strong>, sem prejuízo do direito do consumidor
-                a recorrer a meios alternativos de resolução de litígios.
+                {t('s8.p1Before')} <strong>{t('s8.p1Law')}</strong>{t('s8.p1Mid')}{' '}
+                <strong>{t('s8.p1Courts')}</strong>{t('s8.p1After')}
               </p>
               <p>
-                Para resolução extrajudicial de conflitos, o hóspede pode recorrer ao Centro
-                de Arbitragem de Conflitos de Consumo de Lisboa (CACCL) em{' '}
+                {t('s8.p2Before')}{' '}
                 <a href="https://www.centroarbitragemlisboa.pt" target="_blank" rel="noopener noreferrer">
                   centroarbitragemlisboa.pt
-                </a>.
+                </a>{t('s8.p2After')}
               </p>
             </section>
 

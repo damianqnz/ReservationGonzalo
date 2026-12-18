@@ -1,71 +1,73 @@
+import type { Locale } from '@/i18n/config'
+
 export const PROPERTY_SERVICES = {
   CONDICOES_GERAIS: {
-    label: { pt: 'Condições Gerais' },
+    label: { pt: 'Condições Gerais', en: 'General conditions', es: 'Condiciones generales' },
     services: [
-      { key: 'agua_quente', label: { pt: 'Água quente' } },
-      { key: 'estacionamento_rua', label: { pt: 'Estacionamento na rua' } },
-      { key: 'estacionamento_privado', label: { pt: 'Estacionamento privado' } },
-      { key: 'elevador', label: { pt: 'Elevador' } },
-      { key: 'varanda', label: { pt: 'Varanda' } },
-      { key: 'aquecimento', label: { pt: 'Aquecimento' } },
-      { key: 'champo', label: { pt: 'Champô' } },
-      { key: 'climatizacao', label: { pt: 'Climatização' } },
-      { key: 'internet', label: { pt: 'Router de Internet' } },
-      { key: 'maquina_lavar', label: { pt: 'Máquina de lavar' } },
-      { key: 'maquina_louca', label: { pt: 'Máquina de lavar loiça' } },
-      { key: 'limpeza_prof', label: { pt: 'Limpeza profissional' } },
-      { key: 'checkin_contactless', label: { pt: 'Check-in sem contacto' } },
-      { key: 'ferro_passar', label: { pt: 'Ferro e tábua de engomar' } },
-      { key: 'proibido_fumar', label: { pt: 'Proibido fumar' } },
-      { key: 'secador', label: { pt: 'Secador de cabelo' } },
-      { key: 'estendal', label: { pt: 'Estendal de roupa' } },
-      { key: 'wifi', label: { pt: 'WiFi' } },
-      { key: 'ar_condicionado', label: { pt: 'Ar condicionado' } },
+      { key: 'agua_quente', label: { pt: 'Água quente', en: 'Hot water', es: 'Agua caliente' } },
+      { key: 'estacionamento_rua', label: { pt: 'Estacionamento na rua', en: 'Street parking', es: 'Aparcamiento en la calle' } },
+      { key: 'estacionamento_privado', label: { pt: 'Estacionamento privado', en: 'Private parking', es: 'Aparcamiento privado' } },
+      { key: 'elevador', label: { pt: 'Elevador', en: 'Elevator', es: 'Ascensor' } },
+      { key: 'varanda', label: { pt: 'Varanda', en: 'Balcony', es: 'Balcón' } },
+      { key: 'aquecimento', label: { pt: 'Aquecimento', en: 'Heating', es: 'Calefacción' } },
+      { key: 'champo', label: { pt: 'Champô', en: 'Shampoo', es: 'Champú' } },
+      { key: 'climatizacao', label: { pt: 'Climatização', en: 'Climate control', es: 'Climatización' } },
+      { key: 'internet', label: { pt: 'Router de Internet', en: 'Internet router', es: 'Router de Internet' } },
+      { key: 'maquina_lavar', label: { pt: 'Máquina de lavar', en: 'Washing machine', es: 'Lavadora' } },
+      { key: 'maquina_louca', label: { pt: 'Máquina de lavar loiça', en: 'Dishwasher', es: 'Lavavajillas' } },
+      { key: 'limpeza_prof', label: { pt: 'Limpeza profissional', en: 'Professional cleaning', es: 'Limpieza profesional' } },
+      { key: 'checkin_contactless', label: { pt: 'Check-in sem contacto', en: 'Contactless check-in', es: 'Check-in sin contacto' } },
+      { key: 'ferro_passar', label: { pt: 'Ferro e tábua de engomar', en: 'Iron and ironing board', es: 'Plancha y tabla de planchar' } },
+      { key: 'proibido_fumar', label: { pt: 'Proibido fumar', en: 'No smoking', es: 'Prohibido fumar' } },
+      { key: 'secador', label: { pt: 'Secador de cabelo', en: 'Hair dryer', es: 'Secador de pelo' } },
+      { key: 'estendal', label: { pt: 'Estendal de roupa', en: 'Clothes drying rack', es: 'Tendedero de ropa' } },
+      { key: 'wifi', label: { pt: 'WiFi', en: 'WiFi', es: 'WiFi' } },
+      { key: 'ar_condicionado', label: { pt: 'Ar condicionado', en: 'Air conditioning', es: 'Aire acondicionado' } },
     ]
   },
   COZINHA: {
-    label: { pt: 'Cozinha' },
+    label: { pt: 'Cozinha', en: 'Kitchen', es: 'Cocina' },
     services: [
-      { key: 'cafeteira', label: { pt: 'Cafeteira' } },
-      { key: 'cozinha_equipada', label: { pt: 'Cozinha totalmente equipada' } },
-      { key: 'basicos_cozinha', label: { pt: 'Básicos de cozinha' } },
-      { key: 'congelador', label: { pt: 'Congelador' } },
-      { key: 'chaleira', label: { pt: 'Chaleira' } },
-      { key: 'mesa_jantar', label: { pt: 'Mesa de jantar' } },
-      { key: 'microondas', label: { pt: 'Micro-ondas' } },
-      { key: 'frigorifico', label: { pt: 'Frigorífico' } },
-      { key: 'placa_cozinha', label: { pt: 'Placa de cozinha' } },
-      { key: 'torradeira', label: { pt: 'Torradeira' } },
+      { key: 'cafeteira', label: { pt: 'Cafeteira', en: 'Coffee maker', es: 'Cafetera' } },
+      { key: 'cozinha_equipada', label: { pt: 'Cozinha totalmente equipada', en: 'Fully equipped kitchen', es: 'Cocina totalmente equipada' } },
+      { key: 'basicos_cozinha', label: { pt: 'Básicos de cozinha', en: 'Kitchen essentials', es: 'Básicos de cocina' } },
+      { key: 'congelador', label: { pt: 'Congelador', en: 'Freezer', es: 'Congelador' } },
+      { key: 'chaleira', label: { pt: 'Chaleira', en: 'Kettle', es: 'Hervidor' } },
+      { key: 'mesa_jantar', label: { pt: 'Mesa de jantar', en: 'Dining table', es: 'Mesa de comedor' } },
+      { key: 'microondas', label: { pt: 'Micro-ondas', en: 'Microwave', es: 'Microondas' } },
+      { key: 'frigorifico', label: { pt: 'Frigorífico', en: 'Refrigerator', es: 'Frigorífico' } },
+      { key: 'placa_cozinha', label: { pt: 'Placa de cozinha', en: 'Stovetop', es: 'Placa de cocina' } },
+      { key: 'torradeira', label: { pt: 'Torradeira', en: 'Toaster', es: 'Tostadora' } },
     ]
   },
   QUARTO: {
-    label: { pt: 'Quarto' },
+    label: { pt: 'Quarto', en: 'Bedroom', es: 'Dormitorio' },
     services: [
-      { key: 'cabides', label: { pt: 'Cabides' } },
-      { key: 'toalhas_lencois', label: { pt: 'Toalhas e lençóis' } },
+      { key: 'cabides', label: { pt: 'Cabides', en: 'Hangers', es: 'Perchas' } },
+      { key: 'toalhas_lencois', label: { pt: 'Toalhas e lençóis', en: 'Towels and linens', es: 'Toallas y ropa de cama' } },
     ]
   },
   CRIANCAS: {
-    label: { pt: 'Crianças' },
+    label: { pt: 'Crianças', en: 'Children', es: 'Niños' },
     services: [
-      { key: 'apto_criancas', label: { pt: 'Apto para crianças (+2 anos)' } },
+      { key: 'apto_criancas', label: { pt: 'Apto para crianças (+2 anos)', en: 'Suitable for children (+2 years)', es: 'Apto para niños (+2 años)' } },
     ]
   },
   DESPORTO: {
-    label: { pt: 'Desporto' },
+    label: { pt: 'Desporto', en: 'Sports', es: 'Deporte' },
     services: [
-      { key: 'ciclismo', label: { pt: 'Ciclismo' } },
-      { key: 'caminhadas', label: { pt: 'Caminhadas' } },
-      { key: 'surf', label: { pt: 'Surf' } },
-      { key: 'windsurf', label: { pt: 'Windsurf' } },
+      { key: 'ciclismo', label: { pt: 'Ciclismo', en: 'Cycling', es: 'Ciclismo' } },
+      { key: 'caminhadas', label: { pt: 'Caminhadas', en: 'Hiking', es: 'Senderismo' } },
+      { key: 'surf', label: { pt: 'Surf', en: 'Surf', es: 'Surf' } },
+      { key: 'windsurf', label: { pt: 'Windsurf', en: 'Windsurf', es: 'Windsurf' } },
     ]
   },
   LAZER: {
-    label: { pt: 'Lazer' },
+    label: { pt: 'Lazer', en: 'Leisure', es: 'Ocio' },
     services: [
-      { key: 'compras', label: { pt: 'Compras' } },
-      { key: 'museus', label: { pt: 'Museus' } },
-      { key: 'tv', label: { pt: 'TV' } },
+      { key: 'compras', label: { pt: 'Compras', en: 'Shopping', es: 'Compras' } },
+      { key: 'museus', label: { pt: 'Museus', en: 'Museums', es: 'Museos' } },
+      { key: 'tv', label: { pt: 'TV', en: 'TV', es: 'TV' } },
     ]
   }
 }
@@ -94,7 +96,7 @@ export const AMENITY_TO_SERVICE_KEY: Record<string, string> = {
   'Hot water': 'agua_quente',
 }
 
-export function getServiceLabel(key: string, lang: 'pt' = 'pt'): string {
+export function getServiceLabel(key: string, lang: Locale = 'pt'): string {
   for (const category of Object.values(PROPERTY_SERVICES)) {
     const service = category.services.find(s => s.key === key)
     if (service) return service.label[lang]

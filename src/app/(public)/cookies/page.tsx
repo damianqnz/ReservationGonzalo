@@ -1,15 +1,23 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
 import CookiePreferencesReset from './CookiePreferencesReset'
 
-export const metadata: Metadata = {
-  title: 'Política de Cookies',
-  description: 'Saiba quais os cookies que utilizamos e como os gerir.',
+const CONTACT_EMAIL = 'reservas@reservationgonzalo.pt'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Legal.cookies.metadata')
+  return {
+    title: t('title'),
+    description: t('description'),
+  }
 }
 
-export default function CookiesPage() {
+export default async function CookiesPage() {
+  const t = await getTranslations('Legal.cookies')
+
   return (
     <div className="bg-white min-h-screen flex flex-col">
       <Navbar />
@@ -21,164 +29,136 @@ export default function CookiesPage() {
             className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-[#8b1a1a] mb-8 transition-colors"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
-            Voltar ao início
+            {t('back')}
           </Link>
 
           <header className="mb-10">
             <h1 className="text-4xl font-extrabold text-[#1a1a2e] tracking-tight mb-3">
-              Política de Cookies
+              {t('title')}
             </h1>
-            <p className="text-sm text-slate-400">Última atualização: Março 2026</p>
+            <p className="text-sm text-slate-400">{t('updated')}</p>
           </header>
 
           <div className="prose-legal">
 
             {/* 1 */}
             <section className="mb-8">
-              <h2>1. O que são cookies?</h2>
-              <p>
-                Os cookies são pequenos ficheiros de texto que são colocados no seu dispositivo
-                (computador, smartphone ou tablet) quando visita um website. Permitem que o site
-                memorize as suas preferências e comportamentos de navegação para melhorar a sua
-                experiência.
-              </p>
-              <p>
-                Os cookies não contêm vírus nem executam programas. São completamente seguros
-                e amplamente utilizados em toda a internet.
-              </p>
+              <h2>{t('s1.title')}</h2>
+              <p>{t('s1.p1')}</p>
+              <p>{t('s1.p2')}</p>
             </section>
 
             {/* 2 */}
             <section className="mb-8">
-              <h2>2. Cookies que utilizamos</h2>
+              <h2>{t('s2.title')}</h2>
 
-              <h3>Cookies Essenciais</h3>
-              <p>
-                Estes cookies são necessários para o funcionamento básico do site e não podem
-                ser desativados. Não requerem consentimento.
-              </p>
+              <h3>{t('s2.essentialTitle')}</h3>
+              <p>{t('s2.essentialDesc')}</p>
               <div className="overflow-x-auto mb-6">
                 <table>
                   <thead>
                     <tr>
-                      <th>Nome</th>
-                      <th>Tipo</th>
-                      <th>Finalidade</th>
-                      <th>Duração</th>
+                      <th>{t('s2.tableName')}</th>
+                      <th>{t('s2.tableType')}</th>
+                      <th>{t('s2.tablePurpose')}</th>
+                      <th>{t('s2.tableDuration')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td><code>rg-cookie-consent</code></td>
-                      <td>Essencial</td>
-                      <td>Guardar preferências de cookies do utilizador</td>
-                      <td>1 ano</td>
+                      <td>{t('s2.essentialType')}</td>
+                      <td>{t('s2.consentPurpose')}</td>
+                      <td>{t('s2.oneYear')}</td>
                     </tr>
                     <tr>
                       <td><code>next-auth.session-token</code></td>
-                      <td>Essencial</td>
-                      <td>Manter a sessão autenticada no painel de administração</td>
-                      <td>30 dias</td>
+                      <td>{t('s2.essentialType')}</td>
+                      <td>{t('s2.sessionPurpose')}</td>
+                      <td>{t('s2.thirtyDays')}</td>
                     </tr>
                     <tr>
                       <td><code>__Secure-next-auth.session-token</code></td>
-                      <td>Essencial</td>
-                      <td>Versão segura (HTTPS) do token de sessão</td>
-                      <td>30 dias</td>
+                      <td>{t('s2.essentialType')}</td>
+                      <td>{t('s2.secureSessionPurpose')}</td>
+                      <td>{t('s2.thirtyDays')}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <h3>Cookies de Análise</h3>
-              <p>
-                Estes cookies permitem-nos compreender como os visitantes interagem com o site,
-                ajudando-nos a melhorá-lo. Apenas são ativados com o seu consentimento.
-              </p>
+              <h3>{t('s2.analyticsTitle')}</h3>
+              <p>{t('s2.analyticsDesc')}</p>
               <div className="overflow-x-auto mb-6">
                 <table>
                   <thead>
                     <tr>
-                      <th>Nome</th>
-                      <th>Tipo</th>
-                      <th>Finalidade</th>
-                      <th>Duração</th>
+                      <th>{t('s2.tableName')}</th>
+                      <th>{t('s2.tableType')}</th>
+                      <th>{t('s2.tablePurpose')}</th>
+                      <th>{t('s2.tableDuration')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
                       <td><code>_ga</code></td>
-                      <td>Análise</td>
-                      <td>Google Analytics — identificar utilizadores únicos</td>
-                      <td>2 anos</td>
+                      <td>{t('s2.analyticsType')}</td>
+                      <td>{t('s2.gaPurpose')}</td>
+                      <td>{t('s2.twoYears')}</td>
                     </tr>
                     <tr>
                       <td><code>_gid</code></td>
-                      <td>Análise</td>
-                      <td>Google Analytics — distinguir utilizadores</td>
-                      <td>24 horas</td>
+                      <td>{t('s2.analyticsType')}</td>
+                      <td>{t('s2.gidPurpose')}</td>
+                      <td>{t('s2.twentyFourHours')}</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <h3>Cookies de Marketing</h3>
+              <h3>{t('s2.marketingTitle')}</h3>
               <p>
-                De momento, <strong>não utilizamos cookies de marketing ou publicidade</strong>{' '}
-                de terceiros neste website.
+                {t('s2.marketingBefore')}{' '}
+                <strong>{t('s2.marketingStrong')}</strong>{' '}
+                {t('s2.marketingAfter')}
               </p>
             </section>
 
             {/* 3 */}
             <section className="mb-8">
-              <h2>3. Como gerir os cookies</h2>
+              <h2>{t('s3.title')}</h2>
 
-              <h3>Preferências neste site</h3>
-              <p>
-                Pode alterar as suas preferências de cookies a qualquer momento:
-              </p>
+              <h3>{t('s3.prefsTitle')}</h3>
+              <p>{t('s3.prefsDesc')}</p>
               <CookiePreferencesReset />
 
-              <h3>Configurações do browser</h3>
-              <p>
-                Também pode gerir os cookies diretamente no seu browser. Consulte as instruções
-                para o seu browser:
-              </p>
+              <h3>{t('s3.browserTitle')}</h3>
+              <p>{t('s3.browserDesc')}</p>
               <ul>
                 <li>
-                  <strong>Google Chrome:</strong> Definições → Privacidade e segurança →
-                  Cookies e outros dados de sites
+                  <strong>{t('s3.browserChromeLabel')}</strong> {t('s3.browserChromeDesc')}
                 </li>
                 <li>
-                  <strong>Mozilla Firefox:</strong> Definições → Privacidade e Segurança →
-                  Cookies e dados de sites
+                  <strong>{t('s3.browserFirefoxLabel')}</strong> {t('s3.browserFirefoxDesc')}
                 </li>
                 <li>
-                  <strong>Safari:</strong> Preferências → Privacidade → Gerir dados de websites
+                  <strong>{t('s3.browserSafariLabel')}</strong> {t('s3.browserSafariDesc')}
                 </li>
                 <li>
-                  <strong>Microsoft Edge:</strong> Definições → Privacidade, pesquisa e serviços →
-                  Cookies e permissões de sites
+                  <strong>{t('s3.browserEdgeLabel')}</strong> {t('s3.browserEdgeDesc')}
                 </li>
               </ul>
-              <p>
-                Tenha em atenção que desativar todos os cookies pode afetar o funcionamento
-                de algumas funcionalidades do site.
-              </p>
+              <p>{t('s3.disclaimer')}</p>
             </section>
 
             {/* 4 */}
             <section className="mb-8">
-              <h2>4. Alterações a Esta Política</h2>
+              <h2>{t('s4.title')}</h2>
+              <p>{t('s4.p1')}</p>
               <p>
-                Esta Política de Cookies pode ser atualizada para refletir alterações nos cookies
-                que utilizamos ou por outros motivos operacionais, legais ou regulatórios.
-                Recomendamos que consulte esta página periodicamente.
-              </p>
-              <p>
-                Para qualquer questão sobre os cookies que utilizamos, contacte-nos em{' '}
-                <a href="mailto:reservas@reservationgonzalo.pt">
-                  reservas@reservationgonzalo.pt
+                {t('s4.contactBefore')}{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`}>
+                  {CONTACT_EMAIL}
                 </a>.
               </p>
             </section>

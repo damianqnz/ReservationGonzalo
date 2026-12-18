@@ -7,6 +7,8 @@ import Link from 'next/link'
 import { Lock, Shield, Check, Tag, X } from 'lucide-react'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
+import { useLocale, useTranslations } from 'next-intl'
+import { resolveLocale, type Locale } from '@/i18n/config'
 
 // ─── Stripe (singleton outside component to avoid re-instantiation) ───────────
 
@@ -60,26 +62,33 @@ interface PriceBreakdown {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const MONTHS_PT = [
-  'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
-  'jul', 'ago', 'set', 'out', 'nov', 'dez',
-]
+const INTL_LOCALES: Record<Locale, string> = {
+  pt: 'pt-PT',
+  en: 'en-GB',
+  es: 'es-ES',
+}
 
-const CANCELLATION_LABELS: Record<string, string> = {
-  FLEXIBLE: 'Política Flexível',
-  MODERATE: 'Política Moderada',
-  STRICT: 'Política Estrita',
+const CANCELLATION_KEYS: Record<string, string> = {
+  FLEXIBLE: 'cancellationFlexible',
+  MODERATE: 'cancellationModerate',
+  STRICT: 'cancellationStrict',
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function formatFullDate(iso: string): string {
+function formatFullDate(iso: string, locale: Locale): string {
   const d = new Date(iso)
-  return `${d.getUTCDate()} ${MONTHS_PT[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+  const month = new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    month: 'short',
+    timeZone: 'UTC',
+  })
+    .format(d)
+    .replace(/\.$/, '')
+  return `${d.getUTCDate()} ${month} ${d.getUTCFullYear()}`
 }
 
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount)
+function formatCurrency(amount: number, locale: Locale): string {
+  return new Intl.NumberFormat(INTL_LOCALES[locale], { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
 function formatCountdown(ms: number): string {
@@ -100,6 +109,7 @@ function CountdownBanner({
   redirectUrl: string
   onExpire: () => void
 }) {
+  const t = useTranslations('Guest.checkout')
   const router = useRouter()
   const [remaining, setRemaining] = useState(() =>
     Math.max(0, new Date(expiresAt).getTime() - Date.now()),
@@ -133,7 +143,7 @@ function CountdownBanner({
       <div className="rounded-xl bg-red-50 border border-red-200 px-5 py-4 flex items-center gap-3">
         <span className="material-symbols-outlined text-red-500 text-[22px]">timer_off</span>
         <p className="text-[14px] font-medium text-red-700">
-          O tempo expirou. A sua reserva foi cancelada. A redirecionar…
+          {t('countdownExpired')}
         </p>
       </div>
     )
@@ -156,7 +166,7 @@ function CountdownBanner({
           timer
         </span>
         <p className={`text-[14px] font-medium ${isUrgent ? 'text-amber-800' : 'text-emerald-800'}`}>
-          A sua reserva está reservada por
+          {t('countdownReserved')}
         </p>
       </div>
       <span
@@ -197,6 +207,8 @@ function PaymentForm({
   expired: boolean
   onDiscountChange: (discount: number, finalPrice: number) => void
 }) {
+  const t = useTranslations('Guest.checkout')
+  const locale = resolveLocale(useLocale())
   const stripe = useStripe()
   const elements = useElements()
   const router = useRouter()
@@ -231,12 +243,12 @@ function PaymentForm({
       })
       const json = await res.json() as { data: { valid: boolean; discount?: number; finalPrice?: number; description?: string; error?: string } | null; error: string | null }
       if (!res.ok || json.error || !json.data) {
-        setCouponError(typeof json.error === 'string' ? json.error : 'Erro ao validar cupão.')
+        setCouponError(typeof json.error === 'string' ? json.error : t('couponValidateError'))
         return
       }
       const v = json.data
       if (!v.valid) {
-        setCouponError((v as { error?: string }).error ?? 'Cupão inválido.')
+        setCouponError((v as { error?: string }).error ?? t('couponInvalid'))
         return
       }
       const discount = v.discount ?? 0
@@ -245,7 +257,7 @@ function PaymentForm({
       setAppliedCoupon({ code, discount, finalPrice, description })
       onDiscountChange(discount, finalPrice)
     } catch {
-      setCouponError('Erro de ligação. Tente novamente.')
+      setCouponError(t('connectionRetry'))
     } finally {
       setCouponValidating(false)
     }
@@ -274,12 +286,12 @@ function PaymentForm({
         })
         const json = await res.json() as { data: unknown; error: string | null }
         if (!res.ok || json.error) {
-          setPayError(json.error ?? 'Erro ao aplicar cupão.')
+          setPayError(json.error ?? t('couponApplyError'))
           setPaying(false)
           return
         }
       } catch {
-        setPayError('Erro ao aplicar cupão. Tente novamente.')
+        setPayError(t('couponApplyErrorRetry'))
         setPaying(false)
         return
       }
@@ -287,7 +299,7 @@ function PaymentForm({
 
     const cardElement = elements.getElement(CardElement)
     if (!cardElement) {
-      setPayError('Erro interno: elemento de cartão não encontrado.')
+      setPayError(t('internalCardError'))
       setPaying(false)
       return
     }
@@ -297,7 +309,7 @@ function PaymentForm({
     })
 
     if (error) {
-      setPayError(error.message ?? 'Erro ao processar o pagamento.')
+      setPayError(error.message ?? t('paymentProcessError'))
       setPaying(false)
       return
     }
@@ -313,7 +325,7 @@ function PaymentForm({
       {/* Card element — always visible once clientSecret is ready */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-[13px] font-semibold text-text-main">Dados do cartão</label>
+          <label className="text-[13px] font-semibold text-text-main">{t('cardLabel')}</label>
           <span className="text-[11px] font-medium text-text-muted bg-surface px-2 py-0.5 rounded">
             Powered by Stripe
           </span>
@@ -329,7 +341,7 @@ function PaymentForm({
           />
         </div>
         <p className="text-[11px] text-text-muted mt-1.5">
-          Cartão de teste: <span className="font-mono">4242 4242 4242 4242</span> · data futura · qualquer CVV
+          {t('testCardPrefix')} <span className="font-mono">4242 4242 4242 4242</span> {t('testCardSuffix')}
         </p>
       </div>
 
@@ -337,19 +349,19 @@ function PaymentForm({
       <div className="space-y-2">
         <label className="text-[13px] font-semibold text-text-main flex items-center gap-1.5">
           <Tag size={14} />
-          Código promocional
+          {t('couponLabel')}
         </label>
 
         {appliedCoupon ? (
           <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
             <div>
               <p className="text-[13px] font-semibold text-emerald-800 font-mono">{appliedCoupon.code}</p>
-              <p className="text-[12px] text-emerald-700">{appliedCoupon.description} — {formatCurrency(appliedCoupon.discount)} de desconto</p>
+              <p className="text-[12px] text-emerald-700">{appliedCoupon.description} — {t('couponDiscountAmount', { amount: formatCurrency(appliedCoupon.discount, locale) })}</p>
             </div>
             <button
               onClick={removeCoupon}
               className="ml-3 text-emerald-600 hover:text-emerald-800 transition-colors"
-              aria-label="Remover cupão"
+              aria-label={t('couponRemoveAria')}
             >
               <X size={18} />
             </button>
@@ -361,7 +373,7 @@ function PaymentForm({
               value={couponCode}
               onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setCouponError(null) }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleValidateCoupon() }}
-              placeholder="Ex: DESCONTO10"
+              placeholder={t('couponPlaceholder')}
               className="flex-1 h-10 px-3 rounded-lg border border-gray-300 text-[14px] font-mono bg-white placeholder:text-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
               disabled={couponValidating}
             />
@@ -372,7 +384,7 @@ function PaymentForm({
             >
               {couponValidating ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : 'Aplicar'}
+              ) : t('couponApply')}
             </button>
           </div>
         )}
@@ -400,13 +412,13 @@ function PaymentForm({
           </div>
         </div>
         <span className="text-[13px] text-text-muted leading-relaxed">
-          Aceito os{' '}
+          {t('termsAcceptPrefix')}{' '}
           <Link href="/terms" className="text-primary underline hover:no-underline">
-            Termos e Condições
+            {t('termsLink')}
           </Link>{' '}
-          e a{' '}
+          {t('termsAcceptMiddle')}{' '}
           <Link href="/privacy" className="text-primary underline hover:no-underline">
-            Política de Privacidade
+            {t('privacyLink')}
           </Link>
         </span>
       </label>
@@ -427,19 +439,19 @@ function PaymentForm({
         {paying ? (
           <>
             <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            A processar…
+            {t('processing')}
           </>
         ) : (
           <>
             <Lock size={18} />
-            Confirmar e pagar — {formatCurrency(finalTotal)}
+            {t('confirmPay', { total: formatCurrency(finalTotal, locale) })}
           </>
         )}
       </button>
 
       <div className="flex items-center justify-center gap-2 text-[12px] text-text-muted">
         <Shield size={13} />
-        <span>Pagamento 100% seguro e encriptado com SSL</span>
+        <span>{t('secureSsl')}</span>
       </div>
     </div>
   )
@@ -456,8 +468,14 @@ function SummaryPanel({
   discount: number
   pricing: PriceBreakdown | null
 }) {
+  const t = useTranslations('Guest.checkout')
+  const locale = resolveLocale(useLocale())
   const { property } = booking
   const coverImage = property?.images[0] ?? null
+  const cancellationKey = property ? CANCELLATION_KEYS[property.cancellationPolicy] : undefined
+  const cancellationLabel = property
+    ? (cancellationKey ? t(cancellationKey) : property.cancellationPolicy)
+    : ''
 
   return (
     <div className="bg-white rounded-2xl border border-surface overflow-hidden shadow-soft">
@@ -489,7 +507,7 @@ function SummaryPanel({
               {property.title}
             </Link>
           ) : (
-            <p className="font-display font-semibold text-[17px] text-text-main">Propriedade</p>
+            <p className="font-display font-semibold text-[17px] text-text-main">{t('summaryPropertyFallback')}</p>
           )}
           {property && (
             <p className="text-[13px] text-text-muted mt-0.5">
@@ -503,23 +521,23 @@ function SummaryPanel({
         {/* Booking dates */}
         <div className="space-y-2.5">
           <div className="flex justify-between text-[14px]">
-            <span className="text-text-muted">Check-in</span>
-            <span className="font-medium">{formatFullDate(booking.checkIn)}</span>
+            <span className="text-text-muted">{t('summaryCheckIn')}</span>
+            <span className="font-medium">{formatFullDate(booking.checkIn, locale)}</span>
           </div>
           <div className="flex justify-between text-[14px]">
-            <span className="text-text-muted">Check-out</span>
-            <span className="font-medium">{formatFullDate(booking.checkOut)}</span>
+            <span className="text-text-muted">{t('summaryCheckOut')}</span>
+            <span className="font-medium">{formatFullDate(booking.checkOut, locale)}</span>
           </div>
           <div className="flex justify-between text-[14px]">
-            <span className="text-text-muted">Duração</span>
+            <span className="text-text-muted">{t('summaryDuration')}</span>
             <span className="font-medium">
-              {booking.nights} noite{booking.nights !== 1 ? 's' : ''}
+              {t('nights', { count: booking.nights })}
             </span>
           </div>
           <div className="flex justify-between text-[14px]">
-            <span className="text-text-muted">Hóspedes</span>
+            <span className="text-text-muted">{t('summaryGuests')}</span>
             <span className="font-medium">
-              {booking.guestCount} pessoa{booking.guestCount !== 1 ? 's' : ''}
+              {t('personCount', { count: booking.guestCount })}
             </span>
           </div>
         </div>
@@ -532,48 +550,52 @@ function SummaryPanel({
             <>
               <div className="flex justify-between text-[14px] text-text-muted">
                 <span>
-                  {formatCurrency(pricing.baseSubtotal / pricing.nights)} × {booking.nights} noite
-                  {booking.nights !== 1 ? 's' : ''}
+                  {t('priceLine', {
+                    price: formatCurrency(pricing.baseSubtotal / pricing.nights, locale),
+                    count: booking.nights,
+                  })}
                 </span>
-                <span>{formatCurrency(pricing.baseSubtotal)}</span>
+                <span>{formatCurrency(pricing.baseSubtotal, locale)}</span>
               </div>
               {pricing.weekendMarkup > 0 && (
                 <div className="flex justify-between text-[14px] text-text-muted">
-                  <span>Suplemento fim de semana</span>
-                  <span>+{formatCurrency(pricing.weekendMarkup)}</span>
+                  <span>{t('weekendSupplement')}</span>
+                  <span>+{formatCurrency(pricing.weekendMarkup, locale)}</span>
                 </div>
               )}
               {pricing.longStayDiscount > 0 && (
                 <div className="flex justify-between text-[14px] text-emerald-700">
-                  <span>Desconto estadia longa</span>
-                  <span>−{formatCurrency(pricing.longStayDiscount)}</span>
+                  <span>{t('longStayDiscount')}</span>
+                  <span>−{formatCurrency(pricing.longStayDiscount, locale)}</span>
                 </div>
               )}
             </>
           ) : (
             <div className="flex justify-between text-[14px] text-text-muted">
               <span>
-                {formatCurrency(booking.pricePerNight)} × {booking.nights} noite
-                {booking.nights !== 1 ? 's' : ''}
+                {t('priceLine', {
+                  price: formatCurrency(booking.pricePerNight, locale),
+                  count: booking.nights,
+                })}
               </span>
-              <span>{formatCurrency(booking.pricePerNight * booking.nights)}</span>
+              <span>{formatCurrency(booking.pricePerNight * booking.nights, locale)}</span>
             </div>
           )}
           <div className="flex justify-between text-[14px] text-text-muted">
-            <span>Taxa de limpeza</span>
-            <span>{formatCurrency(booking.cleaningFee)}</span>
+            <span>{t('cleaningFee')}</span>
+            <span>{formatCurrency(booking.cleaningFee, locale)}</span>
           </div>
           {booking.securityDeposit > 0 && (
             <div className="flex justify-between text-[14px] text-text-muted">
-              <span>Depósito de segurança</span>
-              <span>{formatCurrency(booking.securityDeposit)}</span>
+              <span>{t('securityDeposit')}</span>
+              <span>{formatCurrency(booking.securityDeposit, locale)}</span>
             </div>
           )}
           {property && (
             <div className="flex justify-between text-[14px] text-text-muted">
-              <span>Cancelação</span>
+              <span>{t('cancellation')}</span>
               <span className="text-right max-w-[140px]">
-                {CANCELLATION_LABELS[property.cancellationPolicy] ?? property.cancellationPolicy}
+                {cancellationLabel}
               </span>
             </div>
           )}
@@ -581,8 +603,8 @@ function SummaryPanel({
 
         {discount > 0 && (
           <div className="flex justify-between text-[14px] text-emerald-700 font-medium">
-            <span className="flex items-center gap-1"><Tag size={13} /> Desconto (cupão)</span>
-            <span>−{formatCurrency(discount)}</span>
+            <span className="flex items-center gap-1"><Tag size={13} /> {t('couponDiscount')}</span>
+            <span>−{formatCurrency(discount, locale)}</span>
           </div>
         )}
 
@@ -590,13 +612,13 @@ function SummaryPanel({
 
         {/* Total */}
         <div className="flex items-center justify-between">
-          <span className="font-bold text-[16px] text-text-main">Total</span>
+          <span className="font-bold text-[16px] text-text-main">{t('total')}</span>
           <div className="text-right">
             {discount > 0 && (
-              <p className="text-[13px] text-text-muted line-through">{formatCurrency(booking.totalPrice)}</p>
+              <p className="text-[13px] text-text-muted line-through">{formatCurrency(booking.totalPrice, locale)}</p>
             )}
             <span className="font-bold text-[22px] text-primary">
-              {formatCurrency(Math.max(0, booking.totalPrice - discount))}
+              {formatCurrency(Math.max(0, booking.totalPrice - discount), locale)}
             </span>
           </div>
         </div>
@@ -604,7 +626,7 @@ function SummaryPanel({
         {/* Security badge */}
         <div className="flex items-center justify-center gap-2 text-[12px] text-text-muted bg-surface rounded-lg py-2.5">
           <Lock size={13} />
-          <span>Pagamento 100% seguro</span>
+          <span>{t('securePayment')}</span>
         </div>
       </div>
     </div>
@@ -614,6 +636,7 @@ function SummaryPanel({
 // ─── Inner page (uses useSearchParams — requires Suspense boundary) ────────────
 
 function CheckoutInner() {
+  const t = useTranslations('Guest.checkout')
   const searchParams = useSearchParams()
   const router = useRouter()
   const bookingId = searchParams.get('bookingId') ?? ''
@@ -621,7 +644,7 @@ function CheckoutInner() {
   const [booking, setBooking] = useState<Booking | null>(null)
   const [loadingBooking, setLoadingBooking] = useState(() => !!bookingId)
   const [bookingError, setBookingError] = useState<string | null>(() =>
-    bookingId ? null : 'ID de reserva em falta.',
+    bookingId ? null : t('missingBookingId'),
   )
 
   const [clientSecret, setClientSecret] = useState<string | null>(null)
@@ -643,7 +666,7 @@ function CheckoutInner() {
       .then((r) => r.json())
       .then((json: { data: Booking | null; error: string | null }) => {
         if (json.error || !json.data) {
-          setBookingError(json.error ?? 'Reserva não encontrada.')
+          setBookingError(json.error ?? t('bookingNotFound'))
           return
         }
 
@@ -657,7 +680,7 @@ function CheckoutInner() {
 
         // Terminal statuses
         if (b.status === 'CANCELLED' || b.status === 'COMPLETED') {
-          setBookingError('Esta reserva já foi cancelada ou concluída.')
+          setBookingError(t('cancelledCompleted'))
           return
         }
 
@@ -670,7 +693,7 @@ function CheckoutInner() {
             p.set('guests', String(b.guestCount))
             router.replace(`/property/${b.property.slug}?${p.toString()}`)
           } else {
-            setBookingError('A reserva expirou. Por favor inicie uma nova pesquisa.')
+            setBookingError(t('expiredSearch'))
           }
           return
         }
@@ -693,9 +716,9 @@ function CheckoutInner() {
             .catch(() => {}) // degrade gracefully — totalPrice from booking remains authoritative
         }
       })
-      .catch(() => setBookingError('Erro ao carregar reserva.'))
+      .catch(() => setBookingError(t('loadBookingError')))
       .finally(() => setLoadingBooking(false))
-  }, [bookingId, router])
+  }, [bookingId, router, t])
 
   // ── Init Stripe PaymentIntent as soon as booking is ready ────────────────
   useEffect(() => {
@@ -718,15 +741,15 @@ function CheckoutInner() {
       .then((json: { data: { clientSecret: string } | null; error: string | null }) => {
         if (json.error || !json.data) {
           setPaymentError(
-            typeof json.error === 'string' ? json.error : 'Erro ao iniciar pagamento.',
+            typeof json.error === 'string' ? json.error : t('paymentInitFallback'),
           )
           return
         }
         setClientSecret(json.data.clientSecret)
       })
-      .catch(() => setPaymentError('Erro de ligação. Por favor tente novamente.'))
+      .catch(() => setPaymentError(t('connectionRetry')))
       .finally(() => setLoadingPayment(false))
-  }, [booking, bookingId, clientSecret])
+  }, [booking, bookingId, clientSecret, t])
 
   // ── Retry payment init ───────────────────────────────────────────────────
   function retryPaymentInit() {
@@ -737,7 +760,7 @@ function CheckoutInner() {
 
   const missingBookingId = !bookingId
   const showLoading = !missingBookingId && loadingBooking
-  const shownError = missingBookingId ? 'ID de reserva em falta.' : bookingError
+  const shownError = missingBookingId ? t('missingBookingId') : bookingError
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
@@ -753,7 +776,7 @@ function CheckoutInner() {
           </Link>
           <div className="flex items-center gap-1.5 text-[13px] text-text-muted">
             <Shield size={14} />
-            <span>Checkout seguro</span>
+            <span>{t('secureCheckout')}</span>
           </div>
         </div>
       </header>
@@ -764,18 +787,18 @@ function CheckoutInner() {
           <Link
             href="/"
             className="w-9 h-9 flex items-center justify-center rounded-full border border-surface bg-white hover:bg-surface transition-colors"
-            aria-label="Voltar"
+            aria-label={t('backAria')}
           >
             <span className="material-symbols-outlined text-[20px]">chevron_left</span>
           </Link>
-          <h1 className="text-[22px] font-display font-bold text-text-main">Confirmar e pagar</h1>
+          <h1 className="text-[22px] font-display font-bold text-text-main">{t('pageTitle')}</h1>
         </div>
 
         {/* ── Loading ────────────────────────────────────────────────────── */}
         {showLoading && (
           <div className="flex items-center justify-center py-24 gap-3">
             <span className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-            <span className="text-[15px] text-text-muted">A carregar reserva…</span>
+            <span className="text-[15px] text-text-muted">{t('loadingBooking')}</span>
           </div>
         )}
 
@@ -788,7 +811,7 @@ function CheckoutInner() {
               href="/"
               className="inline-block text-[14px] font-bold text-primary border border-primary rounded-lg px-5 py-2.5 hover:bg-primary/5 transition-colors"
             >
-              Voltar ao início
+              {t('backHome')}
             </Link>
           </div>
         )}
@@ -819,25 +842,25 @@ function CheckoutInner() {
               {/* Section 1 — Guest details (read-only, from booking) */}
               <div className="bg-white rounded-2xl border border-surface p-5 space-y-4">
                 <h2 className="font-display font-semibold text-[17px] text-text-main">
-                  1. Detalhes do hóspede
+                  {t('guestDetailsTitle')}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-0.5">
-                      Nome
+                      {t('labelName')}
                     </p>
                     <p className="text-[15px] font-medium text-text-main">{booking.guestName}</p>
                   </div>
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-0.5">
-                      Email
+                      {t('labelEmail')}
                     </p>
                     <p className="text-[15px] font-medium text-text-main">{booking.guestEmail}</p>
                   </div>
                   {booking.guestPhone && (
                     <div>
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-0.5">
-                        Telefone
+                        {t('labelPhone')}
                       </p>
                       <p className="text-[15px] font-medium text-text-main">
                         {booking.guestPhone}
@@ -846,10 +869,10 @@ function CheckoutInner() {
                   )}
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted mb-0.5">
-                      Hóspedes
+                      {t('labelGuests')}
                     </p>
                     <p className="text-[15px] font-medium text-text-main">
-                      {booking.guestCount} pessoa{booking.guestCount !== 1 ? 's' : ''}
+                      {t('personCount', { count: booking.guestCount })}
                     </p>
                   </div>
                 </div>
@@ -858,14 +881,14 @@ function CheckoutInner() {
               {/* Section 2 — Payment */}
               <div className="bg-white rounded-2xl border border-surface p-5 space-y-4">
                 <h2 className="font-display font-semibold text-[17px] text-text-main">
-                  2. Detalhes do pagamento
+                  {t('paymentTitle')}
                 </h2>
 
                 {/* Loading Stripe */}
                 {loadingPayment && (
                   <div className="flex items-center gap-2.5 text-[14px] text-text-muted py-6">
                     <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin shrink-0" />
-                    A preparar pagamento seguro…
+                    {t('preparingPayment')}
                   </div>
                 )}
 
@@ -877,7 +900,7 @@ function CheckoutInner() {
                       onClick={retryPaymentInit}
                       className="text-[13px] font-semibold text-primary underline"
                     >
-                      Tentar novamente
+                      {t('retry')}
                     </button>
                   </div>
                 )}
@@ -913,12 +936,13 @@ function CheckoutInner() {
 // ─── Page export — Suspense boundary required for useSearchParams ─────────────
 
 export default function CheckoutPage() {
+  const t = useTranslations('Guest.checkout')
   return (
     <Suspense
       fallback={
         <div className="flex items-center justify-center min-h-screen gap-3">
           <span className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-          <span className="text-[15px] text-text-muted">A carregar…</span>
+          <span className="text-[15px] text-text-muted">{t('loading')}</span>
         </div>
       }
     >

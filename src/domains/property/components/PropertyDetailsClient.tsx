@@ -1500,7 +1500,7 @@ export default function PropertyDetailsClient({
           ]);
 
           const allServices = Object.entries(PROPERTY_SERVICES).flatMap(([catKey, cat]) =>
-            cat.services.map((s) => ({ ...s, catKey, catLabel: cat.label.pt }))
+            cat.services.map((s) => ({ ...s, catKey, catLabel: cat.label[locale] }))
           );
 
           const displayedServices = showAllServices ? allServices : allServices.slice(0, 12);
@@ -1544,7 +1544,7 @@ export default function PropertyDetailsClient({
                                   ? "text-gray-800"
                                   : "text-gray-300 line-through decoration-gray-300/50"
                                 }`}>
-                                {service.label.pt}
+                                {service.label[locale]}
                               </span>
                             </div>
                           );

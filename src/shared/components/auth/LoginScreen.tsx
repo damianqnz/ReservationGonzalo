@@ -3,12 +3,14 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { Ticket, Mail, ArrowRight, AlertCircle } from 'lucide-react'
 
 type Tab = 'owner' | 'guest'
 type GuestSubTab = 'code' | 'email'
 
 export default function LoginScreen() {
+  const t = useTranslations('Auth.login')
   const router = useRouter()
   const searchParams = useSearchParams()
   const tabParam = searchParams.get('tab')
@@ -42,7 +44,7 @@ export default function LoginScreen() {
       redirect: false,
     })
     if (!result || result.error) {
-      setOwnerError('Email ou password incorretos')
+      setOwnerError(t('errorInvalid'))
       setOwnerLoading(false)
       return
     }
@@ -78,9 +80,9 @@ export default function LoginScreen() {
 
       if (!res.ok) {
         if (res.status === 429) {
-          setGuestError('Demasiadas tentativas. Tente mais tarde.')
+          setGuestError(t('tooManyAttempts'))
         } else {
-          setGuestError('Nenhuma reserva encontrada. Verifique os dados.')
+          setGuestError(t('notFoundData'))
         }
         return
       }
@@ -88,7 +90,7 @@ export default function LoginScreen() {
       const data: { confirmationCode: string }[] = json.data ?? []
 
       if (data.length === 0) {
-        setGuestError('Nenhuma reserva encontrada. Verifique o código.')
+        setGuestError(t('notFoundCode'))
         return
       }
 
@@ -98,7 +100,7 @@ export default function LoginScreen() {
         router.push(`/portal?email=${encodeURIComponent(email.trim())}`)
       }
     } catch {
-      setGuestError('Nenhuma reserva encontrada. Verifique os dados.')
+      setGuestError(t('notFoundData'))
     } finally {
       setGuestLoading(false)
     }
@@ -114,7 +116,7 @@ export default function LoginScreen() {
         <section className="hidden md:flex md:w-1/2 lg:w-3/5 relative overflow-hidden bg-surface p-12 items-center justify-center">
           <div className="absolute inset-0 z-0">
             <img
-              alt="Luxury property interior"
+              alt={t('imageAlt')}
               className="w-full h-full object-cover"
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuC5BJ29ReJymoGJD4GLMUS06ilJ9XHqehSRU4Z4hdd_1ONhmaYtS0RyxqeEuHu88TKUx4oOL0RfFDL0Heok7OTTuMv8fYIxx-4ZbwUG7HTlII13WGTYV6Kdq1gQ9rDMaCZq27okb3Ms4GNxl1sz9-Cde9noohS_P_XdGlNvysyUIiAu-pFqmoZWvSO8-vSgwIhLsM6TME2n3gTc7a4nKDuk00MykrRRo-Ah9mtVKgSKmFUG57aJ4o6a7R30CZIdyXl-fK7S6avcfRuk"
             />
@@ -123,24 +125,24 @@ export default function LoginScreen() {
           <div className="relative z-10 max-w-lg">
             <div className="bg-white/80 backdrop-blur-xl p-8 rounded-xl shadow-2xl">
               <h2 className="font-display text-3xl font-bold mb-6">
-                A tua estadia perfeita começa aqui.
+                {t('heroTitle')}
               </h2>
               <ul className="space-y-6">
                 {[
                   {
                     icon: 'check_circle',
-                    title: 'Resumo de todas tus reservas',
-                    desc: 'Gestiona a tuas datas e alojamentos num só espacio.',
+                    title: t('benefits.reservationsTitle'),
+                    desc: t('benefits.reservationsDesc'),
                   },
                   {
                     icon: 'support_agent',
-                    title: 'Soporte 24/7',
-                    desc: 'Estou aqui para te-ayudar em cada passo da tua estadia.',
+                    title: t('benefits.supportTitle'),
+                    desc: t('benefits.supportDesc'),
                   },
                   {
                     icon: 'key',
-                    title: 'Check-in simples',
-                    desc: 'Acede às instruções de entrada ao instante.',
+                    title: t('benefits.checkinTitle'),
+                    desc: t('benefits.checkinDesc'),
                   },
                 ].map((item) => (
                   <li key={item.icon} className="flex items-start gap-4">
@@ -162,10 +164,10 @@ export default function LoginScreen() {
         <section className="w-full md:w-1/2 lg:w-2/5 flex flex-col justify-center px-6 py-12 md:px-16 lg:px-24">
           <div className="max-w-md w-full mx-auto">
             <h1 className="font-display text-2xl font-semibold mb-2">
-              Bienvenido de nuevo
+              {t('welcomeTitle')}
             </h1>
             <p className="text-text-muted mb-8">
-              Inicia sesión para gestionar tus estancias.
+              {t('welcomeSubtitle')}
             </p>
 
             {/* Main tabs */}
@@ -178,7 +180,7 @@ export default function LoginScreen() {
                     : 'border-transparent text-stone-400 hover:text-text-main'
                 }`}
               >
-                Iniciar sessão
+                {t('tabLogin')}
               </button>
               <button
                 onClick={() => {
@@ -191,7 +193,7 @@ export default function LoginScreen() {
                     : 'border-transparent text-stone-400 hover:text-text-main'
                 }`}
               >
-                ID de reserva
+                {t('tabBookingCode')}
               </button>
             </div>
 
@@ -204,12 +206,12 @@ export default function LoginScreen() {
                       className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
                       htmlFor="login-email"
                     >
-                      Email
+                      {t('emailLabel')}
                     </label>
                     <input
                       className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
                       id="login-email"
-                      placeholder="nombre@ejemplo.com"
+                      placeholder={t('emailPlaceholder')}
                       type="email"
                       required
                       value={ownerEmail}
@@ -221,7 +223,7 @@ export default function LoginScreen() {
                       className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
                       htmlFor="login-password"
                     >
-                      Password
+                      {t('passwordLabel')}
                     </label>
                     <input
                       className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
@@ -244,14 +246,14 @@ export default function LoginScreen() {
                     type="submit"
                     disabled={ownerLoading}
                   >
-                    {ownerLoading ? 'A entrar...' : 'Iniciar sessão'}
+                    {ownerLoading ? t('submitting') : t('submit')}
                   </button>
                 </form>
 
                 <div className="mt-8 flex items-center gap-4">
                   <div className="flex-1 h-px bg-gray-200" />
                   <span className="text-xs text-text-muted uppercase tracking-widest">
-                    ou
+                    {t('or')}
                   </span>
                   <div className="flex-1 h-px bg-gray-200" />
                 </div>
@@ -285,7 +287,7 @@ export default function LoginScreen() {
                         fill="#EA4335"
                       />
                     </svg>
-                    {googleLoading ? 'A redirecionar...' : 'Continuar com Google'}
+                    {googleLoading ? t('redirecting') : t('continueGoogle')}
                   </button>
                 </div>
 
@@ -297,10 +299,10 @@ export default function LoginScreen() {
               <>
                 <div className="mb-6">
                   <h2 className="font-display text-xl font-semibold text-stone-800 mb-1">
-                    Encontre a sua reserva
+                    {t('guestTitle')}
                   </h2>
                   <p className="text-text-muted text-sm">
-                    Introduza os detalhes da sua estadia para gerir a sua reserva.
+                    {t('guestSubtitle')}
                   </p>
                 </div>
 
@@ -315,7 +317,7 @@ export default function LoginScreen() {
                     }`}
                   >
                     <Ticket size={14} />
-                    Código
+                    {t('guestCodeTab')}
                   </button>
                   <button
                     onClick={() => switchGuestSubTab('email')}
@@ -326,7 +328,7 @@ export default function LoginScreen() {
                     }`}
                   >
                     <Mail size={14} />
-                    Email
+                    {t('guestEmailTab')}
                   </button>
                 </div>
 
@@ -337,7 +339,7 @@ export default function LoginScreen() {
                         className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
                         htmlFor="confirmation-code"
                       >
-                        Código de confirmação
+                        {t('codeLabel')}
                       </label>
                       <div className="relative">
                         <Ticket
@@ -353,12 +355,12 @@ export default function LoginScreen() {
                             setGuestError('')
                             setCode(e.target.value.toUpperCase())
                           }}
-                          placeholder="Ex: RG-XXXXXX"
+                          placeholder={t('codePlaceholder')}
                           className="w-full pl-9 pr-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-[#8b1a1a]/20 focus:border-[#8b1a1a] transition-all outline-none placeholder:text-stone-300 uppercase"
                         />
                       </div>
                       <p className="mt-1.5 text-[11px] text-text-muted px-1">
-                        Pode encontrar este código no email de confirmação.
+                        {t('codeHint')}
                       </p>
                     </div>
                   ) : (
@@ -367,7 +369,7 @@ export default function LoginScreen() {
                         className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
                         htmlFor="guest-email"
                       >
-                        Endereço de email
+                        {t('guestEmailLabel')}
                       </label>
                       <div className="relative">
                         <Mail
@@ -383,12 +385,12 @@ export default function LoginScreen() {
                             setGuestError('')
                             setEmail(e.target.value)
                           }}
-                          placeholder="o-seu@email.com"
+                          placeholder={t('guestEmailPlaceholder')}
                           className="w-full pl-9 pr-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-[#8b1a1a]/20 focus:border-[#8b1a1a] transition-all outline-none placeholder:text-stone-300"
                         />
                       </div>
                       <p className="mt-1.5 text-[11px] text-text-muted px-1">
-                        Introduza o email utilizado na reserva.
+                        {t('guestEmailHint')}
                       </p>
                     </div>
                   )}
@@ -405,7 +407,7 @@ export default function LoginScreen() {
                     disabled={guestLoading || !guestInputReady}
                     className="w-full flex items-center justify-center gap-2 bg-[#8b1a1a] hover:bg-[#6d1414] text-white font-semibold py-3.5 rounded-lg transition-colors shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    <span>{guestLoading ? 'A procurar...' : 'Continuar'}</span>
+                    <span>{guestLoading ? t('searching') : t('continue')}</span>
                     {!guestLoading && <ArrowRight size={15} />}
                   </button>
                 </form>
@@ -413,21 +415,21 @@ export default function LoginScreen() {
                 {/* Help links */}
                 <div className="mt-10 pt-8 border-t border-stone-100 flex flex-col items-center gap-3">
                   <p className="text-xs text-text-muted">
-                    Precisa de ajuda com a sua reserva?
+                    {t('helpTitle')}
                   </p>
                   <div className="flex gap-6">
                     <a
                       href="/faq"
                       className="text-xs font-semibold text-stone-700 hover:text-[#8b1a1a] transition-colors"
                     >
-                      Centro de ajuda
+                      {t('helpCenter')}
                     </a>
                     <span className="text-stone-200">|</span>
                     <a
                       href="mailto:reservas@reservationgonzalo.pt"
                       className="text-xs font-semibold text-stone-700 hover:text-[#8b1a1a] transition-colors"
                     >
-                      Contactar suporte
+                      {t('contactSupport')}
                     </a>
                   </div>
                 </div>
@@ -441,16 +443,16 @@ export default function LoginScreen() {
       <footer className="bg-surface border-t border-gray-200 py-8 px-4 md:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <p className="text-sm text-text-muted">
-            © 2026 ReservationGonzalo. All rights reserved.
+            {t('copyright')}
           </p>
           <div className="flex flex-wrap justify-center gap-6">
-            {['Privacy', 'Terms', 'Support', 'About'].map((link) => (
+            {(['footerPrivacy', 'footerTerms', 'footerSupport', 'footerAbout'] as const).map((linkKey) => (
               <a
-                key={link}
+                key={linkKey}
                 className="text-sm text-text-muted hover:text-text-main transition-colors"
                 href="#"
               >
-                {link}
+                {t(linkKey)}
               </a>
             ))}
           </div>
