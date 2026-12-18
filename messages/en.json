@@ -2614,5 +2614,99 @@
         "saveError": "Error saving."
       }
     }
+  },
+  "Emails": {
+    "labels": {
+      "confirmationCode": "Confirmation code",
+      "property": "Property",
+      "address": "Address",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "nights": "Nights",
+      "guest": "Guest",
+      "email": "Email",
+      "phone": "Phone",
+      "total": "Total",
+      "totalPaid": "Total paid",
+      "checkInDate": "Check-in date",
+      "checkOutDate": "Check-out date",
+      "checkInTime": "Check-in time",
+      "checkOutTime": "Check-out time",
+      "originalCheckIn": "Original check-in",
+      "originalCheckOut": "Original check-out",
+      "reason": "Reason"
+    },
+    "common": {
+      "footerDefault": "Thank you for your booking",
+      "footerOwner": "ReservationGonzalo — Owner dashboard",
+      "footerStay": "Enjoy your stay!",
+      "footerApology": "We apologise for the inconvenience",
+      "footerThanks": "Thank you for staying with us",
+      "nightsCount": "{count, plural, one {# night} other {# nights}}",
+      "atTime": "at {time}",
+      "guestFallbackProperty": "your booking"
+    },
+    "bookingConfirmation": {
+      "subject": "Booking Confirmed - {code}",
+      "heading": "Booking Confirmed!",
+      "intro": "Your payment was processed successfully.",
+      "keepCode": "Keep this code to check your booking.",
+      "priceTitle": "Price breakdown",
+      "priceNights": "{price} × {nights, plural, one {# night} other {# nights}}: {total}",
+      "cleaning": "Cleaning: {amount}",
+      "securityDeposit": "Security deposit: {amount}",
+      "total": "Total: {total}",
+      "cta": "View booking details"
+    },
+    "newBooking": {
+      "subject": "New booking received - {code}",
+      "heading": "New booking received!",
+      "intro": "You have received a new booking with the code <strong>{code}</strong>.",
+      "cta": "View booking in the dashboard"
+    },
+    "checkInReminderGuest": {
+      "subject": "Reminder: Check-in tomorrow - {property}",
+      "heading": "Your check-in is tomorrow!",
+      "intro": "We are looking forward to your arrival. Here are the details for your check-in.",
+      "codeLabel": "Your confirmation code",
+      "footnote": "If you have any questions, simply reply to this email."
+    },
+    "checkInReminderOwner": {
+      "subject": "Check-in tomorrow: {guest} - {property}",
+      "heading": "Check-in tomorrow",
+      "intro": "The guest <strong>{guest}</strong> checks in tomorrow."
+    },
+    "checkOutReminderOwner": {
+      "subject": "Check-out today: {guest} - {property}",
+      "heading": "Check-out today",
+      "intro": "The guest <strong>{guest}</strong> checks out today."
+    },
+    "cancellation": {
+      "subject": "Booking Cancelled - {code}",
+      "heading": "Your booking has been cancelled",
+      "intro": "We are sorry to inform you that your booking has been cancelled.",
+      "policyNote": "If payment was taken, the refund will be processed according to the cancellation policy. If you have any questions, simply reply to this email."
+    },
+    "reviewInvitation": {
+      "subject": "How was your stay? Leave your review",
+      "heading": "How was your stay?",
+      "intro": "We hope you enjoyed your stay.",
+      "introWithProperty": "We hope you enjoyed your stay at {property}.",
+      "body": "Your opinion helps other travellers choose the right place to stay. Share your experience — it only takes 2 minutes!",
+      "cta": "Leave a review"
+    },
+    "checkin": {
+      "subject": "Welcome to {property}! 🏠 Access details",
+      "heading": "Welcome to {property}! 🏠",
+      "greeting": "Hello <strong>{name}</strong>! 👋",
+      "intro": "We are delighted to have you with us. Here is everything you need for a perfect stay.",
+      "accessTitle": "Access details",
+      "rowCode": "Code",
+      "rowWifi": "WiFi",
+      "rowLocation": "Location",
+      "rowContact": "Contact",
+      "instructionsTitle": "📋 Arrival instructions",
+      "footerStay": "Enjoy your stay! 😊"
+    }
   }
 }

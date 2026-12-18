@@ -2614,5 +2614,99 @@
         "saveError": "Erro ao guardar."
       }
     }
+  },
+  "Emails": {
+    "labels": {
+      "confirmationCode": "Código de confirmação",
+      "property": "Propriedade",
+      "address": "Endereço",
+      "checkIn": "Check-in",
+      "checkOut": "Check-out",
+      "nights": "Noites",
+      "guest": "Hóspede",
+      "email": "Email",
+      "phone": "Telefone",
+      "total": "Total",
+      "totalPaid": "Total pago",
+      "checkInDate": "Data de check-in",
+      "checkOutDate": "Data de check-out",
+      "checkInTime": "Hora de check-in",
+      "checkOutTime": "Hora de check-out",
+      "originalCheckIn": "Check-in original",
+      "originalCheckOut": "Check-out original",
+      "reason": "Motivo"
+    },
+    "common": {
+      "footerDefault": "Obrigado pela sua reserva",
+      "footerOwner": "ReservationGonzalo — Painel do proprietário",
+      "footerStay": "Boa estadia!",
+      "footerApology": "Pedimos desculpa pelo incómodo",
+      "footerThanks": "Obrigado por ter ficado connosco",
+      "nightsCount": "{count, plural, one {# noite} other {# noites}}",
+      "atTime": "às {time}",
+      "guestFallbackProperty": "a sua reserva"
+    },
+    "bookingConfirmation": {
+      "subject": "Reserva Confirmada - {code}",
+      "heading": "Reserva Confirmada!",
+      "intro": "O seu pagamento foi processado com sucesso.",
+      "keepCode": "Guarde este código para consultar a sua reserva.",
+      "priceTitle": "Detalhe do preço",
+      "priceNights": "{price} × {nights, plural, one {# noite} other {# noites}}: {total}",
+      "cleaning": "Limpeza: {amount}",
+      "securityDeposit": "Depósito de segurança: {amount}",
+      "total": "Total: {total}",
+      "cta": "Ver detalhes da reserva"
+    },
+    "newBooking": {
+      "subject": "Nova reserva recebida - {code}",
+      "heading": "Nova reserva recebida!",
+      "intro": "Recebeu uma nova reserva com o código <strong>{code}</strong>.",
+      "cta": "Ver reserva no dashboard"
+    },
+    "checkInReminderGuest": {
+      "subject": "Lembrete: Check-in amanhã - {property}",
+      "heading": "O seu check-in é amanhã!",
+      "intro": "Estamos à sua espera. Aqui estão os detalhes para a sua chegada.",
+      "codeLabel": "O seu código de confirmação",
+      "footnote": "Em caso de dúvidas, contacte-nos respondendo a este email."
+    },
+    "checkInReminderOwner": {
+      "subject": "Check-in amanhã: {guest} - {property}",
+      "heading": "Check-in amanhã",
+      "intro": "O hóspede <strong>{guest}</strong> faz check-in amanhã."
+    },
+    "checkOutReminderOwner": {
+      "subject": "Check-out hoje: {guest} - {property}",
+      "heading": "Check-out hoje",
+      "intro": "O hóspede <strong>{guest}</strong> faz check-out hoje."
+    },
+    "cancellation": {
+      "subject": "Reserva Cancelada - {code}",
+      "heading": "A sua reserva foi cancelada",
+      "intro": "Lamentamos informar que a sua reserva foi cancelada.",
+      "policyNote": "Se o pagamento foi efectuado, o reembolso será processado de acordo com a política de cancelamento. Em caso de dúvidas, contacte-nos respondendo a este email."
+    },
+    "reviewInvitation": {
+      "subject": "Como foi a sua estadia? Deixe a sua avaliação",
+      "heading": "Como foi a sua estadia?",
+      "intro": "Esperamos que tenha gostado da sua estadia.",
+      "introWithProperty": "Esperamos que tenha gostado da sua estadia em {property}.",
+      "body": "A sua opinião ajuda outros viajantes a escolher o alojamento certo. Partilhe a sua experiência — demora apenas 2 minutos!",
+      "cta": "Deixar avaliação"
+    },
+    "checkin": {
+      "subject": "Bem-vindo/a ao {property}! 🏠 Dados de acesso",
+      "heading": "Bem-vindo/a ao {property}! 🏠",
+      "greeting": "Olá <strong>{name}</strong>! 👋",
+      "intro": "Estamos muito contentes por tê-lo/a connosco. Aqui estão todos os dados de que vai precisar para uma estadia perfeita.",
+      "accessTitle": "Dados de Acesso",
+      "rowCode": "Código",
+      "rowWifi": "WiFi",
+      "rowLocation": "Localização",
+      "rowContact": "Contacto",
+      "instructionsTitle": "📋 Instruções de chegada",
+      "footerStay": "Boa estadia! 😊"
+    }
   }
 }

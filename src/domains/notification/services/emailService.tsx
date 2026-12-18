@@ -1,5 +1,8 @@
 import * as React from 'react'
 import { Resend } from 'resend'
+import { createTranslator } from 'next-intl'
+import { cookies } from 'next/headers'
+import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from '@/i18n/config'
 import {
   Html,
   Head,
@@ -55,18 +58,62 @@ export const EMAIL_BOOKING_SELECT = {
   },
 } as const
 
+// ─── Translations ─────────────────────────────────────────────────────────────
+
+const EMAIL_MESSAGES = {
+  pt: () => import('../../../../messages/pt.json'),
+  en: () => import('../../../../messages/en.json'),
+  es: () => import('../../../../messages/es.json'),
+} as const
+
+type EmailMessages = typeof import('../../../../messages/pt.json')
+
+export type EmailTranslator = ReturnType<typeof createTranslator<EmailMessages, 'Emails'>>
+
+/**
+ * Resolves the locale used for email copy: an explicit override wins, otherwise the
+ * `rg-locale` cookie from the request context when there is one, falling back to pt.
+ */
+export async function resolveEmailLocale(locale?: Locale): Promise<Locale> {
+  if (locale) return resolveLocale(locale)
+  try {
+    const store = await cookies()
+    return resolveLocale(store.get(LOCALE_COOKIE)?.value)
+  } catch {
+    return DEFAULT_LOCALE
+  }
+}
+
+/** Builds a next-intl translator for the `Emails` namespace plus its resolved locale. */
+export async function getEmailsTranslator(
+  locale?: Locale,
+): Promise<{ locale: Locale; t: EmailTranslator }> {
+  const resolved = await resolveEmailLocale(locale)
+  const messages = (await EMAIL_MESSAGES[resolved]()).default
+  return {
+    locale: resolved,
+    t: createTranslator({ locale: resolved, messages, namespace: 'Emails' }),
+  }
+}
+
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
-function fmtDate(date: Date): string {
-  return new Date(date).toLocaleDateString('pt-PT', {
+export const INTL_LOCALES: Record<Locale, string> = {
+  pt: 'pt-PT',
+  en: 'en-GB',
+  es: 'es-ES',
+}
+
+function fmtDate(date: Date, locale: Locale): string {
+  return new Date(date).toLocaleDateString(INTL_LOCALES[locale], {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
   })
 }
 
-function fmtCurrency(amount: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount)
+function fmtCurrency(amount: number, locale: Locale): string {
+  return new Intl.NumberFormat(INTL_LOCALES[locale], { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -136,7 +183,7 @@ function EmailHeader() {
   )
 }
 
-function EmailFooter({ note = 'Obrigado pela sua reserva' }: { note?: string }) {
+function EmailFooter({ note }: { note: string }) {
   return (
     <Section style={styles.footer}>
       <Text style={styles.footerText}>ReservationGonzalo — {note}</Text>
@@ -146,81 +193,101 @@ function EmailFooter({ note = 'Obrigado pela sua reserva' }: { note?: string }) 
 
 // ── 1. Booking confirmation to guest ─────────────────────────────────────────
 
-function BookingConfirmationEmail({ booking }: { booking: BookingWithProperty }) {
+interface EmailTemplateProps {
+  booking: BookingWithProperty
+  t: EmailTranslator
+  locale: Locale
+}
+
+function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
           <EmailHeader />
           <Section style={styles.body_section}>
             <Text style={{ fontSize: '36px', textAlign: 'center', margin: '0 0 8px' }}>✅</Text>
-            <Heading style={{ ...styles.heading, textAlign: 'center' }}>Reserva Confirmada!</Heading>
+            <Heading style={{ ...styles.heading, textAlign: 'center' }}>
+              {t('bookingConfirmation.heading')}
+            </Heading>
             <Text style={{ ...styles.text, textAlign: 'center', marginBottom: '24px' }}>
-              O seu pagamento foi processado com sucesso.
+              {t('bookingConfirmation.intro')}
             </Text>
 
             <div style={styles.codeBox}>
-              <Text style={styles.label}>Código de confirmação</Text>
+              <Text style={styles.label}>{t('labels.confirmationCode')}</Text>
               <Text style={styles.codeText}>{booking.confirmationCode}</Text>
             </div>
 
             <Text style={{ ...styles.text, color: '#666666', textAlign: 'center', marginBottom: '24px' }}>
-              Guarde este código para consultar a sua reserva.
+              {t('bookingConfirmation.keepCode')}
             </Text>
 
             <Hr style={styles.hr} />
 
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
-                <Text style={styles.label}>Endereço</Text>
+                <Text style={styles.label}>{t('labels.address')}</Text>
                 <Text style={styles.value}>
                   {booking.property.address}, {booking.property.city}
                 </Text>
               </>
             )}
 
-            <Text style={styles.label}>Check-in</Text>
+            <Text style={styles.label}>{t('labels.checkIn')}</Text>
             <Text style={styles.value}>
-              {fmtDate(booking.checkIn)}{booking.property ? ` às ${booking.property.checkInTime}` : ''}
+              {fmtDate(booking.checkIn, locale)}
+              {booking.property ? ` ${t('common.atTime', { time: booking.property.checkInTime })}` : ''}
             </Text>
 
-            <Text style={styles.label}>Check-out</Text>
+            <Text style={styles.label}>{t('labels.checkOut')}</Text>
             <Text style={styles.value}>
-              {fmtDate(booking.checkOut)}{booking.property ? ` às ${booking.property.checkOutTime}` : ''}
+              {fmtDate(booking.checkOut, locale)}
+              {booking.property ? ` ${t('common.atTime', { time: booking.property.checkOutTime })}` : ''}
             </Text>
 
-            <Text style={styles.label}>Noites</Text>
-            <Text style={styles.value}>{booking.nights} noite{booking.nights !== 1 ? 's' : ''}</Text>
+            <Text style={styles.label}>{t('labels.nights')}</Text>
+            <Text style={styles.value}>{t('common.nightsCount', { count: booking.nights })}</Text>
 
             <Hr style={styles.hr} />
 
-            <Text style={{ ...styles.text, fontWeight: 'bold', marginBottom: '8px' }}>Detalhe do preço</Text>
+            <Text style={{ ...styles.text, fontWeight: 'bold', marginBottom: '8px' }}>
+              {t('bookingConfirmation.priceTitle')}
+            </Text>
             <Text style={styles.textSmall}>
-              {fmtCurrency(booking.pricePerNight)} × {booking.nights} noite{booking.nights !== 1 ? 's' : ''}: {fmtCurrency(booking.pricePerNight * booking.nights)}
+              {t('bookingConfirmation.priceNights', {
+                price: fmtCurrency(booking.pricePerNight, locale),
+                nights: booking.nights,
+                total: fmtCurrency(booking.pricePerNight * booking.nights, locale),
+              })}
             </Text>
             {booking.cleaningFee > 0 && (
-              <Text style={styles.textSmall}>Limpeza: {fmtCurrency(booking.cleaningFee)}</Text>
+              <Text style={styles.textSmall}>
+                {t('bookingConfirmation.cleaning', { amount: fmtCurrency(booking.cleaningFee, locale) })}
+              </Text>
             )}
             {booking.securityDeposit > 0 && (
-              <Text style={styles.textSmall}>Depósito de segurança: {fmtCurrency(booking.securityDeposit)}</Text>
+              <Text style={styles.textSmall}>
+                {t('bookingConfirmation.securityDeposit', { amount: fmtCurrency(booking.securityDeposit, locale) })}
+              </Text>
             )}
             <Text style={{ ...styles.textSmall, fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '8px', marginTop: '4px' }}>
-              Total: {fmtCurrency(booking.totalPrice)}
+              {t('bookingConfirmation.total', { total: fmtCurrency(booking.totalPrice, locale) })}
             </Text>
 
             <Hr style={styles.hr} />
 
             <Section style={{ textAlign: 'center' }}>
               <Button href={`${appUrl}/confirmacion?bookingId=${booking.id}`} style={styles.button}>
-                Ver detalhes da reserva
+                {t('bookingConfirmation.cta')}
               </Button>
             </Section>
           </Section>
-          <EmailFooter />
+          <EmailFooter note={t('common.footerDefault')} />
         </Container>
       </Body>
     </Html>
@@ -229,29 +296,32 @@ function BookingConfirmationEmail({ booking }: { booking: BookingWithProperty })
 
 // ── 2. New booking notification to owner ─────────────────────────────────────
 
-function NewBookingNotificationEmail({ booking }: { booking: BookingWithProperty }) {
+function NewBookingNotificationEmail({ booking, t, locale }: EmailTemplateProps) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
           <EmailHeader />
           <Section style={styles.body_section}>
-            <Heading style={styles.heading}>Nova reserva recebida!</Heading>
+            <Heading style={styles.heading}>{t('newBooking.heading')}</Heading>
             <Text style={styles.text}>
-              Recebeu uma nova reserva com o código <strong>{booking.confirmationCode}</strong>.
+              {t.rich('newBooking.intro', {
+                code: booking.confirmationCode,
+                strong: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
+              })}
             </Text>
 
             <Hr style={styles.hr} />
 
-            <Text style={styles.label}>Hóspede</Text>
+            <Text style={styles.label}>{t('labels.guest')}</Text>
             <Text style={styles.value}>{booking.guestName}</Text>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('labels.email')}</Text>
             <Text style={styles.value}>{booking.guestEmail}</Text>
             {booking.guestPhone && (
               <>
-                <Text style={styles.label}>Telefone</Text>
+                <Text style={styles.label}>{t('labels.phone')}</Text>
                 <Text style={styles.value}>{booking.guestPhone}</Text>
               </>
             )}
@@ -260,28 +330,28 @@ function NewBookingNotificationEmail({ booking }: { booking: BookingWithProperty
 
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
               </>
             )}
-            <Text style={styles.label}>Check-in</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkIn)}</Text>
-            <Text style={styles.label}>Check-out</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkOut)}</Text>
-            <Text style={styles.label}>Noites</Text>
+            <Text style={styles.label}>{t('labels.checkIn')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkIn, locale)}</Text>
+            <Text style={styles.label}>{t('labels.checkOut')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkOut, locale)}</Text>
+            <Text style={styles.label}>{t('labels.nights')}</Text>
             <Text style={styles.value}>{booking.nights}</Text>
-            <Text style={styles.label}>Total</Text>
-            <Text style={styles.value}>{fmtCurrency(booking.totalPrice)}</Text>
+            <Text style={styles.label}>{t('labels.total')}</Text>
+            <Text style={styles.value}>{fmtCurrency(booking.totalPrice, locale)}</Text>
 
             <Hr style={styles.hr} />
 
             <Section style={{ textAlign: 'center' }}>
               <Button href={`${appUrl}/dashboard/reservations/${booking.id}`} style={styles.button}>
-                Ver reserva no dashboard
+                {t('newBooking.cta')}
               </Button>
             </Section>
           </Section>
-          <EmailFooter note="ReservationGonzalo — Painel do proprietário" />
+          <EmailFooter note={t('common.footerOwner')} />
         </Container>
       </Body>
     </Html>
@@ -290,9 +360,9 @@ function NewBookingNotificationEmail({ booking }: { booking: BookingWithProperty
 
 // ── 3. Check-in reminder to guest ────────────────────────────────────────────
 
-function CheckInReminderGuestEmail({ booking }: { booking: BookingWithProperty }) {
+function CheckInReminderGuestEmail({ booking, t, locale }: EmailTemplateProps) {
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
@@ -300,42 +370,42 @@ function CheckInReminderGuestEmail({ booking }: { booking: BookingWithProperty }
           <Section style={styles.body_section}>
             <Text style={{ fontSize: '36px', textAlign: 'center', margin: '0 0 8px' }}>🔑</Text>
             <Heading style={{ ...styles.heading, textAlign: 'center' }}>
-              O seu check-in é amanhã!
+              {t('checkInReminderGuest.heading')}
             </Heading>
             <Text style={{ ...styles.text, textAlign: 'center' }}>
-              Estamos à sua espera. Aqui estão os detalhes para a sua chegada.
+              {t('checkInReminderGuest.intro')}
             </Text>
 
             <Hr style={styles.hr} />
 
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
-                <Text style={styles.label}>Endereço</Text>
+                <Text style={styles.label}>{t('labels.address')}</Text>
                 <Text style={styles.value}>
                   {booking.property.address}, {booking.property.city}
                 </Text>
-                <Text style={styles.label}>Hora de check-in</Text>
+                <Text style={styles.label}>{t('labels.checkInTime')}</Text>
                 <Text style={styles.value}>{booking.property.checkInTime}</Text>
               </>
             )}
 
-            <Text style={styles.label}>Data de check-in</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkIn)}</Text>
+            <Text style={styles.label}>{t('labels.checkInDate')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkIn, locale)}</Text>
 
             <Hr style={styles.hr} />
 
             <div style={styles.codeBox}>
-              <Text style={styles.label}>O seu código de confirmação</Text>
+              <Text style={styles.label}>{t('checkInReminderGuest.codeLabel')}</Text>
               <Text style={styles.codeText}>{booking.confirmationCode}</Text>
             </div>
 
             <Text style={{ ...styles.textSmall, textAlign: 'center' }}>
-              Em caso de dúvidas, contacte-nos respondendo a este email.
+              {t('checkInReminderGuest.footnote')}
             </Text>
           </Section>
-          <EmailFooter note="Boa estadia!" />
+          <EmailFooter note={t('common.footerStay')} />
         </Container>
       </Body>
     </Html>
@@ -344,28 +414,31 @@ function CheckInReminderGuestEmail({ booking }: { booking: BookingWithProperty }
 
 // ── 4. Check-in reminder to owner ────────────────────────────────────────────
 
-function CheckInReminderOwnerEmail({ booking }: { booking: BookingWithProperty }) {
+function CheckInReminderOwnerEmail({ booking, t, locale }: EmailTemplateProps) {
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
           <EmailHeader />
           <Section style={styles.body_section}>
-            <Heading style={styles.heading}>Check-in amanhã</Heading>
+            <Heading style={styles.heading}>{t('checkInReminderOwner.heading')}</Heading>
             <Text style={styles.text}>
-              O hóspede <strong>{booking.guestName}</strong> faz check-in amanhã.
+              {t.rich('checkInReminderOwner.intro', {
+                guest: booking.guestName,
+                strong: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
+              })}
             </Text>
 
             <Hr style={styles.hr} />
 
-            <Text style={styles.label}>Hóspede</Text>
+            <Text style={styles.label}>{t('labels.guest')}</Text>
             <Text style={styles.value}>{booking.guestName}</Text>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('labels.email')}</Text>
             <Text style={styles.value}>{booking.guestEmail}</Text>
             {booking.guestPhone && (
               <>
-                <Text style={styles.label}>Telefone</Text>
+                <Text style={styles.label}>{t('labels.phone')}</Text>
                 <Text style={styles.value}>{booking.guestPhone}</Text>
               </>
             )}
@@ -374,20 +447,20 @@ function CheckInReminderOwnerEmail({ booking }: { booking: BookingWithProperty }
 
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
-                <Text style={styles.label}>Hora de check-in</Text>
+                <Text style={styles.label}>{t('labels.checkInTime')}</Text>
                 <Text style={styles.value}>{booking.property.checkInTime}</Text>
               </>
             )}
-            <Text style={styles.label}>Data de check-in</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkIn)}</Text>
-            <Text style={styles.label}>Noites</Text>
+            <Text style={styles.label}>{t('labels.checkInDate')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkIn, locale)}</Text>
+            <Text style={styles.label}>{t('labels.nights')}</Text>
             <Text style={styles.value}>{booking.nights}</Text>
-            <Text style={styles.label}>Total pago</Text>
-            <Text style={styles.value}>{fmtCurrency(booking.totalPrice)}</Text>
+            <Text style={styles.label}>{t('labels.totalPaid')}</Text>
+            <Text style={styles.value}>{fmtCurrency(booking.totalPrice, locale)}</Text>
           </Section>
-          <EmailFooter note="ReservationGonzalo — Painel do proprietário" />
+          <EmailFooter note={t('common.footerOwner')} />
         </Container>
       </Body>
     </Html>
@@ -396,35 +469,38 @@ function CheckInReminderOwnerEmail({ booking }: { booking: BookingWithProperty }
 
 // ── 5. Check-out reminder to owner ───────────────────────────────────────────
 
-function CheckOutReminderOwnerEmail({ booking }: { booking: BookingWithProperty }) {
+function CheckOutReminderOwnerEmail({ booking, t, locale }: EmailTemplateProps) {
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
           <EmailHeader />
           <Section style={styles.body_section}>
-            <Heading style={styles.heading}>Check-out hoje</Heading>
+            <Heading style={styles.heading}>{t('checkOutReminderOwner.heading')}</Heading>
             <Text style={styles.text}>
-              O hóspede <strong>{booking.guestName}</strong> faz check-out hoje.
+              {t.rich('checkOutReminderOwner.intro', {
+                guest: booking.guestName,
+                strong: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
+              })}
             </Text>
 
             <Hr style={styles.hr} />
 
-            <Text style={styles.label}>Hóspede</Text>
+            <Text style={styles.label}>{t('labels.guest')}</Text>
             <Text style={styles.value}>{booking.guestName}</Text>
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
-                <Text style={styles.label}>Hora de check-out</Text>
+                <Text style={styles.label}>{t('labels.checkOutTime')}</Text>
                 <Text style={styles.value}>{booking.property.checkOutTime}</Text>
               </>
             )}
-            <Text style={styles.label}>Data de check-out</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkOut)}</Text>
+            <Text style={styles.label}>{t('labels.checkOutDate')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkOut, locale)}</Text>
           </Section>
-          <EmailFooter note="ReservationGonzalo — Painel do proprietário" />
+          <EmailFooter note={t('common.footerOwner')} />
         </Container>
       </Body>
     </Html>
@@ -436,12 +512,13 @@ function CheckOutReminderOwnerEmail({ booking }: { booking: BookingWithProperty 
 function CancellationEmail({
   booking,
   reason,
-}: {
-  booking: BookingWithProperty
+  t,
+  locale,
+}: EmailTemplateProps & {
   reason?: string
 }) {
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
@@ -449,46 +526,43 @@ function CancellationEmail({
           <Section style={styles.body_section}>
             <Text style={{ fontSize: '36px', textAlign: 'center', margin: '0 0 8px' }}>❌</Text>
             <Heading style={{ ...styles.heading, textAlign: 'center' }}>
-              A sua reserva foi cancelada
+              {t('cancellation.heading')}
             </Heading>
             <Text style={{ ...styles.text, textAlign: 'center' }}>
-              Lamentamos informar que a sua reserva foi cancelada.
+              {t('cancellation.intro')}
             </Text>
 
             <Hr style={styles.hr} />
 
             <div style={styles.codeBox}>
-              <Text style={styles.label}>Código de confirmação</Text>
+              <Text style={styles.label}>{t('labels.confirmationCode')}</Text>
               <Text style={{ ...styles.codeText, fontSize: '22px' }}>{booking.confirmationCode}</Text>
             </div>
 
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
               </>
             )}
-            <Text style={styles.label}>Check-in original</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkIn)}</Text>
-            <Text style={styles.label}>Check-out original</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkOut)}</Text>
+            <Text style={styles.label}>{t('labels.originalCheckIn')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkIn, locale)}</Text>
+            <Text style={styles.label}>{t('labels.originalCheckOut')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkOut, locale)}</Text>
 
             {reason && (
               <>
                 <Hr style={styles.hr} />
-                <Text style={styles.label}>Motivo</Text>
+                <Text style={styles.label}>{t('labels.reason')}</Text>
                 <Text style={styles.value}>{reason}</Text>
               </>
             )}
 
             <Hr style={styles.hr} />
 
-            <Text style={styles.textSmall}>
-              Se o pagamento foi efectuado, o reembolso será processado de acordo com a política de
-              cancelamento. Em caso de dúvidas, contacte-nos respondendo a este email.
-            </Text>
+            <Text style={styles.textSmall}>{t('cancellation.policyNote')}</Text>
           </Section>
-          <EmailFooter note="Pedimos desculpa pelo incómodo" />
+          <EmailFooter note={t('common.footerApology')} />
         </Container>
       </Body>
     </Html>
@@ -497,10 +571,10 @@ function CancellationEmail({
 
 // ── 7. Review invitation to guest ────────────────────────────────────────────
 
-function ReviewInvitationEmail({ booking }: { booking: BookingWithProperty }) {
+function ReviewInvitationEmail({ booking, t, locale }: EmailTemplateProps) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   return (
-    <Html lang="pt">
+    <Html lang={locale}>
       <Head />
       <Body style={styles.body}>
         <Container style={styles.container}>
@@ -508,40 +582,38 @@ function ReviewInvitationEmail({ booking }: { booking: BookingWithProperty }) {
           <Section style={styles.body_section}>
             <Text style={{ fontSize: '36px', textAlign: 'center', margin: '0 0 8px' }}>⭐</Text>
             <Heading style={{ ...styles.heading, textAlign: 'center' }}>
-              Como foi a sua estadia?
+              {t('reviewInvitation.heading')}
             </Heading>
             <Text style={{ ...styles.text, textAlign: 'center' }}>
-              Esperamos que tenha gostado da sua estadia
-              {booking.property ? ` em ${booking.property.title}` : ''}.
+              {booking.property
+                ? t('reviewInvitation.introWithProperty', { property: booking.property.title })
+                : t('reviewInvitation.intro')}
             </Text>
 
             <Hr style={styles.hr} />
 
             {booking.property && (
               <>
-                <Text style={styles.label}>Propriedade</Text>
+                <Text style={styles.label}>{t('labels.property')}</Text>
                 <Text style={styles.value}>{booking.property.title}</Text>
               </>
             )}
-            <Text style={styles.label}>Check-in</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkIn)}</Text>
-            <Text style={styles.label}>Check-out</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkOut)}</Text>
+            <Text style={styles.label}>{t('labels.checkIn')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkIn, locale)}</Text>
+            <Text style={styles.label}>{t('labels.checkOut')}</Text>
+            <Text style={styles.value}>{fmtDate(booking.checkOut, locale)}</Text>
 
             <Hr style={styles.hr} />
 
-            <Text style={{ ...styles.text, textAlign: 'center' }}>
-              A sua opinião ajuda outros viajantes a escolher o alojamento certo.
-              Partilhe a sua experiência — demora apenas 2 minutos!
-            </Text>
+            <Text style={{ ...styles.text, textAlign: 'center' }}>{t('reviewInvitation.body')}</Text>
 
             <Section style={{ textAlign: 'center', marginTop: '16px' }}>
               <Button href={`${appUrl}/review/${booking.id}`} style={styles.button}>
-                Deixar avaliação
+                {t('reviewInvitation.cta')}
               </Button>
             </Section>
           </Section>
-          <EmailFooter note="Obrigado por ter ficado connosco" />
+          <EmailFooter note={t('common.footerThanks')} />
         </Container>
       </Body>
     </Html>
@@ -556,14 +628,16 @@ function ReviewInvitationEmail({ booking }: { booking: BookingWithProperty }) {
  */
 export async function sendBookingConfirmationToGuest(
   booking: BookingWithProperty,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: booking.guestEmail,
-      subject: `Reserva Confirmada - ${booking.confirmationCode}`,
-      react: <BookingConfirmationEmail booking={booking} />,
+      subject: t('bookingConfirmation.subject', { code: booking.confirmationCode }),
+      react: <BookingConfirmationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
       console.error('[emailService] sendBookingConfirmationToGuest', error)
@@ -582,6 +656,7 @@ export async function sendBookingConfirmationToGuest(
  */
 export async function sendNewBookingNotificationToOwner(
   booking: BookingWithProperty,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const ownerEmail = process.env.OWNER_EMAIL
@@ -590,11 +665,12 @@ export async function sendNewBookingNotificationToOwner(
       return { success: false, error: 'OWNER_EMAIL is not set' }
     }
     const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: ownerEmail,
-      subject: `Nova reserva recebida - ${booking.confirmationCode}`,
-      react: <NewBookingNotificationEmail booking={booking} />,
+      subject: t('newBooking.subject', { code: booking.confirmationCode }),
+      react: <NewBookingNotificationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
       console.error('[emailService] sendNewBookingNotificationToOwner', error)
@@ -612,15 +688,17 @@ export async function sendNewBookingNotificationToOwner(
  */
 export async function sendCheckInReminderToGuest(
   booking: BookingWithProperty,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
-    const propertyTitle = booking.property?.title ?? 'a sua reserva'
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const propertyTitle = booking.property?.title ?? t('common.guestFallbackProperty')
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: booking.guestEmail,
-      subject: `Lembrete: Check-in amanhã - ${propertyTitle}`,
-      react: <CheckInReminderGuestEmail booking={booking} />,
+      subject: t('checkInReminderGuest.subject', { property: propertyTitle }),
+      react: <CheckInReminderGuestEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
       console.error('[emailService] sendCheckInReminderToGuest', error)
@@ -638,6 +716,7 @@ export async function sendCheckInReminderToGuest(
  */
 export async function sendCheckInReminderToOwner(
   booking: BookingWithProperty,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const ownerEmail = process.env.OWNER_EMAIL
@@ -646,12 +725,16 @@ export async function sendCheckInReminderToOwner(
       return { success: false, error: 'OWNER_EMAIL is not set' }
     }
     const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const propertyTitle = booking.property?.title ?? ''
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: ownerEmail,
-      subject: `Check-in amanhã: ${booking.guestName} - ${propertyTitle}`,
-      react: <CheckInReminderOwnerEmail booking={booking} />,
+      subject: t('checkInReminderOwner.subject', {
+        guest: booking.guestName,
+        property: propertyTitle,
+      }),
+      react: <CheckInReminderOwnerEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
       console.error('[emailService] sendCheckInReminderToOwner', error)
@@ -669,6 +752,7 @@ export async function sendCheckInReminderToOwner(
  */
 export async function sendCheckOutReminderToOwner(
   booking: BookingWithProperty,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const ownerEmail = process.env.OWNER_EMAIL
@@ -677,12 +761,16 @@ export async function sendCheckOutReminderToOwner(
       return { success: false, error: 'OWNER_EMAIL is not set' }
     }
     const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const propertyTitle = booking.property?.title ?? ''
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: ownerEmail,
-      subject: `Check-out hoje: ${booking.guestName} - ${propertyTitle}`,
-      react: <CheckOutReminderOwnerEmail booking={booking} />,
+      subject: t('checkOutReminderOwner.subject', {
+        guest: booking.guestName,
+        property: propertyTitle,
+      }),
+      react: <CheckOutReminderOwnerEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
       console.error('[emailService] sendCheckOutReminderToOwner', error)
@@ -702,14 +790,18 @@ export async function sendCheckOutReminderToOwner(
 export async function sendCancellationToGuest(
   booking: BookingWithProperty,
   reason?: string,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: booking.guestEmail,
-      subject: `Reserva Cancelada - ${booking.confirmationCode}`,
-      react: <CancellationEmail booking={booking} reason={reason} />,
+      subject: t('cancellation.subject', { code: booking.confirmationCode }),
+      react: (
+        <CancellationEmail booking={booking} reason={reason} t={t} locale={resolvedLocale} />
+      ),
     })
     if (error) {
       console.error('[emailService] sendCancellationToGuest', error)
@@ -728,14 +820,16 @@ export async function sendCancellationToGuest(
  */
 export async function sendReviewInvitationToGuest(
   booking: BookingWithProperty,
+  locale?: Locale,
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: booking.guestEmail,
-      subject: 'Como foi a sua estadia? Deixe a sua avaliação',
-      react: <ReviewInvitationEmail booking={booking} />,
+      subject: t('reviewInvitation.subject'),
+      react: <ReviewInvitationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
       console.error('[emailService] sendReviewInvitationToGuest', error)
