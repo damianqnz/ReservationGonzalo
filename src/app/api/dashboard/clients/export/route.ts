@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import { format } from 'date-fns'
 import { exportClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
 

@@ -1,4 +1,4 @@
-import { CouponType, BookingStatus } from '@prisma/client'
+import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { ValidateCouponResult } from '@/domains/pricing/types'
 

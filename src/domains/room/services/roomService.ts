@@ -1,7 +1,7 @@
 import { db } from '@/shared/lib/db'
 import { deleteImage } from '@/shared/lib/cloudinary-server'
 import { getImageUrl } from '@/shared/lib/cloudinary'
-import { BookingStatus, ImageCategory } from '@prisma/client'
+import { BookingStatus, ImageCategory } from '@/generated/prisma/client'
 
 // ─── Result type ──────────────────────────────────────────────────────────────
 
@@ -14,8 +14,8 @@ type ServiceResult<T> =
 export interface UpdateRoomInput {
   name?: string
   description?: string
-  type?: import('@prisma/client').RoomType
-  status?: import('@prisma/client').RoomStatus
+  type?: import('@/generated/prisma/client').RoomType
+  status?: import('@/generated/prisma/client').RoomStatus
   maxGuests?: number
   bedrooms?: number
   bathrooms?: number
@@ -64,8 +64,8 @@ export async function updateRoom(
 ): Promise<ServiceResult<{
   id: string
   name: string
-  type: import('@prisma/client').RoomType
-  status: import('@prisma/client').RoomStatus
+  type: import('@/generated/prisma/client').RoomType
+  status: import('@/generated/prisma/client').RoomStatus
   pricePerNight: number
   updatedAt: Date
 }>> {

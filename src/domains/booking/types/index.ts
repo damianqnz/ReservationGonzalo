@@ -4,7 +4,7 @@ import {
   BookingSource,
   CancellationPolicy,
   RoomType,
-} from '@prisma/client'
+} from '@/generated/prisma/client'
 
 // ─── GuestBooking ─────────────────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 import { calculateNightlyPrice } from '../pricingService'
-import { PricingRuleType } from '@prisma/client'
+import { PricingRuleType } from '@/generated/prisma/client'
 
 // calculateNightlyPrice is a pure function — no DB mocks needed.
 

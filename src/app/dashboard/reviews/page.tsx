@@ -2,7 +2,7 @@ import { auth } from '@/shared/lib/auth'
 import { redirect } from 'next/navigation'
 import { listReviews } from '@/domains/review/services/reviewService'
 import { db } from '@/shared/lib/db'
-import { Role } from '@prisma/client'
+import { Role } from '@/generated/prisma/client'
 import ReviewsClient from '@/domains/review/components/ReviewsClient'
 
 /**

@@ -5,7 +5,7 @@
  */
 
 import { db } from '@/shared/lib/db'
-import { BookingStatus } from '@prisma/client'
+import { BookingStatus } from '@/generated/prisma/client'
 import type { InventorySegment, AnalyticsData } from '@/domains/analytics/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────

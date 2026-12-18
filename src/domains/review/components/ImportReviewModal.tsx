@@ -16,7 +16,9 @@ interface ImportReviewModalProps {
   onSuccess: () => void
 }
 
-const SOURCES = [
+type ReviewSource = 'AIRBNB' | 'BOOKING' | 'MANUAL'
+
+const SOURCES: { id: ReviewSource; label: string }[] = [
   { id: 'AIRBNB', label: 'Airbnb' },
   { id: 'BOOKING', label: 'Booking.com' },
   { id: 'MANUAL', label: 'Outra / Manual' },
@@ -28,7 +30,7 @@ const SOURCES = [
 export default function ImportReviewModal({ isOpen, onClose, properties, onSuccess }: ImportReviewModalProps) {
   const [formData, setFormData] = useState({
     propertyId: '',
-    source: 'AIRBNB' as 'AIRBNB' | 'BOOKING' | 'MANUAL',
+    source: 'AIRBNB' as ReviewSource,
     guestName: '',
     rating: 5,
     comment: '',
@@ -80,10 +82,10 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
       })
       
       onSuccess()
-    } catch (error: any) {
+    } catch (error) {
       sileo.error({ 
         title: 'Erro', 
-        description: error.message || 'Ocorreu um erro ao importar a avaliação.' 
+        description: (error instanceof Error && error.message) || 'Ocorreu um erro ao importar a avaliação.' 
       })
     } finally {
       setIsSubmitting(false)
@@ -143,7 +145,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
               <select 
                 required
                 value={formData.source}
-                onChange={(e) => setFormData({ ...formData, source: e.target.value as any })}
+                onChange={(e) => setFormData({ ...formData, source: e.target.value as ReviewSource })}
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
               >
                 {SOURCES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}

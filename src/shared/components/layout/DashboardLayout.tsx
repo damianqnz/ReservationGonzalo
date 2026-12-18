@@ -1,8 +1,26 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
 import DashboardSidebar from './DashboardSidebar'
 import DashboardTopbar from './DashboardTopbar'
+
+const COLLAPSED_KEY = 'rg-sidebar-collapsed'
+const collapsedListeners = new Set<() => void>()
+
+function subscribeCollapsed(listener: () => void) {
+  collapsedListeners.add(listener)
+  return () => {
+    collapsedListeners.delete(listener)
+  }
+}
+
+function getCollapsedSnapshot() {
+  return localStorage.getItem(COLLAPSED_KEY) === 'true'
+}
+
+function getCollapsedServerSnapshot() {
+  return false
+}
 
 interface DashboardLayoutProps {
   children:             React.ReactNode
@@ -17,17 +35,16 @@ export default function DashboardLayout({
   pendingReviewsCount = 0,
   userName 
 }: DashboardLayoutProps) {
-  const [collapsed, setCollapsed] = useState(false)
-
-  // Restore from localStorage on mount
-  useEffect(() => {
-    setCollapsed(localStorage.getItem('rg-sidebar-collapsed') === 'true')
-  }, [])
+  const collapsed = useSyncExternalStore(
+    subscribeCollapsed,
+    getCollapsedSnapshot,
+    getCollapsedServerSnapshot,
+  )
 
   function toggleSidebar() {
     const next = !collapsed
-    setCollapsed(next)
-    localStorage.setItem('rg-sidebar-collapsed', String(next))
+    localStorage.setItem(COLLAPSED_KEY, String(next))
+    for (const listener of collapsedListeners) listener()
   }
 
   return (

@@ -1,4 +1,4 @@
-import { PricingRuleType } from '@prisma/client'
+import { PricingRuleType } from '@/generated/prisma/client'
 
 // ─── pricingService types ─────────────────────────────────────────────────────
 

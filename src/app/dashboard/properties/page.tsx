@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
-import { BookingStatus, PropertyStatus } from '@prisma/client'
+import { BookingStatus, PropertyStatus } from '@/generated/prisma/client'
 import Link from 'next/link'
 import PropertyManageButton from '@/domains/property/components/PropertyManageButton'
 import DeletePropertyButton from '@/domains/property/components/DeletePropertyButton'

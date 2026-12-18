@@ -25,19 +25,22 @@ function getPkgVersion(name) {
   }
 }
 
+const OS_NAMES = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
+const osName = OS_NAMES[process.platform] ?? process.platform
+
 const now = new Date().toLocaleString('es-ES', { timeZone: 'Europe/Lisbon' })
 
 const content = `# Tech Stack — ReservationGonzalo
 
 > Actualizado automáticamente el **${now}**
-> Ejecuta \`npm run tech-stack\` para actualizar.
+> Ejecuta \`pnpm tech-stack\` para actualizar.
 
 ## Runtime
 | Herramienta | Versión |
 |-------------|---------|
 | Node.js | ${run('node --version')} |
-| npm | ${run('npm --version')} |
-| Sistema Operativo | ${process.platform} |
+| pnpm | ${run('pnpm --version')} |
+| Sistema Operativo | ${osName} (${process.platform}) |
 
 ## Framework & Lenguaje
 | Paquete | Versión |
@@ -51,6 +54,7 @@ const content = `# Tech Stack — ReservationGonzalo
 |---------|---------|
 | prisma | ${getPkgVersion('prisma')} |
 | @prisma/client | ${getPkgVersion('@prisma/client')} |
+| @prisma/adapter-pg | ${getPkgVersion('@prisma/adapter-pg')} |
 | PostgreSQL | 16 (Docker) |
 
 ## Autenticación

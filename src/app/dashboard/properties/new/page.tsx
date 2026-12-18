@@ -1018,7 +1018,7 @@ export default function NewPropertyPage() {
   return (
     <div className="max-w-3xl pb-20">
       <div className="flex items-center gap-4 mb-8">
-        <button onClick={() => step > 1 ? setStep((s) => (s - 1) as any) : router.back()}
+        <button onClick={() => step > 1 ? setStep((s) => (s - 1) as 1 | 2) : router.back()}
           className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 transition-colors"><span className="material-symbols-outlined text-lg">arrow_back</span></button>
         <div>
           <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">Nova Propriedade</h2>

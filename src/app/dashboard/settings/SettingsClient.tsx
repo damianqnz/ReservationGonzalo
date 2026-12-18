@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 
 interface SettingsClientProps {
   user: {
@@ -10,6 +10,37 @@ interface SettingsClientProps {
     createdAt: Date
   }
 }
+
+// ─── localStorage-backed flags ───────────────────────────────────────────────
+
+function createStoredFlag(key: string) {
+  const listeners = new Set<() => void>()
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    getSnapshot() {
+      try {
+        return localStorage.getItem(key) === 'true'
+      } catch {
+        return false
+      }
+    },
+    getServerSnapshot() {
+      return false
+    },
+    set(value: boolean) {
+      localStorage.setItem(key, String(value))
+      for (const listener of listeners) listener()
+    },
+  }
+}
+
+const darkModeFlag = createStoredFlag('rg-dark-mode')
+const maintenanceFlag = createStoredFlag('rg-maintenance')
 
 // ─── Toggle ───────────────────────────────────────────────────────────────────
 
@@ -49,18 +80,12 @@ export default function SettingsClient({ user }: SettingsClientProps) {
   const [smsAlerts,          setSmsAlerts]          = useState(false)
 
   // Preferências — visual-only toggles (localStorage)
-  const [darkMode,  setDarkMode]  = useState(false)
+  const darkMode  = useSyncExternalStore(darkModeFlag.subscribe, darkModeFlag.getSnapshot, darkModeFlag.getServerSnapshot)
   const [pushNotif, setPushNotif] = useState(false)
 
   // Maintenance mode — functional
-  const [maintenance,        setMaintenance]        = useState(false)
+  const maintenance = useSyncExternalStore(maintenanceFlag.subscribe, maintenanceFlag.getSnapshot, maintenanceFlag.getServerSnapshot)
   const [maintenanceLoading, setMaintenanceLoading] = useState(false)
-
-  // Init from localStorage on mount
-  useEffect(() => {
-    setDarkMode(localStorage.getItem('rg-dark-mode') === 'true')
-    setMaintenance(localStorage.getItem('rg-maintenance') === 'true')
-  }, [])
 
   async function handleMaintenance(enable: boolean) {
     if (enable) {
@@ -78,8 +103,7 @@ export default function SettingsClient({ user }: SettingsClientProps) {
         body:    JSON.stringify({ enabled: enable }),
       })
       if (res.ok) {
-        setMaintenance(enable)
-        localStorage.setItem('rg-maintenance', String(enable))
+        maintenanceFlag.set(enable)
       }
     } catch {
       // silent — keep current state
@@ -237,8 +261,7 @@ export default function SettingsClient({ user }: SettingsClientProps) {
                     checked={darkMode}
                     onChange={() => {
                       const next = !darkMode
-                      setDarkMode(next)
-                      localStorage.setItem('rg-dark-mode', String(next))
+                      darkModeFlag.set(next)
                     }}
                     disabled
                   />

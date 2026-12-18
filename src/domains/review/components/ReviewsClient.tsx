@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import { 
   Star, 
   MessageSquare, 
@@ -17,7 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react'
 import type { ReviewWithDetails } from '@/domains/review/types'
-import { Property } from '@prisma/client'
+import { Property } from '@/generated/prisma/client'
 import { sileo } from 'sileo'
 import ImportReviewModal from '@/domains/review/components/ImportReviewModal'
 import { useRouter } from 'next/navigation'
@@ -50,13 +50,22 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
-  const [expandedProperties, setExpandedProperties] = useState<string[]>([])
+  const [expandedProperties, setExpandedProperties] = useState<string[]>(() => {
+    const pendingPropertyIds = new Set(
+      initialReviews
+        .filter(r => !r.isPublished && !r.isRejected)
+        .map(r => r.propertyId),
+    )
+    return Array.from(pendingPropertyIds)
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Update reviews list when initial (from server) changes
-  useEffect(() => {
+  const [prevInitialReviews, setPrevInitialReviews] = useState(initialReviews)
+  if (initialReviews !== prevInitialReviews) {
+    setPrevInitialReviews(initialReviews)
     setReviews(initialReviews)
-  }, [initialReviews])
+  }
 
   // Stats calculation
   const stats = useMemo(() => ({
@@ -96,13 +105,16 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
   }, [filteredReviews])
 
   // Auto-expand properties with pending reviews
-  useEffect(() => {
+  const [prevGroupedReviews, setPrevGroupedReviews] = useState(groupedReviews)
+  if (groupedReviews !== prevGroupedReviews) {
+    setPrevGroupedReviews(groupedReviews)
     const propertyIdsToExpand = groupedReviews
       .filter(g => g.reviews.some(r => !r.isPublished && !r.isRejected))
       .map(g => g.id)
-    
-    setExpandedProperties(prev => Array.from(new Set([...prev, ...propertyIdsToExpand])))
-  }, [groupedReviews])
+    if (propertyIdsToExpand.length > 0) {
+      setExpandedProperties(Array.from(new Set([...expandedProperties, ...propertyIdsToExpand])))
+    }
+  }
 
   const toggleProperty = (id: string) => {
     setExpandedProperties(prev => 
@@ -110,7 +122,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
     )
   }
 
-  const handleAction = async (id: string, action: string, data?: any) => {
+  const handleAction = async (id: string, action: string, data?: { ownerReply?: string }) => {
     setIsSubmitting(true)
     try {
       const res = await fetch(`/api/reviews/${id}`, {
@@ -136,10 +148,10 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                action === 'reply' ? 'Resposta publicada' : 'Estado atualizado',
         description: 'As alterações foram guardadas com sucesso.'
       })
-    } catch (error: any) {
+    } catch (error) {
       sileo.error({ 
         title: 'Erro na operação',
-        description: error.message 
+        description: error instanceof Error ? error.message : 'Ocorreu um erro na operação.' 
       })
     } finally {
       setIsSubmitting(false)
@@ -187,10 +199,10 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
       {/* Actions Row (Filters) */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          {['all', 'pending', 'approved', 'rejected'].map((s) => (
+          {(['all', 'pending', 'approved', 'rejected'] as const).map((s) => (
             <button
               key={s}
-              onClick={() => setFilterStatus(s as any)}
+              onClick={() => setFilterStatus(s)}
               className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
                 filterStatus === s 
                 ? 'bg-navy-900 text-white' 
@@ -322,7 +334,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                       </div>
 
                       <div className="mt-4 text-slate-700 text-sm italic leading-relaxed">
-                        "{review.comment}"
+                        &quot;{review.comment}&quot;
                       </div>
 
                       {/* Owner Reply */}
@@ -332,7 +344,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
                             <MessageSquare size={14} className="text-navy-600" />
                             <span className="text-xs font-bold text-navy-900">A sua resposta:</span>
                           </div>
-                          <p className="text-sm text-slate-600 italic">"{review.ownerReply}"</p>
+                          <p className="text-sm text-slate-600 italic">&quot;{review.ownerReply}&quot;</p>
                         </div>
                       )}
 

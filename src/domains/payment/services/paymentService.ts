@@ -1,5 +1,5 @@
 import Stripe from 'stripe'
-import { BookingStatus, NotificationType, PaymentStatus } from '@prisma/client'
+import { BookingStatus, NotificationType, PaymentStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { cancelReservation } from '@/domains/booking/services/reservationService'
 import { createNotification } from '@/domains/notification/services/notificationService'

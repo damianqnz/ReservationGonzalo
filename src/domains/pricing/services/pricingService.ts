@@ -1,5 +1,5 @@
 import { db } from '@/shared/lib/db'
-import { PricingRuleType } from '@prisma/client'
+import { PricingRuleType } from '@/generated/prisma/client'
 import type { SeasonalPriceInput, PricingRuleInput, PriceBreakdown } from '@/domains/pricing/types'
 
 export type { PriceBreakdown }

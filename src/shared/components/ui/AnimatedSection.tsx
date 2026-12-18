@@ -1,6 +1,22 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+
+function subscribeReducedMotion(onStoreChange: () => void) {
+  const mediaQuery = window.matchMedia(REDUCED_MOTION_QUERY)
+  mediaQuery.addEventListener('change', onStoreChange)
+  return () => mediaQuery.removeEventListener('change', onStoreChange)
+}
+
+function getReducedMotionSnapshot() {
+  return window.matchMedia(REDUCED_MOTION_QUERY).matches
+}
+
+function getReducedMotionServerSnapshot() {
+  return false
+}
 
 interface AnimatedSectionProps {
   children: React.ReactNode
@@ -21,13 +37,15 @@ export function AnimatedSection({
 }: AnimatedSectionProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  )
 
   useEffect(() => {
     // Respect OS-level reduced motion preference
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setVisible(true)
-      return
-    }
+    if (prefersReducedMotion) return
 
     const el = ref.current
     if (!el) return
@@ -44,14 +62,16 @@ export function AnimatedSection({
 
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [prefersReducedMotion])
+
+  const shown = visible || prefersReducedMotion
 
   return (
     <div
       ref={ref}
-      style={delay > 0 ? { transitionDelay: visible ? `${delay}ms` : '0ms' } : undefined}
+      style={delay > 0 ? { transitionDelay: shown ? `${delay}ms` : '0ms' } : undefined}
       className={`will-change-transform transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+        shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
       } ${className}`}
     >
       {children}

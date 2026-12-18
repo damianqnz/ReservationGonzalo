@@ -3,7 +3,7 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { createManualBooking } from '@/domains/booking/services/reservationService'
 import { createNotification } from '@/domains/notification/services/notificationService'
-import { NotificationType } from '@prisma/client'
+import { NotificationType } from '@/generated/prisma/client'
 import { createManualBookingSchema } from '@/domains/booking/validations/bookingSchema'
 
 // ─── POST /api/reservations/manual ───────────────────────────────────────────

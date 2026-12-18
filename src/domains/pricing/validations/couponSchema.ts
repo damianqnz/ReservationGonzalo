@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CouponType } from '@prisma/client'
+import { CouponType } from '@/generated/prisma/client'
 
 // ─── Coupon CRUD ──────────────────────────────────────────────────────────────
 

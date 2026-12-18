@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/shared/lib/auth'
-import { Role } from '@prisma/client'
+import { Role } from '@/generated/prisma/client'
 import { updateReview } from '@/domains/review/services/reviewService'
 import { db } from '@/shared/lib/db'
 import { reviewActionSchema } from '@/domains/review/validations/reviewSchema'

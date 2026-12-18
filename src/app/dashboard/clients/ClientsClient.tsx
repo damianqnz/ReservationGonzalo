@@ -93,9 +93,6 @@ export default function ClientsClient({ initialClients, properties }: Props) {
     if (marketingOn) params.set('marketing',  'true')
     if (propertyId)  params.set('propertyId', propertyId)
 
-    setLoading(true)
-    setPage(1)
-
     fetch(`/api/dashboard/clients?${params.toString()}`)
       .then((r) => r.json())
       .then((json) => {
@@ -114,7 +111,13 @@ export default function ClientsClient({ initialClients, properties }: Props) {
   const fromIdx     = (page - 1) * PAGE_SIZE + 1
   const toIdx       = Math.min(page * PAGE_SIZE, total)
 
+  function prepareForFilterChange() {
+    setLoading(true)
+    setPage(1)
+  }
+
   function clearFilters() {
+    prepareForFilterChange()
     setSearch('')
     setCountry('')
     setPeriod('all')
@@ -201,7 +204,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
               type="text"
               placeholder="Pesquisar por nome ou email"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                prepareForFilterChange()
+                setSearch(e.target.value)
+              }}
               className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
             />
           </div>
@@ -209,7 +215,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
           {/* Country */}
           <select
             value={country}
-            onChange={(e) => setCountry(e.target.value)}
+            onChange={(e) => {
+              prepareForFilterChange()
+              setCountry(e.target.value)
+            }}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
           >
             <option value="">Todos os países</option>
@@ -223,7 +232,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
           {/* Period */}
           <select
             value={period}
-            onChange={(e) => setPeriod(e.target.value as typeof period)}
+            onChange={(e) => {
+              prepareForFilterChange()
+              setPeriod(e.target.value as typeof period)
+            }}
             className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
           >
             <option value="all">Todos os períodos</option>
@@ -236,7 +248,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
           {properties.length > 1 ? (
             <select
               value={propertyId}
-              onChange={(e) => setPropertyId(e.target.value)}
+              onChange={(e) => {
+                prepareForFilterChange()
+                setPropertyId(e.target.value)
+              }}
               className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
             >
               <option value="">Todas as propriedades</option>
@@ -254,7 +269,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <button
               type="button"
-              onClick={() => setMarketingOn((v) => !v)}
+              onClick={() => {
+                prepareForFilterChange()
+                setMarketingOn((v) => !v)
+              }}
               className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${
                 marketingOn ? 'bg-[#1a1a2e]' : 'bg-slate-200'
               }`}

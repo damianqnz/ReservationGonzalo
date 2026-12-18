@@ -1,7 +1,18 @@
-import { PrismaClient, Role, PropertyType, PropertyStatus, CancellationPolicy, AmenityCategory, BookingStatus, PaymentStatus, BookingSource, NotificationType, RoomType } from "@prisma/client";
+import { PrismaClient, Role, PropertyType, PropertyStatus, CancellationPolicy, AmenityCategory, BookingStatus, PaymentStatus, BookingSource, NotificationType, RoomType } from "../src/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 
-const prisma = new PrismaClient();
+function resolveDatabaseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url || url.trim() === "") {
+    throw new Error("DATABASE_URL environment variable is not set. Define it in .env.local before running the seed.");
+  }
+  return url;
+}
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: resolveDatabaseUrl() }),
+});
 
 async function main() {
   console.log("🌱 Starting seed...");

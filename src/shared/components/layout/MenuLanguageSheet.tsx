@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 interface MenuLanguageSheetProps {
   open: boolean;
@@ -84,7 +85,7 @@ export default function MenuLanguageSheet({
           {/* Navigation Links */}
           <nav className="flex flex-col gap-8">
             {navLinks.map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={link.href}
                 className="font-display text-[20px] font-semibold text-text-main hover:text-primary transition-colors flex items-center justify-between group"
@@ -93,7 +94,7 @@ export default function MenuLanguageSheet({
                 <span className="material-symbols-outlined text-text-muted opacity-0 group-hover:opacity-100 transition-opacity">
                   chevron_right
                 </span>
-              </a>
+              </Link>
             ))}
           </nav>
         </div>

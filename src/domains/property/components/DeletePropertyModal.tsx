@@ -21,6 +21,13 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
 
   const canDelete = confirmation === property.title
 
+  // Reset state when modal opens
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen)
+    if (isOpen) setConfirmation('')
+  }
+
   // Close on Escape
   useEffect(() => {
     if (!isOpen) return
@@ -28,13 +35,6 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [isOpen, loading, onClose])
-
-  // Reset state when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      setConfirmation('')
-    }
-  }, [isOpen])
 
   if (!isOpen) return null
 

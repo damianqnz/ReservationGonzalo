@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useRef, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ImageCategory } from "@prisma/client";
+import type { ImageCategory } from "@/generated/prisma/enums";
 import PropertyMapWrapper from "@/domains/property/components/PropertyMapWrapper";
 import PropertyGallery from "@/domains/property/components/PropertyGallery";
 import { DayPicker } from "react-day-picker";
@@ -55,12 +56,6 @@ import {
 import { format } from "date-fns";
 import { PROPERTY_SERVICES, AMENITY_TO_SERVICE_KEY } from "@/domains/property/lib/amenities";
 import { sileo } from 'sileo';
-
-declare global {
-  interface Window {
-    Tawk_API: Record<string, any>;
-  }
-}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1164,9 +1159,9 @@ export default function PropertyDetailsClient({
       <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-100">
         <div className="container-main py-3 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <a href="/" aria-label="Voltar" className="p-2 -ml-2">
+          <Link href="/" aria-label="Voltar" className="p-2 -ml-2">
             <span className="material-symbols-outlined text-text-main">arrow_back</span>
-          </a>
+          </Link>
           <h1 className="text-[16px] font-display font-semibold text-text-main line-clamp-1">
             {property.title}
           </h1>
@@ -1193,7 +1188,7 @@ export default function PropertyDetailsClient({
 
         {/* ── Breadcrumb ──────────────────────────────────────────────────── */}
         <div className="container-main pt-4 pb-1 flex items-center gap-1.5 text-[12px] text-text-muted flex-wrap">
-          <a href="/" className="hover:text-primary transition-colors">GonzaloReservation</a>
+          <Link href="/" className="hover:text-primary transition-colors">GonzaloReservation</Link>
           <span className="material-symbols-outlined text-[12px]">chevron_right</span>
           <button
             onClick={() => {
@@ -1681,7 +1676,7 @@ export default function PropertyDetailsClient({
 
                     <div className="space-y-2">
                       <p className="text-[14px] text-gray-600 leading-relaxed line-clamp-3 whitespace-pre-line">
-                        "{r.comment}"
+                        &quot;{r.comment}&quot;
                       </p>
                     </div>
 
@@ -1692,7 +1687,7 @@ export default function PropertyDetailsClient({
                           <span className="text-[12px] font-bold uppercase tracking-wider">Resposta do anfitrião:</span>
                         </div>
                         <p className="text-[13px] text-gray-600 italic">
-                          "{r.ownerReply}"
+                          &quot;{r.ownerReply}&quot;
                         </p>
                       </div>
                     )}

@@ -104,12 +104,11 @@ function CountdownBanner({
   const [remaining, setRemaining] = useState(() =>
     Math.max(0, new Date(expiresAt).getTime() - Date.now()),
   )
-  const [expired, setExpired] = useState(false)
+  const expired = remaining === 0
 
   useEffect(() => {
     // Already expired on mount
     if (remaining === 0) {
-      setExpired(true)
       onExpire()
       setTimeout(() => router.replace(redirectUrl), 3000)
       return
@@ -120,7 +119,6 @@ function CountdownBanner({
       setRemaining(left)
       if (left === 0) {
         clearInterval(interval)
-        setExpired(true)
         onExpire()
         setTimeout(() => router.replace(redirectUrl), 3000)
       }
@@ -621,8 +619,10 @@ function CheckoutInner() {
   const bookingId = searchParams.get('bookingId') ?? ''
 
   const [booking, setBooking] = useState<Booking | null>(null)
-  const [loadingBooking, setLoadingBooking] = useState(true)
-  const [bookingError, setBookingError] = useState<string | null>(null)
+  const [loadingBooking, setLoadingBooking] = useState(() => !!bookingId)
+  const [bookingError, setBookingError] = useState<string | null>(() =>
+    bookingId ? null : 'ID de reserva em falta.',
+  )
 
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [loadingPayment, setLoadingPayment] = useState(false)
@@ -637,11 +637,7 @@ function CheckoutInner() {
 
   // ── Load booking ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!bookingId) {
-      setBookingError('ID de reserva em falta.')
-      setLoadingBooking(false)
-      return
-    }
+    if (!bookingId) return
 
     fetch(`/api/reservations/${bookingId}`)
       .then((r) => r.json())
@@ -739,6 +735,10 @@ function CheckoutInner() {
     setClientSecret(null) // triggers the useEffect above
   }
 
+  const missingBookingId = !bookingId
+  const showLoading = !missingBookingId && loadingBooking
+  const shownError = missingBookingId ? 'ID de reserva em falta.' : bookingError
+
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="bg-[#f9fafb] text-text-main antialiased min-h-screen">
@@ -772,7 +772,7 @@ function CheckoutInner() {
         </div>
 
         {/* ── Loading ────────────────────────────────────────────────────── */}
-        {loadingBooking && (
+        {showLoading && (
           <div className="flex items-center justify-center py-24 gap-3">
             <span className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
             <span className="text-[15px] text-text-muted">A carregar reserva…</span>
@@ -780,10 +780,10 @@ function CheckoutInner() {
         )}
 
         {/* ── Error ──────────────────────────────────────────────────────── */}
-        {!loadingBooking && bookingError && (
+        {!showLoading && shownError && (
           <div className="max-w-sm mx-auto rounded-2xl bg-red-50 border border-red-100 px-6 py-10 text-center">
             <span className="material-symbols-outlined text-[52px] text-red-400">error</span>
-            <p className="text-red-700 font-medium mt-3 mb-6 text-[15px]">{bookingError}</p>
+            <p className="text-red-700 font-medium mt-3 mb-6 text-[15px]">{shownError}</p>
             <Link
               href="/"
               className="inline-block text-[14px] font-bold text-primary border border-primary rounded-lg px-5 py-2.5 hover:bg-primary/5 transition-colors"
@@ -794,7 +794,7 @@ function CheckoutInner() {
         )}
 
         {/* ── Main layout ────────────────────────────────────────────────── */}
-        {!loadingBooking && booking && (
+        {!showLoading && booking && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
             {/* ── LEFT: form ─────────────────────────────────────────────── */}

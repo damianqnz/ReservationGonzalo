@@ -4,7 +4,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import bcrypt from 'bcryptjs'
 import { db } from '@/shared/lib/db'
-import { Role } from '@prisma/client'
+import { Role } from '@/generated/prisma/client'
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
   .split(',')

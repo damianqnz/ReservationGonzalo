@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { PropertyStatus } from '@prisma/client'
+import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { nightsBetween } from '@/shared/utils/date'
 import { resolveImageUrl, getImageUrl } from '@/shared/lib/cloudinary'

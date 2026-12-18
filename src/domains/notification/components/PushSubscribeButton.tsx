@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Bell, BellOff, Loader2 } from 'lucide-react'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -16,16 +16,28 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return output
 }
 
+// ─── Push support detection ───────────────────────────────────────────────────
+
+function subscribeNoop() {
+  return () => {}
+}
+
+function isPushSupported() {
+  return 'serviceWorker' in navigator && 'PushManager' in window
+}
+
+function getSupportedServerSnapshot() {
+  return true
+}
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PushSubscribeButton() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'subscribed' | 'denied' | 'unsupported'>('idle')
+  const supported = useSyncExternalStore(subscribeNoop, isPushSupported, getSupportedServerSnapshot)
 
   useEffect(() => {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      setStatus('unsupported')
-      return
-    }
+    if (!supported || !isPushSupported()) return
 
     // Check if already subscribed
     navigator.serviceWorker.ready
@@ -34,7 +46,7 @@ export default function PushSubscribeButton() {
         if (sub) setStatus('subscribed')
       })
       .catch(() => {/* ignore */})
-  }, [])
+  }, [supported])
 
   async function handleSubscribe() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -96,7 +108,7 @@ export default function PushSubscribeButton() {
     }
   }
 
-  if (status === 'unsupported') {
+  if (!supported || status === 'unsupported') {
     return (
       <p className="text-xs text-slate-400">
         O seu browser não suporta notificações push.

@@ -417,7 +417,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Tag size={40} className="text-slate-300 mb-3" />
             <p className="text-[15px] font-medium text-slate-500">Ainda não existem cupões</p>
-            <p className="text-[13px] text-slate-400 mt-1">Clique em "Criar cupão" para começar</p>
+            <p className="text-[13px] text-slate-400 mt-1">Clique em &quot;Criar cupão&quot; para começar</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

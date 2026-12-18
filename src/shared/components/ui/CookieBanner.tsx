@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 
 const STORAGE_KEY = 'rg-cookie-consent'
@@ -22,26 +22,40 @@ function saveConsent(analytics: boolean, marketing: boolean) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
 }
 
-export default function CookieBanner() {
-  const [visible, setVisible] = useState(false)
+function subscribeNoop() {
+  return () => {}
+}
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (!stored) setVisible(true)
-    } catch {
-      // localStorage blocked (private mode, etc.) — don't show
-    }
-  }, [])
+function getNeedsConsentSnapshot() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === null
+  } catch {
+    // localStorage blocked (private mode, etc.) — don't show
+    return false
+  }
+}
+
+function getNeedsConsentServerSnapshot() {
+  return false
+}
+
+export default function CookieBanner() {
+  const [dismissed, setDismissed] = useState(false)
+  const needsConsent = useSyncExternalStore(
+    subscribeNoop,
+    getNeedsConsentSnapshot,
+    getNeedsConsentServerSnapshot,
+  )
+  const visible = needsConsent && !dismissed
 
   function acceptAll() {
     saveConsent(true, true)
-    setVisible(false)
+    setDismissed(true)
   }
 
   function rejectOptional() {
     saveConsent(false, false)
-    setVisible(false)
+    setDismissed(true)
   }
 
   if (!visible) return null

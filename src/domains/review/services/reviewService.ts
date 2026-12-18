@@ -1,5 +1,6 @@
 import { db } from '@/shared/lib/db'
-import { Role, Review, Property, Booking } from '@prisma/client'
+import { Role, Review, Property, Booking } from '@/generated/prisma/client'
+import type { Prisma } from '@/generated/prisma/client'
 import type { ListReviewsQuery, ReviewWithDetails } from '@/domains/review/types'
 
 export type { ListReviewsQuery, ReviewWithDetails }
@@ -12,7 +13,7 @@ export type { ListReviewsQuery, ReviewWithDetails }
  */
 export async function listReviews(query: ListReviewsQuery): Promise<ReviewWithDetails[]> {
   try {
-    const where: any = {}
+    const where: Prisma.ReviewWhereInput = {}
 
     // Filter by owner's properties if role is OWNER
     if (query.role === Role.OWNER) {
@@ -163,7 +164,7 @@ export async function importReview(data: {
  */
 export async function getPendingReviewsCount(userId: string, role: Role): Promise<number> {
   try {
-    const where: any = {
+    const where: Prisma.ReviewWhereInput = {
       isPublished: false,
       isRejected: false,
     }

@@ -191,7 +191,7 @@ export default function PrivacyPage() {
                 <li><strong>Direito de acesso</strong> — saber quais os dados que tratamos sobre si.</li>
                 <li><strong>Direito de retificação</strong> — corrigir dados incorretos ou incompletos.</li>
                 <li>
-                  <strong>Direito ao apagamento ("direito a ser esquecido")</strong> — solicitar
+                  <strong>Direito ao apagamento (&quot;direito a ser esquecido&quot;)</strong> — solicitar
                   a eliminação dos seus dados, exceto quando existam obrigações legais que o impeçam.
                 </li>
                 <li>

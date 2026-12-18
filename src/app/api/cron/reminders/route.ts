@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { BookingStatus, NotificationType } from '@prisma/client'
+import { BookingStatus, NotificationType } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import {
   EMAIL_BOOKING_SELECT,
