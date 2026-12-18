@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -26,24 +28,9 @@ const LANGUAGES = [
 
 type LangCode = (typeof LANGUAGES)[number]["code"];
 
-const LANG_KEY = "lang";
-const langListeners = new Set<() => void>();
-
-function subscribeLang(listener: () => void) {
-  langListeners.add(listener);
-  return () => {
-    langListeners.delete(listener);
-  };
-}
-
-function getLangSnapshot(): LangCode {
-  const saved = localStorage.getItem(LANG_KEY) as LangCode | null;
-  return saved && LANGUAGES.some((l) => l.code === saved) ? saved : "PT";
-}
-
-function getLangServerSnapshot(): LangCode {
-  return "PT";
-}
+// Cookie name is shared by contract with `src/i18n/request.ts` and `src/proxy.ts`.
+const LOCALE_COOKIE = "rg-locale";
+const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 // ---------------------------------------------------------------------------
 // User avatar helpers
@@ -94,6 +81,7 @@ function UserAvatar({
 
 function UserMenu() {
   const { data: session } = useSession();
+  const t = useTranslations("Layout.Nav");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -114,13 +102,13 @@ function UserMenu() {
   const userName = session?.user?.name ?? "";
   const userEmail = session?.user?.email ?? "";
   const badgeLabel =
-    role === "OWNER" ? "Proprietário" : role === "ADMIN" ? "Admin" : null;
+    role === "OWNER" ? t("badgeOwner") : role === "ADMIN" ? t("badgeAdmin") : null;
 
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label="Menú de usuario"
+        aria-label={t("userMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
         className="flex items-center gap-2 text-text-main hover:text-primary transition-colors"
@@ -165,7 +153,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <LayoutDashboard size={18} />
-                Dashboard
+                {t("dashboard")}
               </Link>
               <Link
                 href="/dashboard/settings"
@@ -174,7 +162,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <Settings size={18} />
-                O meu perfil
+                {t("profile")}
               </Link>
               <div className="border-t border-surface my-1" />
               <button
@@ -186,7 +174,7 @@ function UserMenu() {
                 className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-[#8b1a1a] hover:bg-surface transition-colors"
               >
                 <LogOut size={18} />
-                Sair
+                {t("signOut")}
               </button>
             </>
           )}
@@ -201,7 +189,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <Info size={18} />
-                Sobre nós
+                {t("about")}
               </Link>
               <Link
                 href={
@@ -214,7 +202,7 @@ function UserMenu() {
                 className="flex items-center gap-2 px-4 py-2.5 text-[14px] text-text-main hover:bg-surface transition-colors"
               >
                 <BookOpen size={18} />
-                As minhas reservas
+                {t("myBookings")}
               </Link>
               <div className="border-t border-surface my-1" />
               {!isLoggedIn && (
@@ -227,7 +215,7 @@ function UserMenu() {
                   <span className="material-symbols-outlined text-[18px]">
                     login
                   </span>
-                  Iniciar sessão
+                  {t("signIn")}
                 </Link>
               )}
               {isGuest && (
@@ -240,7 +228,7 @@ function UserMenu() {
                   className="w-full flex items-center gap-2 px-4 py-2.5 text-[14px] text-[#8b1a1a] hover:bg-surface transition-colors"
                 >
                   <LogOut size={18} />
-                  Sair
+                  {t("signOut")}
                 </button>
               )}
             </>
@@ -256,12 +244,14 @@ function UserMenu() {
 // ---------------------------------------------------------------------------
 
 export default function Navbar() {
+  const t = useTranslations("Layout.Nav");
+  const router = useRouter();
+  const locale = useLocale();
   const [scrolled, setScrolled] = useState(false);
-  const activeLang = useSyncExternalStore(subscribeLang, getLangSnapshot, getLangServerSnapshot);
+  const activeLang: LangCode =
+    LANGUAGES.find((lang) => lang.code === locale.toUpperCase())?.code ?? "PT";
   const [langOpen, setLangOpen] = useState(false);
-  const [toastVisible, setToastVisible] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 50);
@@ -280,13 +270,9 @@ export default function Navbar() {
   }, []);
 
   function handleSelectLang(code: LangCode) {
-    localStorage.setItem(LANG_KEY, code);
-    for (const listener of langListeners) listener();
+    document.cookie = `${LOCALE_COOKIE}=${code.toLowerCase()}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
     setLangOpen(false);
-
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastVisible(true);
-    toastTimerRef.current = setTimeout(() => setToastVisible(false), 3000);
+    router.refresh();
   }
 
   return (
@@ -310,7 +296,7 @@ export default function Navbar() {
               className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors"
             >
               <HelpCircle size={16} />
-              <span className="hidden sm:inline">Ajuda</span>
+              <span className="hidden sm:inline">{t("help")}</span>
             </Link>
 
             {/* Language selector */}
@@ -318,6 +304,7 @@ export default function Navbar() {
               <button
                 onClick={() => setLangOpen((v) => !v)}
                 className="flex items-center gap-1 text-[14px] font-bold text-text-main hover:text-primary transition-colors"
+                aria-label={t("languageSelector")}
                 aria-haspopup="listbox"
                 aria-expanded={langOpen}
               >
@@ -356,12 +343,6 @@ export default function Navbar() {
           </div>
         </div>
       </header>
-
-      {toastVisible && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-text-main text-white text-[13px] font-medium px-4 py-2 rounded-full shadow-lg pointer-events-none">
-          Em breve disponível neste idioma
-        </div>
-      )}
     </>
   );
 }

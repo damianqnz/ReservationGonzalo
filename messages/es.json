@@ -1,0 +1,21 @@
+{
+  "Layout": {
+    "metadata": {
+      "title": "ReservationGonzalo",
+      "description": "Estancias exclusivas y memorables. Reserva directamente con nosotros y garantiza las mejores tarifas."
+    },
+    "Nav": {
+      "help": "Ayuda",
+      "languageSelector": "Seleccionar idioma",
+      "userMenu": "Menú de usuario",
+      "badgeOwner": "Propietario",
+      "badgeAdmin": "Admin",
+      "dashboard": "Panel",
+      "profile": "Mi perfil",
+      "signOut": "Cerrar sesión",
+      "about": "Sobre nosotros",
+      "myBookings": "Mis reservas",
+      "signIn": "Iniciar sesión"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Plus_Jakarta_Sans, Outfit } from 'next/font/google'
 import './globals.css'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { Providers } from '@/shared/providers/Providers'
 import CookieBanner from '@/shared/components/ui/CookieBanner'
 import { Toaster } from 'sileo'
@@ -20,21 +21,28 @@ const outfit = Outfit({
   display: 'swap',
 })
 
-export const metadata: Metadata = {
-  title: {
-    default: 'ReservationGonzalo',
-    template: '%s | ReservationGonzalo',
-  },
-  description: 'Estadias exclusivas e memoráveis. Reserve diretamente connosco e garanta as melhores tarifas.',
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('Layout.metadata')
+
+  return {
+    title: {
+      default: t('title'),
+      template: '%s | ReservationGonzalo',
+    },
+    description: t('description'),
+  }
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const locale = await getLocale()
+  const messages = await getMessages()
+
   return (
-    <html lang="pt">
+    <html lang={locale}>
       <head>
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
@@ -42,7 +50,7 @@ export default function RootLayout({
         />
       </head>
       <body className={`${plusJakartaSans.variable} ${outfit.variable} font-body text-text-main antialiased`}>
-        <Providers>
+        <Providers locale={locale} messages={messages}>
           {children}
           <CookieBanner />
           <Toaster position="top-right" />

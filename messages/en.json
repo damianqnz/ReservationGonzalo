@@ -1,0 +1,21 @@
+{
+  "Layout": {
+    "metadata": {
+      "title": "ReservationGonzalo",
+      "description": "Exclusive, memorable stays. Book directly with us and guarantee the best rates."
+    },
+    "Nav": {
+      "help": "Help",
+      "languageSelector": "Select language",
+      "userMenu": "User menu",
+      "badgeOwner": "Owner",
+      "badgeAdmin": "Admin",
+      "dashboard": "Dashboard",
+      "profile": "My profile",
+      "signOut": "Sign out",
+      "about": "About us",
+      "myBookings": "My bookings",
+      "signIn": "Sign in"
+    }
+  }
+}
