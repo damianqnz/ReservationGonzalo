@@ -127,26 +127,6 @@
       "unavailableSubtitle": "Sem disponibilidade para as datas selecionadas",
       "changeDates": "Alterar datas"
     },
-    "datesModal": {
-      "weekdays": "D,S,T,Q,Q,S,S",
-      "title": "Selecionar datas",
-      "close": "Fechar",
-      "selected": "Datas selecionadas",
-      "selectedRange": "12 Fev - 15 Fev",
-      "confirm": "Confirmar",
-      "months": {
-        "february": "Fevereiro 2026",
-        "march": "Março 2026"
-      }
-    },
-    "guestsModal": {
-      "title": "Hóspedes",
-      "adults": "Adultos",
-      "adultsAge": "13+ anos",
-      "children": "Crianças",
-      "childrenAge": "2-12 anos",
-      "save": "Guardar"
-    },
     "trustBadges": {
       "bestRate": "Melhor tarifa",
       "flexibleCancellation": "Cancelamento flexível",
@@ -2631,16 +2611,12 @@
       "checkInDate": "Data de check-in",
       "checkOutDate": "Data de check-out",
       "checkInTime": "Hora de check-in",
-      "checkOutTime": "Hora de check-out",
-      "originalCheckIn": "Check-in original",
-      "originalCheckOut": "Check-out original",
-      "reason": "Motivo"
+      "checkOutTime": "Hora de check-out"
     },
     "common": {
       "footerDefault": "Obrigado pela sua reserva",
       "footerOwner": "ReservationGonzalo — Painel do proprietário",
       "footerStay": "Boa estadia!",
-      "footerApology": "Pedimos desculpa pelo incómodo",
       "footerThanks": "Obrigado por ter ficado connosco",
       "nightsCount": "{count, plural, one {# noite} other {# noites}}",
       "atTime": "às {time}",
@@ -2680,12 +2656,6 @@
       "subject": "Check-out hoje: {guest} - {property}",
       "heading": "Check-out hoje",
       "intro": "O hóspede <strong>{guest}</strong> faz check-out hoje."
-    },
-    "cancellation": {
-      "subject": "Reserva Cancelada - {code}",
-      "heading": "A sua reserva foi cancelada",
-      "intro": "Lamentamos informar que a sua reserva foi cancelada.",
-      "policyNote": "Se o pagamento foi efectuado, o reembolso será processado de acordo com a política de cancelamento. Em caso de dúvidas, contacte-nos respondendo a este email."
     },
     "reviewInvitation": {
       "subject": "Como foi a sua estadia? Deixe a sua avaliação",

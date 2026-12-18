@@ -507,68 +507,6 @@ function CheckOutReminderOwnerEmail({ booking, t, locale }: EmailTemplateProps) 
   )
 }
 
-// ── 6. Cancellation to guest ──────────────────────────────────────────────────
-
-function CancellationEmail({
-  booking,
-  reason,
-  t,
-  locale,
-}: EmailTemplateProps & {
-  reason?: string
-}) {
-  return (
-    <Html lang={locale}>
-      <Head />
-      <Body style={styles.body}>
-        <Container style={styles.container}>
-          <EmailHeader />
-          <Section style={styles.body_section}>
-            <Text style={{ fontSize: '36px', textAlign: 'center', margin: '0 0 8px' }}>❌</Text>
-            <Heading style={{ ...styles.heading, textAlign: 'center' }}>
-              {t('cancellation.heading')}
-            </Heading>
-            <Text style={{ ...styles.text, textAlign: 'center' }}>
-              {t('cancellation.intro')}
-            </Text>
-
-            <Hr style={styles.hr} />
-
-            <div style={styles.codeBox}>
-              <Text style={styles.label}>{t('labels.confirmationCode')}</Text>
-              <Text style={{ ...styles.codeText, fontSize: '22px' }}>{booking.confirmationCode}</Text>
-            </div>
-
-            {booking.property && (
-              <>
-                <Text style={styles.label}>{t('labels.property')}</Text>
-                <Text style={styles.value}>{booking.property.title}</Text>
-              </>
-            )}
-            <Text style={styles.label}>{t('labels.originalCheckIn')}</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkIn, locale)}</Text>
-            <Text style={styles.label}>{t('labels.originalCheckOut')}</Text>
-            <Text style={styles.value}>{fmtDate(booking.checkOut, locale)}</Text>
-
-            {reason && (
-              <>
-                <Hr style={styles.hr} />
-                <Text style={styles.label}>{t('labels.reason')}</Text>
-                <Text style={styles.value}>{reason}</Text>
-              </>
-            )}
-
-            <Hr style={styles.hr} />
-
-            <Text style={styles.textSmall}>{t('cancellation.policyNote')}</Text>
-          </Section>
-          <EmailFooter note={t('common.footerApology')} />
-        </Container>
-      </Body>
-    </Html>
-  )
-}
-
 // ── 7. Review invitation to guest ────────────────────────────────────────────
 
 function ReviewInvitationEmail({ booking, t, locale }: EmailTemplateProps) {
@@ -779,37 +717,6 @@ export async function sendCheckOutReminderToOwner(
     return { success: true }
   } catch (err) {
     console.error('[emailService] sendCheckOutReminderToOwner', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
-  }
-}
-
-/**
- * Sends a cancellation confirmation email to the guest.
- * Includes original dates, confirmation code, and reason if provided.
- */
-export async function sendCancellationToGuest(
-  booking: BookingWithProperty,
-  reason?: string,
-  locale?: Locale,
-): Promise<EmailResult> {
-  try {
-    const resend = getResend()
-    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
-    const { error } = await resend.emails.send({
-      from: getFrom(),
-      to: booking.guestEmail,
-      subject: t('cancellation.subject', { code: booking.confirmationCode }),
-      react: (
-        <CancellationEmail booking={booking} reason={reason} t={t} locale={resolvedLocale} />
-      ),
-    })
-    if (error) {
-      console.error('[emailService] sendCancellationToGuest', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
-  } catch (err) {
-    console.error('[emailService] sendCancellationToGuest', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }

@@ -155,27 +155,3 @@ export async function importReview(data: {
     throw error
   }
 }
-
-/**
- * Gets count of pending reviews for a user.
- * 
- * @param userId - User ID.
- * @param role - User role.
- */
-export async function getPendingReviewsCount(userId: string, role: Role): Promise<number> {
-  try {
-    const where: Prisma.ReviewWhereInput = {
-      isPublished: false,
-      isRejected: false,
-    }
-
-    if (role === Role.OWNER) {
-      where.property = { ownerId: userId }
-    }
-
-    return db.review.count({ where })
-  } catch (error) {
-    console.error('[ReviewService/getPendingReviewsCount]', error)
-    throw error
-  }
-}

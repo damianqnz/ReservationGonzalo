@@ -67,7 +67,6 @@ USER.md
 # Local dev infrastructure
 docker-compose.yml
 tsconfig.seed.json
-check-role.js
 # generated Prisma client (created by postinstall: prisma generate)
 /src/generated/
 

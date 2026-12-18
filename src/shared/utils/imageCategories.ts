@@ -32,13 +32,6 @@ export function getCategoryLabel(
 }
 
 /**
- * Returns the emoji icon for an image category.
- */
-export function getCategoryIcon(category: ImageCategory): string {
-  return IMAGE_CATEGORIES[category]?.icon ?? '📷'
-}
-
-/**
  * Returns categories sorted by display order, filtered to only those
  * that have at least one image in the provided list.
  */

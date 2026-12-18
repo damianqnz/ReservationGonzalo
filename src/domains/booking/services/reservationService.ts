@@ -1,5 +1,5 @@
 import { db } from '@/shared/lib/db'
-import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus, NotificationType } from '@/generated/prisma/client'
+import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
 import { checkAvailability, checkRoomAvailability } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
@@ -260,41 +260,6 @@ export async function getReservation(id: string) {
     where: { id },
     select: BOOKING_SELECT,
   })
-}
-
-/**
- * Confirms a reservation (after payment).
- */
-export async function confirmReservation(id: string) {
-  const reservation = await db.booking.update({
-    where: { id },
-    data: { status: BookingStatus.CONFIRMED },
-    select: {
-      id: true,
-      propertyId: true,
-      guestName: true,
-    },
-  })
-
-  // Create notification for host
-  const property = await db.property.findUnique({
-    where: { id: reservation.propertyId },
-    select: { ownerId: true, title: true }
-  })
-
-  if (property) {
-    await db.notification.create({
-      data: {
-        userId: property.ownerId,
-        title: 'Nova Reserva!',
-        message: `${reservation.guestName} reservou ${property.title}.`,
-        type: NotificationType.BOOKING_CONFIRMED,
-        data: { bookingId: reservation.id }
-      }
-    })
-  }
-
-  return reservation
 }
 
 /**

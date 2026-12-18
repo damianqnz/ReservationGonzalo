@@ -127,26 +127,6 @@
       "unavailableSubtitle": "No availability for the selected dates",
       "changeDates": "Change dates"
     },
-    "datesModal": {
-      "weekdays": "S,M,T,W,T,F,S",
-      "title": "Select dates",
-      "close": "Close",
-      "selected": "Selected dates",
-      "selectedRange": "12 Feb - 15 Feb",
-      "confirm": "Confirm",
-      "months": {
-        "february": "February 2026",
-        "march": "March 2026"
-      }
-    },
-    "guestsModal": {
-      "title": "Guests",
-      "adults": "Adults",
-      "adultsAge": "13+ years",
-      "children": "Children",
-      "childrenAge": "2-12 years",
-      "save": "Save"
-    },
     "trustBadges": {
       "bestRate": "Best rate",
       "flexibleCancellation": "Flexible cancellation",
@@ -2631,16 +2611,12 @@
       "checkInDate": "Check-in date",
       "checkOutDate": "Check-out date",
       "checkInTime": "Check-in time",
-      "checkOutTime": "Check-out time",
-      "originalCheckIn": "Original check-in",
-      "originalCheckOut": "Original check-out",
-      "reason": "Reason"
+      "checkOutTime": "Check-out time"
     },
     "common": {
       "footerDefault": "Thank you for your booking",
       "footerOwner": "ReservationGonzalo — Owner dashboard",
       "footerStay": "Enjoy your stay!",
-      "footerApology": "We apologise for the inconvenience",
       "footerThanks": "Thank you for staying with us",
       "nightsCount": "{count, plural, one {# night} other {# nights}}",
       "atTime": "at {time}",
@@ -2680,12 +2656,6 @@
       "subject": "Check-out today: {guest} - {property}",
       "heading": "Check-out today",
       "intro": "The guest <strong>{guest}</strong> checks out today."
-    },
-    "cancellation": {
-      "subject": "Booking Cancelled - {code}",
-      "heading": "Your booking has been cancelled",
-      "intro": "We are sorry to inform you that your booking has been cancelled.",
-      "policyNote": "If payment was taken, the refund will be processed according to the cancellation policy. If you have any questions, simply reply to this email."
     },
     "reviewInvitation": {
       "subject": "How was your stay? Leave your review",

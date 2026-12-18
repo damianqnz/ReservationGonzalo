@@ -127,26 +127,6 @@
       "unavailableSubtitle": "No hay disponibilidad para las fechas seleccionadas",
       "changeDates": "Cambiar fechas"
     },
-    "datesModal": {
-      "weekdays": "D,L,M,X,J,V,S",
-      "title": "Seleccionar fechas",
-      "close": "Cerrar",
-      "selected": "Fechas seleccionadas",
-      "selectedRange": "12 Feb - 15 Feb",
-      "confirm": "Confirmar",
-      "months": {
-        "february": "Febrero 2026",
-        "march": "Marzo 2026"
-      }
-    },
-    "guestsModal": {
-      "title": "Huéspedes",
-      "adults": "Adultos",
-      "adultsAge": "13+ años",
-      "children": "Niños",
-      "childrenAge": "2-12 años",
-      "save": "Guardar"
-    },
     "trustBadges": {
       "bestRate": "Mejor tarifa",
       "flexibleCancellation": "Cancelación flexible",
@@ -2631,16 +2611,12 @@
       "checkInDate": "Fecha de check-in",
       "checkOutDate": "Fecha de check-out",
       "checkInTime": "Hora de check-in",
-      "checkOutTime": "Hora de check-out",
-      "originalCheckIn": "Check-in original",
-      "originalCheckOut": "Check-out original",
-      "reason": "Motivo"
+      "checkOutTime": "Hora de check-out"
     },
     "common": {
       "footerDefault": "Gracias por su reserva",
       "footerOwner": "ReservationGonzalo — Panel del propietario",
       "footerStay": "¡Buena estancia!",
-      "footerApology": "Le pedimos disculpas por las molestias",
       "footerThanks": "Gracias por haberse alojado con nosotros",
       "nightsCount": "{count, plural, one {# noche} other {# noches}}",
       "atTime": "a las {time}",
@@ -2680,12 +2656,6 @@
       "subject": "Check-out hoy: {guest} - {property}",
       "heading": "Check-out hoy",
       "intro": "El huésped <strong>{guest}</strong> hace check-out hoy."
-    },
-    "cancellation": {
-      "subject": "Reserva Cancelada - {code}",
-      "heading": "Su reserva ha sido cancelada",
-      "intro": "Lamentamos informarle de que su reserva ha sido cancelada.",
-      "policyNote": "Si se realizó el pago, el reembolso se procesará según la política de cancelación. Si tiene alguna duda, contáctenos respondiendo a este correo."
     },
     "reviewInvitation": {
       "subject": "¿Qué tal su estancia? Deje su valoración",

@@ -1,5 +1,3 @@
-import type { Locale } from '@/i18n/config'
-
 export const PROPERTY_SERVICES = {
   CONDICOES_GERAIS: {
     label: { pt: 'Condições Gerais', en: 'General conditions', es: 'Condiciones generales' },
@@ -94,12 +92,4 @@ export const AMENITY_TO_SERVICE_KEY: Record<string, string> = {
   'Iron': 'ferro_passar',
   'Smoke detector': 'wifi',
   'Hot water': 'agua_quente',
-}
-
-export function getServiceLabel(key: string, lang: Locale = 'pt'): string {
-  for (const category of Object.values(PROPERTY_SERVICES)) {
-    const service = category.services.find(s => s.key === key)
-    if (service) return service.label[lang]
-  }
-  return key
 }
