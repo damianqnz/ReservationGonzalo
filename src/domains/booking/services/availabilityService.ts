@@ -89,10 +89,14 @@ export async function checkRoomAvailability(
       select: { propertyId: true, type: true },
     })
 
+    // Date predicate pushed to the DB so only overlapping rows are read.
+    const dateRange = { checkIn: { lt: end }, checkOut: { gt: start } }
+
     const activeBookings = await tx.booking.findMany({
       where: {
         roomId,
         status: { in: ACTIVE_STATUSES },
+        ...dateRange,
       },
       select: { checkIn: true, checkOut: true },
     })
@@ -102,11 +106,13 @@ export async function checkRoomAvailability(
 
     if (activeBookings.some(overlaps)) return false
 
-    // Whole house is unavailable while any individual room is booked (S14)
+    // S14 — the whole house and the individual rooms are mutually exclusive:
+    // a whole-house booking blocks every sibling room and vice versa.
     if (room?.type === RoomType.ENTIRE_PLACE) {
       const siblingBookings = await tx.booking.findMany({
         where: {
           status: { in: ACTIVE_STATUSES },
+          ...dateRange,
           room: {
             propertyId: room.propertyId,
             type: { not: RoomType.ENTIRE_PLACE },
@@ -117,6 +123,21 @@ export async function checkRoomAvailability(
       })
 
       if (siblingBookings.some(overlaps)) return false
+    } else if (room) {
+      const wholeHouseBookings = await tx.booking.findMany({
+        where: {
+          status: { in: ACTIVE_STATUSES },
+          ...dateRange,
+          room: {
+            propertyId: room.propertyId,
+            type: RoomType.ENTIRE_PLACE,
+            status: 'ACTIVE',
+          },
+        },
+        select: { checkIn: true, checkOut: true },
+      })
+
+      if (wholeHouseBookings.some(overlaps)) return false
     }
 
     const blockedDate = await tx.roomBlockedDate.findFirst({

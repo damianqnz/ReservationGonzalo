@@ -13,6 +13,10 @@ import { getActivePropertyWithRoomsBySlug } from "@/domains/property/services/pr
 
 const PROPERTY_SLUG = "casa-mo";
 const OG_IMAGE = "/world/og.jpg";
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
+const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Rooms");
@@ -39,34 +43,41 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const t = await getTranslations("Rooms");
   const property = await getActivePropertyWithRoomsBySlug(PROPERTY_SLUG);
+  const amenityNames = property?.amenities.map((a) => a.amenity.name) ?? [];
   const jsonLd = property
     ? {
         "@context": "https://schema.org",
         "@type": "LodgingBusiness",
         name: "Casa M&O",
         description: t("metaDescription"),
-        address: {
-          "@type": "PostalAddress",
-          addressLocality: property.city,
-          addressCountry: property.country,
-        },
+        url: absoluteUrl("/"),
+        ...(property.city
+          ? {
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: property.city,
+                ...(property.country ? { addressCountry: property.country } : {}),
+              },
+            }
+          : {}),
         image: [
           "/world/stop-0-exterior.webp",
           "/world/stop-1-sala.webp",
           "/world/stop-7-balcao.webp",
           "/world/stop-8-praia.webp",
-        ],
+        ].map(absoluteUrl),
         numberOfRooms: property.bedrooms,
         maximumAttendeeCapacity: property.maxGuests,
-        petsAllowed: true,
-        amenityFeature: [
-          "Pool",
-          "Barbecue",
-          "Balcony",
-          "Laundry",
-          "Front patio",
-          "Shared kitchen",
-        ].map((name) => ({ "@type": "LocationFeatureSpecification", name, value: true })),
+        petsAllowed: property.petsAllowed,
+        ...(amenityNames.length > 0
+          ? {
+              amenityFeature: amenityNames.map((name) => ({
+                "@type": "LocationFeatureSpecification",
+                name,
+                value: true,
+              })),
+            }
+          : {}),
       }
     : null;
 
@@ -76,19 +87,19 @@ export default async function Home() {
         // Safe: server-generated JSON-LD from the property row, not user HTML
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJson(jsonLd) }}
         />
       )}
       <Navbar />
       <main id="conteudo">
         <ScrollWorld />
         <RoomsSection />
-        <div id="reservar" data-spy="#reservar">
+        <div id="reservar" data-spy="#reservar" className="scroll-mt-24">
           <SearchCard />
         </div>
         <TrustBadges />
         <WhyBookDirect />
-        <div id="avaliacoes" data-spy="#avaliacoes">
+        <div id="avaliacoes" data-spy="#avaliacoes" className="scroll-mt-24">
           <GuestReviews />
         </div>
         <section id="faq" data-spy="#faq" aria-labelledby="faq-title" className="bg-background pt-20 scroll-mt-24">

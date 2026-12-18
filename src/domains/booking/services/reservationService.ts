@@ -159,17 +159,7 @@ export async function createReservation(input: CreateReservationInput) {
     // Hard availability re-check inside transaction 
     const conflict = await tx.booking.findFirst({
       where: {
-        ...(input.roomId
-          ? room?.type === 'ENTIRE_PLACE'
-            ? {
-                // Whole house also conflicts with any individual room booking (S14)
-                OR: [
-                  { roomId: input.roomId },
-                  { room: { propertyId: input.propertyId, type: { not: 'ENTIRE_PLACE' as const }, status: 'ACTIVE' as const } },
-                ],
-              }
-            : { roomId: input.roomId }
-          : { propertyId: input.propertyId, roomId: null }),
+        ...roomConflictWhere(input.propertyId, input.roomId ?? null, room?.type ?? null),
         status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
         checkIn: { lt: checkOut },
         checkOut: { gt: checkIn },
@@ -179,6 +169,18 @@ export async function createReservation(input: CreateReservationInput) {
 
     if (conflict) {
       throw new Error('The selected option is not available for these dates')
+    }
+
+    // S14 — a whole-house booking writes RoomBlockedDate rows on its sibling rooms;
+    // the individual-room re-check must honour them inside the transaction too.
+    if (input.roomId && room?.type !== 'ENTIRE_PLACE') {
+      const blocked = await tx.roomBlockedDate.findFirst({
+        where: { roomId: input.roomId, date: { gte: checkIn, lt: checkOut } },
+        select: { id: true },
+      })
+      if (blocked) {
+        throw new Error('The selected option is not available for these dates')
+      }
     }
 
     // Generate a unique confirmation code (up to 5 attempts on collision)
@@ -277,13 +279,17 @@ export async function getReservation(id: string) {
  */
 export async function cancelReservation(id: string) {
   return db.$transaction(async (tx) => {
+    const previous = await tx.booking.findUnique({ where: { id }, select: { status: true } })
     const cancelled = await tx.booking.update({
       where: { id },
       data: { status: BookingStatus.CANCELLED },
       select: BOOKING_SELECT,
     })
 
-    await releaseRoomsForCancelledBooking(tx, cancelled)
+    // Release the whole-house blocks only on the transition into CANCELLED
+    if (previous?.status !== BookingStatus.CANCELLED) {
+      await releaseRoomsForCancelledBooking(tx, cancelled)
+    }
 
     return { id: cancelled.id }
   })
@@ -294,13 +300,15 @@ export async function cancelReservation(id: string) {
  */
 export async function updateReservation(id: string, data: Record<string, unknown>) {
   return db.$transaction(async (tx) => {
+    const previous = await tx.booking.findUnique({ where: { id }, select: { status: true } })
     const booking = await tx.booking.update({
       where: { id },
       data: data as Prisma.BookingUpdateInput,
       select: BOOKING_SELECT,
     })
 
-    if (booking.status === BookingStatus.CANCELLED) {
+    // Release the whole-house blocks only on the transition into CANCELLED
+    if (booking.status === BookingStatus.CANCELLED && previous?.status !== BookingStatus.CANCELLED) {
       await releaseRoomsForCancelledBooking(tx, booking)
     }
 
@@ -344,12 +352,13 @@ export async function createManualBooking(input: CreateManualBookingInput) {
   }
 
   return db.$transaction(async (tx) => {
-    // Hard re-check inside transaction
+    // Hard re-check inside transaction (symmetric, S14)
+    const roomType = input.roomId
+      ? ((await tx.room.findUnique({ where: { id: input.roomId }, select: { type: true } }))?.type ?? null)
+      : null
     const conflict = await tx.booking.findFirst({
       where: {
-        ...(input.roomId
-          ? { roomId: input.roomId }
-          : { propertyId: input.propertyId, roomId: null }),
+        ...roomConflictWhere(input.propertyId, input.roomId ?? null, roomType),
         status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
         checkIn:  { lt: checkOut },
         checkOut: { gt: checkIn },
@@ -357,6 +366,14 @@ export async function createManualBooking(input: CreateManualBookingInput) {
       select: { id: true },
     })
     if (conflict) throw new Error('Não há disponibilidade para as datas selecionadas.')
+
+    if (input.roomId && roomType !== 'ENTIRE_PLACE') {
+      const blocked = await tx.roomBlockedDate.findFirst({
+        where: { roomId: input.roomId, date: { gte: checkIn, lt: checkOut } },
+        select: { id: true },
+      })
+      if (blocked) throw new Error('Não há disponibilidade para as datas selecionadas.')
+    }
 
     const booking = await tx.booking.create({
       data: {
@@ -414,6 +431,30 @@ export async function createManualBooking(input: CreateManualBookingInput) {
  * Used when the entire place is booked.
  */
 const ENTIRE_PLACE_BLOCK_REASON = 'Entire place booked'
+
+/**
+ * Conflict predicate for the in-transaction hard re-check (S14).
+ * A whole-house booking conflicts with its own room and with every sibling
+ * room; an individual room conflicts with itself and with the whole-house
+ * unit. A booking without a room conflicts on the property.
+ */
+function roomConflictWhere(propertyId: string, roomId: string | null, roomType: string | null) {
+  if (!roomId) return { propertyId, roomId: null }
+  if (roomType === 'ENTIRE_PLACE') {
+    return {
+      OR: [
+        { roomId },
+        { room: { propertyId, type: { not: 'ENTIRE_PLACE' as const }, status: 'ACTIVE' as const } },
+      ],
+    }
+  }
+  return {
+    OR: [
+      { roomId },
+      { room: { propertyId, type: 'ENTIRE_PLACE' as const, status: 'ACTIVE' as const } },
+    ],
+  }
+}
 
 /**
  * Releases the room blocks created when a whole-house booking was made.

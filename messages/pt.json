@@ -21,11 +21,12 @@
       "mainNav": "Navegação principal",
       "menuOpen": "Abrir menu",
       "menuClose": "Fechar menu",
-      "navWalk": "Recorrido",
-      "navRooms": "Habitaciones",
+      "navWalk": "Percurso",
+      "navRooms": "Quartos",
       "navBook": "Reservar",
       "navReviews": "Opiniões",
-      "navFaq": "FAQ"
+      "navFaq": "FAQ",
+      "navAvailability": "Disponibilidade"
     },
     "Footer": {
       "description": "A redefinir o luxo e o conforto no alojamento de férias de alta gama.",

@@ -55,6 +55,21 @@ test.describe('Scroll world booking', () => {
     expect(errors).toEqual([])
   })
 
+  test('reduced motion: the walk renders in static mode with posters and no rail', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
+
+    const world = page.locator('[data-world]')
+    await expect(world).toHaveAttribute('data-mode', 'static')
+    await expect(page.locator('[data-rail]')).toBeHidden()
+    await expect(page.locator('[data-stop]').first()).toBeVisible()
+    await expect(page.locator('[data-stop]').last()).toBeVisible()
+
+    expect(errors).toEqual([])
+  })
+
   test('mobile: fullscreen menu takes focus, is inert behind, Escape restores focus', async ({ page }) => {
     const errors = collectPageErrors(page)
     await page.setViewportSize({ width: 390, height: 844 })

@@ -3,30 +3,28 @@ import { BedDouble, Bath, Users } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 import { RoomType } from '@/generated/prisma/client'
 import { getActivePropertyWithRoomsBySlug } from '@/domains/property/services/propertyService'
+import { bedsKey, roomNameKey } from './roomLabels'
 
 const PROPERTY_SLUG = 'casa-mo'
 const WHOLE_HOUSE_POSTER = '/world/stop-0-exterior.webp'
 
-// DB room names and bedsList are stored in Portuguese; map the known values to i18n keys.
-const ROOM_NAME_KEYS: Record<string, string> = {
-  'Casa completa': 'whole',
-  'Quarto 1': 'room1',
-  'Quarto 2': 'room2',
-  'Quarto 3': 'room3',
-  'Quarto 4': 'room4',
-}
-const BEDS_KEYS: Record<string, string> = {
-  '1 cama de casal': 'double',
-  '2 camas de solteiro': 'twin',
-  '1 cama de casal + 3 quartos com 2 camas de solteiro': 'whole',
-}
-
-/** Home section with one card per active room of the house; renders nothing if the property is missing. */
+/** Home section with one card per active room of the house; the anchor renders even when the property is missing. */
 export default async function RoomsSection() {
   const property = await getActivePropertyWithRoomsBySlug(PROPERTY_SLUG)
-  if (!property || property.rooms.length === 0) return null
-
   const t = await getTranslations('Rooms')
+
+  // Keep the #habitaciones anchor in the DOM so the navbar link never dead-ends
+  // (missing/unseeded property, inactive rooms, or a swallowed DB error).
+  if (!property || property.rooms.length === 0) {
+    return (
+      <section
+        id="habitaciones"
+        data-spy="#habitaciones"
+        aria-hidden="true"
+        className="bg-background scroll-mt-24"
+      />
+    )
+  }
 
   return (
     <section
@@ -51,11 +49,12 @@ export default async function RoomsSection() {
           {property.rooms.map((room) => {
             const isWhole = room.type === RoomType.ENTIRE_PLACE
             const image = room.images[0]
-            const nameKey = ROOM_NAME_KEYS[room.name]
+            const nameKey = roomNameKey(room.name)
             const roomName = nameKey ? t(`names.${nameKey}`) : room.name
-            const bedsKey = room.bedsList ? BEDS_KEYS[room.bedsList] : undefined
-            const bedsLabel = bedsKey ? t(`beds.${bedsKey}`) : room.bedsList
-            const cardImage = isWhole ? { url: WHOLE_HOUSE_POSTER, alt: roomName } : image
+            const bedsI18nKey = bedsKey(room.bedsList)
+            const bedsLabel = bedsI18nKey ? t(`beds.${bedsI18nKey}`) : room.bedsList
+            // Prefer the room's own image; the whole-house card falls back to the exterior poster.
+            const cardImage = image ?? (isWhole ? { url: WHOLE_HOUSE_POSTER, alt: roomName } : undefined)
             return (
               <li
                 key={room.id}

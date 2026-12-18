@@ -11,8 +11,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 // Idempotent seed for the real house (Casa M&O). Safe to run repeatedly:
 // it only touches the property with slug `casa-mo` and its rooms/images.
-// Prices are created at 0 and never overwritten on re-runs, so values the
-// owner loads from the dashboard survive.
+// Re-runs are CREATE-ONLY: existing rows are never overwritten, so owner edits
+// made from the dashboard (title, description, status, prices, images) survive.
+// New rows are created as DRAFT with pricePerNight 0; the owner sets the price
+// and activates the listing from /dashboard.
 
 function resolveDatabaseUrl(): string {
   const url = process.env.DATABASE_URL;
@@ -128,6 +130,12 @@ const rooms: RoomSeed[] = [
 ];
 
 async function main() {
+  if (process.env.NODE_ENV === "production" && process.env.FORCE_SEED_CASA_MO !== "1") {
+    throw new Error(
+      "Refusing to run the Casa M&O seed with NODE_ENV=production. Set FORCE_SEED_CASA_MO=1 to override."
+    );
+  }
+
   console.log("🏠 Seeding Casa M&O...");
 
   const owner = await prisma.user.findFirst({
@@ -148,7 +156,6 @@ async function main() {
     title: "Casa M&O",
     description,
     type: PropertyType.HOUSE,
-    status: PropertyStatus.ACTIVE,
     address: "Parede, Cascais",
     city: "Parede",
     country: "Portugal",
@@ -164,22 +171,23 @@ async function main() {
 
   const existing = await prisma.property.findUnique({ where: { slug: SLUG }, select: { id: true } });
   const property = existing
-    ? await prisma.property.update({ where: { slug: SLUG }, data: fields }) // pricePerNight intentionally untouched
+    ? await prisma.property.findUniqueOrThrow({ where: { slug: SLUG } }) // CREATE-ONLY: never overwrite owner edits
     : await prisma.property.create({
         data: {
           ...fields,
           slug: SLUG,
           ownerId: owner.id,
+          status: PropertyStatus.DRAFT, // OWNER: set prices and activate from /dashboard
           pricePerNight: 0, // OWNER: set from /dashboard
         },
       });
-  console.log(`${existing ? "♻️  updated" : "✅ created"} property ${property.slug} (${property.id})`);
+  console.log(`${existing ? "♻️  kept" : "✅ created (DRAFT)"} property ${property.slug} (${property.id})`);
 
   let imagesCreated = 0;
   for (const img of propertyImages) {
     const found = await prisma.propertyImage.findFirst({ where: { propertyId: property.id, url: img.url }, select: { id: true } });
     if (found) {
-      await prisma.propertyImage.update({ where: { id: found.id }, data: img });
+      // CREATE-ONLY: leave existing image rows untouched
     } else {
       await prisma.propertyImage.create({
         data: { ...img, propertyId: property.id, publicId: `casa-mo/${img.url.split("/").pop()}` },
@@ -187,7 +195,7 @@ async function main() {
       imagesCreated++;
     }
   }
-  console.log(`🖼️  property images: ${imagesCreated} created, ${propertyImages.length - imagesCreated} existing updated`);
+  console.log(`🖼️  property images: ${imagesCreated} created, ${propertyImages.length - imagesCreated} existing kept`);
 
   let roomsCreated = 0;
   let roomImagesCreated = 0;
@@ -195,7 +203,7 @@ async function main() {
     const found = await prisma.room.findFirst({ where: { propertyId: property.id, name: room.name }, select: { id: true } });
     let roomId: string;
     if (found) {
-      await prisma.room.update({ where: { id: found.id }, data: room }); // pricePerNight intentionally untouched
+      // CREATE-ONLY: never overwrite owner edits on an existing room
       roomId = found.id;
     } else {
       const created = await prisma.room.create({
@@ -209,7 +217,7 @@ async function main() {
     if (image) {
       const foundImg = await prisma.roomImage.findFirst({ where: { roomId, url: image.url }, select: { id: true } });
       if (foundImg) {
-        await prisma.roomImage.update({ where: { id: foundImg.id }, data: image });
+        // CREATE-ONLY: leave existing image rows untouched
       } else {
         await prisma.roomImage.create({
           data: { ...image, roomId, publicId: `casa-mo/${image.url.split("/").pop()}` },
@@ -218,7 +226,7 @@ async function main() {
       }
     }
   }
-  console.log(`🛏️  rooms: ${roomsCreated} created, ${rooms.length - roomsCreated} existing updated; room images created: ${roomImagesCreated}`);
+  console.log(`🛏️  rooms: ${roomsCreated} created, ${rooms.length - roomsCreated} existing kept; room images created: ${roomImagesCreated}`);
 
   const [roomCount, propImgCount, roomImgCount] = await Promise.all([
     prisma.room.count({ where: { propertyId: property.id } }),

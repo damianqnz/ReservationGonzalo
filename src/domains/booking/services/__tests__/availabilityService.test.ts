@@ -190,12 +190,14 @@ describe('checkRoomAvailability — ENTIRE_PLACE vs individual rooms', () => {
     expect(await checkRoomAvailability('house', jan10, jan20)).toBe(false)
   })
 
-  it('queries sibling rooms of the same property, active, non-ENTIRE_PLACE, PENDING/CONFIRMED', async () => {
+  it('queries sibling rooms of the same property, active, non-ENTIRE_PLACE, PENDING/CONFIRMED, overlapping dates', async () => {
     const findMany = mockHouse('ENTIRE_PLACE', [], [])
     await checkRoomAvailability('house', jan10, jan20)
     expect(findMany).toHaveBeenCalledTimes(2)
     expect(findMany.mock.calls[1][0].where).toEqual({
       status: { in: ['PENDING', 'CONFIRMED'] },
+      checkIn: { lt: jan20 },
+      checkOut: { gt: jan10 },
       room: { propertyId: 'prop-1', type: { not: 'ENTIRE_PLACE' }, status: 'ACTIVE' },
     })
   })
@@ -205,10 +207,21 @@ describe('checkRoomAvailability — ENTIRE_PLACE vs individual rooms', () => {
     expect(await checkRoomAvailability('house', jan10, jan20)).toBe(true)
   })
 
-  it('does not look at siblings for an individual room', async () => {
-    const findMany = mockHouse('DOUBLE', [], [{ checkIn: jan10, checkOut: jan20 }])
+  it('individual room is unavailable when the whole house is booked for overlapping dates (reverse direction)', async () => {
+    const findMany = mockHouse('DOUBLE', [], [{ checkIn: jan15, checkOut: jan20 }])
+    expect(await checkRoomAvailability('room-1', jan10, jan20)).toBe(false)
+    expect(findMany).toHaveBeenCalledTimes(2)
+    expect(findMany.mock.calls[1][0].where).toEqual({
+      status: { in: ['PENDING', 'CONFIRMED'] },
+      checkIn: { lt: jan20 },
+      checkOut: { gt: jan10 },
+      room: { propertyId: 'prop-1', type: 'ENTIRE_PLACE', status: 'ACTIVE' },
+    })
+  })
+
+  it('individual room stays available when the whole-house booking is on different dates', async () => {
+    mockHouse('DOUBLE', [], [{ checkIn: jan20, checkOut: jan25 }])
     expect(await checkRoomAvailability('room-1', jan10, jan20)).toBe(true)
-    expect(findMany).toHaveBeenCalledTimes(1)
   })
 
   it('whole house booked → sibling room unavailable via its RoomBlockedDate (regression)', async () => {

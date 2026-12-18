@@ -6,22 +6,7 @@ import { useTranslations } from "next-intl";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SCROLL_WORLD_STOPS } from "@/shared/components/marketing/scrollWorldStops";
-
-const clamp = (v: number): number => Math.min(1, Math.max(0, v));
-
-/** Linear interpolation of `x` over the (xs, ys) breakpoints; holds at both ends. */
-function piecewise(x: number, xs: number[], ys: number[]): number {
-  const last = xs.length - 1;
-  if (x <= xs[0]) return ys[0];
-  if (x >= xs[last]) return ys[last];
-  for (let i = 0; i < last; i++) {
-    if (x <= xs[i + 1]) {
-      const span = xs[i + 1] - xs[i];
-      return span <= 0 ? ys[i + 1] : ys[i] + ((x - xs[i]) / span) * (ys[i + 1] - ys[i]);
-    }
-  }
-  return ys[last];
-}
+import { clamp, piecewise } from "@/shared/components/marketing/scrollWorldMath";
 
 export default function ScrollWorld() {
   const t = useTranslations("ScrollWorld");

@@ -89,7 +89,7 @@ describe('createReservation — whole house vs rooms', () => {
     )
   })
 
-  it('an individual room keeps filtering only by its own roomId', async () => {
+  it('an individual room also conflicts with a whole-house booking (reverse direction)', async () => {
     const findFirst = jest.fn().mockResolvedValue({ id: 'x' })
     mockCreateEnv('DOUBLE', { booking: { findFirst, create: jest.fn() } })
 
@@ -97,8 +97,25 @@ describe('createReservation — whole house vs rooms', () => {
       'The selected option is not available for these dates',
     )
     const where = findFirst.mock.calls[0][0].where
-    expect(where.roomId).toBe('house')
-    expect(where.OR).toBeUndefined()
+    expect(where.OR).toEqual(
+      expect.arrayContaining([
+        { roomId: 'house' },
+        { room: { propertyId: 'prop-1', type: 'ENTIRE_PLACE', status: 'ACTIVE' } },
+      ]),
+    )
+  })
+
+  it('an individual room is rejected when a sibling block row exists (whole-house booking in flight)', async () => {
+    const create = jest.fn()
+    mockCreateEnv('DOUBLE', {
+      booking: { findFirst: jest.fn().mockResolvedValue(null), create },
+      roomBlockedDate: { findFirst: jest.fn().mockResolvedValue({ id: 'block-1' }) },
+    })
+
+    await expect(createReservation(input)).rejects.toThrow(
+      'The selected option is not available for these dates',
+    )
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('booking the whole house blocks the sibling rooms (regression)', async () => {
@@ -132,13 +149,14 @@ describe('cancelling a whole-house reservation frees the sibling rooms', () => {
     room: { id: 'house', type: 'ENTIRE_PLACE' },
   }
 
-  function mockTx(result: object) {
+  function mockTx(result: object, previousStatus = 'CONFIRMED') {
     const deleteMany = jest.fn()
     const update = jest.fn().mockResolvedValue(result)
+    const findUnique = jest.fn().mockResolvedValue({ status: previousStatus })
     ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (t: unknown) => unknown) =>
-      fn({ booking: { update }, roomBlockedDate: { deleteMany } }),
+      fn({ booking: { update, findUnique }, roomBlockedDate: { deleteMany } }),
     )
-    return { deleteMany, update }
+    return { deleteMany, update, findUnique }
   }
 
   it('cancelReservation deletes the blocks created for the whole-house booking', async () => {
@@ -170,6 +188,18 @@ describe('cancelling a whole-house reservation frees the sibling rooms', () => {
   it('updateReservation with a non-cancel status releases nothing', async () => {
     const { deleteMany } = mockTx({ ...booking, status: 'CONFIRMED' })
     await updateReservation('b1', { status: 'CONFIRMED' })
+    expect(deleteMany).not.toHaveBeenCalled()
+  })
+
+  it('cancelling an already-cancelled booking releases nothing (no double release)', async () => {
+    const { deleteMany } = mockTx({ ...booking, status: 'CANCELLED' }, 'CANCELLED')
+    await cancelReservation('b1')
+    expect(deleteMany).not.toHaveBeenCalled()
+  })
+
+  it('updating a cancelled booking without changing status releases nothing', async () => {
+    const { deleteMany } = mockTx({ ...booking, status: 'CANCELLED' }, 'CANCELLED')
+    await updateReservation('b1', { ownerNotes: 'nota' })
     expect(deleteMany).not.toHaveBeenCalled()
   })
 })

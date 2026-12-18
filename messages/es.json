@@ -25,7 +25,8 @@
       "navRooms": "Habitaciones",
       "navBook": "Reservar",
       "navReviews": "Opiniones",
-      "navFaq": "FAQ"
+      "navFaq": "FAQ",
+      "navAvailability": "Disponibilidad"
     },
     "Footer": {
       "description": "Redefiniendo el lujo y la comodidad en el alquiler vacacional de alta gama.",

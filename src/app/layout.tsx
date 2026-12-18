@@ -26,10 +26,14 @@ export const viewport: Viewport = {
   themeColor: '#131209',
 }
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Layout.metadata')
 
   return {
+    metadataBase: new URL(SITE_URL),
     title: {
       default: t('title'),
       template: '%s | ReservationGonzalo',
