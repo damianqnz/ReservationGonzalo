@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -16,17 +17,17 @@ interface NotificationItem {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function timeAgo(dateStr: string): string {
+function timeAgoParts(dateStr: string): { key: string; count?: number } {
   const diff  = Date.now() - new Date(dateStr).getTime()
   const mins  = Math.floor(diff / 60_000)
   const hours = Math.floor(diff / 3_600_000)
   const days  = Math.floor(diff / 86_400_000)
 
-  if (mins < 1)   return 'agora mesmo'
-  if (mins < 60)  return `há ${mins} minuto${mins > 1 ? 's' : ''}`
-  if (hours < 24) return `há ${hours} hora${hours > 1 ? 's' : ''}`
-  if (days === 1) return 'ontem'
-  return `há ${days} dias`
+  if (mins < 1)   return { key: 'time.now' }
+  if (mins < 60)  return { key: 'time.minutes', count: mins }
+  if (hours < 24) return { key: 'time.hours', count: hours }
+  if (days === 1) return { key: 'time.yesterday' }
+  return { key: 'time.days', count: days }
 }
 
 function notifIcon(type: string): { emoji: string; color: string } {
@@ -44,12 +45,12 @@ function notifIcon(type: string): { emoji: string; color: string } {
 
 type FilterTab = 'all' | 'bookings' | 'payments' | 'reviews' | 'system'
 
-const TABS: { key: FilterTab; label: string }[] = [
-  { key: 'all',      label: 'Todas' },
-  { key: 'bookings', label: 'Reservas' },
-  { key: 'payments', label: 'Pagamentos' },
-  { key: 'reviews',  label: 'Avaliações' },
-  { key: 'system',   label: 'Sistema' },
+const TABS: { key: FilterTab; labelKey: string }[] = [
+  { key: 'all',      labelKey: 'list.tabAll' },
+  { key: 'bookings', labelKey: 'list.tabBookings' },
+  { key: 'payments', labelKey: 'list.tabPayments' },
+  { key: 'reviews',  labelKey: 'list.tabReviews' },
+  { key: 'system',   labelKey: 'list.tabSystem' },
 ]
 
 function matchesFilter(type: string, tab: FilterTab): boolean {
@@ -69,6 +70,8 @@ interface Props {
 }
 
 export default function NotificationsClient({ initialItems, initialUnread }: Props) {
+  const t = useTranslations('Dashboard.notifications')
+  const locale = useLocale()
   const router = useRouter()
   const [items,     setItems]     = useState(initialItems)
   const [unread,    setUnread]    = useState(initialUnread)
@@ -76,6 +79,11 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
   const [markingAll, setMarkingAll] = useState(false)
 
   const filtered = items.filter((n) => matchesFilter(n.type, tab))
+
+  function timeAgo(dateStr: string): string {
+    const parts = timeAgoParts(dateStr)
+    return parts.count === undefined ? t(parts.key) : t(parts.key, { count: parts.count })
+  }
 
   async function handleMarkAll() {
     setMarkingAll(true)
@@ -103,17 +111,17 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         {/* Filter tabs */}
         <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
-          {TABS.map((t) => (
+          {TABS.map((tabItem) => (
             <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
+              key={tabItem.key}
+              onClick={() => setTab(tabItem.key)}
               className={`px-3 py-1.5 text-[13px] font-medium rounded-md transition-all ${
-                tab === t.key
+                tab === tabItem.key
                   ? 'bg-white shadow-sm text-[#1a1a2e]'
                   : 'text-slate-500 hover:text-[#1a1a2e]'
               }`}
             >
-              {t.label}
+              {t(tabItem.labelKey)}
             </button>
           ))}
         </div>
@@ -125,7 +133,7 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
             disabled={markingAll}
             className="text-sm font-medium text-[#8b1a1a] hover:underline disabled:opacity-50"
           >
-            {markingAll ? 'A marcar...' : 'Marcar todas como lidas'}
+            {markingAll ? t('list.markingAll') : t('list.markAllRead')}
           </button>
         )}
       </div>
@@ -135,7 +143,7 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-400">
             <span className="text-5xl mb-4">🎉</span>
-            <p className="text-sm font-medium">Sem notificações nesta categoria</p>
+            <p className="text-sm font-medium">{t('list.empty')}</p>
           </div>
         ) : (
           filtered.map((item) => {
@@ -172,7 +180,7 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
                 <div className="shrink-0 text-right">
                   <p className="text-[11px] text-slate-400">{timeAgo(item.createdAt)}</p>
                   <p className="text-[11px] text-slate-300 mt-0.5">
-                    {date.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                    {date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                   </p>
                 </div>
               </div>

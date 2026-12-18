@@ -2,34 +2,17 @@
 
 import { useState } from 'react'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
+import { useLocale, useTranslations } from 'next-intl'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const MONTHS_PT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
-
-function fmtDate(isoStr: string): string {
-  const d = new Date(isoStr)
-  return `${d.getUTCDate()} ${MONTHS_PT[d.getUTCMonth()]} ${d.getUTCFullYear()}`
-}
-
-function buildWhatsAppMessage(booking: BookingRow): string {
-  const p = booking.property
-  const unitName = booking.room?.name ?? p.title
-  const lines: string[] = [
-    `Olá ${booking.guestName}! 👋`,
-    `Bem-vindo/a ao ${p.title}!`,
-    '',
-    'Aqui estão os seus dados de acesso:',
-    p.accessCode         ? `🔑 Código: ${p.accessCode}` : '',
-    p.wifiName           ? `📶 WiFi: ${p.wifiName}${p.wifiPassword ? ` / ${p.wifiPassword}` : ''}` : '',
-    p.floor              ? `🏠 ${p.floor}` : '',
-    p.accessInstructions ? `\n${p.accessInstructions}` : '',
-    '',
-    p.contactPhone       ? `Qualquer dúvida estou disponível: ${p.contactPhone}` : '',
-    '',
-    'Boa estadia! 😊',
-  ]
-  return lines.filter((l) => l !== '').join('\n').trim()
+function fmtDate(isoStr: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(isoStr))
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -44,6 +27,9 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Props) {
+  const t = useTranslations('Dashboard.booking')
+  const tCommon = useTranslations('Dashboard.common')
+  const locale = useLocale()
   const [confirmed,     setConfirmed]     = useState(false)
   const [isSubmitting,  setIsSubmitting]  = useState(false)
   const [emailStatus,   setEmailStatus]   = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -53,7 +39,26 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
   const p        = booking.property
   const unitName = booking.room?.name ?? p.title
   const phone    = booking.guestPhone?.replace(/\D/g, '') ?? ''
-  const whatsAppMsg = buildWhatsAppMessage(booking)
+
+  function buildWhatsAppMessage(): string {
+    const lines: string[] = [
+      t('checkIn.wa.greeting', { name: booking.guestName }),
+      t('checkIn.wa.welcome', { property: p.title }),
+      '',
+      t('checkIn.wa.accessHeader'),
+      p.accessCode         ? t('checkIn.wa.code', { code: p.accessCode }) : '',
+      p.wifiName           ? t('checkIn.wa.wifi', { wifi: `${p.wifiName}${p.wifiPassword ? ` / ${p.wifiPassword}` : ''}` }) : '',
+      p.floor              ? t('checkIn.wa.floor', { floor: p.floor }) : '',
+      p.accessInstructions ? `\n${p.accessInstructions}` : '',
+      '',
+      p.contactPhone       ? t('checkIn.wa.contact', { phone: p.contactPhone }) : '',
+      '',
+      t('checkIn.wa.bye'),
+    ]
+    return lines.filter((l) => l !== '').join('\n').trim()
+  }
+
+  const whatsAppMsg = buildWhatsAppMessage()
 
   async function handleConfirmCheckIn() {
     if (!confirmed) return
@@ -99,10 +104,10 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-[#1a1a2e]">
-                Check-in — {booking.guestName}
+                {t('checkIn.title', { name: booking.guestName })}
               </h2>
               <p className="text-sm text-slate-500 mt-1">
-                {fmtDate(booking.checkIn)} → {fmtDate(booking.checkOut)} · {unitName}
+                {fmtDate(booking.checkIn, locale)} → {fmtDate(booking.checkOut, locale)} · {unitName}
               </p>
             </div>
             <button
@@ -118,7 +123,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
           {/* Section 1 — Confirmar entrada */}
           <div>
             <h3 className="text-sm font-bold text-[#1a1a2e] mb-3">
-              1. Confirmar entrada
+              {t('checkIn.confirmTitle')}
             </h3>
             <label className="flex items-start gap-3 cursor-pointer">
               <input
@@ -128,7 +133,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                 className="mt-0.5 w-4 h-4 accent-[#8b1a1a] cursor-pointer"
               />
               <span className="text-sm text-slate-700">
-                Confirmo que o hóspede chegou e entregou as chaves
+                {t('checkIn.confirmLabel')}
               </span>
             </label>
           </div>
@@ -136,30 +141,31 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
           {/* Section 2 — Dados de acesso */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-[#1a1a2e]">2. Dados de acesso</h3>
+              <h3 className="text-sm font-bold text-[#1a1a2e]">{t('checkIn.accessTitle')}</h3>
               <a
                 href={`/dashboard/properties/${p.id}/edit#access`}
                 className="text-xs text-[#8b1a1a] hover:underline font-medium"
               >
-                Editar dados de acesso →
+                {t('checkIn.editAccess')}
               </a>
             </div>
             <div className="grid grid-cols-1 gap-2">
-              <AccessRow icon="key" label="Código da caixa" value={p.accessCode} />
+              <AccessRow icon="key" label={t('checkIn.keyBox')} value={p.accessCode} emptyLabel={t('checkIn.notConfigured')} />
               <AccessRow
                 icon="wifi"
-                label="WiFi"
+                label={t('checkIn.wifi')}
                 value={p.wifiName ? `${p.wifiName}${p.wifiPassword ? ` / ${p.wifiPassword}` : ''}` : null}
+                emptyLabel={t('checkIn.notConfigured')}
               />
-              <AccessRow icon="home" label="Localização" value={p.floor} />
-              <AccessRow icon="info" label="Instruções" value={p.accessInstructions} multiline />
-              <AccessRow icon="call" label="Contacto" value={p.contactPhone} />
+              <AccessRow icon="home" label={t('checkIn.location')} value={p.floor} emptyLabel={t('checkIn.notConfigured')} />
+              <AccessRow icon="info" label={t('checkIn.instructions')} value={p.accessInstructions} multiline emptyLabel={t('checkIn.notConfigured')} />
+              <AccessRow icon="call" label={t('checkIn.contact')} value={p.contactPhone} emptyLabel={t('checkIn.notConfigured')} />
             </div>
           </div>
 
           {/* Section 3 — Notificar hóspede */}
           <div>
-            <h3 className="text-sm font-bold text-[#1a1a2e] mb-3">3. Notificar hóspede</h3>
+            <h3 className="text-sm font-bold text-[#1a1a2e] mb-3">{t('checkIn.notifyTitle')}</h3>
             <div className="flex gap-3">
               {/* WhatsApp */}
               {phone ? (
@@ -182,7 +188,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                     WhatsApp
                   </button>
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 bg-slate-800 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    Número de telefone não disponível
+                    {t('checkIn.phoneUnavailable')}
                   </div>
                 </div>
               )}
@@ -194,7 +200,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                 className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 bg-slate-50 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-100 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-lg">mail</span>
-                {emailStatus === 'loading' ? 'A enviar...' : 'Email'}
+                {emailStatus === 'loading' ? t('checkIn.sending') : 'Email'}
               </button>
             </div>
 
@@ -202,13 +208,13 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
             {emailStatus === 'success' && (
               <p className="mt-2 text-sm text-emerald-600 flex items-center gap-1">
                 <span className="material-symbols-outlined text-base">check_circle</span>
-                Email enviado para {booking.guestEmail}
+                {t('checkIn.emailSent', { email: booking.guestEmail })}
               </p>
             )}
             {emailStatus === 'error' && (
               <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
                 <span className="material-symbols-outlined text-base">error</span>
-                Erro ao enviar email. Tente novamente.
+                {t('checkIn.emailError')}
               </p>
             )}
           </div>
@@ -220,14 +226,14 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
             onClick={onClose}
             className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
           >
-            Cancelar
+            {tCommon('cancel')}
           </button>
           <button
             onClick={handleConfirmCheckIn}
             disabled={!confirmed || isSubmitting}
             className="flex items-center gap-2 px-5 py-2 bg-[#8b1a1a] text-white text-sm font-bold rounded-lg hover:bg-[#6b1414] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {isSubmitting ? 'A confirmar...' : 'Confirmar Check-in'}
+            {isSubmitting ? t('checkIn.confirming') : t('checkIn.confirmButton')}
             <span className="material-symbols-outlined text-base">arrow_forward</span>
           </button>
         </div>
@@ -243,11 +249,13 @@ function AccessRow({
   label,
   value,
   multiline = false,
+  emptyLabel,
 }: {
   icon:      string
   label:     string
   value:     string | null | undefined
   multiline?: boolean
+  emptyLabel: string
 }) {
   return (
     <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
@@ -259,7 +267,7 @@ function AccessRow({
             {value}
           </p>
         ) : (
-          <p className="text-sm text-slate-400 mt-0.5 italic">Não configurado</p>
+          <p className="text-sm text-slate-400 mt-0.5 italic">{emptyLabel}</p>
         )}
       </div>
     </div>

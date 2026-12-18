@@ -6,6 +6,8 @@ import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
 import { Star, X, Upload, ImageOff, ChevronDown } from 'lucide-react'
 import { type UploadedImage } from '@/domains/property/components/ImageUploader'
+import { useLocale, useTranslations } from 'next-intl'
+import { resolveLocale } from '@/i18n/config'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -36,6 +38,8 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function ImagesClient({ propertyId, propertySlug, initialImages }: Props) {
+  const t = useTranslations('Dashboard.property.images')
+  const locale = resolveLocale(useLocale())
   const [images,       setImages]       = useState<UploadedImage[]>(initialImages)
   const storedTipDismissed = useSyncExternalStore(
     subscribeNoop,
@@ -69,10 +73,10 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
   const hasUncategorized = images.some(img => !img.category || img.category === 'OUTRO')
 
   function progressText(n: number): string {
-    if (n === 0) return 'Adicione fotos para cada divisão'
-    if (n <= 4)  return 'Bom começo! Continue a adicionar fotos'
-    if (n <= 8)  return 'A ficar completo!'
-    return 'Galeria completa! 🎉'
+    if (n === 0) return t('progress0')
+    if (n <= 4)  return t('progress1')
+    if (n <= 8)  return t('progress2')
+    return t('progress3')
   }
 
   // ── Upload ────────────────────────────────────────────────────────────────
@@ -105,7 +109,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
       const upRes  = await fetch('/api/upload', { method: 'POST', body: form })
       const upData = await upRes.json()
-      if (!upRes.ok || upData.error) throw new Error(upData.error ?? 'Erro no upload')
+      if (!upRes.ok || upData.error) throw new Error(upData.error ?? t('uploadError'))
 
       const { publicId, url } = upData.data as { publicId: string; url: string }
 
@@ -122,7 +126,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ publicId }),
         })
-        throw new Error(saveData.error ?? 'Erro ao guardar')
+        throw new Error(saveData.error ?? t('saveError'))
       }
 
       const saved = saveData.data as UploadedImage
@@ -131,9 +135,9 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
     }
 
     sileo.promise(run(), {
-      loading: { title: 'A carregar foto…' },
-      success: { title: 'Foto adicionada!', description: IMAGE_CATEGORIES[category].label.pt },
-      error:   { title: 'Erro ao carregar foto', description: 'Tente novamente' },
+      loading: { title: t('uploadingToast') },
+      success: { title: t('photoAdded'), description: IMAGE_CATEGORIES[category].label[locale] },
+      error:   { title: t('uploadErrorTitle'), description: t('tryAgain') },
     }).finally(() => setUploadingCat(null))
   }
 
@@ -151,9 +155,9 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
         setImages(prev => prev.map(img => ({ ...img, isCover: img.id === imageId })))
       })(),
       {
-        loading: { title: 'A definir capa…' },
-        success: { title: 'Foto de capa definida!' },
-        error:   { title: 'Erro', description: 'Não foi possível definir a capa' },
+        loading: { title: t('settingCover') },
+        success: { title: t('coverSet') },
+        error:   { title: t('coverErrorTitle'), description: t('coverErrorDesc') },
       }
     )
   }
@@ -166,11 +170,11 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ category: newCat }),
     })
-    if (!res.ok) { sileo.error({ title: 'Erro ao mover foto' }); return }
+    if (!res.ok) { sileo.error({ title: t('moveError') }); return }
     setImages(prev => prev.map(img => img.id === imageId ? { ...img, category: newCat } : img))
     sileo.success({
-      title: 'Foto movida',
-      description: `${IMAGE_CATEGORIES[newCat].icon} ${IMAGE_CATEGORIES[newCat].label.pt}`,
+      title: t('moved'),
+      description: `${IMAGE_CATEGORIES[newCat].icon} ${IMAGE_CATEGORIES[newCat].label[locale]}`,
     })
   }
 
@@ -178,7 +182,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
   async function handleDelete(imageId: string) {
     const res = await fetch(`/api/properties/${propertyId}/images/${imageId}`, { method: 'DELETE' })
-    if (!res.ok) { sileo.error({ title: 'Erro ao eliminar foto' }); return }
+    if (!res.ok) { sileo.error({ title: t('deleteError') }); return }
     const remaining = images.filter(img => img.id !== imageId)
     const deleted   = images.find(img => img.id === imageId)
     if (deleted?.isCover && remaining.length > 0) {
@@ -216,12 +220,12 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       {images.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500">
           <span className="font-semibold text-slate-600">
-            {images.length} foto{images.length !== 1 ? 's' : ''}
+            {t('photosCount', { count: images.length })}
           </span>
           {ORDERED_CATEGORIES.filter(cat => grouped[cat].length > 0).map(cat => (
             <span key={cat} className="flex items-center gap-1">
               <span className="text-slate-300">·</span>
-              <span>{IMAGE_CATEGORIES[cat].icon} {IMAGE_CATEGORIES[cat].label.pt} ({grouped[cat].length})</span>
+              <span>{IMAGE_CATEGORIES[cat].icon} {IMAGE_CATEGORIES[cat].label[locale]} ({grouped[cat].length})</span>
             </span>
           ))}
         </div>
@@ -232,8 +236,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
         <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
           <span className="text-lg mt-0.5">💡</span>
           <p className="text-sm text-blue-700 flex-1">
-            Categorize as suas fotos para uma melhor experiência na galeria.
-            Os hóspedes podem filtrar por divisão.
+            {t('tip')}
           </p>
           <button type="button" onClick={dismissTip}
             className="text-blue-400 hover:text-blue-600 transition-colors shrink-0 p-0.5">
@@ -246,7 +249,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4 space-y-2">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold text-[#1a1a2e]">
-            Secções com fotos: <span className="text-[#8b1a1a]">{filledSections}</span> / {ORDERED_CATEGORIES.length}
+            {t('sections')} <span className="text-[#8b1a1a]">{filledSections}</span> / {ORDERED_CATEGORIES.length}
           </span>
           <span className="text-slate-500 text-xs">{progressText(filledSections)}</span>
         </div>
@@ -270,16 +273,16 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
             <Upload size={40} className="text-slate-300" />
             <div>
               <p className="text-base font-semibold text-slate-600">
-                Comece por adicionar a foto principal da sua propriedade
+                {t('emptyTitle')}
               </p>
-              <p className="text-sm mt-1">JPG, PNG, WebP · a foto principal será atribuída à Sala</p>
+              <p className="text-sm mt-1">{t('emptySubtitle')}</p>
             </div>
             <button
               type="button"
               className="mt-2 flex items-center gap-2 px-5 py-2.5 bg-[#8b1a1a] text-white rounded-xl text-sm font-semibold hover:bg-[#6d1414] transition-colors"
             >
               <Upload size={16} />
-              Adicionar primeira foto
+              {t('addFirst')}
             </button>
           </div>
         </div>
@@ -304,13 +307,13 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">{cfg.icon}</span>
-                <span className="text-sm font-bold text-[#1a1a2e]">{cfg.label.pt}</span>
+                <span className="text-sm font-bold text-[#1a1a2e]">{cfg.label[locale]}</span>
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                   count > 0
                     ? 'bg-green-100 text-green-700'
                     : 'bg-slate-100 text-slate-400'
                 }`}>
-                  {count} foto{count !== 1 ? 's' : ''}
+                  {t('photosCount', { count })}
                 </span>
               </div>
               <ChevronDown
@@ -353,13 +356,13 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
                   {isUploading ? (
                     <div className="flex items-center justify-center gap-2 text-sm text-[#8b1a1a]">
                       <div className="w-4 h-4 border-2 border-[#8b1a1a]/30 border-t-[#8b1a1a] rounded-full animate-spin" />
-                      A carregar…
+                      {t('uploading')}
                     </div>
                   ) : (
                     <div className="flex items-center justify-center gap-2 text-slate-400 select-none">
                       <Upload size={16} className="text-slate-300" />
                       <span className="text-xs">
-                        Clique ou arraste fotos de <strong>{cfg.label.pt}</strong>
+                        {t('clickOrDrag', { category: cfg.label[locale] }).split(cfg.label[locale])[0]}<strong>{cfg.label[locale]}</strong>{t('clickOrDrag', { category: cfg.label[locale] }).split(cfg.label[locale])[1] ?? ''}
                       </span>
                     </div>
                   )}
@@ -398,6 +401,8 @@ function ImageCard({
   onMove:          (cat: ImageCategory) => void
   onDelete:        () => void
 }) {
+  const t = useTranslations('Dashboard.property.images')
+  const locale = resolveLocale(useLocale())
   return (
     <div className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-slate-200 transition-all aspect-[4/3] bg-slate-100">
 
@@ -415,7 +420,7 @@ function ImageCard({
       {image.isCover && (
         <div className="absolute top-2 left-2 bg-[#8b1a1a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
           <Star size={9} fill="white" />
-          Capa
+          {t('cover')}
         </div>
       )}
 
@@ -430,7 +435,7 @@ function ImageCard({
           type="button"
           onClick={onDelete}
           className="bg-red-600 text-white p-1.5 rounded-lg hover:bg-red-700 transition-colors"
-          title="Eliminar"
+          title={t('delete')}
         >
           <X size={12} />
         </button>
@@ -442,10 +447,10 @@ function ImageCard({
               type="button"
               onClick={onSetCover}
               className="bg-white text-slate-700 text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-slate-50 flex items-center gap-1 transition-colors"
-              title="Definir como capa"
+              title={t('setCover')}
             >
               <Star size={10} />
-              Capa
+              {t('cover')}
             </button>
           )}
           <select
@@ -453,11 +458,11 @@ function ImageCard({
             onChange={e => onMove(e.target.value as ImageCategory)}
             onClick={e => e.stopPropagation()}
             className="flex-1 text-[10px] bg-white/90 border border-white/20 rounded-lg px-1.5 py-1 text-slate-700 outline-none cursor-pointer truncate"
-            title="Mover para categoria"
+            title={t('moveCategory')}
           >
             {ORDERED_CATEGORIES.map(cat => (
               <option key={cat} value={cat}>
-                {IMAGE_CATEGORIES[cat].icon} {IMAGE_CATEGORIES[cat].label.pt}
+                {IMAGE_CATEGORIES[cat].icon} {IMAGE_CATEGORIES[cat].label[locale]}
               </option>
             ))}
           </select>

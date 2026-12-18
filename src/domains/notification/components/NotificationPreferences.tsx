@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, Settings } from 'lucide-react'
 import PushSubscribeButton from './PushSubscribeButton'
+import { useTranslations } from 'next-intl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -65,6 +66,7 @@ interface Props {
 }
 
 export default function NotificationPreferences({ onClose }: Props) {
+  const t = useTranslations('Dashboard.notifications')
   const [prefs, setPrefs] = useState<Prefs>(() => {
     try {
       const saved = localStorage.getItem(PREF_KEY)
@@ -101,7 +103,7 @@ export default function NotificationPreferences({ onClose }: Props) {
           <div className="flex items-center gap-2">
             <Settings size={18} className="text-[#8b1a1a]" />
             <h2 className="text-base font-bold text-[#1a1a2e]">
-              Preferências de notificações
+              {t('prefs.title')}
             </h2>
           </div>
           <button
@@ -114,18 +116,18 @@ export default function NotificationPreferences({ onClose }: Props) {
 
         {/* Toggles */}
         <div className="divide-y divide-slate-100">
-          <Toggle label="Novas reservas"         checked={prefs.newBookings}      onChange={(v) => update('newBookings', v)} />
-          <Toggle label="Pagamentos recebidos"   checked={prefs.payments}         onChange={(v) => update('payments', v)} />
-          <Toggle label="Cancelamentos"          checked={prefs.cancellations}    onChange={(v) => update('cancellations', v)} />
-          <Toggle label="Lembretes de check-in"  checked={prefs.checkInReminders} onChange={(v) => update('checkInReminders', v)} />
-          <Toggle label="Novas avaliações"       checked={prefs.newReviews}       onChange={(v) => update('newReviews', v)} />
-          <Toggle label="Notificações do sistema" checked={prefs.systemAlerts}    onChange={(v) => update('systemAlerts', v)} />
+          <Toggle label={t('prefs.newBookings')}         checked={prefs.newBookings}      onChange={(v) => update('newBookings', v)} />
+          <Toggle label={t('prefs.payments')}   checked={prefs.payments}         onChange={(v) => update('payments', v)} />
+          <Toggle label={t('prefs.cancellations')}          checked={prefs.cancellations}    onChange={(v) => update('cancellations', v)} />
+          <Toggle label={t('prefs.checkInReminders')}  checked={prefs.checkInReminders} onChange={(v) => update('checkInReminders', v)} />
+          <Toggle label={t('prefs.newReviews')}       checked={prefs.newReviews}       onChange={(v) => update('newReviews', v)} />
+          <Toggle label={t('prefs.systemAlerts')} checked={prefs.systemAlerts}    onChange={(v) => update('systemAlerts', v)} />
         </div>
 
         {/* Push notifications */}
         <div className="mt-4 pt-4 border-t border-slate-100">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-3">
-            Notificações no navegador
+            {t('prefs.browserTitle')}
           </p>
           <PushSubscribeButton />
         </div>

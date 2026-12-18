@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ICalSyncRow } from '@/app/dashboard/properties/[id]/ical/page'
+import { useLocale, useTranslations } from 'next-intl'
 
 interface Room {
   id: string
@@ -34,6 +35,8 @@ export default function ICalClient({
   exportUrlProperty,
   exportUrlsRooms,
 }: Props) {
+  const t = useTranslations('Dashboard.calendar')
+  const locale = useLocale()
   const router = useRouter()
   const [syncs, setSyncs] = useState<ICalSyncRow[]>(initialSyncs)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
@@ -73,7 +76,7 @@ export default function ICalClient({
       })
       const json = await res.json()
       if (!res.ok || json.error) {
-        setImportError(typeof json.error === 'string' ? json.error : 'Erro ao importar calendário.')
+        setImportError(typeof json.error === 'string' ? json.error : t('ical.importErrorFallback'))
         return
       }
       setImportSource('')
@@ -81,7 +84,7 @@ export default function ICalClient({
       setImportRoomId('')
       router.refresh()
     } catch {
-      setImportError('Erro de rede.')
+      setImportError(t('ical.networkError'))
     } finally {
       setImporting(false)
     }
@@ -114,7 +117,7 @@ export default function ICalClient({
   }
 
   async function handleDelete(syncId: string) {
-    if (!confirm('Remover esta sincronização iCal?')) return
+    if (!confirm(t('ical.deleteConfirm'))) return
     setDeletingId(syncId)
     try {
       const res = await fetch(`/api/ical/import?syncId=${syncId}`, { method: 'DELETE' })
@@ -129,22 +132,21 @@ export default function ICalClient({
   return (
     <div className="max-w-3xl mx-auto space-y-8 py-8 px-4">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Sincronização iCal</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{t('ical.title')}</h1>
         <p className="text-sm text-gray-500 mt-1">{propertyTitle}</p>
       </div>
 
       {/* ── Export URLs ──────────────────────────────────────────────────────── */}
       <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-        <h2 className="text-lg font-semibold text-gray-800">Exportar Calendário</h2>
+        <h2 className="text-lg font-semibold text-gray-800">{t('ical.exportTitle')}</h2>
         <p className="text-sm text-gray-500">
-          Copie estes links e cole no Airbnb, Booking.com ou Google Calendar para exportar reservas e
-          datas bloqueadas.
+          {t('ical.exportDesc')}
         </p>
 
         <div className="space-y-3">
           {/* Property-level export */}
           <ExportRow
-            label="Propriedade completa"
+            label={t('ical.fullProperty')}
             url={exportUrlProperty}
             copied={copiedUrl === exportUrlProperty}
             onCopy={() => copyToClipboard(exportUrlProperty)}
@@ -165,21 +167,20 @@ export default function ICalClient({
 
       {/* ── Import / Sync ────────────────────────────────────────────────────── */}
       <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-        <h2 className="text-lg font-semibold text-gray-800">Importar Calendário Externo</h2>
+        <h2 className="text-lg font-semibold text-gray-800">{t('ical.importTitle')}</h2>
         <p className="text-sm text-gray-500">
-          Adicione URLs iCal do Airbnb, Booking.com, etc. As datas bloqueadas serão sincronizadas
-          automaticamente a cada 6 horas.
+          {t('ical.importDesc')}
         </p>
 
         <form onSubmit={handleImport} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Fonte <span className="text-red-500">*</span>
+                {t('ical.sourceLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
-                placeholder="Ex: Airbnb, Booking.com"
+                placeholder={t('ical.sourcePlaceholder')}
                 value={importSource}
                 onChange={(e) => setImportSource(e.target.value)}
                 required
@@ -190,14 +191,14 @@ export default function ICalClient({
             {hasRooms && rooms.length > 0 && (
               <div>
                 <label className="block text-xs font-medium text-gray-700 mb-1">
-                  Quarto (opcional)
+                  {t('ical.roomOptional')}
                 </label>
                 <select
                   value={importRoomId}
                   onChange={(e) => setImportRoomId(e.target.value)}
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="">Propriedade inteira</option>
+                  <option value="">{t('ical.wholeProperty')}</option>
                   {rooms.map((r) => (
                     <option key={r.id} value={r.id}>{r.name}</option>
                   ))}
@@ -208,7 +209,7 @@ export default function ICalClient({
 
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1">
-              URL iCal <span className="text-red-500">*</span>
+              {t('ical.icalUrlLabel')} <span className="text-red-500">*</span>
             </label>
             <input
               type="url"
@@ -229,7 +230,7 @@ export default function ICalClient({
             disabled={importing}
             className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
           >
-            {importing ? 'A importar...' : 'Adicionar e Sincronizar'}
+            {importing ? t('ical.importing') : t('ical.addSync')}
           </button>
         </form>
       </section>
@@ -237,7 +238,7 @@ export default function ICalClient({
       {/* ── Active syncs ─────────────────────────────────────────────────────── */}
       {syncs.length > 0 && (
         <section className="bg-white border border-gray-200 rounded-xl p-6 space-y-4">
-          <h2 className="text-lg font-semibold text-gray-800">Calendários Activos</h2>
+          <h2 className="text-lg font-semibold text-gray-800">{t('ical.activeTitle')}</h2>
 
           <div className="space-y-3">
             {syncs.map((sync) => (
@@ -257,8 +258,8 @@ export default function ICalClient({
                   <p className="text-xs text-gray-500 truncate max-w-xs sm:max-w-sm">{sync.icalUrl}</p>
                   <p className="text-xs text-gray-400">
                     {sync.lastSyncedAt
-                      ? `Última sync: ${sync.lastSyncedAt} · ${sync.syncedDates} datas`
-                      : 'Nunca sincronizado'}
+                      ? t('ical.lastSync', { date: new Date(sync.lastSyncedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }), count: sync.syncedDates })
+                      : t('ical.neverSynced')}
                   </p>
                 </div>
 
@@ -268,14 +269,14 @@ export default function ICalClient({
                     disabled={syncingId === sync.id}
                     className="text-xs px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
                   >
-                    {syncingId === sync.id ? 'A sincronizar...' : 'Sincronizar'}
+                    {syncingId === sync.id ? t('ical.syncing') : t('ical.sync')}
                   </button>
                   <button
                     onClick={() => handleDelete(sync.id)}
                     disabled={deletingId === sync.id}
                     className="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 disabled:opacity-50"
                   >
-                    {deletingId === sync.id ? 'A remover...' : 'Remover'}
+                    {deletingId === sync.id ? t('ical.removing') : t('ical.remove')}
                   </button>
                 </div>
               </div>
@@ -300,6 +301,7 @@ function ExportRow({
   copied: boolean
   onCopy: () => void
 }) {
+  const t = useTranslations('Dashboard.calendar')
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2">
       <span className="text-sm font-medium text-gray-700 w-40 shrink-0">{label}</span>
@@ -313,7 +315,7 @@ function ExportRow({
           onClick={onCopy}
           className="shrink-0 text-xs px-3 py-1.5 border border-gray-300 rounded-lg hover:bg-gray-100"
         >
-          {copied ? 'Copiado!' : 'Copiar'}
+          {copied ? t('ical.copied') : t('ical.copy')}
         </button>
         <a
           href={url}

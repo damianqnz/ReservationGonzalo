@@ -6,30 +6,31 @@ import Link from 'next/link'
 import { sileo } from 'sileo'
 import BedPicker from '@/domains/room/components/BedPicker'
 import ServicesChecklist from '@/domains/room/components/ServicesChecklist'
+import { useTranslations } from 'next-intl'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ROOM_TYPES = [
-  { value: 'SINGLE',       label: 'Individual'          },
-  { value: 'DOUBLE',       label: 'Duplo'               },
-  { value: 'TWIN',         label: 'Twin'                },
-  { value: 'SUITE',        label: 'Suite'               },
-  { value: 'JUNIOR_SUITE', label: 'Suite Junior'        },
-  { value: 'FAMILY',       label: 'Familiar'            },
-  { value: 'STUDIO',       label: 'Estúdio'             },
-  { value: 'ENTIRE_PLACE', label: 'Alojamento completo' },
-]
+  { value: 'SINGLE',       key: 'single'      },
+  { value: 'DOUBLE',       key: 'double'      },
+  { value: 'TWIN',         key: 'twin'        },
+  { value: 'SUITE',        key: 'suite'       },
+  { value: 'JUNIOR_SUITE', key: 'juniorSuite' },
+  { value: 'FAMILY',       key: 'family'      },
+  { value: 'STUDIO',       key: 'studio'      },
+  { value: 'ENTIRE_PLACE', key: 'entirePlace' },
+] as const
 
 const ROOM_STATUSES = [
-  { value: 'ACTIVE',      label: 'Ativo'         },
-  { value: 'INACTIVE',    label: 'Inativo'       },
-  { value: 'MAINTENANCE', label: 'Em manutenção' },
-]
+  { value: 'ACTIVE',      key: 'active'      },
+  { value: 'INACTIVE',    key: 'inactive'    },
+  { value: 'MAINTENANCE', key: 'maintenance' },
+] as const
 
 const BATHROOM_TYPES = [
-  { value: 'private', label: 'Casa de banho privada'    },
-  { value: 'shared',  label: 'Casa de banho partilhada' },
-]
+  { value: 'private', key: 'private' },
+  { value: 'shared',  key: 'shared'  },
+] as const
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -71,6 +72,9 @@ interface FormState {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function RoomEditForm({ propertyId, room }: Props) {
+  const t = useTranslations('Dashboard.rooms')
+  const tRoom = useTranslations('Dashboard.room')
+  const tCommon = useTranslations('Dashboard.common')
   const router = useRouter()
 
   const [form, setForm] = useState<FormState>({
@@ -123,7 +127,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
       const json = await res.json()
 
       if (!res.ok) {
-        throw new Error(typeof json.error === 'string' ? json.error : 'Erro ao guardar as alterações')
+        throw new Error(typeof json.error === 'string' ? json.error : tRoom('editForm.saveErrorFallback'))
       }
 
       router.refresh()
@@ -131,14 +135,14 @@ export default function RoomEditForm({ propertyId, room }: Props) {
     }
 
     sileo.promise(submitPromise(), {
-      loading: { title: 'A guardar alterações...' },
+      loading: { title: tRoom('editForm.savingToast') },
       success: { 
-        title: 'Quarto atualizado!', 
-        description: 'Alterações guardadas com sucesso' 
+        title: tRoom('editForm.savedTitle'), 
+        description: tRoom('editForm.savedDesc') 
       },
       error: (err) => ({ 
-        title: 'Erro ao guardar', 
-        description: err instanceof Error ? err.message : 'Tente novamente mais tarde' 
+        title: tRoom('editForm.saveErrorTitle'), 
+        description: err instanceof Error ? err.message : tRoom('editForm.tryLater') 
       })
     })
     .finally(() => setLoading(false))
@@ -148,10 +152,10 @@ export default function RoomEditForm({ propertyId, room }: Props) {
     <form onSubmit={handleSubmit} className="space-y-6">
 
       {/* ── Informações gerais ──────────────────────────────────────── */}
-      <Section title="Informações gerais" icon="info">
+      <Section title={t('generalTitle')} icon="info">
 
         <div>
-          <Label required>Nome do quarto</Label>
+          <Label required>{t('nameLabel')}</Label>
           <input
             type="text"
             required
@@ -162,7 +166,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
         </div>
 
         <div>
-          <Label>Descrição</Label>
+          <Label>{t('descriptionLabel')}</Label>
           <textarea
             rows={3}
             value={form.description}
@@ -173,27 +177,27 @@ export default function RoomEditForm({ propertyId, room }: Props) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label required>Tipo</Label>
+            <Label required>{t('typeLabel')}</Label>
             <select
               required
               value={form.type}
               onChange={(e) => set('type', e.target.value)}
               className={`${inputCls} bg-white`}
             >
-              {ROOM_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
+              {ROOM_TYPES.map((roomType) => (
+                <option key={roomType.value} value={roomType.value}>{tCommon(`roomType.${roomType.key}`)}</option>
               ))}
             </select>
           </div>
           <div>
-            <Label>Estado</Label>
+            <Label>{t('statusLabel')}</Label>
             <select
               value={form.status}
               onChange={(e) => set('status', e.target.value)}
               className={`${inputCls} bg-white`}
             >
-              {ROOM_STATUSES.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
+              {ROOM_STATUSES.map((status) => (
+                <option key={status.value} value={status.value}>{tCommon(`roomStatus.${status.key}`)}</option>
               ))}
             </select>
           </div>
@@ -201,7 +205,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label required>Hóspedes máx.</Label>
+            <Label required>{t('maxGuestsLabel')}</Label>
             <input
               type="number"
               required
@@ -213,7 +217,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
             />
           </div>
           <div>
-            <Label required>Preço por noite (€)</Label>
+            <Label required>{t('priceLabel')}</Label>
             <input
               type="number"
               required
@@ -228,7 +232,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label>Quartos</Label>
+            <Label>{t('bedroomsLabel')}</Label>
             <input
               type="number"
               min={0}
@@ -239,7 +243,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
             />
           </div>
           <div>
-            <Label>Ordem de exibição</Label>
+            <Label>{t('orderLabel')}</Label>
             <input
               type="number"
               min={0}
@@ -252,23 +256,23 @@ export default function RoomEditForm({ propertyId, room }: Props) {
       </Section>
 
       {/* ── Casa de banho ───────────────────────────────────────────── */}
-      <Section title="Casa de banho" icon="bathtub">
+      <Section title={t('bathroomTitle')} icon="bathtub">
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <Label required>Tipo</Label>
+            <Label required>{t('typeLabel')}</Label>
             <select
               required
               value={form.bathroomType}
               onChange={(e) => set('bathroomType', e.target.value)}
               className={`${inputCls} bg-white`}
             >
-              {BATHROOM_TYPES.map((b) => (
-                <option key={b.value} value={b.value}>{b.label}</option>
+              {BATHROOM_TYPES.map((bathroomType) => (
+                <option key={bathroomType.value} value={bathroomType.value}>{tCommon(`bathroomType.${bathroomType.key}`)}</option>
               ))}
             </select>
           </div>
           <div>
-            <Label>Nº de casas de banho</Label>
+            <Label>{t('bathroomsLabel')}</Label>
             <input
               type="number"
               min={0}
@@ -282,12 +286,12 @@ export default function RoomEditForm({ propertyId, room }: Props) {
       </Section>
 
       {/* ── Camas ───────────────────────────────────────────────────── */}
-      <Section title="Camas" icon="bed">
+      <Section title={t('bedsTitle')} icon="bed">
         <BedPicker value={bedsList} onChange={setBedsList} />
       </Section>
 
       {/* ── Serviços incluídos ──────────────────────────────────────── */}
-      <Section title="Serviços incluídos" icon="check_circle">
+      <Section title={t('servicesTitle')} icon="check_circle">
         <ServicesChecklist value={services} onChange={setServices} />
       </Section>
 
@@ -298,13 +302,13 @@ export default function RoomEditForm({ propertyId, room }: Props) {
           disabled={loading}
           className="bg-[#8b1a1a] text-white px-8 py-2.5 rounded-xl font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
         >
-          {loading ? 'A guardar...' : 'Guardar alterações'}
+          {loading ? tCommon('saving') : tRoom('editForm.saveChanges')}
         </button>
         <Link
           href={`/dashboard/properties/${propertyId}/rooms`}
           className="px-6 py-2.5 rounded-xl font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors text-sm"
         >
-          Cancelar
+          {tCommon('cancel')}
         </Link>
       </div>
     </form>

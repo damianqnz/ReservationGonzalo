@@ -3,12 +3,14 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import Link from 'next/link'
 import AccessForm from '@/domains/property/components/AccessForm'
+import { getTranslations } from 'next-intl/server'
 
 interface PageProps {
   params: Promise<{ id: string }>
 }
 
 export default async function PropertyAccessPage({ params }: PageProps) {
+  const t = await getTranslations('Dashboard.properties')
   const session = await auth()
   if (!session?.user) redirect('/login')
 
@@ -42,22 +44,22 @@ export default async function PropertyAccessPage({ params }: PageProps) {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-slate-500">
         <Link href="/dashboard/properties" className="hover:text-[#8b1a1a] transition-colors">
-          Propriedades
+          {t('listTitle')}
         </Link>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
         <span className="text-[#1a1a2e] font-medium">{accessData.title}</span>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#1a1a2e] font-medium">Dados de Acesso</span>
+        <span className="text-[#1a1a2e] font-medium">{t('accessTitle')}</span>
       </div>
 
       {/* Title */}
       <div>
         <h1 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight flex items-center gap-3">
           <span className="material-symbols-outlined text-[#8b1a1a] text-3xl">key</span>
-          Dados de Acesso
+          {t('accessTitle')}
         </h1>
         <p className="text-slate-500 mt-1">
-          {accessData.title} — estes dados são partilhados com os hóspedes no check-in.
+          {t('accessSubtitle', { title: accessData.title })}
         </p>
       </div>
 

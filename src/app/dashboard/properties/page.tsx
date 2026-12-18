@@ -5,23 +5,28 @@ import { BookingStatus, PropertyStatus } from '@/generated/prisma/client'
 import Link from 'next/link'
 import PropertyManageButton from '@/domains/property/components/PropertyManageButton'
 import DeletePropertyButton from '@/domains/property/components/DeletePropertyButton'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { resolveLocale, type Locale } from '@/i18n/config'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function fmtCurrency(amount: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount)
+function fmtCurrency(amount: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
-const STATUS_BADGE: Record<string, { label: string; bg: string; text: string }> = {
-  ACTIVE:   { label: 'Ativa',      bg: 'bg-emerald-50', text: 'text-emerald-700' },
-  DRAFT:    { label: 'Rascunho',   bg: 'bg-slate-100',  text: 'text-slate-600'   },
-  INACTIVE: { label: 'Inativa',    bg: 'bg-amber-50',   text: 'text-amber-700'   },
-  ARCHIVED: { label: 'Arquivada',  bg: 'bg-red-50',     text: 'text-red-700'     },
+const STATUS_BADGE: Record<string, { key: 'active' | 'draft' | 'inactive' | 'archived'; bg: string; text: string }> = {
+  ACTIVE:   { key: 'active',   bg: 'bg-emerald-50', text: 'text-emerald-700' },
+  DRAFT:    { key: 'draft',    bg: 'bg-slate-100',  text: 'text-slate-600'   },
+  INACTIVE: { key: 'inactive', bg: 'bg-amber-50',   text: 'text-amber-700'   },
+  ARCHIVED: { key: 'archived', bg: 'bg-red-50',     text: 'text-red-700'     },
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function PropertiesPage() {
+  const t = await getTranslations('Dashboard.properties')
+  const tCommon = await getTranslations('Dashboard.common')
+  const locale = resolveLocale(await getLocale())
   const session = await auth()
   if (!session?.user) redirect('/login')
 
@@ -66,9 +71,9 @@ export default async function PropertiesPage() {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">Propriedades</h2>
+          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('listTitle')}</h2>
           <p className="text-slate-500 mt-1">
-            {properties.length} propriedade{properties.length !== 1 ? 's' : ''} registada{properties.length !== 1 ? 's' : ''}
+            {t('listCount', { count: properties.length })}
           </p>
         </div>
         <Link
@@ -76,15 +81,15 @@ export default async function PropertiesPage() {
           className="bg-[#8b1a1a] text-white px-6 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95"
         >
           <span className="material-symbols-outlined text-lg">add</span>
-          Nova Propriedade
+          {t('newProperty')}
         </Link>
       </div>
 
       {properties.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-16 text-center">
           <span className="material-symbols-outlined text-4xl text-slate-300">home_work</span>
-          <p className="text-slate-400 mt-2 font-medium">Nenhuma propriedade encontrada.</p>
-          <p className="text-sm text-slate-400 mt-1">Adicione a sua primeira propriedade para começar a receber reservas.</p>
+          <p className="text-slate-400 mt-2 font-medium">{t('emptyTitle')}</p>
+          <p className="text-sm text-slate-400 mt-1">{t('emptySubtitle')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -96,7 +101,8 @@ export default async function PropertiesPage() {
                 ? (property.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount).toFixed(1)
                 : null
             const coverImage = property.images[0]
-            const badge = STATUS_BADGE[property.status] ?? STATUS_BADGE.DRAFT
+            const badgeCfg = STATUS_BADGE[property.status] ?? STATUS_BADGE.DRAFT
+            const badge = { ...badgeCfg, label: tCommon(`propertyStatus.${badgeCfg.key}`) }
 
             return (
               <div
@@ -140,11 +146,11 @@ export default async function PropertiesPage() {
                   {/* Stats row */}
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div className="bg-slate-50 rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reservas</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('statBookings')}</p>
                       <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">{activeBookings}</p>
                     </div>
                     <div className="bg-slate-50 rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Avaliação</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('statRating')}</p>
                       <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">
                         {avgRating ? (
                           <span className="flex items-center justify-center gap-0.5">
@@ -157,8 +163,8 @@ export default async function PropertiesPage() {
                       </p>
                     </div>
                     <div className="bg-slate-50 rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Noite</p>
-                      <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">{fmtCurrency(property.pricePerNight)}</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('statNight')}</p>
+                      <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">{fmtCurrency(property.pricePerNight, locale)}</p>
                     </div>
                   </div>
 
@@ -166,15 +172,15 @@ export default async function PropertiesPage() {
                   <div className="flex items-center gap-4 text-xs text-slate-500">
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm">bed</span>
-                      {property.bedrooms} quarto{property.bedrooms !== 1 ? 's' : ''}
+                      {t('bedrooms', { count: property.bedrooms })}
                     </span>
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm">bathtub</span>
-                      {property.bathrooms} wc
+                      {t('bathrooms', { count: property.bathrooms })}
                     </span>
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm">group</span>
-                      até {property.maxGuests}
+                      {t('upToGuests', { count: property.maxGuests })}
                     </span>
                   </div>
 

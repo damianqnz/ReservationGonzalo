@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Tag, Plus, ToggleLeft, ToggleRight, Trash2, X, Check } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -37,11 +38,11 @@ interface CreateForm {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-const TYPE_LABELS: Record<CouponType, string> = {
-  PERCENTAGE: 'Percentagem',
-  FIXED_AMOUNT: 'Valor fixo',
-  FIRST_BOOKING: '1ª reserva',
-  MULTIPLE_USE: 'Multi-uso',
+const TYPE_LABEL_KEY: Record<CouponType, 'typePercentage' | 'typeFixed' | 'typeFirstBooking' | 'typeMultiple'> = {
+  PERCENTAGE: 'typePercentage',
+  FIXED_AMOUNT: 'typeFixed',
+  FIRST_BOOKING: 'typeFirstBooking',
+  MULTIPLE_USE: 'typeMultiple',
 }
 
 const TYPE_COLORS: Record<CouponType, string> = {
@@ -57,12 +58,12 @@ function formatDiscount(type: CouponType, value: number): string {
   return `${value}%`
 }
 
-function formatCurrency(n: number) {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(n)
+function formatCurrency(n: number, locale: string) {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(n)
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+function formatDate(iso: string, locale: string) {
+  return new Date(iso).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
 const BLANK_FORM: CreateForm = {
@@ -85,6 +86,8 @@ function CreateModal({
   onClose: () => void
   onCreated: (coupon: Coupon) => void
 }) {
+  const t = useTranslations('Dashboard.coupons')
+  const tCommon = useTranslations('Dashboard.common')
   const [form, setForm] = useState<CreateForm>(BLANK_FORM)
   const [saving, setSaving] = useState(false)
 
@@ -117,7 +120,7 @@ function CreateModal({
       const json = await res.json() as { data: { coupon: Coupon } | null; error: unknown }
       
       if (!res.ok || json.error || !json.data) {
-        throw new Error(typeof json.error === 'string' ? json.error : 'Erro ao criar cupão')
+        throw new Error(typeof json.error === 'string' ? json.error : t('createErrorFallback'))
       }
 
       const newCoupon: Coupon = {
@@ -132,14 +135,14 @@ function CreateModal({
     }
 
     sileo.promise(createPromise(), {
-      loading: { title: 'A criar cupão...' },
+      loading: { title: t('creating') },
       success: { 
-        title: 'Cupão criado!', 
-        description: `O código ${form.code.toUpperCase()} já está ativo` 
+        title: t('createdTitle'), 
+        description: t('createdDescription', { code: form.code.toUpperCase() }) 
       },
       error: (err: unknown) => ({
-        title: 'Erro ao criar',
-        description: err instanceof Error ? err.message : 'Tente novamente'
+        title: t('createError'),
+        description: err instanceof Error ? err.message : t('tryAgain')
       })
     })
     .finally(() => setSaving(false))
@@ -149,7 +152,7 @@ function CreateModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
-          <h2 className="text-[17px] font-bold text-[#1a1a2e]">Criar cupão</h2>
+          <h2 className="text-[17px] font-bold text-[#1a1a2e]">{t('createTitle')}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
             <X size={20} />
           </button>
@@ -159,13 +162,13 @@ function CreateModal({
           {/* Code */}
           <div>
             <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-              Código *
+              {t('codeLabel')}
             </label>
             <input
               type="text"
               value={form.code}
               onChange={(e) => set('code', e.target.value.toUpperCase())}
-              placeholder="Ex: VERAO25"
+              placeholder={t('codePlaceholder')}
               required
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] font-mono focus:outline-none focus:border-[#8b1a1a] focus:ring-2 focus:ring-[#8b1a1a]/20 transition"
             />
@@ -174,33 +177,33 @@ function CreateModal({
           {/* Type */}
           <div>
             <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-              Tipo *
+              {t('typeLabel')}
             </label>
             <select
               value={form.type}
               onChange={(e) => set('type', e.target.value as CouponType)}
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] bg-white focus:outline-none focus:border-[#8b1a1a] focus:ring-2 focus:ring-[#8b1a1a]/20 transition"
             >
-              <option value="PERCENTAGE">Percentagem (%)</option>
-              <option value="FIXED_AMOUNT">Valor fixo (€)</option>
-              <option value="FIRST_BOOKING">Primeira reserva (%)</option>
-              <option value="MULTIPLE_USE">Multi-uso (% ou €)</option>
+              <option value="PERCENTAGE">{t('typeOptionPercentage')}</option>
+              <option value="FIXED_AMOUNT">{t('typeOptionFixed')}</option>
+              <option value="FIRST_BOOKING">{t('typeOptionFirst')}</option>
+              <option value="MULTIPLE_USE">{t('typeOptionMultiple')}</option>
             </select>
           </div>
 
           {/* Discount value */}
           <div>
             <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-              Valor do desconto *
-              {(form.type === 'PERCENTAGE' || form.type === 'FIRST_BOOKING') && ' (%)'}
-              {form.type === 'FIXED_AMOUNT' && ' (€)'}
-              {form.type === 'MULTIPLE_USE' && ' (% se < 100, € se ≥ 100)'}
+              {t('discountValueLabel')}
+              {(form.type === 'PERCENTAGE' || form.type === 'FIRST_BOOKING') && t('discountValuePercentSuffix')}
+              {form.type === 'FIXED_AMOUNT' && t('discountValueEuroSuffix')}
+              {form.type === 'MULTIPLE_USE' && t('discountValueMultipleSuffix')}
             </label>
             <input
               type="number"
               value={form.discountValue}
               onChange={(e) => set('discountValue', e.target.value)}
-              placeholder="Ex: 10"
+              placeholder={t('discountPlaceholder')}
               required
               min="0.01"
               step="0.01"
@@ -211,13 +214,13 @@ function CreateModal({
           {/* Description */}
           <div>
             <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-              Descrição (opcional)
+              {t('descriptionLabel')}
             </label>
             <input
               type="text"
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
-              placeholder="Ex: Desconto de verão"
+              placeholder={t('descriptionPlaceholder')}
               maxLength={200}
               className="w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] focus:outline-none focus:border-[#8b1a1a] focus:ring-2 focus:ring-[#8b1a1a]/20 transition"
             />
@@ -227,13 +230,13 @@ function CreateModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-                Máx. utilizações
+                {t('maxUsesLabel')}
               </label>
               <input
                 type="number"
                 value={form.maxUses}
                 onChange={(e) => set('maxUses', e.target.value)}
-                placeholder="Ilimitado"
+                placeholder={t('unlimitedPlaceholder')}
                 min="1"
                 step="1"
                 className="w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] focus:outline-none focus:border-[#8b1a1a] focus:ring-2 focus:ring-[#8b1a1a]/20 transition"
@@ -241,13 +244,13 @@ function CreateModal({
             </div>
             <div>
               <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-                Mín. noites
+                {t('minNightsLabel')}
               </label>
               <input
                 type="number"
                 value={form.minNights}
                 onChange={(e) => set('minNights', e.target.value)}
-                placeholder="Sem mínimo"
+                placeholder={t('noMinPlaceholder')}
                 min="1"
                 step="1"
                 className="w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] focus:outline-none focus:border-[#8b1a1a] focus:ring-2 focus:ring-[#8b1a1a]/20 transition"
@@ -258,13 +261,13 @@ function CreateModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-                Valor mínimo (€)
+                {t('minOrderLabel')}
               </label>
               <input
                 type="number"
                 value={form.minOrderAmount}
                 onChange={(e) => set('minOrderAmount', e.target.value)}
-                placeholder="Sem mínimo"
+                placeholder={t('noMinPlaceholder')}
                 min="0.01"
                 step="0.01"
                 className="w-full h-10 px-3 rounded-lg border border-slate-300 text-[14px] focus:outline-none focus:border-[#8b1a1a] focus:ring-2 focus:ring-[#8b1a1a]/20 transition"
@@ -272,7 +275,7 @@ function CreateModal({
             </div>
             <div>
               <label className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1 block">
-                Expira em
+                {t('expiresLabel')}
               </label>
               <input
                 type="date"
@@ -291,7 +294,7 @@ function CreateModal({
               onClick={onClose}
               className="flex-1 h-11 rounded-xl border border-slate-300 text-[14px] font-semibold text-slate-600 hover:bg-slate-50 transition"
             >
-              Cancelar
+              {tCommon('cancel')}
             </button>
             <button
               type="submit"
@@ -303,7 +306,7 @@ function CreateModal({
               ) : (
                 <>
                   <Check size={16} />
-                  Criar cupão
+                  {t('create')}
                 </>
               )}
             </button>
@@ -317,6 +320,8 @@ function CreateModal({
 // ─── Main Client Component ─────────────────────────────────────────────────────
 
 export default function CouponsClient({ initialCoupons }: { initialCoupons: Coupon[] }) {
+  const t = useTranslations('Dashboard.coupons')
+  const locale = useLocale()
   const [coupons, setCoupons] = useState<Coupon[]>(initialCoupons)
   const [showModal, setShowModal] = useState(false)
   const [toggling, setToggling] = useState<string | null>(null)
@@ -340,13 +345,13 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
   }
 
   async function handleDelete(id: string, code: string) {
-    if (!confirm(`Eliminar cupão "${code}"? Esta ação é irreversível.`)) return
+    if (!confirm(t('deleteConfirm', { code }))) return
     const deletePromise = async () => {
       const res = await fetch(`/api/coupons/${id}`, { method: 'DELETE' })
       const json = await res.json() as { data: unknown; error: string | null }
       
       if (!res.ok || json.error) {
-        throw new Error(json.error ?? 'Não foi possível eliminar o cupão')
+        throw new Error(json.error ?? t('deleteErrorFallback'))
       }
       
       setCoupons((prev) => prev.filter((c) => c.id !== id))
@@ -354,14 +359,14 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
     }
 
     sileo.promise(deletePromise(), {
-      loading: { title: 'A eliminar cupão...' },
+      loading: { title: t('deleting') },
       success: { 
-        title: 'Cupão eliminado', 
-        description: `O código ${code} foi removido com sucesso` 
+        title: t('deletedTitle'), 
+        description: t('deletedDescription', { code }) 
       },
       error: (err: unknown) => ({
-        title: 'Erro ao eliminar',
-        description: err instanceof Error ? err.message : 'Tente novamente'
+        title: t('deleteErrorTitle'),
+        description: err instanceof Error ? err.message : t('tryAgain')
       })
     })
     .finally(() => setDeleting(null))
@@ -382,32 +387,32 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Tag size={22} className="text-[#8b1a1a]" />
-            <h1 className="text-[24px] font-bold text-[#1a1a2e]">Cupões de desconto</h1>
+            <h1 className="text-[24px] font-bold text-[#1a1a2e]">{t('title')}</h1>
           </div>
-          <p className="text-[14px] text-slate-500">Gerir códigos promocionais para as suas reservas</p>
+          <p className="text-[14px] text-slate-500">{t('subtitle')}</p>
         </div>
         <button
           onClick={() => setShowModal(true)}
           className="flex items-center gap-2 h-10 px-4 rounded-xl bg-[#8b1a1a] text-white text-[14px] font-semibold hover:bg-[#6d1414] transition shadow-sm"
         >
           <Plus size={16} />
-          Criar cupão
+          {t('create')}
         </button>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Total de cupões</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{t('statTotal')}</p>
           <p className="text-[28px] font-bold text-[#1a1a2e]">{coupons.length}</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Cupões ativos</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{t('statActive')}</p>
           <p className="text-[28px] font-bold text-emerald-600">{activeCoupons}</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Desconto total gerado</p>
-          <p className="text-[28px] font-bold text-[#8b1a1a]">{formatCurrency(totalDiscountGenerated)}</p>
+          <p className="text-[12px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{t('statDiscount')}</p>
+          <p className="text-[28px] font-bold text-[#8b1a1a]">{formatCurrency(totalDiscountGenerated, locale)}</p>
         </div>
       </div>
 
@@ -416,21 +421,21 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
         {coupons.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Tag size={40} className="text-slate-300 mb-3" />
-            <p className="text-[15px] font-medium text-slate-500">Ainda não existem cupões</p>
-            <p className="text-[13px] text-slate-400 mt-1">Clique em &quot;Criar cupão&quot; para começar</p>
+            <p className="text-[15px] font-medium text-slate-500">{t('emptyTitle')}</p>
+            <p className="text-[13px] text-slate-400 mt-1">{t('emptySubtitle')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50">
-                  <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Código</th>
-                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Tipo</th>
-                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Desconto</th>
-                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Utilizações</th>
-                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Desconto total</th>
-                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Expira</th>
-                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">Estado</th>
+                  <th className="text-left px-5 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thCode')}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thType')}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thDiscount')}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thUses')}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thTotalDiscount')}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thExpires')}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[11px]">{t('thStatus')}</th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -451,7 +456,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                       {/* Type */}
                       <td className="px-4 py-4">
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${TYPE_COLORS[c.type]}`}>
-                          {TYPE_LABELS[c.type]}
+                          {t(TYPE_LABEL_KEY[c.type])}
                         </span>
                       </td>
 
@@ -470,14 +475,14 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
 
                       {/* Total discount */}
                       <td className="px-4 py-4 text-slate-600">
-                        {formatCurrency(c.totalDiscount)}
+                        {formatCurrency(c.totalDiscount, locale)}
                       </td>
 
                       {/* Expires */}
                       <td className="px-4 py-4">
                         {c.expiresAt ? (
                           <span className={isExpired ? 'text-red-500 font-medium' : 'text-slate-600'}>
-                            {formatDate(c.expiresAt)}
+                            {formatDate(c.expiresAt, locale)}
                           </span>
                         ) : (
                           <span className="text-slate-400">—</span>
@@ -491,7 +496,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                             onClick={() => handleToggle(c.id)}
                             disabled={toggling === c.id}
                             className="flex items-center gap-1.5 transition-opacity disabled:opacity-50"
-                            title={c.isActive ? 'Desativar' : 'Ativar'}
+                            title={c.isActive ? t('deactivate') : t('activate')}
                           >
                             {c.isActive ? (
                               <ToggleRight size={22} className="text-emerald-500" />
@@ -501,7 +506,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                           </button>
                           {(isExpired || isExhausted) && (
                             <span className="text-[10px] font-semibold text-red-500 uppercase">
-                              {isExpired ? 'Expirado' : 'Esgotado'}
+                              {isExpired ? t('expired') : t('exhausted')}
                             </span>
                           )}
                         </div>
@@ -513,7 +518,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                           onClick={() => handleDelete(c.id, c.code)}
                           disabled={deleting === c.id}
                           className="text-slate-300 hover:text-red-500 transition-colors disabled:opacity-50"
-                          title="Eliminar cupão"
+                          title={t('deleteCoupon')}
                         >
                           <Trash2 size={16} />
                         </button>

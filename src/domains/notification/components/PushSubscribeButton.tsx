@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Bell, BellOff, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,7 @@ function getSupportedServerSnapshot() {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PushSubscribeButton() {
+  const t = useTranslations('Dashboard.notifications')
   const [status, setStatus] = useState<'idle' | 'loading' | 'subscribed' | 'denied' | 'unsupported'>('idle')
   const supported = useSyncExternalStore(subscribeNoop, isPushSupported, getSupportedServerSnapshot)
 
@@ -111,7 +113,7 @@ export default function PushSubscribeButton() {
   if (!supported || status === 'unsupported') {
     return (
       <p className="text-xs text-slate-400">
-        O seu browser não suporta notificações push.
+        {t('push.unsupported')}
       </p>
     )
   }
@@ -121,14 +123,14 @@ export default function PushSubscribeButton() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-medium text-emerald-600">
           <Bell size={15} />
-          Notificações ativas
+          {t('push.active')}
         </div>
         <button
           onClick={handleUnsubscribe}
           className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#8b1a1a] transition-colors"
         >
           <BellOff size={13} />
-          Desativar
+          {t('push.disable')}
         </button>
       </div>
     )
@@ -137,7 +139,7 @@ export default function PushSubscribeButton() {
   if (status === 'denied') {
     return (
       <p className="text-xs text-amber-600">
-        Permissão negada. Ative nas definições do browser.
+        {t('push.denied')}
       </p>
     )
   }
@@ -153,7 +155,7 @@ export default function PushSubscribeButton() {
       ) : (
         <Bell size={15} />
       )}
-      {status === 'loading' ? 'A ativar...' : 'Ativar notificações no browser'}
+      {status === 'loading' ? t('push.activating') : t('push.enable')}
     </button>
   )
 }

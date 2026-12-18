@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { sileo } from 'sileo'
+import { useTranslations } from 'next-intl'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -16,6 +17,8 @@ interface Props {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function DeletePropertyModal({ property, isOpen, onClose, onDeleted }: Props) {
+  const t = useTranslations('Dashboard.property.delete')
+  const tCommon = useTranslations('Dashboard.common')
   const [confirmation, setConfirmation] = useState('')
   const [loading,      setLoading]      = useState(false)
 
@@ -47,7 +50,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
       const json = await res.json() as { data: unknown; error: string | null }
 
       if (!res.ok) {
-        throw new Error(typeof json.error === 'string' ? json.error : 'Erro ao eliminar')
+        throw new Error(typeof json.error === 'string' ? json.error : t('errorFallback'))
       }
 
       onDeleted()
@@ -56,14 +59,14 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
     }
 
     sileo.promise(deletePromise(), {
-      loading: { title: 'A eliminar propriedade...' },
+      loading: { title: t('deletingToast') },
       success: { 
-        title: 'Propriedade eliminada', 
-        description: `&ldquo;${property.title}&rdquo; foi removida com sucesso` 
+        title: t('deletedTitle'), 
+        description: t('deletedDesc', { title: property.title })
       },
       error: (err: unknown) => ({
-        title: 'Erro ao eliminar',
-        description: err instanceof Error ? err.message : 'Tente novamente'
+        title: t('errorTitle'),
+        description: err instanceof Error ? err.message : t('tryAgain')
       })
     })
     .finally(() => setLoading(false))
@@ -79,7 +82,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight">
-            Eliminar Propriedade
+            {t('modalTitle')}
           </h2>
           <button
             onClick={onClose}
@@ -103,19 +106,19 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
           {/* Warning text */}
           <div className="space-y-3 text-sm text-slate-600">
             <p>
-              Tem a certeza que deseja eliminar{' '}
-              <span className="font-bold text-[#1a1a2e]">&ldquo;{property.title}&rdquo;</span>?
+              {t('confirmBefore')}{' '}
+              <span className="font-bold text-[#1a1a2e]">&ldquo;{property.title}&rdquo;</span>{t('question')}
             </p>
 
             <p className="font-semibold text-slate-700">
-              Esta ação é irreversível e irá eliminar:
+              {t('irreversible')}
             </p>
             <ul className="space-y-1 pl-1">
               {[
-                'Todas as imagens da propriedade',
-                'Todos os quartos e as suas imagens',
-                'Todos os preços e regras configurados',
-                'Os links iCal associados',
+                t('itemImages'),
+                t('itemRooms'),
+                t('itemPricing'),
+                t('itemIcal'),
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2">
                   <span className="text-red-500 mt-0.5 shrink-0">•</span>
@@ -127,7 +130,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
             <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-amber-800">
               <span className="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
               <p className="text-xs">
-                As reservas existentes <strong>NÃO serão eliminadas</strong> por motivos de histórico financeiro.
+                {t('warningBefore')} <strong>{t('warningStrong')}</strong>{t('warningAfter')}
               </p>
             </div>
           </div>
@@ -135,7 +138,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
           {/* Confirmation input */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Para confirmar, escreva o nome da propriedade:
+              {t('confirmLabel')}
             </label>
             <input
               type="text"
@@ -157,7 +160,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
             disabled={loading}
             className="px-5 py-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-40"
           >
-            Cancelar
+            {tCommon('cancel')}
           </button>
           <button
             type="button"
@@ -168,12 +171,12 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
             {loading ? (
               <>
                 <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
-                A eliminar...
+                {t('deleting')}
               </>
             ) : (
               <>
                 <Trash2 size={14} />
-                Eliminar Propriedade
+                {t('deleteButton')}
               </>
             )}
           </button>

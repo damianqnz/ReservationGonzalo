@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,44 +24,37 @@ function getActions(id: string) {
   return [
     {
       icon:        'edit',
-      title:       'Editar Propriedade',
-      description: 'Editar título, descrição, preços e detalhes',
+      actionKey:   'edit',
       href:        `/dashboard/properties/${id}/edit`,
     },
     {
       icon:        'calendar_month',
-      title:       'Ver Reservas',
-      description: 'Ver todas as reservas desta propriedade',
+      actionKey:   'reservations',
       href:        `/dashboard/reservations?propertyId=${id}`,
     },
     {
       icon:        'photo_library',
-      title:       'Imagens',
-      description: 'Gerir fotos da propriedade',
+      actionKey:   'images',
       href:        `/dashboard/properties/${id}/images`,
     },
     {
       icon:        'bed',
-      title:       'Quartos',
-      description: 'Gerir quartos e tipos',
+      actionKey:   'rooms',
       href:        `/dashboard/properties/${id}/rooms`,
     },
     {
       icon:        'sell',
-      title:       'Preços',
-      description: 'Preços e temporadas',
+      actionKey:   'pricing',
       href:        `/dashboard/properties/${id}/pricing`,
     },
     {
       icon:        'event_sync',
-      title:       'iCal',
-      description: 'Sincronizar com Airbnb/Booking',
+      actionKey:   'ical',
       href:        `/dashboard/properties/${id}/ical`,
     },
     {
       icon:        'key',
-      title:       'Acesso',
-      description: 'Dados de acesso e WiFi',
+      actionKey:   'access',
       href:        `/dashboard/properties/${id}/access`,
     },
   ]
@@ -69,6 +63,8 @@ function getActions(id: string) {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PropertyManageModal({ property, isOpen, onClose }: Props) {
+  const t = useTranslations('Dashboard.property.manage')
+  const tCommon = useTranslations('Dashboard.common')
   const router  = useRouter()
   const actions = getActions(property.id)
 
@@ -97,7 +93,7 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Gerir</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('label')}</p>
             <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight truncate max-w-[360px]">
               {property.title}
             </h2>
@@ -121,8 +117,8 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
               <span className="material-symbols-outlined text-3xl text-[#1a1a2e]">
                 {action.icon}
               </span>
-              <span className="text-sm font-bold text-[#1a1a2e]">{action.title}</span>
-              <span className="text-[11px] text-slate-400 leading-snug">{action.description}</span>
+              <span className="text-sm font-bold text-[#1a1a2e]">{t(`actions.${action.actionKey}.title`)}</span>
+              <span className="text-[11px] text-slate-400 leading-snug">{t(`actions.${action.actionKey}.desc`)}</span>
             </button>
           ))}
         </div>
@@ -133,7 +129,7 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
             onClick={onClose}
             className="px-6 py-2 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
           >
-            Fechar
+            {tCommon('close')}
           </button>
         </div>
       </div>

@@ -5,12 +5,15 @@ import { db } from '@/shared/lib/db'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import { type UploadedImage } from '@/domains/property/components/ImageUploader'
 import ImagesClient from '@/domains/property/components/ImagesClient'
+import { getTranslations } from 'next-intl/server'
 
 interface Props {
   params: Promise<{ id: string }>
 }
 
 export default async function PropertyImagesPage({ params }: Props) {
+  const t = await getTranslations('Dashboard.properties')
+  const tCommon = await getTranslations('Dashboard.common')
   const session = await auth()
   if (!session?.user) redirect('/login')
   if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') redirect('/dashboard')
@@ -63,16 +66,16 @@ export default async function PropertyImagesPage({ params }: Props) {
         <Link
           href="/dashboard/properties"
           className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
-          title="Voltar"
+          title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
         <div>
           <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">
-            Imagens — {property.title}
+            {t('imagesTitle', { title: property.title })}
           </h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            Faça upload, reordene e defina a imagem de capa da propriedade.
+            {t('imagesSubtitle')}
           </p>
         </div>
       </div>
@@ -87,7 +90,7 @@ export default async function PropertyImagesPage({ params }: Props) {
       {/* Rooms section (if property has rooms) */}
       {property.hasRooms && property.rooms.length > 0 && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <h3 className="text-base font-bold text-[#1a1a2e] mb-4">Imagens por quarto</h3>
+          <h3 className="text-base font-bold text-[#1a1a2e] mb-4">{t('imagesRoomsTitle')}</h3>
           <div className="space-y-2">
             {property.rooms.map((room) => (
               <Link

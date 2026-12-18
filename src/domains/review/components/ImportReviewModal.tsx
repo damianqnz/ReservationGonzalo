@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { X, Star, AlertCircle } from 'lucide-react'
 import { sileo } from 'sileo'
+import { useTranslations } from 'next-intl'
 
 interface Property {
   id: string
@@ -18,16 +19,18 @@ interface ImportReviewModalProps {
 
 type ReviewSource = 'AIRBNB' | 'BOOKING' | 'MANUAL'
 
-const SOURCES: { id: ReviewSource; label: string }[] = [
-  { id: 'AIRBNB', label: 'Airbnb' },
-  { id: 'BOOKING', label: 'Booking.com' },
-  { id: 'MANUAL', label: 'Outra / Manual' },
+const SOURCES: { id: ReviewSource; labelKey: string }[] = [
+  { id: 'AIRBNB', labelKey: 'Airbnb' },
+  { id: 'BOOKING', labelKey: 'Booking.com' },
+  { id: 'MANUAL', labelKey: 'sourceManualOpt' },
 ]
 
 /**
  * Modal to manually import reviews from external sources.
  */
 export default function ImportReviewModal({ isOpen, onClose, properties, onSuccess }: ImportReviewModalProps) {
+  const t = useTranslations('Dashboard.reviews.importModal')
+  const tCommon = useTranslations('Dashboard.common')
   const [formData, setFormData] = useState({
     propertyId: '',
     source: 'AIRBNB' as ReviewSource,
@@ -46,8 +49,8 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
     
     if (!formData.propertyId || !formData.guestName || !formData.comment) {
       sileo.error({ 
-        title: 'Campos obrigatórios', 
-        description: 'Por favor preencha todos os campos obrigatórios.' 
+        title: t('requiredTitle'), 
+        description: t('requiredDesc') 
       })
       return
     }
@@ -62,12 +65,12 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
 
       const data = await res.json()
       if (data.error) {
-        throw new Error(typeof data.error === 'string' ? data.error : 'Erro na importação. Verifique os dados.')
+        throw new Error(typeof data.error === 'string' ? data.error : t('importErrorFallback'))
       }
 
       sileo.success({ 
-        title: 'Avaliação importada!', 
-        description: 'Já aparece na página da propriedade' 
+        title: t('successTitle'), 
+        description: t('successDesc') 
       })
       
       // Reset form
@@ -84,8 +87,8 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
       onSuccess()
     } catch (error) {
       sileo.error({ 
-        title: 'Erro', 
-        description: (error instanceof Error && error.message) || 'Ocorreu um erro ao importar a avaliação.' 
+        title: t('errorTitle'), 
+        description: (error instanceof Error && error.message) || t('errorDesc') 
       })
     } finally {
       setIsSubmitting(false)
@@ -98,13 +101,13 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
           <div>
-            <h2 className="text-xl font-bold text-navy-900">Importar avaliação externa</h2>
-            <p className="text-sm text-slate-500">Adicione manualmente avaliações de outras plataformas</p>
+            <h2 className="text-xl font-bold text-navy-900">{t('title')}</h2>
+            <p className="text-sm text-slate-500">{t('subtitle')}</p>
           </div>
           <button 
             onClick={onClose} 
             className="p-2 hover:bg-slate-100 rounded-lg transition-all"
-            aria-label="Fechar"
+            aria-label={tCommon('close')}
           >
             <X size={20} className="text-slate-400" />
           </button>
@@ -116,7 +119,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
             <AlertCircle className="text-amber-600 shrink-0 mt-0.5" size={20} />
             <p className="text-sm text-amber-800 leading-relaxed">
-              <strong>Atenção:</strong> Apenas importe avaliações reais de hóspedes que efetivamente ficaram no seu alojamento. Avaliações falsas violam os nossos termos de utilização.
+              <strong>{t('warningLabel')}</strong> {t('warningText')}
             </p>
           </div>
 
@@ -124,7 +127,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
             {/* Property */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                Propriedade <span className="text-red-500">*</span>
+                {t('propertyLabel')} <span className="text-red-500">*</span>
               </label>
               <select 
                 required
@@ -132,7 +135,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
                 onChange={(e) => setFormData({ ...formData, propertyId: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
               >
-                <option value="">Selecionar propriedade...</option>
+                <option value="">{t('selectProperty')}</option>
                 {properties.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
             </div>
@@ -140,7 +143,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
             {/* Source */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                Fonte <span className="text-red-500">*</span>
+                {t('sourceLabel')} <span className="text-red-500">*</span>
               </label>
               <select 
                 required
@@ -148,19 +151,19 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
                 onChange={(e) => setFormData({ ...formData, source: e.target.value as ReviewSource })}
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
               >
-                {SOURCES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                {SOURCES.map(s => <option key={s.id} value={s.id}>{s.labelKey === 'Airbnb' ? 'Airbnb' : s.labelKey === 'Booking.com' ? 'Booking.com' : t(s.labelKey)}</option>)}
               </select>
             </div>
 
             {/* Guest Name */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                Nome do hóspede <span className="text-red-500">*</span>
+                {t('guestNameLabel')} <span className="text-red-500">*</span>
               </label>
               <input 
                 type="text"
                 required
-                placeholder="Ex: João Silva"
+                placeholder={t('guestNamePlaceholder')}
                 value={formData.guestName}
                 onChange={(e) => setFormData({ ...formData, guestName: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
@@ -170,7 +173,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
             {/* Rating */}
             <div className="space-y-1.5">
               <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                Classificação <span className="text-red-500">*</span>
+                {t('ratingLabel')} <span className="text-red-500">*</span>
               </label>
               <div className="flex items-center gap-2 px-1 py-2">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -193,12 +196,12 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
           {/* Comment */}
           <div className="space-y-1.5">
             <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-              Comentário <span className="text-red-500">*</span>
+              {t('commentLabel')} <span className="text-red-500">*</span>
             </label>
             <textarea 
               required
               rows={4}
-              placeholder="Cole aqui o conteúdo do comentário..."
+              placeholder={t('commentPlaceholder')}
               value={formData.comment}
               onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
               className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all resize-none"
@@ -208,7 +211,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Stay Date */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900">Data da estadia (opcional)</label>
+              <label className="text-sm font-semibold text-navy-900">{t('stayDateLabel')}</label>
               <input 
                 type="date"
                 value={formData.stayDate}
@@ -219,7 +222,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
 
             {/* Original Link */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900">Link original (opcional)</label>
+              <label className="text-sm font-semibold text-navy-900">{t('sourceUrlLabel')}</label>
               <input 
                 type="url"
                 placeholder="https://airbnb.com/rooms/..."
@@ -227,7 +230,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
                 onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })}
                 className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
               />
-              <p className="text-[10px] text-slate-400 mt-1 pl-1">Link para a avaliação original (para referência interna)</p>
+              <p className="text-[10px] text-slate-400 mt-1 pl-1">{t('sourceUrlHint')}</p>
             </div>
           </div>
         </div>
@@ -239,7 +242,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
             onClick={onClose}
             className="px-6 py-2 text-sm font-bold text-slate-600 hover:text-navy-900 transition-all"
           >
-            Cancelar
+            {tCommon('cancel')}
           </button>
           <button 
             type="submit"
@@ -247,7 +250,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
             disabled={isSubmitting}
             className="px-6 py-2.5 bg-navy-900 text-white text-sm font-bold rounded-xl hover:bg-navy-800 transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:active:scale-100"
           >
-            {isSubmitting ? 'A importar...' : 'Importar avaliação'}
+            {isSubmitting ? t('importing') : t('importButton')}
           </button>
         </div>
       </div>

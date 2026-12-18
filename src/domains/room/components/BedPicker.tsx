@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 export const BED_TYPES = [
   'Individual',
@@ -10,12 +11,21 @@ export const BED_TYPES = [
   'Individual + Sofá-cama',
 ]
 
+const BED_KEY: Record<string, 'individual' | 'doubleDeluxe' | 'sofaBed' | 'doubleSofaBed' | 'singleSofaBed'> = {
+  'Individual': 'individual',
+  'Duplo Deluxe': 'doubleDeluxe',
+  'Sofá-cama': 'sofaBed',
+  'Duplo + Sofá-cama': 'doubleSofaBed',
+  'Individual + Sofá-cama': 'singleSofaBed',
+}
+
 interface Props {
   value:    string[]
   onChange: (v: string[]) => void
 }
 
 export default function BedPicker({ value, onChange }: Props) {
+  const t = useTranslations('Dashboard.room.bedPicker')
   const [selected, setSelected] = useState(BED_TYPES[0])
 
   function add() {
@@ -35,8 +45,8 @@ export default function BedPicker({ value, onChange }: Props) {
           onChange={(e) => setSelected(e.target.value)}
           className="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a] bg-white"
         >
-          {BED_TYPES.map((t) => (
-            <option key={t} value={t}>{t}</option>
+          {BED_TYPES.map((bed) => (
+            <option key={bed} value={bed}>{BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}</option>
           ))}
         </select>
         <button
@@ -45,7 +55,7 @@ export default function BedPicker({ value, onChange }: Props) {
           className="flex items-center gap-1.5 px-4 py-2.5 bg-[#1a1a2e] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-base">add</span>
-          Adicionar cama
+          {t('addBed')}
         </button>
       </div>
 
@@ -59,13 +69,13 @@ export default function BedPicker({ value, onChange }: Props) {
             >
               <span className="text-sm text-[#1a1a2e] font-medium flex items-center gap-2">
                 <span className="material-symbols-outlined text-base text-slate-400">bed</span>
-                1× {bed}
+                1× {BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}
               </span>
               <button
                 type="button"
                 onClick={() => remove(i)}
                 className="text-slate-400 hover:text-red-500 transition-colors p-0.5"
-                title="Remover"
+                title={t('remove')}
               >
                 <span className="material-symbols-outlined text-base">close</span>
               </button>
@@ -75,7 +85,7 @@ export default function BedPicker({ value, onChange }: Props) {
       )}
 
       {value.length === 0 && (
-        <p className="text-xs text-slate-400 italic">Nenhuma cama adicionada.</p>
+        <p className="text-xs text-slate-400 italic">{t('empty')}</p>
       )}
     </div>
   )

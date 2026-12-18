@@ -3,8 +3,12 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { computeAnalytics } from '@/domains/analytics/services/analyticsService'
 import AnalyticsClient from '@/domains/analytics/components/AnalyticsClient'
+import { getTranslations } from 'next-intl/server'
 
-export const metadata = { title: 'Análises' }
+export async function generateMetadata() {
+  const t = await getTranslations('Dashboard.analytics')
+  return { title: t('metadataTitle') }
+}
 
 export default async function AnalyticsPage() {
   const session = await auth()

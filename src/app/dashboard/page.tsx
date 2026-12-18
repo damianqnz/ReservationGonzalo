@@ -5,19 +5,21 @@ import { BookingStatus } from '@/generated/prisma/client'
 import StatCard from '@/domains/analytics/components/StatCard'
 import Link from 'next/link'
 import SparklineSection from '@/domains/analytics/components/SparklineSection'
+import { getLocale, getTranslations } from 'next-intl/server'
+import { resolveLocale, type Locale } from '@/i18n/config'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function fmtDate(date: Date): string {
-  return new Date(date).toLocaleDateString('pt-PT', {
+function fmtDate(date: Date, locale: Locale): string {
+  return new Date(date).toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   })
 }
 
-function fmtCurrency(amount: number): string {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(amount)
+function fmtCurrency(amount: number, locale: Locale): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
 function initials(name: string): string {
@@ -29,12 +31,20 @@ function initials(name: string): string {
     .toUpperCase()
 }
 
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  PENDING:  { label: 'Pendente',         color: 'amber'   },
-  CONFIRMED: { label: 'Confirmado',      color: 'emerald' },
-  CANCELLED: { label: 'Cancelado',       color: 'red'     },
-  COMPLETED: { label: 'Concluído',       color: 'blue'    },
-  NO_SHOW:   { label: 'Não Compareceu',  color: 'slate'   },
+const STATUS_COLORS: Record<string, string> = {
+  PENDING:   'amber',
+  CONFIRMED: 'emerald',
+  CANCELLED: 'red',
+  COMPLETED: 'blue',
+  NO_SHOW:   'slate',
+}
+
+const STATUS_KEYS: Record<string, 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'noShow'> = {
+  PENDING:   'pending',
+  CONFIRMED: 'confirmed',
+  CANCELLED: 'cancelled',
+  COMPLETED: 'completed',
+  NO_SHOW:   'noShow',
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -42,6 +52,10 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 export default async function DashboardPage() {
   const session = await auth()
   if (!session?.user) redirect('/login')
+
+  const t = await getTranslations('Dashboard.home')
+  const tCommon = await getTranslations('Dashboard.common')
+  const locale = resolveLocale(await getLocale())
 
   const isAdmin = session.user.role === 'ADMIN'
   const ownerId = session.user.id
@@ -158,11 +172,11 @@ export default async function DashboardPage() {
   ])
 
   // ── Sparkline: last 6 months booking counts ───────────────────────────────
-  const MONTHS_PT_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+  const monthShort = new Intl.DateTimeFormat(locale, { month: 'short' })
   const sparkMonths: { month: string; bookings: number }[] = []
   for (let i = 5; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    sparkMonths.push({ month: MONTHS_PT_SHORT[d.getMonth()], bookings: 0 })
+    sparkMonths.push({ month: monthShort.format(d).replace('.', ''), bookings: 0 })
   }
   const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1)
   const sparkBookings = await db.booking.findMany({
@@ -186,10 +200,10 @@ export default async function DashboardPage() {
       <div className="flex justify-between items-end">
         <div>
           <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">
-            Visão Geral do Painel
+            {t('title')}
           </h2>
           <p className="text-slate-500 mt-1">
-            Bem-vindo de volta. Aqui está o que está a acontecer hoje.
+            {t('subtitle')}
           </p>
         </div>
         <div className="flex gap-3">
@@ -198,7 +212,7 @@ export default async function DashboardPage() {
             className="px-4 py-2 bg-[#1a1a2e] text-white rounded-lg text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-all"
           >
             <span className="material-symbols-outlined text-lg">event_available</span>
-            <span>Ver Reservas</span>
+            <span>{t('viewReservations')}</span>
           </Link>
         </div>
       </div>
@@ -206,33 +220,33 @@ export default async function DashboardPage() {
       {/* Stat Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
-          title="Total de Reservas"
-          value={activeBookings.toLocaleString('pt-PT')}
-          change="Confirmadas + Concluídas"
+          title={t('totalBookings')}
+          value={activeBookings.toLocaleString(locale)}
+          change={t('totalBookingsChange')}
           isPositive={activeBookings > 0}
           icon="event_available"
           color="primary"
         />
         <StatCard
-          title="Receita do Mês"
-          value={fmtCurrency(monthRevenue)}
-          change={`${now.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}`}
+          title={t('monthRevenue')}
+          value={fmtCurrency(monthRevenue, locale)}
+          change={`${now.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`}
           isPositive={monthRevenue > 0}
           icon="payments"
           color="accent"
         />
         <StatCard
-          title="Check-ins Hoje"
-          value={checkInsToday.toLocaleString('pt-PT')}
-          change={checkInsToday > 0 ? 'Chegadas confirmadas' : 'Sem chegadas hoje'}
+          title={t('checkInsToday')}
+          value={checkInsToday.toLocaleString(locale)}
+          change={checkInsToday > 0 ? t('checkInsArrived') : t('noCheckIns')}
           isPositive={checkInsToday > 0}
           icon="login"
           color="primary"
         />
         <StatCard
-          title="Taxa de Ocupação"
+          title={t('occupancyRate')}
           value={`${occupancyRate}%`}
-          change={`Mês ${now.toLocaleDateString('pt-PT', { month: 'long' })}`}
+          change={t('occupancyMonth', { month: now.toLocaleDateString(locale, { month: 'long' }) })}
           isPositive={occupancyRate >= 50}
           icon="hotel"
           color="accent"
@@ -246,10 +260,10 @@ export default async function DashboardPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
             <h3 className="font-bold text-[#1a1a2e] mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined text-emerald-600 text-xl">login</span>
-              Check-ins próximos (7 dias)
+              {t('upcomingCheckInsTitle')}
             </h3>
             {upcomingCheckIns.length === 0 ? (
-              <p className="text-sm text-slate-400 italic">Sem check-ins previstos.</p>
+              <p className="text-sm text-slate-400 italic">{t('upcomingCheckInsEmpty')}</p>
             ) : (
               <ul className="space-y-3">
                 {upcomingCheckIns.map((b) => (
@@ -257,11 +271,11 @@ export default async function DashboardPage() {
                     <div>
                       <p className="font-semibold text-[#1a1a2e]">{b.guestName}</p>
                       <p className="text-xs text-slate-500">
-                        {b.property?.title} · {fmtDate(b.checkIn)}
+                        {b.property?.title} · {fmtDate(b.checkIn, locale)}
                       </p>
                     </div>
                     <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-                      {b.nights} noite{b.nights !== 1 ? 's' : ''}
+                      {t('nights', { count: b.nights })}
                     </span>
                   </li>
                 ))}
@@ -273,10 +287,10 @@ export default async function DashboardPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
             <h3 className="font-bold text-[#1a1a2e] mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined text-[#8b1a1a] text-xl">logout</span>
-              Check-outs próximos (7 dias)
+              {t('upcomingCheckOutsTitle')}
             </h3>
             {upcomingCheckOuts.length === 0 ? (
-              <p className="text-sm text-slate-400 italic">Sem check-outs previstos.</p>
+              <p className="text-sm text-slate-400 italic">{t('upcomingCheckOutsEmpty')}</p>
             ) : (
               <ul className="space-y-3">
                 {upcomingCheckOuts.map((b) => (
@@ -284,11 +298,11 @@ export default async function DashboardPage() {
                     <div>
                       <p className="font-semibold text-[#1a1a2e]">{b.guestName}</p>
                       <p className="text-xs text-slate-500">
-                        {b.property?.title} · {fmtDate(b.checkOut)}
+                        {b.property?.title} · {fmtDate(b.checkOut, locale)}
                       </p>
                     </div>
                     <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-full">
-                      {fmtCurrency(b.totalPrice)}
+                      {fmtCurrency(b.totalPrice, locale)}
                     </span>
                   </li>
                 ))}
@@ -305,14 +319,14 @@ export default async function DashboardPage() {
       <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
         <div className="p-8 border-b border-slate-200 flex justify-between items-center">
           <div>
-            <h3 className="text-xl font-bold text-[#1a1a2e]">Reservas Recentes</h3>
-            <p className="text-sm text-slate-500">Últimas 5 reservas</p>
+            <h3 className="text-xl font-bold text-[#1a1a2e]">{t('recentTitle')}</h3>
+            <p className="text-sm text-slate-500">{t('recentSubtitle')}</p>
           </div>
           <Link
             href="/dashboard/reservations"
             className="text-[#8b1a1a] text-sm font-bold hover:underline"
           >
-            Ver Todas
+            {t('viewAll')}
           </Link>
         </div>
 
@@ -321,9 +335,9 @@ export default async function DashboardPage() {
             <span className="material-symbols-outlined text-4xl text-slate-300">
               event_busy
             </span>
-            <p className="text-slate-400 mt-2">Nenhuma reserva encontrada.</p>
+            <p className="text-slate-400 mt-2">{t('recentEmptyTitle')}</p>
             <p className="text-sm text-slate-400">
-              Quando receber a primeira reserva, aparecerá aqui.
+              {t('recentEmptySubtitle')}
             </p>
           </div>
         ) : (
@@ -331,17 +345,22 @@ export default async function DashboardPage() {
             <table className="w-full text-left">
               <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Código</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Hóspede</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Check-in</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Status</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Valor</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Ação</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableCode')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableGuest')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableCheckIn')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableStatus')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableValue')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {recentBookings.map((res) => {
-                  const s = STATUS_MAP[res.status] ?? { label: res.status, color: 'slate' }
+                  const statusColor = STATUS_COLORS[res.status] ?? 'slate'
+                  const statusKey = STATUS_KEYS[res.status]
+                  const s = {
+                    label: statusKey ? tCommon(`bookingStatus.${statusKey}`) : res.status,
+                    color: statusColor,
+                  }
                   return (
                     <tr key={res.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-8 py-4 font-bold text-[#1a1a2e] text-sm">
@@ -355,13 +374,13 @@ export default async function DashboardPage() {
                           <span className="text-sm font-medium">{res.guestName}</span>
                         </div>
                       </td>
-                      <td className="px-8 py-4 text-sm text-slate-500">{fmtDate(res.checkIn)}</td>
+                      <td className="px-8 py-4 text-sm text-slate-500">{fmtDate(res.checkIn, locale)}</td>
                       <td className="px-8 py-4">
                         <span className={`px-3 py-1 bg-${s.color}-50 text-${s.color}-700 text-xs font-bold rounded-full`}>
                           {s.label}
                         </span>
                       </td>
-                      <td className="px-8 py-4 text-sm font-bold">{fmtCurrency(res.totalPrice)}</td>
+                      <td className="px-8 py-4 text-sm font-bold">{fmtCurrency(res.totalPrice, locale)}</td>
                       <td className="px-8 py-4">
                         <Link
                           href={`/dashboard/reservations?search=${res.confirmationCode}`}

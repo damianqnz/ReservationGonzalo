@@ -2,7 +2,6 @@ import { redirect, notFound } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { getICalUrl } from '@/domains/calendar/services/icalService'
-import { format } from 'date-fns'
 import ICalClient from '@/domains/calendar/components/ICalClient'
 
 export interface ICalSyncRow {
@@ -61,7 +60,7 @@ export default async function ICalPage({ params }: PageProps) {
     id: s.id,
     source: s.source,
     icalUrl: s.icalUrl,
-    lastSyncedAt: s.lastSyncedAt ? format(s.lastSyncedAt, 'yyyy-MM-dd HH:mm') : null,
+    lastSyncedAt: s.lastSyncedAt ? s.lastSyncedAt.toISOString() : null,
     syncedDates: s.syncedDates,
     roomId: s.roomId,
     roomName: s.room?.name ?? null,

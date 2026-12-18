@@ -4,12 +4,15 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import ImageUploader, { type UploadedImage } from '@/domains/property/components/ImageUploader'
+import { getTranslations } from 'next-intl/server'
 
 interface Props {
   params: Promise<{ id: string; roomId: string }>
 }
 
 export default async function RoomImagesPage({ params }: Props) {
+  const t = await getTranslations('Dashboard.rooms')
+  const tCommon = await getTranslations('Dashboard.common')
   const session = await auth()
   if (!session?.user) redirect('/login')
   if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') redirect('/dashboard')
@@ -64,7 +67,7 @@ export default async function RoomImagesPage({ params }: Props) {
         <Link
           href={`/dashboard/properties/${propertyId}/images`}
           className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
-          title="Voltar"
+          title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
@@ -73,10 +76,10 @@ export default async function RoomImagesPage({ params }: Props) {
             {room.property.title}
           </p>
           <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">
-            Imagens — {room.name}
+            {t('imagesTitle', { name: room.name })}
           </h2>
           <p className="text-slate-500 text-sm mt-0.5">
-            Faça upload, reordene e defina a imagem de capa do quarto.
+            {t('imagesSubtitle')}
           </p>
         </div>
       </div>
