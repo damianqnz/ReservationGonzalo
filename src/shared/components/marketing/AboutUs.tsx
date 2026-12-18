@@ -141,7 +141,7 @@ export default async function AboutUs() {
                 <MapPin size={13} className="text-secondary shrink-0" aria-hidden="true" />
                 {t('hero.location')}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent-light border border-accent/30 text-sm text-accent-dark shadow-soft">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-accent/30 text-sm text-primary shadow-soft">
                 <CheckCircle size={13} className="text-accent shrink-0" aria-hidden="true" />
                 {t('hero.verifiedPill')}
               </span>
@@ -286,7 +286,7 @@ export default async function AboutUs() {
                 {houseFeatures.map((feature, i) => (
                   <AnimatedSection key={feature} delay={i * 60}>
                     <li className="flex items-center gap-2 text-sm text-text-secondary">
-                      <div className="w-5 h-5 rounded-full bg-accent-light flex items-center justify-center shrink-0">
+                      <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                         <CheckCircle size={12} className="text-accent" aria-hidden="true" />
                       </div>
                       <span>{t(`house.features.${feature}`)}</span>
@@ -324,8 +324,8 @@ export default async function AboutUs() {
                   {/* group enables icon scale on card hover */}
                   <div className="group bg-surface border border-border rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-3 h-full cursor-default">
                     {/* Icon scales up on card hover via group */}
-                    <div className="w-10 h-10 rounded-lg bg-accent-light flex items-center justify-center group-hover:scale-110 group-hover:bg-accent/20 transition-transform duration-200">
-                      <Icon size={20} className="text-accent-dark" aria-hidden="true" />
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-accent/20 transition-transform duration-200">
+                      <Icon size={20} className="text-primary" aria-hidden="true" />
                     </div>
                     <h3 className="font-display font-semibold text-xl text-text-main">
                       {t(`direct.benefits.${benefit.key}.title`)}
@@ -428,12 +428,12 @@ export default async function AboutUs() {
         </div>
       </section>
 
-      {/* Wave: surface-warm → accent-dark */}
-      <WaveDivider fromBg="bg-surface-warm" toColorVar="--color-accent-dark" variant="tilt" />
+      {/* Wave: surface-warm → surface */}
+      <WaveDivider fromBg="bg-surface-warm" toColorVar="--color-surface" variant="tilt" />
 
       {/* ── 7. CTA FINAL ────────────────────────────────────────────────── */}
-      {/* bg-accent-dark + text-inverse: contrast 7.3:1 — WCAG AAA ✅ */}
-      <section className="bg-accent-dark py-16 md:py-20 lg:py-24 relative overflow-hidden">
+      {/* bg-surface + text-inverse: contrast 7.3:1 — WCAG AAA ✅ */}
+      <section className="bg-surface py-16 md:py-20 lg:py-24 relative overflow-hidden">
 
         {/* Decorative dot grid overlay — purely visual texture */}
         <div
@@ -465,7 +465,7 @@ export default async function AboutUs() {
             </p>
             <Link
               href="/properties"
-              className="inline-flex items-center justify-center h-12 min-h-[44px] px-8 bg-text-inverse text-accent-dark font-semibold rounded-lg hover:bg-primary-light transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-inverse focus-visible:ring-offset-2 focus-visible:ring-offset-accent-dark cursor-pointer"
+              className="inline-flex items-center justify-center h-12 min-h-[44px] px-8 bg-primary text-background font-semibold rounded-lg hover:bg-primary-light transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-inverse focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
             >
               {t('cta.button')}
             </Link>

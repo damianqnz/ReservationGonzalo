@@ -93,7 +93,7 @@ function WaveDivider({
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export default function HelpFaq() {
+export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
   const t = useTranslations('Faq')
   const [searchQuery, setSearchQuery] = useState('')
   const [openCat, setOpenCat] = useState<string | null>('reservas')
@@ -181,10 +181,14 @@ export default function HelpFaq() {
     })
   }
 
+  const Root = embedded ? 'div' : 'main'
+
   return (
     <div className="bg-cream text-text-main antialiased">
-      <main>
+      <Root>
 
+        {!embedded && (
+          <>
         {/* ── HERO ──────────────────────────────────────────────────────── */}
         <section className="bg-cream py-12 md:py-16 lg:py-20">
           <div className="container-main">
@@ -237,6 +241,8 @@ export default function HelpFaq() {
         </section>
 
         <WaveDivider fromBg="bg-cream" toColorVar="--color-surface" />
+          </>
+        )}
 
         {/* ── CATEGORY PILLS ────────────────────────────────────────────── */}
         <section className="bg-surface border-b border-border py-4">
@@ -444,7 +450,7 @@ export default function HelpFaq() {
                                 >
                                   <div className="overflow-hidden">
                                     <div className="px-5 md:px-6 pb-4 pl-[2.75rem] md:pl-12">
-                                      <div className="bg-accent-light/50 border-l-2 border-accent rounded-r-lg px-4 py-3">
+                                      <div className="bg-primary/10 border-l-2 border-accent rounded-r-lg px-4 py-3">
                                         <p className="text-sm text-text-secondary leading-relaxed">
                                           {/* i18n: faq.answer.text */}
                                           {item.a}
@@ -497,7 +503,7 @@ export default function HelpFaq() {
           </div>
         </section>
 
-      </main>
+      </Root>
     </div>
   )
 }

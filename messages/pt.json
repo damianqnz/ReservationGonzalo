@@ -16,7 +16,16 @@
       "about": "Sobre nós",
       "myBookings": "As minhas reservas",
       "signIn": "Iniciar sessão",
-      "userAvatar": "Utilizador"
+      "userAvatar": "Utilizador",
+      "skip": "Saltar para o conteúdo",
+      "mainNav": "Navegação principal",
+      "menuOpen": "Abrir menu",
+      "menuClose": "Fechar menu",
+      "navWalk": "Recorrido",
+      "navRooms": "Habitaciones",
+      "navBook": "Reservar",
+      "navReviews": "Opiniões",
+      "navFaq": "FAQ"
     },
     "Footer": {
       "description": "A redefinir o luxo e o conforto no alojamento de férias de alta gama.",
@@ -2678,5 +2687,67 @@
       "instructionsTitle": "📋 Instruções de chegada",
       "footerStay": "Boa estadia! 😊"
     }
+  },
+  "ScrollWorld": {
+    "railLabel": "Paradas do percurso",
+    "hint": "Deslize para percorrer a casa",
+    "stops": {
+      "chegada": {
+        "eyebrow": "A 400 m da praia",
+        "title": "Casa M&O, a sua casa perto do mar",
+        "body": "Um terreno de 10 × 40 m com pátio frontal, churrasqueira e piscina. Dois cães recebem você: Olaf e Mel."
+      },
+      "sala": {
+        "eyebrow": "Piso térreo",
+        "title": "Uma sala para ficar",
+        "body": "Sala compartilhada no piso térreo, pensada para o reencontro depois da praia."
+      },
+      "cozinha": {
+        "eyebrow": "Cozinha",
+        "title": "Cozinha completa, churrasqueira e lavanderia",
+        "body": "Tudo o que falta para cozinhar em casa durante a estadia: cozinha compartilhada, churrasqueira e lavanderia."
+      },
+      "quarto1": {
+        "eyebrow": "Quarto 1",
+        "title": "Cama de casal",
+        "body": "O único quarto da casa com cama de casal."
+      },
+      "quarto2": {
+        "eyebrow": "Quarto 2",
+        "title": "Duas camas de solteiro",
+        "body": "Um quarto com duas camas de solteiro, ideal para amigos ou crianças."
+      },
+      "quarto3": {
+        "eyebrow": "Quarto 3",
+        "title": "Duas camas de solteiro",
+        "body": "Outro quarto com duas camas de solteiro. No total, a casa recebe até 10 pessoas."
+      },
+      "banheiro": {
+        "eyebrow": "Banheiro compartilhado",
+        "title": "Dois banheiros na casa",
+        "body": "A casa tem dois banheiros; este é o compartilhado, mantido com o mesmo cuidado de sempre."
+      },
+      "varanda": {
+        "eyebrow": "Varanda",
+        "title": "Uma pausa antes da praia",
+        "body": "A varanda da casa: ar, sombra e uma pausa antes de descer para a praia."
+      },
+      "praia": {
+        "eyebrow": "A 400 metros",
+        "title": "A praia a 400 metros",
+        "body": "A Casa M&O fica a 400 m da praia: o mar está a uma caminhada curta da porta."
+      }
+    }
+  },
+  "Rooms": {
+    "eyebrow": "A casa",
+    "title": "A casa, quarto a quarto",
+    "lede": "Quatro quartos e a casa inteira para até 10 pessoas, a 400 metros da praia.",
+    "guests": "Até {count} pessoas",
+    "bathrooms": "{count} banheiros",
+    "book": "Reservar",
+    "placeholder": "Foto em breve",
+    "faqEyebrow": "Dúvidas",
+    "faqTitle": "Perguntas frequentes"
   }
 }

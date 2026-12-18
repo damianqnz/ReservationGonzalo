@@ -424,6 +424,41 @@ export async function deleteProperty(id: string, userId: string, userRole: strin
   }
 }
 
+// ─── getActivePropertyWithRoomsBySlug ─────────────────────────────────────────
+
+/** Returns the ACTIVE property by slug with its ACTIVE rooms (ordered) and their images, or null. */
+export async function getActivePropertyWithRoomsBySlug(slug: string) {
+  try {
+    return await db.property.findUnique({
+      where: { slug, status: PropertyStatus.ACTIVE },
+      select: {
+        id: true,
+        title: true,
+        rooms: {
+          where: { status: RoomStatus.ACTIVE },
+          orderBy: { order: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            maxGuests: true,
+            bathrooms: true,
+            beds: true,
+            bedsList: true,
+            images: {
+              orderBy: { order: 'asc' },
+              select: { id: true, url: true, alt: true },
+            },
+          },
+        },
+      },
+    })
+  } catch (error) {
+    console.error('[PropertyService.getActivePropertyWithRoomsBySlug]', error)
+    return null
+  }
+}
+
 // ─── searchProperties ─────────────────────────────────────────────────────────
 
 /** Returns ACTIVE properties matching date availability and guest count. */

@@ -16,7 +16,16 @@
       "about": "About us",
       "myBookings": "My bookings",
       "signIn": "Sign in",
-      "userAvatar": "User"
+      "userAvatar": "User",
+      "skip": "Skip to content",
+      "mainNav": "Main navigation",
+      "menuOpen": "Open menu",
+      "menuClose": "Close menu",
+      "navWalk": "Walkthrough",
+      "navRooms": "Rooms",
+      "navBook": "Book",
+      "navReviews": "Reviews",
+      "navFaq": "FAQ"
     },
     "Footer": {
       "description": "Redefining luxury and comfort in high-end holiday rentals.",
@@ -2678,5 +2687,67 @@
       "instructionsTitle": "📋 Arrival instructions",
       "footerStay": "Enjoy your stay! 😊"
     }
+  },
+  "ScrollWorld": {
+    "railLabel": "Walkthrough stops",
+    "hint": "Scroll to walk through the house",
+    "stops": {
+      "chegada": {
+        "eyebrow": "400 m from the beach",
+        "title": "Casa M&O, your home near the sea",
+        "body": "A 10 × 40 m plot with a front patio, barbecue and pool. Two dogs welcome you: Olaf and Mel."
+      },
+      "sala": {
+        "eyebrow": "Ground floor",
+        "title": "A living room to stay in",
+        "body": "Shared living room on the ground floor, made for gathering after the beach."
+      },
+      "cozinha": {
+        "eyebrow": "Kitchen",
+        "title": "Full kitchen, barbecue and laundry",
+        "body": "Everything you need to cook at home during your stay: shared kitchen, barbecue and laundry."
+      },
+      "quarto1": {
+        "eyebrow": "Bedroom 1",
+        "title": "Double bed",
+        "body": "The only room in the house with a double bed."
+      },
+      "quarto2": {
+        "eyebrow": "Bedroom 2",
+        "title": "Two single beds",
+        "body": "A room with two single beds, ideal for friends or kids."
+      },
+      "quarto3": {
+        "eyebrow": "Bedroom 3",
+        "title": "Two single beds",
+        "body": "Another room with two single beds. In total, the house hosts up to 10 guests."
+      },
+      "banheiro": {
+        "eyebrow": "Shared bathroom",
+        "title": "Two bathrooms in the house",
+        "body": "The house has two bathrooms; this is the shared one, kept with the same care and cleanliness as the rest."
+      },
+      "varanda": {
+        "eyebrow": "Balcony",
+        "title": "A pause before the beach",
+        "body": "The house balcony: air, shade and a pause before heading down to the beach."
+      },
+      "praia": {
+        "eyebrow": "400 metres away",
+        "title": "The beach, 400 metres away",
+        "body": "Casa M&O is 400 m from the beach: the sea is a short walk from the door."
+      }
+    }
+  },
+  "Rooms": {
+    "eyebrow": "The house",
+    "title": "The house, room by room",
+    "lede": "Four bedrooms and the whole house for up to 10 guests, 400 metres from the beach.",
+    "guests": "Up to {count} guests",
+    "bathrooms": "{count} bathrooms",
+    "book": "Book",
+    "placeholder": "Photo coming soon",
+    "faqEyebrow": "Questions",
+    "faqTitle": "Frequently asked questions"
   }
 }

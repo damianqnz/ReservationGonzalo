@@ -13,7 +13,7 @@ export default async function Hero() {
   const t = await getTranslations("Home.hero");
 
   return (
-    <section className="relative min-h-[560px] md:min-h-[640px] w-full overflow-hidden bg-[#1a1a2e]">
+    <section className="relative min-h-[560px] md:min-h-[640px] w-full overflow-hidden bg-surface">
       <Image
         src="/images/exterior8.jpeg"
         alt={t("imageAlt")}
@@ -27,7 +27,7 @@ export default async function Hero() {
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/35 to-black/80" />
 
       {/* Warm vignette for mood — bottom warm glow */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#2a0a0a]/55 via-transparent to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-background/55 via-transparent to-transparent" />
 
       <div className="relative flex flex-col items-center justify-center min-h-[560px] md:min-h-[640px] px-5 pt-20 pb-28 text-center">
 
