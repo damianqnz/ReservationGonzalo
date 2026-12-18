@@ -1,4 +1,4 @@
-import { BookingStatus } from '@/generated/prisma/client'
+import { BookingStatus, RoomType } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { isDateOverlap, normalizeDate } from '@/shared/utils/date'
 
@@ -84,6 +84,11 @@ export async function checkRoomAvailability(
   const end = normalizeDate(endDate)
 
   return db.$transaction(async (tx) => {
+    const room = await tx.room.findUnique({
+      where: { id: roomId },
+      select: { propertyId: true, type: true },
+    })
+
     const activeBookings = await tx.booking.findMany({
       where: {
         roomId,
@@ -92,11 +97,27 @@ export async function checkRoomAvailability(
       select: { checkIn: true, checkOut: true },
     })
 
-    const hasConflict = activeBookings.some(({ checkIn, checkOut }) =>
-      isDateOverlap(normalizeDate(checkIn), normalizeDate(checkOut), start, end),
-    )
+    const overlaps = ({ checkIn, checkOut }: { checkIn: Date; checkOut: Date }) =>
+      isDateOverlap(normalizeDate(checkIn), normalizeDate(checkOut), start, end)
 
-    if (hasConflict) return false
+    if (activeBookings.some(overlaps)) return false
+
+    // Whole house is unavailable while any individual room is booked (S14)
+    if (room?.type === RoomType.ENTIRE_PLACE) {
+      const siblingBookings = await tx.booking.findMany({
+        where: {
+          status: { in: ACTIVE_STATUSES },
+          room: {
+            propertyId: room.propertyId,
+            type: { not: RoomType.ENTIRE_PLACE },
+            status: 'ACTIVE',
+          },
+        },
+        select: { checkIn: true, checkOut: true },
+      })
+
+      if (siblingBookings.some(overlaps)) return false
+    }
 
     const blockedDate = await tx.roomBlockedDate.findFirst({
       where: {

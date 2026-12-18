@@ -159,7 +159,17 @@ export async function createReservation(input: CreateReservationInput) {
     // Hard availability re-check inside transaction 
     const conflict = await tx.booking.findFirst({
       where: {
-        ...(input.roomId ? { roomId: input.roomId } : { propertyId: input.propertyId, roomId: null }),
+        ...(input.roomId
+          ? room?.type === 'ENTIRE_PLACE'
+            ? {
+                // Whole house also conflicts with any individual room booking (S14)
+                OR: [
+                  { roomId: input.roomId },
+                  { room: { propertyId: input.propertyId, type: { not: 'ENTIRE_PLACE' as const }, status: 'ACTIVE' as const } },
+                ],
+              }
+            : { roomId: input.roomId }
+          : { propertyId: input.propertyId, roomId: null }),
         status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
         checkIn: { lt: checkOut },
         checkOut: { gt: checkIn },
@@ -266,23 +276,35 @@ export async function getReservation(id: string) {
  * Cancels a reservation.
  */
 export async function cancelReservation(id: string) {
-  const cancelled = await db.booking.update({
-    where: { id },
-    data: { status: BookingStatus.CANCELLED },
-    select: { id: true }
-  })
+  return db.$transaction(async (tx) => {
+    const cancelled = await tx.booking.update({
+      where: { id },
+      data: { status: BookingStatus.CANCELLED },
+      select: BOOKING_SELECT,
+    })
 
-  return cancelled
+    await releaseRoomsForCancelledBooking(tx, cancelled)
+
+    return { id: cancelled.id }
+  })
 }
 
 /**
  * Updates a reservation's basic fields (status, notes, etc.)
  */
 export async function updateReservation(id: string, data: Record<string, unknown>) {
-  return db.booking.update({
-    where: { id },
-    data: data as Prisma.BookingUpdateInput,
-    select: BOOKING_SELECT,
+  return db.$transaction(async (tx) => {
+    const booking = await tx.booking.update({
+      where: { id },
+      data: data as Prisma.BookingUpdateInput,
+      select: BOOKING_SELECT,
+    })
+
+    if (booking.status === BookingStatus.CANCELLED) {
+      await releaseRoomsForCancelledBooking(tx, booking)
+    }
+
+    return booking
   })
 }
 
@@ -391,6 +413,27 @@ export async function createManualBooking(input: CreateManualBookingInput) {
  * Blocks all active rooms in a property for a date range, excluding one room.
  * Used when the entire place is booked.
  */
+const ENTIRE_PLACE_BLOCK_REASON = 'Entire place booked'
+
+/**
+ * Releases the room blocks created when a whole-house booking was made.
+ * No-op for bookings of an individual room or of the property itself.
+ */
+async function releaseRoomsForCancelledBooking(
+  tx: Prisma.TransactionClient,
+  booking: { checkIn: Date; checkOut: Date; property: { id: string }; room: { id: string; type: string } | null }
+) {
+  if (booking.room?.type !== 'ENTIRE_PLACE') return
+
+  await tx.roomBlockedDate.deleteMany({
+    where: {
+      room: { propertyId: booking.property.id, id: { not: booking.room.id } },
+      date: { gte: booking.checkIn, lt: booking.checkOut },
+      reason: ENTIRE_PLACE_BLOCK_REASON,
+    },
+  })
+}
+
 async function blockAllRoomsForDates(
   tx: Prisma.TransactionClient,
   propertyId: string,
@@ -415,7 +458,7 @@ async function blockAllRoomsForDates(
       blocks.push({
         roomId: room.id,
         date: new Date(cursor),
-        reason: 'Entire place booked',
+        reason: ENTIRE_PLACE_BLOCK_REASON,
       })
     }
     cursor.setUTCDate(cursor.getUTCDate() + 1)

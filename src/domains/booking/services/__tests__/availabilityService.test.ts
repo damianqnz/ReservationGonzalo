@@ -99,6 +99,7 @@ describe('checkAvailability', () => {
     // checkRoomAvailability uses $transaction too — configure it for the room check
     ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (tx: unknown) => unknown) =>
       fn({
+        room: { findUnique: jest.fn().mockResolvedValue({ propertyId: 'prop-1', type: 'DOUBLE' }) },
         booking: { findMany: jest.fn().mockResolvedValue([]) },
         roomBlockedDate: { findFirst: jest.fn().mockResolvedValue(null) },
       })
@@ -118,6 +119,7 @@ describe('checkRoomAvailability', () => {
   it('returns true when no bookings or blocked dates', async () => {
     ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (tx: unknown) => unknown) =>
       fn({
+        room: { findUnique: jest.fn().mockResolvedValue({ propertyId: 'prop-1', type: 'DOUBLE' }) },
         booking: { findMany: jest.fn().mockResolvedValue([]) },
         roomBlockedDate: { findFirst: jest.fn().mockResolvedValue(null) },
       })
@@ -128,6 +130,7 @@ describe('checkRoomAvailability', () => {
   it('returns false when a booking overlaps', async () => {
     ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (tx: unknown) => unknown) =>
       fn({
+        room: { findUnique: jest.fn().mockResolvedValue({ propertyId: 'prop-1', type: 'DOUBLE' }) },
         booking: {
           findMany: jest.fn().mockResolvedValue([
             { checkIn: new Date('2025-01-12T00:00:00.000Z'), checkOut: jan20 },
@@ -142,6 +145,7 @@ describe('checkRoomAvailability', () => {
   it('returns true for adjacent dates (checkout = new checkin)', async () => {
     ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (tx: unknown) => unknown) =>
       fn({
+        room: { findUnique: jest.fn().mockResolvedValue({ propertyId: 'prop-1', type: 'DOUBLE' }) },
         booking: {
           findMany: jest.fn().mockResolvedValue([
             { checkIn: jan10, checkOut: jan15 },
@@ -152,5 +156,63 @@ describe('checkRoomAvailability', () => {
     )
     // New request starts exactly when existing ends — should be allowed
     expect(await checkRoomAvailability(roomId, jan15, jan20)).toBe(true)
+  })
+})
+
+// ─── whole house ↔ rooms (S14) ────────────────────────────────────────────────
+
+describe('checkRoomAvailability — ENTIRE_PLACE vs individual rooms', () => {
+  const jan10 = new Date('2025-01-10T00:00:00.000Z')
+  const jan15 = new Date('2025-01-15T00:00:00.000Z')
+  const jan20 = new Date('2025-01-20T00:00:00.000Z')
+  const jan25 = new Date('2025-01-25T00:00:00.000Z')
+
+  // First booking.findMany call = the room's own bookings; second = sibling-room bookings.
+  function mockHouse(
+    type: 'ENTIRE_PLACE' | 'DOUBLE',
+    own: { checkIn: Date; checkOut: Date }[],
+    siblings: { checkIn: Date; checkOut: Date }[],
+    blocked: object | null = null,
+  ) {
+    const findMany = jest.fn().mockResolvedValueOnce(own).mockResolvedValueOnce(siblings)
+    ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (tx: unknown) => unknown) =>
+      fn({
+        room: { findUnique: jest.fn().mockResolvedValue({ propertyId: 'prop-1', type }) },
+        booking: { findMany },
+        roomBlockedDate: { findFirst: jest.fn().mockResolvedValue(blocked) },
+      })
+    )
+    return findMany
+  }
+
+  it('is unavailable when a sibling room has an overlapping booking', async () => {
+    mockHouse('ENTIRE_PLACE', [], [{ checkIn: jan15, checkOut: jan20 }])
+    expect(await checkRoomAvailability('house', jan10, jan20)).toBe(false)
+  })
+
+  it('queries sibling rooms of the same property, active, non-ENTIRE_PLACE, PENDING/CONFIRMED', async () => {
+    const findMany = mockHouse('ENTIRE_PLACE', [], [])
+    await checkRoomAvailability('house', jan10, jan20)
+    expect(findMany).toHaveBeenCalledTimes(2)
+    expect(findMany.mock.calls[1][0].where).toEqual({
+      status: { in: ['PENDING', 'CONFIRMED'] },
+      room: { propertyId: 'prop-1', type: { not: 'ENTIRE_PLACE' }, status: 'ACTIVE' },
+    })
+  })
+
+  it('stays available when the sibling booking is on different dates', async () => {
+    mockHouse('ENTIRE_PLACE', [], [{ checkIn: jan20, checkOut: jan25 }])
+    expect(await checkRoomAvailability('house', jan10, jan20)).toBe(true)
+  })
+
+  it('does not look at siblings for an individual room', async () => {
+    const findMany = mockHouse('DOUBLE', [], [{ checkIn: jan10, checkOut: jan20 }])
+    expect(await checkRoomAvailability('room-1', jan10, jan20)).toBe(true)
+    expect(findMany).toHaveBeenCalledTimes(1)
+  })
+
+  it('whole house booked → sibling room unavailable via its RoomBlockedDate (regression)', async () => {
+    mockHouse('DOUBLE', [], [], { id: 'block-1' })
+    expect(await checkRoomAvailability('room-1', jan10, jan20)).toBe(false)
   })
 })
