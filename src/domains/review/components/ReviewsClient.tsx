@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo } from 'react'
 import { 
   Star, 
   MessageSquare, 
@@ -50,13 +50,22 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
-  const [expandedProperties, setExpandedProperties] = useState<string[]>([])
+  const [expandedProperties, setExpandedProperties] = useState<string[]>(() => {
+    const pendingPropertyIds = new Set(
+      initialReviews
+        .filter(r => !r.isPublished && !r.isRejected)
+        .map(r => r.propertyId),
+    )
+    return Array.from(pendingPropertyIds)
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Update reviews list when initial (from server) changes
-  useEffect(() => {
+  const [prevInitialReviews, setPrevInitialReviews] = useState(initialReviews)
+  if (initialReviews !== prevInitialReviews) {
+    setPrevInitialReviews(initialReviews)
     setReviews(initialReviews)
-  }, [initialReviews])
+  }
 
   // Stats calculation
   const stats = useMemo(() => ({
@@ -96,13 +105,16 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
   }, [filteredReviews])
 
   // Auto-expand properties with pending reviews
-  useEffect(() => {
+  const [prevGroupedReviews, setPrevGroupedReviews] = useState(groupedReviews)
+  if (groupedReviews !== prevGroupedReviews) {
+    setPrevGroupedReviews(groupedReviews)
     const propertyIdsToExpand = groupedReviews
       .filter(g => g.reviews.some(r => !r.isPublished && !r.isRejected))
       .map(g => g.id)
-    
-    setExpandedProperties(prev => Array.from(new Set([...prev, ...propertyIdsToExpand])))
-  }, [groupedReviews])
+    if (propertyIdsToExpand.length > 0) {
+      setExpandedProperties(Array.from(new Set([...expandedProperties, ...propertyIdsToExpand])))
+    }
+  }
 
   const toggleProperty = (id: string) => {
     setExpandedProperties(prev => 

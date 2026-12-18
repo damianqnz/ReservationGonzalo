@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useEffect, useMemo } from 'react'
+import { useRef, useState, useMemo, useSyncExternalStore } from 'react'
 import type { ImageCategory } from '@/generated/prisma/enums'
 import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
@@ -15,6 +15,16 @@ const ORDERED_CATEGORIES = Object.entries(IMAGE_CATEGORIES)
   .sort(([, a], [, b]) => a.order - b.order)
   .map(([key]) => key as ImageCategory)
 
+const subscribeNoop = () => () => {}
+
+function getTipDismissedSnapshot() {
+  return localStorage.getItem(TIP_KEY) === '1'
+}
+
+function getTipDismissedServerSnapshot() {
+  return true
+}
+
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -27,7 +37,13 @@ interface Props {
 
 export default function ImagesClient({ propertyId, propertySlug, initialImages }: Props) {
   const [images,       setImages]       = useState<UploadedImage[]>(initialImages)
-  const [tipDismissed, setTipDismissed] = useState(true)
+  const storedTipDismissed = useSyncExternalStore(
+    subscribeNoop,
+    getTipDismissedSnapshot,
+    getTipDismissedServerSnapshot,
+  )
+  const [tipDismissedLocally, setTipDismissedLocally] = useState(false)
+  const tipDismissed = storedTipDismissed || tipDismissedLocally
   const [expanded,     setExpanded]     = useState<Partial<Record<ImageCategory, boolean>>>(() => {
     const cats = new Set(initialImages.map(img => img.category ?? 'OUTRO'))
     const init: Partial<Record<ImageCategory, boolean>> = {}
@@ -37,10 +53,6 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
   const [activeCat,  setActiveCat]  = useState<ImageCategory | null>(null)
   const [uploadingCat, setUploadingCat] = useState<ImageCategory | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    setTipDismissed(localStorage.getItem(TIP_KEY) === '1')
-  }, [])
 
   // ── Derived ──────────────────────────────────────────────────────────────────
 
@@ -192,7 +204,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
   function dismissTip() {
     localStorage.setItem(TIP_KEY, '1')
-    setTipDismissed(true)
+    setTipDismissedLocally(true)
   }
 
   // ── Render ────────────────────────────────────────────────────────────────

@@ -65,16 +65,14 @@ interface Props {
 }
 
 export default function NotificationPreferences({ onClose }: Props) {
-  const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS)
-  const overlayRef = useRef<HTMLDivElement>(null)
-
-  // Load from localStorage on mount
-  useEffect(() => {
+  const [prefs, setPrefs] = useState<Prefs>(() => {
     try {
       const saved = localStorage.getItem(PREF_KEY)
-      if (saved) setPrefs({ ...DEFAULT_PREFS, ...(JSON.parse(saved) as Partial<Prefs>) })
+      if (saved) return { ...DEFAULT_PREFS, ...(JSON.parse(saved) as Partial<Prefs>) }
     } catch {/* ignore */}
-  }, [])
+    return DEFAULT_PREFS
+  })
+  const overlayRef = useRef<HTMLDivElement>(null)
 
   // Close on Escape
   useEffect(() => {

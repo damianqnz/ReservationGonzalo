@@ -108,20 +108,21 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
   const [availability, setAvailability] = useState<'available' | 'unavailable' | 'unknown'>('unknown')
   const [checking,    setChecking]    = useState(false)
 
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen)
+    if (isOpen) {
+      setForm(EMPTY_FORM)
+      setAvailability('unknown')
+    }
+  }
+
   const selectedProperty = properties.find((p) => p.id === form.propertyId) ?? null
   const nights           = calcNights(form.checkIn, form.checkOut)
   const total            = form.pricePerNight * nights + form.cleaningFee + form.securityDeposit
   const minCheckOut      = form.checkIn
     ? new Date(new Date(form.checkIn).getTime() + 86400000).toISOString().split('T')[0]
     : todayISO()
-
-  // Reset on open
-  useEffect(() => {
-    if (isOpen) {
-      setForm(EMPTY_FORM)
-      setAvailability('unknown')
-    }
-  }, [isOpen])
 
   // Close on Escape
   useEffect(() => {
@@ -131,30 +132,13 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
     return () => document.removeEventListener('keydown', onKey)
   }, [isOpen, loading, onClose])
 
-  // Auto-fill price when property/room changes
-  useEffect(() => {
-    if (!selectedProperty) return
-    const room = selectedProperty.rooms.find((r) => r.id === form.roomId)
-    setForm((prev) => ({
-      ...prev,
-      pricePerNight:   room ? room.pricePerNight : selectedProperty.pricePerNight,
-      cleaningFee:     selectedProperty.cleaningFee,
-      securityDeposit: selectedProperty.securityDeposit,
-    }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.propertyId, form.roomId])
-
   // Check availability when dates + property are set
   useEffect(() => {
-    if (!form.propertyId || !form.checkIn || !form.checkOut || nights <= 0) {
-      setAvailability('unknown')
-      return
-    }
+    if (!form.propertyId || !form.checkIn || !form.checkOut || nights <= 0) return
 
     const target = form.roomId || form.propertyId
     const isRoom = !!form.roomId
 
-    setChecking(true)
     const params = new URLSearchParams({
       ...(isRoom ? { roomId: target } : { propertyId: target }),
       startDate: form.checkIn,
@@ -173,6 +157,16 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  function applyFormChange(next: FormState) {
+    setForm(next)
+    const nextNights = calcNights(next.checkIn, next.checkOut)
+    if (!next.propertyId || !next.checkIn || !next.checkOut || nextNights <= 0) {
+      setAvailability('unknown')
+    } else {
+      setChecking(true)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -267,7 +261,22 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 <select
                   required
                   value={form.propertyId}
-                  onChange={(e) => setForm((p) => ({ ...p, propertyId: e.target.value, roomId: '' }))}
+                  onChange={(e) => {
+                    const propertyId = e.target.value
+                    const property = properties.find((p) => p.id === propertyId) ?? null
+                    applyFormChange({
+                      ...form,
+                      propertyId,
+                      roomId: '',
+                      ...(property
+                        ? {
+                            pricePerNight:   property.pricePerNight,
+                            cleaningFee:     property.cleaningFee,
+                            securityDeposit: property.securityDeposit,
+                          }
+                        : {}),
+                    })
+                  }}
                   className={selectCls}
                 >
                   <option value="">Selecionar propriedade...</option>
@@ -282,7 +291,21 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                   <Label>Quarto</Label>
                   <select
                     value={form.roomId}
-                    onChange={(e) => set('roomId', e.target.value)}
+                    onChange={(e) => {
+                      const roomId = e.target.value
+                      const room = selectedProperty?.rooms.find((r) => r.id === roomId)
+                      applyFormChange({
+                        ...form,
+                        roomId,
+                        ...(selectedProperty
+                          ? {
+                              pricePerNight:   room ? room.pricePerNight : selectedProperty.pricePerNight,
+                              cleaningFee:     selectedProperty.cleaningFee,
+                              securityDeposit: selectedProperty.securityDeposit,
+                            }
+                          : {}),
+                      })
+                    }}
                     className={selectCls}
                   >
                     <option value="">Selecionar quarto...</option>
@@ -308,11 +331,11 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                     value={form.checkIn}
                     onChange={(e) => {
                       const ci = e.target.value
-                      setForm((p) => ({
-                        ...p,
+                      applyFormChange({
+                        ...form,
                         checkIn:  ci,
-                        checkOut: p.checkOut && p.checkOut <= ci ? '' : p.checkOut,
-                      }))
+                        checkOut: form.checkOut && form.checkOut <= ci ? '' : form.checkOut,
+                      })
                     }}
                     className={inputCls}
                   />
@@ -324,7 +347,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                     required
                     min={minCheckOut}
                     value={form.checkOut}
-                    onChange={(e) => set('checkOut', e.target.value)}
+                    onChange={(e) => applyFormChange({ ...form, checkOut: e.target.value })}
                     className={inputCls}
                   />
                 </div>

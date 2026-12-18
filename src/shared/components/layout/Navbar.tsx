@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSession, signOut } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,6 +25,25 @@ const LANGUAGES = [
 ] as const;
 
 type LangCode = (typeof LANGUAGES)[number]["code"];
+
+const LANG_KEY = "lang";
+const langListeners = new Set<() => void>();
+
+function subscribeLang(listener: () => void) {
+  langListeners.add(listener);
+  return () => {
+    langListeners.delete(listener);
+  };
+}
+
+function getLangSnapshot(): LangCode {
+  const saved = localStorage.getItem(LANG_KEY) as LangCode | null;
+  return saved && LANGUAGES.some((l) => l.code === saved) ? saved : "PT";
+}
+
+function getLangServerSnapshot(): LangCode {
+  return "PT";
+}
 
 // ---------------------------------------------------------------------------
 // User avatar helpers
@@ -238,7 +257,7 @@ function UserMenu() {
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [activeLang, setActiveLang] = useState<LangCode>("PT");
+  const activeLang = useSyncExternalStore(subscribeLang, getLangSnapshot, getLangServerSnapshot);
   const [langOpen, setLangOpen] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
@@ -248,13 +267,6 @@ export default function Navbar() {
     const handleScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("lang") as LangCode | null;
-    if (saved && LANGUAGES.some((l) => l.code === saved)) {
-      setActiveLang(saved);
-    }
   }, []);
 
   useEffect(() => {
@@ -268,8 +280,8 @@ export default function Navbar() {
   }, []);
 
   function handleSelectLang(code: LangCode) {
-    setActiveLang(code);
-    localStorage.setItem("lang", code);
+    localStorage.setItem(LANG_KEY, code);
+    for (const listener of langListeners) listener();
     setLangOpen(false);
 
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);

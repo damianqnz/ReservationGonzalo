@@ -47,9 +47,21 @@ export default function SearchFilters({
   const btnRef   = useRef<HTMLButtonElement>(null)
 
   // Sync drafts when props change (e.g. after navigation)
-  useEffect(() => { setDStatus(currentStatus) },     [currentStatus])
-  useEffect(() => { setDProperty(currentPropertyId) }, [currentPropertyId])
-  useEffect(() => { setDDate(currentDateRange) },    [currentDateRange])
+  const [prevStatus,     setPrevStatus]     = useState(currentStatus)
+  const [prevPropertyId, setPrevPropertyId] = useState(currentPropertyId)
+  const [prevDateRange,  setPrevDateRange]  = useState(currentDateRange)
+  if (currentStatus !== prevStatus) {
+    setPrevStatus(currentStatus)
+    setDStatus(currentStatus)
+  }
+  if (currentPropertyId !== prevPropertyId) {
+    setPrevPropertyId(currentPropertyId)
+    setDProperty(currentPropertyId)
+  }
+  if (currentDateRange !== prevDateRange) {
+    setPrevDateRange(currentDateRange)
+    setDDate(currentDateRange)
+  }
 
   // Close on outside click
   useEffect(() => {
