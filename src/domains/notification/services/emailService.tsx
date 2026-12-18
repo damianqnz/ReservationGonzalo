@@ -10,7 +10,7 @@ import {
   Button,
   Hr,
   Heading,
-} from '@react-email/components'
+} from 'react-email'
 
 // ─── Resend singleton ─────────────────────────────────────────────────────────
 
