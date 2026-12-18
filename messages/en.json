@@ -2748,6 +2748,20 @@
     "book": "Book",
     "placeholder": "Photo coming soon",
     "faqEyebrow": "Questions",
-    "faqTitle": "Frequently asked questions"
+    "faqTitle": "Frequently asked questions",
+    "names": {
+      "whole": "Whole house",
+      "room1": "Bedroom 1",
+      "room2": "Bedroom 2",
+      "room3": "Bedroom 3",
+      "room4": "Bedroom 4"
+    },
+    "beds": {
+      "double": "1 double bed",
+      "twin": "2 single beds",
+      "whole": "1 double bed + 3 bedrooms with 2 single beds each"
+    },
+    "metaTitle": "Casa M&O — a house 400 m from the beach, Parede",
+    "metaDescription": "House with 4 bedrooms, 2 bathrooms, pool and barbecue 400 metres from the beach, in Parede, Cascais. Up to 10 guests."
   }
 }

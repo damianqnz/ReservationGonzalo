@@ -5,6 +5,21 @@ import { RoomType } from '@/generated/prisma/client'
 import { getActivePropertyWithRoomsBySlug } from '@/domains/property/services/propertyService'
 
 const PROPERTY_SLUG = 'casa-mo'
+const WHOLE_HOUSE_POSTER = '/world/stop-0-exterior.webp'
+
+// DB room names and bedsList are stored in Portuguese; map the known values to i18n keys.
+const ROOM_NAME_KEYS: Record<string, string> = {
+  'Casa completa': 'whole',
+  'Quarto 1': 'room1',
+  'Quarto 2': 'room2',
+  'Quarto 3': 'room3',
+  'Quarto 4': 'room4',
+}
+const BEDS_KEYS: Record<string, string> = {
+  '1 cama de casal': 'double',
+  '2 camas de solteiro': 'twin',
+  '1 cama de casal + 3 quartos com 2 camas de solteiro': 'whole',
+}
 
 /** Home section with one card per active room of the house; renders nothing if the property is missing. */
 export default async function RoomsSection() {
@@ -36,6 +51,11 @@ export default async function RoomsSection() {
           {property.rooms.map((room) => {
             const isWhole = room.type === RoomType.ENTIRE_PLACE
             const image = room.images[0]
+            const nameKey = ROOM_NAME_KEYS[room.name]
+            const roomName = nameKey ? t(`names.${nameKey}`) : room.name
+            const bedsKey = room.bedsList ? BEDS_KEYS[room.bedsList] : undefined
+            const bedsLabel = bedsKey ? t(`beds.${bedsKey}`) : room.bedsList
+            const cardImage = isWhole ? { url: WHOLE_HOUSE_POSTER, alt: roomName } : image
             return (
               <li
                 key={room.id}
@@ -46,31 +66,31 @@ export default async function RoomsSection() {
                     : 'bg-surface ring-1 ring-black/5'
                 }`}
               >
-                {!isWhole && (
-                  <div className="relative aspect-[4/3] w-full bg-surface">
-                    {image ? (
-                      <Image
-                        src={image.url}
-                        alt={image.alt ?? room.name}
-                        fill
-                        sizes="(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black/[0.04] text-text-muted">
-                        <BedDouble size={36} aria-hidden="true" />
-                        <span className="font-body text-sm">{t('placeholder')}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <div
+                  className={`relative w-full bg-surface ${isWhole ? 'aspect-[16/9] lg:aspect-[21/9]' : 'aspect-[4/3]'}`}
+                >
+                  {cardImage ? (
+                    <Image
+                      src={cardImage.url}
+                      alt={cardImage.alt ?? roomName}
+                      fill
+                      sizes={isWhole ? '100vw' : '(min-width: 1024px) 384px, (min-width: 640px) 50vw, 100vw'}
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-black/[0.04] text-text-muted">
+                      <BedDouble size={36} aria-hidden="true" />
+                      <span className="font-body text-sm">{t('placeholder')}</span>
+                    </div>
+                  )}
+                </div>
 
                 <div className={`flex flex-1 flex-col gap-3 p-6 ${isWhole ? 'lg:p-10' : ''}`}>
-                  <h3 className="font-display text-xl font-bold text-text-main">{room.name}</h3>
-                  {room.bedsList && (
+                  <h3 className="font-display text-xl font-bold text-text-main">{roomName}</h3>
+                  {bedsLabel && (
                     <p className="flex items-start gap-2 font-body text-sm text-text-muted">
                       <BedDouble size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-                      {room.bedsList}
+                      {bedsLabel}
                     </p>
                   )}
                   <p className="flex items-center gap-2 font-body text-sm text-text-muted">

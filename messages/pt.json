@@ -2748,6 +2748,20 @@
     "book": "Reservar",
     "placeholder": "Foto em breve",
     "faqEyebrow": "Dúvidas",
-    "faqTitle": "Perguntas frequentes"
+    "faqTitle": "Perguntas frequentes",
+    "names": {
+      "whole": "Casa completa",
+      "room1": "Quarto 1",
+      "room2": "Quarto 2",
+      "room3": "Quarto 3",
+      "room4": "Quarto 4"
+    },
+    "beds": {
+      "double": "1 cama de casal",
+      "twin": "2 camas de solteiro",
+      "whole": "1 cama de casal + 3 quartos com 2 camas de solteiro"
+    },
+    "metaTitle": "Casa M&O — casa a 400 m da praia, Parede",
+    "metaDescription": "Casa com 4 quartos, 2 banheiros, piscina e churrasqueira a 400 metros da praia, em Parede, Cascais. Até 10 pessoas."
   }
 }

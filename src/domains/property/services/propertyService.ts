@@ -434,6 +434,10 @@ export async function getActivePropertyWithRoomsBySlug(slug: string) {
       select: {
         id: true,
         title: true,
+        city: true,
+        country: true,
+        bedrooms: true,
+        maxGuests: true,
         rooms: {
           where: { status: RoomStatus.ACTIVE },
           orderBy: { order: 'asc' },

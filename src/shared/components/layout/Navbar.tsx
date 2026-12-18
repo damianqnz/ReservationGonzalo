@@ -31,7 +31,7 @@ const LANGUAGES = [
 
 type LangCode = (typeof LANGUAGES)[number]["code"];
 
-type NavKey = "navWalk" | "navRooms" | "navBook" | "navReviews" | "navFaq";
+type NavKey = "navWalk" | "navRooms" | "navReviews" | "navFaq";
 
 const NAV_ITEMS: ReadonlyArray<{
   key: NavKey;
@@ -43,7 +43,6 @@ const NAV_ITEMS: ReadonlyArray<{
 }> = [
   { key: "navWalk", href: "/#recorrido", spy: "#recorrido" },
   { key: "navRooms", href: "/#habitaciones", spy: "#habitaciones" },
-  { key: "navBook", href: "/#reservar", spy: "#reservar" },
   { key: "navReviews", href: "/#avaliacoes", spy: "#avaliacoes" },
   { key: "navFaq", href: "/faq", path: "/faq" },
 ];
