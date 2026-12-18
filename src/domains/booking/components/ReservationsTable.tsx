@@ -11,37 +11,37 @@ import { useLocale, useTranslations } from 'next-intl'
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG: Record<string, { key: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'noShow'; cls: string }> = {
-  PENDING:   { key: 'pending',   cls: 'bg-amber-50 text-amber-700'    },
-  CONFIRMED: { key: 'confirmed', cls: 'bg-emerald-50 text-emerald-700' },
-  CANCELLED: { key: 'cancelled', cls: 'bg-red-50 text-red-700'        },
-  COMPLETED: { key: 'completed', cls: 'bg-slate-100 text-slate-600'   },
-  NO_SHOW:   { key: 'noShow',    cls: 'bg-slate-100 text-slate-600'   },
+  PENDING:   { key: 'pending',   cls: 'bg-amber-500/10 text-amber-400'    },
+  CONFIRMED: { key: 'confirmed', cls: 'bg-emerald-500/10 text-emerald-400' },
+  CANCELLED: { key: 'cancelled', cls: 'bg-red-500/10 text-red-400'        },
+  COMPLETED: { key: 'completed', cls: 'bg-white/5 text-text-main'   },
+  NO_SHOW:   { key: 'noShow',    cls: 'bg-white/5 text-text-main'   },
 }
 
 const SOURCE_CONFIG: Record<string, { key: 'direct' | 'airbnb' | 'booking' | 'manual'; cls: string }> = {
-  DIRECT:  { key: 'direct',  cls: 'bg-emerald-50 text-emerald-700' },
-  AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-50 text-orange-700'  },
-  BOOKING: { key: 'booking', cls: 'bg-blue-50 text-blue-700'      },
-  MANUAL:  { key: 'manual',  cls: 'bg-slate-100 text-slate-500'   },
+  DIRECT:  { key: 'direct',  cls: 'bg-emerald-500/10 text-emerald-400' },
+  AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-500/10 text-orange-400'  },
+  BOOKING: { key: 'booking', cls: 'bg-blue-500/10 text-blue-400'      },
+  MANUAL:  { key: 'manual',  cls: 'bg-white/5 text-text-muted'   },
 }
 
 const ROOM_TYPE_CONFIG: Record<string, { key: 'entirePlace' | 'double' | 'single' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'; cls: string }> = {
-  ENTIRE_PLACE:  { key: 'entirePlace', cls: 'bg-[#8b1a1a] text-white'          },
-  DOUBLE:        { key: 'double',      cls: 'bg-slate-100 text-slate-600'       },
-  SINGLE:        { key: 'single',      cls: 'bg-slate-100 text-slate-600'       },
-  TWIN:          { key: 'twin',        cls: 'bg-slate-100 text-slate-600'       },
-  SUITE:         { key: 'suite',       cls: 'bg-purple-50 text-purple-700'      },
-  JUNIOR_SUITE:  { key: 'juniorSuite', cls: 'bg-purple-50 text-purple-700'      },
-  FAMILY:        { key: 'family',      cls: 'bg-slate-100 text-slate-600'       },
-  STUDIO:        { key: 'studio',      cls: 'bg-slate-100 text-slate-600'       },
+  ENTIRE_PLACE:  { key: 'entirePlace', cls: 'bg-primary text-background'          },
+  DOUBLE:        { key: 'double',      cls: 'bg-white/5 text-text-main'       },
+  SINGLE:        { key: 'single',      cls: 'bg-white/5 text-text-main'       },
+  TWIN:          { key: 'twin',        cls: 'bg-white/5 text-text-main'       },
+  SUITE:         { key: 'suite',       cls: 'bg-purple-500/10 text-purple-400'      },
+  JUNIOR_SUITE:  { key: 'juniorSuite', cls: 'bg-purple-500/10 text-purple-400'      },
+  FAMILY:        { key: 'family',      cls: 'bg-white/5 text-text-main'       },
+  STUDIO:        { key: 'studio',      cls: 'bg-white/5 text-text-main'       },
 }
 
 const PROPERTY_TYPE_CONFIG: Record<string, { key: 'apartment' | 'house' | 'villa' | 'studio' | 'room'; cls: string }> = {
-  APARTMENT: { key: 'apartment', cls: 'bg-slate-100 text-slate-600' },
-  HOUSE:     { key: 'house',     cls: 'bg-slate-100 text-slate-600' },
-  VILLA:     { key: 'villa',     cls: 'bg-slate-100 text-slate-600' },
-  STUDIO:    { key: 'studio',    cls: 'bg-slate-100 text-slate-600' },
-  ROOM:      { key: 'room',      cls: 'bg-slate-100 text-slate-600' },
+  APARTMENT: { key: 'apartment', cls: 'bg-white/5 text-text-main' },
+  HOUSE:     { key: 'house',     cls: 'bg-white/5 text-text-main' },
+  VILLA:     { key: 'villa',     cls: 'bg-white/5 text-text-main' },
+  STUDIO:    { key: 'studio',    cls: 'bg-white/5 text-text-main' },
+  ROOM:      { key: 'room',      cls: 'bg-white/5 text-text-main' },
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -198,12 +198,12 @@ export default function ReservationsTable({
 
       {bookings.length === 0 ? (
         <div className="p-16 text-center">
-          <span className="material-symbols-outlined text-4xl text-slate-300">event_busy</span>
-          <p className="text-slate-400 mt-2 font-medium">{t('table.empty')}</p>
+          <span className="material-symbols-outlined text-4xl text-text-muted">event_busy</span>
+          <p className="text-text-muted mt-2 font-medium">{t('table.empty')}</p>
           {(search || statusFilter || propertyId || dateRange) && (
             <Link
               href="/dashboard/reservations"
-              className="mt-4 inline-block text-sm font-bold text-[#8b1a1a] hover:underline"
+              className="mt-4 inline-block text-sm font-bold text-primary hover:underline"
             >
               {t('table.clearFilters')}
             </Link>
@@ -212,29 +212,29 @@ export default function ReservationsTable({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-slate-50">
+            <thead className="bg-white/5">
               <tr>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thId')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thClient')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thStay')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thUnit')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thPax')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thChannel')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thStatus')}</th>
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('table.thActions')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thId')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thClient')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thStay')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thUnit')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thPax')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thChannel')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thStatus')}</th>
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thActions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-white/10">
               {bookings.map((res) => {
                 const effectiveStatus = localStatuses[res.id] ?? res.status
                 const statusRaw = STATUS_CONFIG[effectiveStatus]
                 const statusCfg = statusRaw
                   ? { label: tCommon(`bookingStatus.${statusRaw.key}`), cls: statusRaw.cls }
-                  : { label: effectiveStatus, cls: 'bg-slate-100 text-slate-600' }
+                  : { label: effectiveStatus, cls: 'bg-white/5 text-text-main' }
                 const sourceRaw = SOURCE_CONFIG[res.source]
                 const sourceCfg = sourceRaw
                   ? { label: sourceRaw.key === 'direct' ? t('table.sourceDirect') : tCommon(`source.${sourceRaw.key}`), cls: sourceRaw.cls }
-                  : { label: res.source, cls: 'bg-slate-100 text-slate-600' }
+                  : { label: res.source, cls: 'bg-white/5 text-text-main' }
                 const actions    = getActions({ ...res, status: effectiveStatus })
                 const todayArrival = res.status === 'CONFIRMED' && isToday(res.checkIn) && !res.checkedInAt
 
@@ -243,40 +243,40 @@ export default function ReservationsTable({
                 const roomRaw = res.room ? ROOM_TYPE_CONFIG[res.room.type] : undefined
                 const propRaw = !res.room ? PROPERTY_TYPE_CONFIG[res.property.type] : undefined
                 const unitType = res.room
-                  ? (roomRaw ? { label: t(`table.roomTypes.${roomRaw.key}`), cls: roomRaw.cls } : { label: res.room.type, cls: 'bg-slate-100 text-slate-600' })
-                  : (propRaw ? { label: t(`table.propertyTypes.${propRaw.key}`), cls: propRaw.cls } : { label: res.property.type, cls: 'bg-slate-100 text-slate-600' })
+                  ? (roomRaw ? { label: t(`table.roomTypes.${roomRaw.key}`), cls: roomRaw.cls } : { label: res.room.type, cls: 'bg-white/5 text-text-main' })
+                  : (propRaw ? { label: t(`table.propertyTypes.${propRaw.key}`), cls: propRaw.cls } : { label: res.property.type, cls: 'bg-white/5 text-text-main' })
 
                 return (
                   <tr
                     key={res.id}
-                    className={`hover:bg-slate-50 transition-colors ${todayArrival ? 'border-l-4 border-[#8b1a1a]' : ''}`}
+                    className={`hover:bg-white/5 transition-colors ${todayArrival ? 'border-l-4 border-primary' : ''}`}
                   >
                     {/* ID */}
-                    <td className="px-5 py-4 font-mono font-bold text-[#1a1a2e] text-sm">
+                    <td className="px-5 py-4 font-mono font-bold text-text-main text-sm">
                       #{res.confirmationCode.slice(-6)}
                     </td>
 
                     {/* Cliente */}
                     <td className="px-5 py-4">
-                      <p className="font-semibold text-[#1a1a2e] text-sm">{res.guestName}</p>
-                      <p className="text-[11px] text-slate-400">{res.guestEmail}</p>
+                      <p className="font-semibold text-text-main text-sm">{res.guestName}</p>
+                      <p className="text-[11px] text-text-muted">{res.guestEmail}</p>
                     </td>
 
                     {/* Estadia */}
-                    <td className="px-5 py-4 text-sm text-slate-600 whitespace-nowrap">
+                    <td className="px-5 py-4 text-sm text-text-main whitespace-nowrap">
                       {fmtEstadia(res.checkIn, res.checkOut, res.nights, locale, (v) => t('table.staySameMonth', v), (v) => t('table.stayDifferentMonth', v))}
                     </td>
 
                     {/* Unidade */}
                     <td className="px-5 py-4">
-                      <p className="text-sm font-medium text-[#1a1a2e]">{unitName}</p>
+                      <p className="text-sm font-medium text-text-main">{unitName}</p>
                       <span className={`mt-1 inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${unitType.cls}`}>
                         {unitType.label}
                       </span>
                     </td>
 
                     {/* Pax */}
-                    <td className="px-5 py-4 text-sm text-slate-600 text-center">
+                    <td className="px-5 py-4 text-sm text-text-main text-center">
                       {t('table.pax', { count: res.guestCount })}
                     </td>
 
@@ -300,7 +300,7 @@ export default function ReservationsTable({
                         {/* Ver */}
                         <button
                           onClick={() => setDetailBooking(res)}
-                          className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-[#1a1a2e] transition-all"
+                          className="p-1.5 hover:bg-white/5 rounded-lg text-text-muted hover:text-text-main transition-all"
                           title={t('table.view')}
                         >
                           <span className="material-symbols-outlined text-lg">visibility</span>
@@ -312,8 +312,8 @@ export default function ReservationsTable({
                             onClick={() => setCheckInBooking(res)}
                             className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
                               todayArrival
-                                ? 'bg-[#8b1a1a] text-white hover:bg-[#6b1414]'
-                                : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                ? 'bg-primary text-background hover:bg-primary/90'
+                                : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/15'
                             }`}
                             title={t('table.doCheckin')}
                           >
@@ -326,7 +326,7 @@ export default function ReservationsTable({
                         {actions.checkout && (
                           <button
                             onClick={() => handleCheckOut(res)}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/5 text-text-main hover:bg-white/10 transition-all"
                             title={t('table.doCheckout')}
                           >
                             <span className="material-symbols-outlined text-sm">logout</span>
@@ -338,7 +338,7 @@ export default function ReservationsTable({
                         {actions.cancel && (
                           <button
                             onClick={() => handleCancel(res)}
-                            className="p-1.5 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-600 transition-all"
+                            className="p-1.5 hover:bg-red-500/10 rounded-lg text-text-muted hover:text-red-400 transition-all"
                             title={t('table.cancelBooking')}
                           >
                             <span className="material-symbols-outlined text-lg">cancel</span>
@@ -356,15 +356,15 @@ export default function ReservationsTable({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="px-8 py-4 border-t border-slate-200 flex items-center justify-between text-sm">
-          <p className="text-slate-500">
+        <div className="px-8 py-4 border-t border-white/10 flex items-center justify-between text-sm">
+          <p className="text-text-muted">
             {t('table.pagination', { page, totalPages, total })}
           </p>
           <div className="flex gap-2">
             {page > 1 && (
               <Link
                 href={paginationHref(page - 1)}
-                className="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium"
+                className="px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5 font-medium"
               >
                 {t('table.previous')}
               </Link>
@@ -372,7 +372,7 @@ export default function ReservationsTable({
             {page < totalPages && (
               <Link
                 href={paginationHref(page + 1)}
-                className="px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium"
+                className="px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5 font-medium"
               >
                 {t('table.next')}
               </Link>

@@ -120,14 +120,14 @@ export default function NewRoomPage() {
       <div className="flex items-center gap-4">
         <Link
           href={`/dashboard/properties/${propertyId}/rooms`}
-          className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
+          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
         <div>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('newTitle')}</h2>
-          <p className="text-slate-500 text-sm mt-0.5">{t('newSubtitle')}</p>
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('newTitle')}</h2>
+          <p className="text-text-muted text-sm mt-0.5">{t('newSubtitle')}</p>
         </div>
       </div>
 
@@ -169,7 +169,7 @@ export default function NewRoomPage() {
                 required
                 value={form.type}
                 onChange={(e) => set('type', e.target.value)}
-                className={`${inputCls} bg-white`}
+                className={`${inputCls} bg-surface`}
               >
                 {ROOM_TYPES.map((roomType) => (
                   <option key={roomType.value} value={roomType.value}>{tCommon(`roomType.${roomType.key}`)}</option>
@@ -181,7 +181,7 @@ export default function NewRoomPage() {
               <select
                 value={form.status}
                 onChange={(e) => set('status', e.target.value)}
-                className={`${inputCls} bg-white`}
+                className={`${inputCls} bg-surface`}
               >
                 {ROOM_STATUSES.map((status) => (
                   <option key={status.value} value={status.value}>{tCommon(`roomStatus.${status.key}`)}</option>
@@ -253,7 +253,7 @@ export default function NewRoomPage() {
                 required
                 value={form.bathroomType}
                 onChange={(e) => set('bathroomType', e.target.value)}
-                className={`${inputCls} bg-white`}
+                className={`${inputCls} bg-surface`}
               >
                 {BATHROOM_TYPES.map((bathroomType) => (
                   <option key={bathroomType.value} value={bathroomType.value}>{tCommon(`bathroomType.${bathroomType.key}`)}</option>
@@ -286,7 +286,7 @@ export default function NewRoomPage() {
 
         {/* Error */}
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 rounded-xl px-4 py-3 text-sm">
             {error}
           </div>
         )}
@@ -296,13 +296,13 @@ export default function NewRoomPage() {
           <button
             type="submit"
             disabled={loading}
-            className="bg-[#8b1a1a] text-white px-8 py-2.5 rounded-xl font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+            className="bg-primary text-background px-8 py-2.5 rounded-xl font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
           >
             {loading ? t('creating') : t('create')}
           </button>
           <Link
             href={`/dashboard/properties/${propertyId}/rooms`}
-            className="px-6 py-2.5 rounded-xl font-semibold text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors text-sm"
+            className="px-6 py-2.5 rounded-xl font-semibold text-text-main border border-white/10 hover:bg-white/5 transition-colors text-sm"
           >
             {tCommon('cancel')}
           </Link>
@@ -315,13 +315,13 @@ export default function NewRoomPage() {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a]'
+  'w-full border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+    <label className="block text-sm font-semibold text-text-main mb-1.5">
       {children}
-      {required && <span className="text-red-500 ml-0.5">*</span>}
+      {required && <span className="text-red-400 ml-0.5">*</span>}
     </label>
   )
 }
@@ -332,9 +332,9 @@ function Section({
   title: string; icon: string; children: React.ReactNode
 }) {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
-      <h3 className="font-bold text-[#1a1a2e] flex items-center gap-2 text-sm uppercase tracking-wider">
-        <span className="material-symbols-outlined text-[#8b1a1a] text-lg">{icon}</span>
+    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
+      <h3 className="font-bold text-text-main flex items-center gap-2 text-sm uppercase tracking-wider">
+        <span className="material-symbols-outlined text-primary text-lg">{icon}</span>
         {title}
       </h3>
       {children}

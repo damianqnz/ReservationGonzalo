@@ -43,7 +43,7 @@ export default function BedPicker({ value, onChange }: Props) {
         <select
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
-          className="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a] bg-white"
+          className="flex-1 border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
         >
           {BED_TYPES.map((bed) => (
             <option key={bed} value={bed}>{BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}</option>
@@ -52,7 +52,7 @@ export default function BedPicker({ value, onChange }: Props) {
         <button
           type="button"
           onClick={add}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-[#1a1a2e] text-white text-sm font-semibold rounded-xl hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-primary text-background text-sm font-semibold rounded-xl hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-base">add</span>
           {t('addBed')}
@@ -65,16 +65,16 @@ export default function BedPicker({ value, onChange }: Props) {
           {value.map((bed, i) => (
             <div
               key={i}
-              className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"
+              className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg px-3 py-2"
             >
-              <span className="text-sm text-[#1a1a2e] font-medium flex items-center gap-2">
-                <span className="material-symbols-outlined text-base text-slate-400">bed</span>
+              <span className="text-sm text-text-main font-medium flex items-center gap-2">
+                <span className="material-symbols-outlined text-base text-text-muted">bed</span>
                 1× {BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}
               </span>
               <button
                 type="button"
                 onClick={() => remove(i)}
-                className="text-slate-400 hover:text-red-500 transition-colors p-0.5"
+                className="text-text-muted hover:text-red-400 transition-colors p-0.5"
                 title={t('remove')}
               >
                 <span className="material-symbols-outlined text-base">close</span>
@@ -85,7 +85,7 @@ export default function BedPicker({ value, onChange }: Props) {
       )}
 
       {value.length === 0 && (
-        <p className="text-xs text-slate-400 italic">{t('empty')}</p>
+        <p className="text-xs text-text-muted italic">{t('empty')}</p>
       )}
     </div>
   )

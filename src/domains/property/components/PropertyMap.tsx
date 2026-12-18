@@ -55,7 +55,7 @@ export default function PropertyMap({
     html: `<div style="
       width: 20px;
       height: 20px;
-      background: #8b1a1a;
+      background: #d0703a;
       border-radius: 50%;
       border: 3px solid white;
       box-shadow: 0 2px 6px rgba(0,0,0,0.4);
@@ -91,8 +91,8 @@ export default function PropertyMap({
             center={[lat, lng]}
             radius={radius}
             pathOptions={{
-              color: "#8b1a1a",
-              fillColor: "#8b1a1a",
+              color: "#d0703a",
+              fillColor: "#d0703a",
               fillOpacity: 0.1,
               weight: 1.5,
             }}
@@ -100,9 +100,9 @@ export default function PropertyMap({
           <Marker position={[pinLat, pinLng]} icon={customIcon} />
         </MapContainer>
       </div>
-      <div className="mt-3 flex items-start gap-2 px-3 py-2.5 bg-gray-50 rounded-lg">
+      <div className="mt-3 flex items-start gap-2 px-3 py-2.5 bg-white/5 rounded-lg">
         <span className="text-base leading-none mt-0.5">📍</span>
-        <p className="text-[13px] text-gray-500 leading-relaxed">
+        <p className="text-[13px] text-text-muted leading-relaxed">
           {t("notice")}
         </p>
       </div>

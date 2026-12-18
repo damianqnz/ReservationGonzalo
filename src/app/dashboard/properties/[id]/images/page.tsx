@@ -65,16 +65,16 @@ export default async function PropertyImagesPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href="/dashboard/properties"
-          className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
+          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
         <div>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">
             {t('imagesTitle', { title: property.title })}
           </h2>
-          <p className="text-slate-500 text-sm mt-0.5">
+          <p className="text-text-muted text-sm mt-0.5">
             {t('imagesSubtitle')}
           </p>
         </div>
@@ -89,20 +89,20 @@ export default async function PropertyImagesPage({ params }: Props) {
 
       {/* Rooms section (if property has rooms) */}
       {property.hasRooms && property.rooms.length > 0 && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-          <h3 className="text-base font-bold text-[#1a1a2e] mb-4">{t('imagesRoomsTitle')}</h3>
+        <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6">
+          <h3 className="text-base font-bold text-text-main mb-4">{t('imagesRoomsTitle')}</h3>
           <div className="space-y-2">
             {property.rooms.map((room) => (
               <Link
                 key={room.id}
                 href={`/dashboard/properties/${property.id}/rooms/${room.id}/images`}
-                className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:border-[#8b1a1a]/30 hover:bg-slate-50 transition-all group"
+                className="flex items-center justify-between px-4 py-3 rounded-xl border border-white/10 hover:border-primary/30 hover:bg-white/5 transition-all group"
               >
                 <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-slate-400 text-lg">bed</span>
-                  <span className="text-sm font-medium text-slate-700">{room.name}</span>
+                  <span className="material-symbols-outlined text-text-muted text-lg">bed</span>
+                  <span className="text-sm font-medium text-text-main">{room.name}</span>
                 </div>
-                <span className="material-symbols-outlined text-slate-400 group-hover:text-[#8b1a1a] text-lg transition-colors">
+                <span className="material-symbols-outlined text-text-muted group-hover:text-primary text-lg transition-colors">
                   arrow_forward
                 </span>
               </Link>

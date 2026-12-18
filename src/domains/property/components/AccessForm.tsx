@@ -110,12 +110,12 @@ export default function AccessForm({ property: initial }: Props) {
               {...field('wifiPassword')}
               type={showWifiPass ? 'text' : 'password'}
               placeholder="••••••••"
-              className="w-full border border-slate-200 rounded-lg px-3 py-2 pr-10 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
+              className="w-full border border-white/10 rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
             />
             <button
               type="button"
               onClick={() => setShowWifiPass((v) => !v)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main"
             >
               <span className="material-symbols-outlined text-lg">
                 {showWifiPass ? 'visibility_off' : 'visibility'}
@@ -143,24 +143,24 @@ export default function AccessForm({ property: initial }: Props) {
             {...field('accessInstructions')}
             rows={4}
             placeholder={t('instructionsPlaceholder')}
-            className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none resize-none"
+            className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
           />
         </div>
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+      <div className="flex items-center justify-between pt-4 border-t border-white/10">
         <button
           type="button"
           onClick={() => router.push('/dashboard/properties')}
-          className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
+          className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-white/5 rounded-lg transition-all"
         >
           {tCommon('cancel')}
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="flex items-center gap-2 px-6 py-2.5 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+          className="flex items-center gap-2 px-6 py-2.5 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {saving ? tCommon('saving') : t('saveChanges')}
           <span className="material-symbols-outlined text-base">save</span>
@@ -174,7 +174,7 @@ export default function AccessForm({ property: initial }: Props) {
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <label className="block text-xs font-bold uppercase tracking-widest text-slate-500 mb-1.5">
+    <label className="block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5">
       {children}
     </label>
   )
@@ -184,7 +184,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
+      className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
     />
   )
 }

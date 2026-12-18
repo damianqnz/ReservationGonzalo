@@ -48,17 +48,17 @@ export default async function EditRoomPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href={`/dashboard/properties/${id}/rooms`}
-          className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
+          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5">
             {room.property.title}
           </p>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('editTitle')}</h2>
-          <p className="text-slate-500 text-sm mt-0.5">{room.name}</p>
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('editTitle')}</h2>
+          <p className="text-text-muted text-sm mt-0.5">{room.name}</p>
         </div>
       </div>
 

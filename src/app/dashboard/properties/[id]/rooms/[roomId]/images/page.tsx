@@ -66,26 +66,26 @@ export default async function RoomImagesPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href={`/dashboard/properties/${propertyId}/images`}
-          className="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 hover:text-slate-600"
+          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5">
             {room.property.title}
           </p>
-          <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">
             {t('imagesTitle', { name: room.name })}
           </h2>
-          <p className="text-slate-500 text-sm mt-0.5">
+          <p className="text-text-muted text-sm mt-0.5">
             {t('imagesSubtitle')}
           </p>
         </div>
       </div>
 
       {/* Uploader */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6">
         <ImageUploader
           folder={folder}
           initialImages={images}

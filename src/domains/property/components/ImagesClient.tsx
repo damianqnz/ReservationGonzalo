@@ -218,13 +218,13 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
       {/* ── Summary line ── */}
       {images.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500">
-          <span className="font-semibold text-slate-600">
+        <div className="flex items-center gap-2 flex-wrap text-xs text-text-muted">
+          <span className="font-semibold text-text-main">
             {t('photosCount', { count: images.length })}
           </span>
           {ORDERED_CATEGORIES.filter(cat => grouped[cat].length > 0).map(cat => (
             <span key={cat} className="flex items-center gap-1">
-              <span className="text-slate-300">·</span>
+              <span className="text-text-muted">·</span>
               <span>{IMAGE_CATEGORIES[cat].icon} {IMAGE_CATEGORIES[cat].label[locale]} ({grouped[cat].length})</span>
             </span>
           ))}
@@ -233,29 +233,29 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
       {/* ── Tip banner ── */}
       {!tipDismissed && hasUncategorized && images.length > 0 && (
-        <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
+        <div className="flex items-start gap-3 bg-blue-500/10 border border-blue-500/30 rounded-xl px-4 py-3">
           <span className="text-lg mt-0.5">💡</span>
-          <p className="text-sm text-blue-700 flex-1">
+          <p className="text-sm text-blue-400 flex-1">
             {t('tip')}
           </p>
           <button type="button" onClick={dismissTip}
-            className="text-blue-400 hover:text-blue-600 transition-colors shrink-0 p-0.5">
+            className="text-blue-400 hover:text-blue-400 transition-colors shrink-0 p-0.5">
             <X size={16} />
           </button>
         </div>
       )}
 
       {/* ── Progress ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4 space-y-2">
+      <div className="bg-surface rounded-2xl border border-white/10 shadow-sm px-5 py-4 space-y-2">
         <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold text-[#1a1a2e]">
-            {t('sections')} <span className="text-[#8b1a1a]">{filledSections}</span> / {ORDERED_CATEGORIES.length}
+          <span className="font-semibold text-text-main">
+            {t('sections')} <span className="text-primary">{filledSections}</span> / {ORDERED_CATEGORIES.length}
           </span>
-          <span className="text-slate-500 text-xs">{progressText(filledSections)}</span>
+          <span className="text-text-muted text-xs">{progressText(filledSections)}</span>
         </div>
-        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div className="h-2 bg-white/5 rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#8b1a1a] rounded-full transition-all duration-500"
+            className="h-full bg-primary rounded-full transition-all duration-500"
             style={{ width: `${(filledSections / ORDERED_CATEGORIES.length) * 100}%` }}
           />
         </div>
@@ -264,22 +264,22 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       {/* ── Empty state (no images at all) ── */}
       {images.length === 0 && (
         <div
-          className="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-12 text-center cursor-pointer hover:border-[#8b1a1a]/40 hover:bg-slate-50 transition-colors"
+          className="bg-surface rounded-2xl border-2 border-dashed border-white/10 p-12 text-center cursor-pointer hover:border-primary/40 hover:bg-white/5 transition-colors"
           onClick={() => openFilePicker('SALA')}
           onDragOver={e => e.preventDefault()}
           onDrop={e => handleSectionDrop(e, 'SALA')}
         >
-          <div className="flex flex-col items-center gap-3 text-slate-400">
-            <Upload size={40} className="text-slate-300" />
+          <div className="flex flex-col items-center gap-3 text-text-muted">
+            <Upload size={40} className="text-text-muted" />
             <div>
-              <p className="text-base font-semibold text-slate-600">
+              <p className="text-base font-semibold text-text-main">
                 {t('emptyTitle')}
               </p>
               <p className="text-sm mt-1">{t('emptySubtitle')}</p>
             </div>
             <button
               type="button"
-              className="mt-2 flex items-center gap-2 px-5 py-2.5 bg-[#8b1a1a] text-white rounded-xl text-sm font-semibold hover:bg-[#6d1414] transition-colors"
+              className="mt-2 flex items-center gap-2 px-5 py-2.5 bg-primary text-background rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               <Upload size={16} />
               {t('addFirst')}
@@ -297,34 +297,34 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
         const isUploading = uploadingCat === cat
 
         return (
-          <div key={cat} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div key={cat} className="bg-surface rounded-2xl border border-white/10 shadow-sm overflow-hidden">
 
             {/* Section header */}
             <button
               type="button"
-              className="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors"
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/5 transition-colors"
               onClick={() => setExpanded(prev => ({ ...prev, [cat]: !open }))}
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">{cfg.icon}</span>
-                <span className="text-sm font-bold text-[#1a1a2e]">{cfg.label[locale]}</span>
+                <span className="text-sm font-bold text-text-main">{cfg.label[locale]}</span>
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                   count > 0
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-slate-100 text-slate-400'
+                    ? 'bg-green-500/15 text-green-400'
+                    : 'bg-white/5 text-text-muted'
                 }`}>
                   {t('photosCount', { count })}
                 </span>
               </div>
               <ChevronDown
                 size={18}
-                className={`text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+                className={`text-text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
               />
             </button>
 
             {/* Section body */}
             {open && (
-              <div className="border-t border-slate-100 px-5 pb-5 pt-4 space-y-4">
+              <div className="border-t border-white/10 px-5 pb-5 pt-4 space-y-4">
 
                 {/* Image grid */}
                 {imgs.length > 0 && (
@@ -346,21 +346,21 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
                 <div
                   className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors ${
                     isUploading
-                      ? 'border-[#8b1a1a]/30 bg-[#8b1a1a]/5'
-                      : 'border-slate-200 hover:border-[#8b1a1a]/40 hover:bg-slate-50'
+                      ? 'border-primary/30 bg-primary/5'
+                      : 'border-white/10 hover:border-primary/40 hover:bg-white/5'
                   }`}
                   onClick={() => !isUploading && openFilePicker(cat)}
                   onDragOver={e => e.preventDefault()}
                   onDrop={e => handleSectionDrop(e, cat)}
                 >
                   {isUploading ? (
-                    <div className="flex items-center justify-center gap-2 text-sm text-[#8b1a1a]">
-                      <div className="w-4 h-4 border-2 border-[#8b1a1a]/30 border-t-[#8b1a1a] rounded-full animate-spin" />
+                    <div className="flex items-center justify-center gap-2 text-sm text-primary">
+                      <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
                       {t('uploading')}
                     </div>
                   ) : (
-                    <div className="flex items-center justify-center gap-2 text-slate-400 select-none">
-                      <Upload size={16} className="text-slate-300" />
+                    <div className="flex items-center justify-center gap-2 text-text-muted select-none">
+                      <Upload size={16} className="text-text-muted" />
                       <span className="text-xs">
                         {t('clickOrDrag', { category: cfg.label[locale] }).split(cfg.label[locale])[0]}<strong>{cfg.label[locale]}</strong>{t('clickOrDrag', { category: cfg.label[locale] }).split(cfg.label[locale])[1] ?? ''}
                       </span>
@@ -404,7 +404,7 @@ function ImageCard({
   const t = useTranslations('Dashboard.property.images')
   const locale = resolveLocale(useLocale())
   return (
-    <div className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-slate-200 transition-all aspect-[4/3] bg-slate-100">
+    <div className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-white/10 transition-all aspect-[4/3] bg-white/5">
 
       {/* Image */}
       {image.url ? (
@@ -412,13 +412,13 @@ function ImageCard({
         <img src={image.url} alt={image.alt ?? ''} className="w-full h-full object-cover" />
       ) : (
         <div className="w-full h-full flex items-center justify-center">
-          <ImageOff size={24} className="text-slate-300" />
+          <ImageOff size={24} className="text-text-muted" />
         </div>
       )}
 
       {/* Cover badge */}
       {image.isCover && (
-        <div className="absolute top-2 left-2 bg-[#8b1a1a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+        <div className="absolute top-2 left-2 bg-primary text-background text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
           <Star size={9} fill="white" />
           {t('cover')}
         </div>
@@ -446,7 +446,7 @@ function ImageCard({
             <button
               type="button"
               onClick={onSetCover}
-              className="bg-white text-slate-700 text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-slate-50 flex items-center gap-1 transition-colors"
+              className="bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1 transition-colors"
               title={t('setCover')}
             >
               <Star size={10} />
@@ -457,7 +457,7 @@ function ImageCard({
             value={currentCategory}
             onChange={e => onMove(e.target.value as ImageCategory)}
             onClick={e => e.stopPropagation()}
-            className="flex-1 text-[10px] bg-white/90 border border-white/20 rounded-lg px-1.5 py-1 text-slate-700 outline-none cursor-pointer truncate"
+            className="flex-1 text-[10px] bg-surface/90 border border-white/20 rounded-lg px-1.5 py-1 text-text-main outline-none cursor-pointer truncate"
             title={t('moveCategory')}
           >
             {ORDERED_CATEGORIES.map(cat => (

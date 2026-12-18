@@ -82,7 +82,7 @@ export default async function PropertiesPage({ searchParams }: Props) {
 
   return (
     <div className="bg-background min-h-screen">
-      <header className="bg-white border-b border-surface">
+      <header className="bg-surface border-b border-white/10">
         <div className="container-main py-6">
           <h1 className="text-[24px] font-display font-bold text-text-main">
             {t('title')}
@@ -113,7 +113,7 @@ export default async function PropertiesPage({ searchParams }: Props) {
                 {page > 1 && (
                   <a
                     href={`?${ownerId ? `ownerId=${ownerId}&` : ''}page=${page - 1}`}
-                    className="px-4 py-2 rounded-lg border border-surface text-[14px] hover:bg-surface transition-colors"
+                    className="px-4 py-2 rounded-lg border border-white/10 text-[14px] hover:bg-surface transition-colors"
                   >
                     {t('previous')}
                   </a>
@@ -124,7 +124,7 @@ export default async function PropertiesPage({ searchParams }: Props) {
                 {page < totalPages && (
                   <a
                     href={`?${ownerId ? `ownerId=${ownerId}&` : ''}page=${page + 1}`}
-                    className="px-4 py-2 rounded-lg border border-surface text-[14px] hover:bg-surface transition-colors"
+                    className="px-4 py-2 rounded-lg border border-white/10 text-[14px] hover:bg-surface transition-colors"
                   >
                     {t('next')}
                   </a>

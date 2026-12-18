@@ -98,21 +98,21 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-surface rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="p-6 border-b border-slate-200">
+        <div className="p-6 border-b border-white/10">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-[#1a1a2e]">
+              <h2 className="text-lg font-bold text-text-main">
                 {t('checkIn.title', { name: booking.guestName })}
               </h2>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-text-muted mt-1">
                 {fmtDate(booking.checkIn, locale)} → {fmtDate(booking.checkOut, locale)} · {unitName}
               </p>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400"
+              className="p-1.5 hover:bg-white/5 rounded-lg text-text-muted"
             >
               <span className="material-symbols-outlined">close</span>
             </button>
@@ -122,7 +122,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
         <div className="p-6 space-y-6">
           {/* Section 1 — Confirmar entrada */}
           <div>
-            <h3 className="text-sm font-bold text-[#1a1a2e] mb-3">
+            <h3 className="text-sm font-bold text-text-main mb-3">
               {t('checkIn.confirmTitle')}
             </h3>
             <label className="flex items-start gap-3 cursor-pointer">
@@ -130,9 +130,9 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                 type="checkbox"
                 checked={confirmed}
                 onChange={(e) => setConfirmed(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[#8b1a1a] cursor-pointer"
+                className="mt-0.5 w-4 h-4 accent-primary cursor-pointer"
               />
-              <span className="text-sm text-slate-700">
+              <span className="text-sm text-text-main">
                 {t('checkIn.confirmLabel')}
               </span>
             </label>
@@ -141,10 +141,10 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
           {/* Section 2 — Dados de acesso */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-[#1a1a2e]">{t('checkIn.accessTitle')}</h3>
+              <h3 className="text-sm font-bold text-text-main">{t('checkIn.accessTitle')}</h3>
               <a
                 href={`/dashboard/properties/${p.id}/edit#access`}
-                className="text-xs text-[#8b1a1a] hover:underline font-medium"
+                className="text-xs text-primary hover:underline font-medium"
               >
                 {t('checkIn.editAccess')}
               </a>
@@ -165,7 +165,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
 
           {/* Section 3 — Notificar hóspede */}
           <div>
-            <h3 className="text-sm font-bold text-[#1a1a2e] mb-3">{t('checkIn.notifyTitle')}</h3>
+            <h3 className="text-sm font-bold text-text-main mb-3">{t('checkIn.notifyTitle')}</h3>
             <div className="flex gap-3">
               {/* WhatsApp */}
               {phone ? (
@@ -173,7 +173,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                   href={`https://wa.me/${phone}?text=${encodeURIComponent(whatsAppMsg)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-emerald-200 bg-emerald-50 text-emerald-700 rounded-lg text-sm font-semibold hover:bg-emerald-100 transition-all"
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 rounded-lg text-sm font-semibold hover:bg-emerald-500/15 transition-all"
                 >
                   <span className="material-symbols-outlined text-lg">smartphone</span>
                   WhatsApp
@@ -182,12 +182,12 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                 <div className="flex-1 relative group">
                   <button
                     disabled
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 bg-slate-50 text-slate-400 rounded-lg text-sm font-semibold cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-white/10 bg-white/5 text-text-muted rounded-lg text-sm font-semibold cursor-not-allowed"
                   >
                     <span className="material-symbols-outlined text-lg">smartphone</span>
                     WhatsApp
                   </button>
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 bg-slate-800 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 bg-surface text-text-main text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                     {t('checkIn.phoneUnavailable')}
                   </div>
                 </div>
@@ -197,7 +197,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
               <button
                 onClick={handleSendEmail}
                 disabled={emailStatus === 'loading' || emailStatus === 'success'}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 bg-slate-50 text-slate-700 rounded-lg text-sm font-semibold hover:bg-slate-100 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-white/10 bg-white/5 text-text-main rounded-lg text-sm font-semibold hover:bg-white/5 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-lg">mail</span>
                 {emailStatus === 'loading' ? t('checkIn.sending') : 'Email'}
@@ -206,13 +206,13 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
 
             {/* Email feedback */}
             {emailStatus === 'success' && (
-              <p className="mt-2 text-sm text-emerald-600 flex items-center gap-1">
+              <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1">
                 <span className="material-symbols-outlined text-base">check_circle</span>
                 {t('checkIn.emailSent', { email: booking.guestEmail })}
               </p>
             )}
             {emailStatus === 'error' && (
-              <p className="mt-2 text-sm text-red-600 flex items-center gap-1">
+              <p className="mt-2 text-sm text-red-400 flex items-center gap-1">
                 <span className="material-symbols-outlined text-base">error</span>
                 {t('checkIn.emailError')}
               </p>
@@ -221,17 +221,17 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-slate-200 flex items-center justify-between gap-3">
+        <div className="p-6 border-t border-white/10 flex items-center justify-between gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition-all"
+            className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-white/5 rounded-lg transition-all"
           >
             {tCommon('cancel')}
           </button>
           <button
             onClick={handleConfirmCheckIn}
             disabled={!confirmed || isSubmitting}
-            className="flex items-center gap-2 px-5 py-2 bg-[#8b1a1a] text-white text-sm font-bold rounded-lg hover:bg-[#6b1414] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-5 py-2 bg-primary text-background text-sm font-bold rounded-lg hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isSubmitting ? t('checkIn.confirming') : t('checkIn.confirmButton')}
             <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -258,16 +258,16 @@ function AccessRow({
   emptyLabel: string
 }) {
   return (
-    <div className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
-      <span className="material-symbols-outlined text-slate-400 text-lg mt-0.5 shrink-0">{icon}</span>
+    <div className="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
+      <span className="material-symbols-outlined text-text-muted text-lg mt-0.5 shrink-0">{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{label}</p>
         {value ? (
-          <p className={`text-sm text-[#1a1a2e] mt-0.5 font-medium ${multiline ? 'whitespace-pre-wrap' : ''}`}>
+          <p className={`text-sm text-text-main mt-0.5 font-medium ${multiline ? 'whitespace-pre-wrap' : ''}`}>
             {value}
           </p>
         ) : (
-          <p className="text-sm text-slate-400 mt-0.5 italic">{emptyLabel}</p>
+          <p className="text-sm text-text-muted mt-0.5 italic">{emptyLabel}</p>
         )}
       </div>
     </div>

@@ -23,7 +23,7 @@ export default function DeletePropertyButton({ property }: Props) {
     <>
       <button
         onClick={(e) => { e.stopPropagation(); setOpen(true) }}
-        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+        className="p-1.5 rounded-lg text-text-muted hover:text-red-400 hover:bg-red-500/10 transition-colors"
         title={t('button')}
       >
         <Trash2 size={15} />

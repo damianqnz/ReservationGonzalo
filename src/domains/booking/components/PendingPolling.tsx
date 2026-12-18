@@ -21,10 +21,10 @@ export default function PendingPolling({ bookingId: _bookingId }: PendingPolling
   }, [router])
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-xl">
-      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
+    <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-10 text-center shadow-xl">
+      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-blue-500/10">
         <svg
-          className="h-8 w-8 animate-spin text-blue-500"
+          className="h-8 w-8 animate-spin text-blue-400"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
@@ -45,7 +45,7 @@ export default function PendingPolling({ bookingId: _bookingId }: PendingPolling
         </svg>
       </div>
       <h1 className="mb-3 text-xl font-bold font-display">{t('title')}</h1>
-      <p className="text-gray-500">
+      <p className="text-text-muted">
         {t('description')}
       </p>
     </div>

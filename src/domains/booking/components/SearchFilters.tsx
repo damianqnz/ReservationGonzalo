@@ -109,17 +109,17 @@ export default function SearchFilters({
   const activeCount = [currentStatus, currentPropertyId, currentDateRange].filter(Boolean).length
 
   return (
-    <div className="p-6 border-b border-slate-200 flex items-center gap-3">
+    <div className="p-6 border-b border-white/10 flex items-center gap-3">
       {/* Search */}
       <div className="relative flex-1 max-w-xs">
-        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">
+        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">
           search
         </span>
         <input
           type="text"
           placeholder={t('filters.searchPlaceholder')}
           defaultValue={currentSearch}
-          className="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
+          className="w-full pl-9 pr-4 py-2 border border-white/10 rounded-lg text-sm focus:ring-primary focus:border-primary outline-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter') push({ search: (e.target as HTMLInputElement).value })
           }}
@@ -133,14 +133,14 @@ export default function SearchFilters({
           onClick={() => setOpen((v) => !v)}
           className={`relative flex items-center gap-2 px-3 py-2 border rounded-lg text-sm font-medium transition-colors ${
             open || activeCount > 0
-              ? 'border-[#8b1a1a] text-[#8b1a1a] bg-red-50'
-              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'border-primary text-primary bg-red-500/10'
+              : 'border-white/10 text-text-main hover:bg-white/5'
           }`}
         >
           <Filter size={15} />
           <span>{t('filters.filters')}</span>
           {activeCount > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 flex items-center justify-center bg-[#8b1a1a] text-white text-[10px] font-bold rounded-full">
+            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 flex items-center justify-center bg-primary text-background text-[10px] font-bold rounded-full">
               {activeCount}
             </span>
           )}
@@ -149,14 +149,14 @@ export default function SearchFilters({
         {open && (
           <div
             ref={panelRef}
-            className="absolute right-0 top-full mt-2 w-[280px] bg-white border border-slate-200 rounded-xl shadow-lg z-40"
+            className="absolute right-0 top-full mt-2 w-[280px] bg-surface border border-white/10 rounded-xl shadow-lg z-40"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-              <span className="text-sm font-bold text-[#1a1a2e]">{t('filters.filters')}</span>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <span className="text-sm font-bold text-text-main">{t('filters.filters')}</span>
               <button
                 onClick={() => setOpen(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
+                className="text-text-muted hover:text-text-main transition-colors"
               >
                 <X size={15} />
               </button>
@@ -166,13 +166,13 @@ export default function SearchFilters({
             <div className="p-4 space-y-4">
               {/* Estado */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
                   {t('filters.status')}
                 </label>
                 <select
                   value={dStatus}
                   onChange={(e) => setDStatus(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
+                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
                 >
                   {STATUS_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
@@ -183,13 +183,13 @@ export default function SearchFilters({
               {/* Propriedade */}
               {properties.length > 1 && (
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                  <label className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
                     {t('filters.property')}
                   </label>
                   <select
                     value={dProperty}
                     onChange={(e) => setDProperty(e.target.value)}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
+                    className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
                   >
                     <option value="">{t('filters.allProperties')}</option>
                     {properties.map((p) => (
@@ -201,13 +201,13 @@ export default function SearchFilters({
 
               {/* Período */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">
+                <label className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
                   {t('filters.period')}
                 </label>
                 <select
                   value={dDate}
                   onChange={(e) => setDDate(e.target.value)}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none"
+                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
                 >
                   {DATE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
@@ -217,16 +217,16 @@ export default function SearchFilters({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 gap-2">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-white/10 gap-2">
               <button
                 onClick={clear}
-                className="flex-1 py-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+                className="flex-1 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 transition-colors"
               >
                 {t('filters.clear')}
               </button>
               <button
                 onClick={apply}
-                className="flex-1 py-2 text-sm font-semibold text-white bg-[#1a1a2e] rounded-lg hover:opacity-90 transition-opacity"
+                className="flex-1 py-2 text-sm font-semibold text-background bg-primary rounded-lg hover:opacity-90 transition-opacity"
               >
                 {t('filters.apply')}
               </button>

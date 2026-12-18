@@ -195,16 +195,16 @@ export default function GalleryModal({
       )}
 
       {/* Modal Main Container (z-60) */}
-      <div className="fixed inset-0 z-[60] bg-white flex flex-col md:bg-slate-50">
+      <div className="fixed inset-0 z-[60] bg-surface flex flex-col md:bg-white/5">
         {/* Header */}
-        <header className="flex items-center justify-between px-4 md:px-8 py-4 border-b border-slate-200 bg-white sticky top-0 z-20">
+        <header className="flex items-center justify-between px-4 md:px-8 py-4 border-b border-white/10 bg-surface sticky top-0 z-20">
           <div className="flex flex-col">
-            <h2 className="text-slate-900 font-bold text-lg md:text-xl line-clamp-1">{propertyTitle}</h2>
-            <p className="text-slate-500 text-xs md:text-sm font-medium">{t('subtitle', { count: images.length })}</p>
+            <h2 className="text-text-main font-bold text-lg md:text-xl line-clamp-1">{propertyTitle}</h2>
+            <p className="text-text-muted text-xs md:text-sm font-medium">{t('subtitle', { count: images.length })}</p>
           </div>
           <button
             onClick={onClose}
-            className="flex items-center gap-2 text-slate-600 hover:text-slate-900 font-bold text-sm px-4 py-2 rounded-lg hover:bg-slate-100 transition-colors border border-slate-200"
+            className="flex items-center gap-2 text-text-main hover:text-text-main font-bold text-sm px-4 py-2 rounded-lg hover:bg-white/5 transition-colors border border-white/10"
             aria-label={t("closeGallery")}
           >
             {t("close")} <X size={18} />
@@ -213,7 +213,7 @@ export default function GalleryModal({
 
         <div className="flex flex-1 overflow-hidden relative">
           {/* ── Desktop Sidebar ────────────────────────────────────────────── */}
-          <aside className="hidden md:flex flex-col w-72 border-r border-slate-200 bg-white overflow-y-auto shrink-0 pb-10">
+          <aside className="hidden md:flex flex-col w-72 border-r border-white/10 bg-surface overflow-y-auto shrink-0 pb-10">
             <nav className="p-4 space-y-1">
               {/* All tab */}
               <button
@@ -223,17 +223,17 @@ export default function GalleryModal({
                 }}
                 className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition-all ${
                   activeCategory === 'ALL'
-                    ? 'text-white bg-[#1a1a2e] shadow-lg shadow-navy-900/10'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                    ? 'text-background bg-primary shadow-lg shadow-black/20'
+                    : 'text-text-main hover:text-text-main hover:bg-white/5'
                 }`}
               >
                 <span>{t('allPhotos')}</span>
-                <span className={`text-[11px] px-2 py-0.5 rounded-full ${activeCategory === 'ALL' ? 'bg-white/20' : 'bg-slate-100'}`}>
+                <span className={`text-[11px] px-2 py-0.5 rounded-full ${activeCategory === 'ALL' ? 'bg-white/20' : 'bg-white/5'}`}>
                   {images.length}
                 </span>
               </button>
 
-              <div className="h-px bg-slate-100 my-4 mx-2" />
+              <div className="h-px bg-white/5 my-4 mx-2" />
 
               {/* Per-category tabs */}
               {grouped.map(({ category, images: catImages }) => {
@@ -245,15 +245,15 @@ export default function GalleryModal({
                     onClick={() => scrollToCategory(category)}
                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-bold transition-all ${
                       isActive
-                        ? 'text-white bg-[#8b1a1a] shadow-lg shadow-red-900/10'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                        ? 'text-background bg-primary shadow-lg shadow-red-900/10'
+                        : 'text-text-main hover:text-text-main hover:bg-white/5'
                     }`}
                   >
                     <span className="flex items-center gap-3">
                       <span className="text-base">{cfg.icon}</span>
                       {getCategoryLabel(category, locale)}
                     </span>
-                    <span className={`text-[11px] px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20' : 'bg-slate-100'}`}>
+                    <span className={`text-[11px] px-2 py-0.5 rounded-full ${isActive ? 'bg-white/20' : 'bg-white/5'}`}>
                       {catImages.length}
                     </span>
                   </button>
@@ -265,7 +265,7 @@ export default function GalleryModal({
           {/* ── Main content Area ─────────────────────────────────────────── */}
           <div className="flex-1 flex flex-col min-w-0">
             {/* Mobile / Tablet: horizontal category pills */}
-            <div className="md:hidden flex gap-2 px-4 py-4 overflow-x-auto bg-white border-b border-slate-100 no-scrollbar sticky top-0 z-10">
+            <div className="md:hidden flex gap-2 px-4 py-4 overflow-x-auto bg-surface border-b border-white/10 no-scrollbar sticky top-0 z-10">
               <button
                 onClick={() => {
                   setActiveCategory('ALL')
@@ -273,8 +273,8 @@ export default function GalleryModal({
                 }}
                 className={`shrink-0 text-[13px] font-bold px-4 py-2 rounded-full transition-all border ${
                   activeCategory === 'ALL'
-                    ? 'bg-[#1a1a2e] text-white border-[#1a1a2e]'
-                    : 'bg-white text-slate-600 border-slate-200'
+                    ? 'bg-primary text-background border-white/10'
+                    : 'bg-surface text-text-main border-white/10'
                 }`}
               >
                 {t('all', { count: images.length })}
@@ -288,8 +288,8 @@ export default function GalleryModal({
                     onClick={() => scrollToCategory(category)}
                     className={`shrink-0 text-[13px] font-bold px-4 py-2 rounded-full transition-all border ${
                       isActive
-                        ? 'bg-[#8b1a1a] text-white border-[#8b1a1a]'
-                        : 'bg-white text-slate-600 border-slate-200'
+                        ? 'bg-primary text-background border-primary'
+                        : 'bg-surface text-text-main border-white/10'
                     }`}
                   >
                     {cfg.icon} {getCategoryLabel(category, locale)} ({catImages.length})
@@ -301,7 +301,7 @@ export default function GalleryModal({
             {/* Scrollable Gallery Grid */}
             <main 
               ref={mainScrollRef}
-              className="flex-1 overflow-y-auto p-4 md:p-8 md:bg-white"
+              className="flex-1 overflow-y-auto p-4 md:p-8 md:bg-surface"
             >
               <div className="max-w-5xl mx-auto space-y-12 pb-20">
                 {grouped.map(({ category, images: catImages }) => {
@@ -314,9 +314,9 @@ export default function GalleryModal({
                     >
                       <div className="flex items-center gap-3 mb-6">
                         <span className="text-2xl">{cfg.icon}</span>
-                        <h3 className="text-slate-900 font-extrabold text-xl md:text-2xl tracking-tight">
+                        <h3 className="text-text-main font-extrabold text-xl md:text-2xl tracking-tight">
                           {getCategoryLabel(category, locale)}
-                          <span className="text-slate-400 font-medium text-sm md:text-base ml-3">
+                          <span className="text-text-muted font-medium text-sm md:text-base ml-3">
                             {t('photoCount', { count: catImages.length })}
                           </span>
                         </h3>
@@ -328,7 +328,7 @@ export default function GalleryModal({
                           return (
                             <div
                               key={img.id}
-                              className="relative aspect-[4/3] md:aspect-[3/2] overflow-hidden rounded-2xl cursor-pointer group bg-slate-100"
+                              className="relative aspect-[4/3] md:aspect-[3/2] overflow-hidden rounded-2xl cursor-pointer group bg-white/5"
                               onClick={() => setLightboxIndex(globalIdx)}
                             >
                               <Image

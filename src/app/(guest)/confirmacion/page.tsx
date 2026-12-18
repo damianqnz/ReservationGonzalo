@@ -37,18 +37,18 @@ function formatCurrency(amount: number, locale: Locale): string {
 async function CancelledCard() {
   const t = await getTranslations('Guest.confirmation')
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-xl">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
-          <span className="material-symbols-outlined text-3xl text-red-500">cancel</span>
+    <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-10 text-center shadow-xl">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/15">
+          <span className="material-symbols-outlined text-3xl text-red-400">cancel</span>
         </div>
         <h1 className="mb-3 text-2xl font-bold font-display">{t('paymentCancelledTitle')}</h1>
-        <p className="mb-8 text-gray-500">
+        <p className="mb-8 text-text-muted">
           {t('paymentCancelledDesc')}
         </p>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-2xl bg-gray-900 px-6 py-3 font-semibold text-white transition hover:bg-gray-700"
+          className="inline-flex items-center gap-2 rounded-2xl bg-primary px-6 py-3 font-semibold text-background transition hover:opacity-90"
         >
           <span className="material-symbols-outlined text-sm">arrow_back</span>
           {t('backHome')}
@@ -61,13 +61,13 @@ async function CancelledCard() {
 async function NotFoundCard() {
   const t = await getTranslations('Guest.confirmation')
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-10 text-center shadow-xl">
         <h1 className="mb-3 text-2xl font-bold font-display">{t('notFoundTitle')}</h1>
-        <p className="mb-8 text-gray-500">{t('notFoundDesc')}</p>
+        <p className="mb-8 text-text-muted">{t('notFoundDesc')}</p>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-2xl bg-gray-900 px-6 py-3 font-semibold text-white transition hover:bg-gray-700"
+          className="inline-flex items-center gap-2 rounded-2xl bg-primary px-6 py-3 font-semibold text-background transition hover:opacity-90"
         >
           <span className="material-symbols-outlined text-sm">arrow_back</span>
           {t('backHome')}
@@ -86,28 +86,28 @@ async function ConfirmedCard({
   const t = await getTranslations('Guest.confirmation')
   const locale = resolveLocale(await getLocale())
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-gray-100 bg-white p-10 shadow-xl">
+    <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-surface p-10 shadow-xl">
         {/* Success header */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/15">
             <span
-              className="material-symbols-outlined text-3xl text-green-600"
+              className="material-symbols-outlined text-3xl text-green-400"
               style={{ fontVariationSettings: '"FILL" 1' }}
             >
               check_circle
             </span>
           </div>
           <h1 className="mb-2 text-2xl font-bold font-display">{t('confirmedTitle')}</h1>
-          <p className="text-gray-500">{t('confirmedDesc')}</p>
+          <p className="text-text-muted">{t('confirmedDesc')}</p>
         </div>
 
         {/* Confirmation code */}
-        <div className="mb-6 rounded-xl bg-green-50 px-6 py-4 text-center border border-green-100">
-          <p className="text-xs font-semibold uppercase tracking-widest text-green-700 mb-1">
+        <div className="mb-6 rounded-xl bg-green-500/10 px-6 py-4 text-center border border-green-500/30">
+          <p className="text-xs font-semibold uppercase tracking-widest text-green-400 mb-1">
             {t('confirmationCode')}
           </p>
-          <p className="text-3xl font-bold tracking-widest text-green-800 font-display">
+          <p className="text-3xl font-bold tracking-widest text-green-300 font-display">
             {booking.confirmationCode}
           </p>
         </div>
@@ -136,7 +136,7 @@ async function ConfirmedCard({
             label={t('nightsLabel')}
             value={t('nightsValue', { count: booking.nights })}
           />
-          <div className="flex justify-between border-t border-gray-100 pt-3 font-bold">
+          <div className="flex justify-between border-t border-white/10 pt-3 font-bold">
             <span>{t('totalPaid')}</span>
             <span>{formatCurrency(booking.totalPrice, locale)}</span>
           </div>
@@ -145,7 +145,7 @@ async function ConfirmedCard({
         {/* CTA */}
         <a
           href="/dashboard"
-          className="block w-full rounded-2xl bg-primary py-4 text-center text-lg font-bold text-white shadow-lg transition hover:bg-primary/80"
+          className="block w-full rounded-2xl bg-primary py-4 text-center text-lg font-bold text-background shadow-lg transition hover:bg-primary/80"
         >
           {t('viewDetails')}
         </a>
@@ -157,7 +157,7 @@ async function ConfirmedCard({
 function SummaryRow({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <div className="flex items-center justify-between text-sm">
-      <div className="flex items-center gap-2 text-gray-500">
+      <div className="flex items-center gap-2 text-text-muted">
         <span className="material-symbols-outlined text-base">{icon}</span>
         {label}
       </div>
@@ -191,7 +191,7 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
 
   // PENDING or any other status → show polling UI
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
       <PendingPolling bookingId={bookingId} />
     </div>
   )

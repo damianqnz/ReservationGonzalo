@@ -30,14 +30,14 @@ export default function ToggleSwitch({
           className={`
             relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer rounded-full border-2 border-transparent 
             transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary/20 
-            ${checked ? 'bg-[#8b1a1a]' : 'bg-gray-200'}
+            ${checked ? 'bg-primary' : 'bg-white/10'}
             ${disabled ? 'cursor-not-allowed' : ''}
           `}
         >
           <span
             aria-hidden="true"
             className={`
-              pointer-events-none inline-block h-[20px] w-[20px] transform rounded-full bg-white shadow ring-0 
+              pointer-events-none inline-block h-[20px] w-[20px] transform rounded-full bg-surface shadow ring-0 
               transition duration-200 ease-in-out
               ${checked ? 'translate-x-5' : 'translate-x-0'}
             `}
@@ -48,7 +48,7 @@ export default function ToggleSwitch({
         </span>
       </div>
       {helper && (
-        <p className="text-[12px] text-gray-400 ml-[56px]">
+        <p className="text-[12px] text-text-muted ml-[56px]">
           {helper}
         </p>
       )}

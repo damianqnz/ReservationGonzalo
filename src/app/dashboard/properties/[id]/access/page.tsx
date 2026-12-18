@@ -42,29 +42,29 @@ export default async function PropertyAccessPage({ params }: PageProps) {
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-slate-500">
-        <Link href="/dashboard/properties" className="hover:text-[#8b1a1a] transition-colors">
+      <div className="flex items-center gap-2 text-sm text-text-muted">
+        <Link href="/dashboard/properties" className="hover:text-primary transition-colors">
           {t('listTitle')}
         </Link>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#1a1a2e] font-medium">{accessData.title}</span>
+        <span className="text-text-main font-medium">{accessData.title}</span>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#1a1a2e] font-medium">{t('accessTitle')}</span>
+        <span className="text-text-main font-medium">{t('accessTitle')}</span>
       </div>
 
       {/* Title */}
       <div>
-        <h1 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight flex items-center gap-3">
-          <span className="material-symbols-outlined text-[#8b1a1a] text-3xl">key</span>
+        <h1 className="text-3xl font-extrabold text-text-main tracking-tight flex items-center gap-3">
+          <span className="material-symbols-outlined text-primary text-3xl">key</span>
           {t('accessTitle')}
         </h1>
-        <p className="text-slate-500 mt-1">
+        <p className="text-text-muted mt-1">
           {t('accessSubtitle', { title: accessData.title })}
         </p>
       </div>
 
       {/* Form */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+      <div className="bg-surface rounded-xl shadow-sm border border-white/10 p-8">
         <AccessForm property={accessData} />
       </div>
     </div>

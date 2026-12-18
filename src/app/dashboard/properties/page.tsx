@@ -15,10 +15,10 @@ function fmtCurrency(amount: number, locale: Locale): string {
 }
 
 const STATUS_BADGE: Record<string, { key: 'active' | 'draft' | 'inactive' | 'archived'; bg: string; text: string }> = {
-  ACTIVE:   { key: 'active',   bg: 'bg-emerald-50', text: 'text-emerald-700' },
-  DRAFT:    { key: 'draft',    bg: 'bg-slate-100',  text: 'text-slate-600'   },
-  INACTIVE: { key: 'inactive', bg: 'bg-amber-50',   text: 'text-amber-700'   },
-  ARCHIVED: { key: 'archived', bg: 'bg-red-50',     text: 'text-red-700'     },
+  ACTIVE:   { key: 'active',   bg: 'bg-emerald-500/10', text: 'text-emerald-400' },
+  DRAFT:    { key: 'draft',    bg: 'bg-white/5',  text: 'text-text-main'   },
+  INACTIVE: { key: 'inactive', bg: 'bg-amber-500/10',   text: 'text-amber-400'   },
+  ARCHIVED: { key: 'archived', bg: 'bg-red-500/10',     text: 'text-red-400'     },
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -71,14 +71,14 @@ export default async function PropertiesPage() {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('listTitle')}</h2>
-          <p className="text-slate-500 mt-1">
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('listTitle')}</h2>
+          <p className="text-text-muted mt-1">
             {t('listCount', { count: properties.length })}
           </p>
         </div>
         <Link
           href="/dashboard/properties/new"
-          className="bg-[#8b1a1a] text-white px-6 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95"
+          className="bg-primary text-background px-6 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95"
         >
           <span className="material-symbols-outlined text-lg">add</span>
           {t('newProperty')}
@@ -86,10 +86,10 @@ export default async function PropertiesPage() {
       </div>
 
       {properties.length === 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 p-16 text-center">
-          <span className="material-symbols-outlined text-4xl text-slate-300">home_work</span>
-          <p className="text-slate-400 mt-2 font-medium">{t('emptyTitle')}</p>
-          <p className="text-sm text-slate-400 mt-1">{t('emptySubtitle')}</p>
+        <div className="bg-surface rounded-xl border border-white/10 p-16 text-center">
+          <span className="material-symbols-outlined text-4xl text-text-muted">home_work</span>
+          <p className="text-text-muted mt-2 font-medium">{t('emptyTitle')}</p>
+          <p className="text-sm text-text-muted mt-1">{t('emptySubtitle')}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -107,10 +107,10 @@ export default async function PropertiesPage() {
             return (
               <div
                 key={property.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+                className="bg-surface rounded-2xl border border-white/10 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
               >
                 {/* Cover image */}
-                <div className="h-44 bg-slate-100 relative overflow-hidden">
+                <div className="h-44 bg-white/5 relative overflow-hidden">
                   {coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -120,7 +120,7 @@ export default async function PropertiesPage() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <span className="material-symbols-outlined text-5xl text-slate-300">home_work</span>
+                      <span className="material-symbols-outlined text-5xl text-text-muted">home_work</span>
                     </div>
                   )}
                   <span
@@ -134,8 +134,8 @@ export default async function PropertiesPage() {
                 <div className="p-5 flex flex-col gap-4 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="font-bold text-[#1a1a2e] text-base truncate">{property.title}</h3>
-                      <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+                      <h3 className="font-bold text-text-main text-base truncate">{property.title}</h3>
+                      <p className="text-xs text-text-muted mt-0.5 flex items-center gap-1">
                         <span className="material-symbols-outlined text-sm">location_on</span>
                         {property.city}
                       </p>
@@ -145,31 +145,31 @@ export default async function PropertiesPage() {
 
                   {/* Stats row */}
                   <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="bg-slate-50 rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('statBookings')}</p>
-                      <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">{activeBookings}</p>
+                    <div className="bg-white/5 rounded-xl p-2.5">
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statBookings')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5">{activeBookings}</p>
                     </div>
-                    <div className="bg-slate-50 rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('statRating')}</p>
-                      <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">
+                    <div className="bg-white/5 rounded-xl p-2.5">
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statRating')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5">
                         {avgRating ? (
                           <span className="flex items-center justify-center gap-0.5">
                             <span className="material-symbols-outlined text-amber-400 text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
                             {avgRating}
                           </span>
                         ) : (
-                          <span className="text-slate-300">—</span>
+                          <span className="text-text-muted">—</span>
                         )}
                       </p>
                     </div>
-                    <div className="bg-slate-50 rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('statNight')}</p>
-                      <p className="text-sm font-bold text-[#1a1a2e] mt-0.5">{fmtCurrency(property.pricePerNight, locale)}</p>
+                    <div className="bg-white/5 rounded-xl p-2.5">
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statNight')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5">{fmtCurrency(property.pricePerNight, locale)}</p>
                     </div>
                   </div>
 
                   {/* Amenities row */}
-                  <div className="flex items-center gap-4 text-xs text-slate-500">
+                  <div className="flex items-center gap-4 text-xs text-text-muted">
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm">bed</span>
                       {t('bedrooms', { count: property.bedrooms })}
@@ -185,7 +185,7 @@ export default async function PropertiesPage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-3 border-t border-slate-100 mt-auto">
+                  <div className="pt-3 border-t border-white/10 mt-auto">
                     <PropertyManageButton
                       property={{ id: property.id, title: property.title, slug: property.slug }}
                     />
