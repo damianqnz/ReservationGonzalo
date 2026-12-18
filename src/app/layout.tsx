@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Outfit } from 'next/font/google'
 import './globals.css'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { Providers } from '@/shared/providers/Providers'
+import { TIME_ZONE } from '@/i18n/config'
 import CookieBanner from '@/shared/components/ui/CookieBanner'
 import { Toaster } from 'sileo'
 import TawkChat from '@/shared/components/ui/TawkChat'
@@ -50,7 +51,7 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${plusJakartaSans.variable} ${outfit.variable} font-body text-text-main antialiased`}>
-        <Providers locale={locale} messages={messages}>
+        <Providers locale={locale} messages={messages} timeZone={TIME_ZONE}>
           {children}
           <CookieBanner />
           <Toaster position="top-right" />

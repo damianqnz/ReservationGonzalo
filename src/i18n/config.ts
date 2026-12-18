@@ -15,6 +15,8 @@ export const DEFAULT_LOCALE: Locale = 'pt'
 
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
+export const TIME_ZONE = 'Europe/Lisbon'
+
 /** Normalizes a raw tag (e.g. `en-GB`) to a supported locale, or `null` when unsupported. */
 export function normalizeLocale(value: string | undefined): Locale | null {
   const base = value?.trim().toLowerCase().split('-')[0]
