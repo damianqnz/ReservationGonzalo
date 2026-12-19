@@ -138,17 +138,20 @@ export default function SearchCard() {
   return (
     <>
       <section className="relative z-10 px-4 md:px-6 -mt-10">
-        <div className="bg-white rounded-[1rem] p-4 md:px-8 shadow-soft max-w-[860px] mx-auto">
+        <div className="bg-surface rounded-[1rem] p-4 md:px-8 shadow-soft max-w-[860px] mx-auto">
           <div className="space-y-3">
 
             {/* ── Dates ──────────────────────────────────────────────────── */}
             <div ref={dateRef} className="relative">
               <button
+                type="button"
                 onClick={() => {
                   setDatePickerOpen((v) => !v);
                   setGuestsOpen(false);
                 }}
-                className="w-full flex items-center gap-3 p-4 rounded-[0.5rem] border border-surface bg-surface hover:bg-surface/80 transition-colors text-left group"
+                className={`w-full flex items-center gap-3 p-4 rounded-[0.5rem] border border-white/10 bg-surface hover:bg-surface/80 transition-colors text-left group ${
+                  dateRange?.from ? "pr-12" : ""
+                }`}
               >
                 <span className="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">
                   calendar_month
@@ -165,22 +168,20 @@ export default function SearchCard() {
                     {dateLabel}
                   </span>
                 </div>
-                {dateRange?.from && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDateRange(undefined);
-                    }}
-                    className="ml-auto text-text-muted hover:text-primary transition-colors flex-shrink-0"
-                    aria-label={t("clearDates")}
-                  >
-                    <span className="material-symbols-outlined text-[18px]">close</span>
-                  </button>
-                )}
               </button>
+              {dateRange?.from && (
+                <button
+                  type="button"
+                  onClick={() => setDateRange(undefined)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary transition-colors flex-shrink-0"
+                  aria-label={t("clearDates")}
+                >
+                  <span className="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              )}
 
               {datePickerOpen && (
-                <div className="absolute left-0 right-0 mt-2 z-50 bg-white rounded-xl border border-surface shadow-[0_8px_30px_rgba(26,26,46,0.12)] p-3 rdp-custom">
+                <div className="absolute left-0 right-0 mt-2 z-50 bg-surface rounded-xl border border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.4)] p-3 rdp-custom">
                   <DayPicker
                     mode="range"
                     selected={dateRange}
@@ -215,7 +216,7 @@ export default function SearchCard() {
                   setGuestsOpen((v) => !v);
                   setDatePickerOpen(false);
                 }}
-                className="w-full flex items-center gap-3 p-4 rounded-[0.5rem] border border-surface bg-surface hover:bg-surface/80 transition-colors text-left group"
+                className="w-full flex items-center gap-3 p-4 rounded-[0.5rem] border border-white/10 bg-surface hover:bg-surface/80 transition-colors text-left group"
               >
                 <span className="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">
                   group
@@ -234,7 +235,7 @@ export default function SearchCard() {
               </button>
 
               {guestsOpen && (
-                <div className="absolute left-0 right-0 mt-2 z-50 bg-white rounded-xl border border-surface shadow-[0_8px_30px_rgba(26,26,46,0.12)] p-4 space-y-4">
+                <div className="absolute left-0 right-0 mt-2 z-50 bg-surface rounded-xl border border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.4)] p-4 space-y-4">
                   {/* Adults */}
                   <div className="flex items-center justify-between">
                     <div>
@@ -245,7 +246,7 @@ export default function SearchCard() {
                       <button
                         onClick={() => setAdults((v) => Math.max(1, v - 1))}
                         disabled={adults <= 1}
-                        className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label={t("lessAdults")}
                       >
                         <span className="material-symbols-outlined text-[18px]">remove</span>
@@ -256,7 +257,7 @@ export default function SearchCard() {
                       <button
                         onClick={() => setAdults((v) => Math.min(10, v + 1))}
                         disabled={adults >= 10}
-                        className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label={t("moreAdults")}
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
@@ -274,7 +275,7 @@ export default function SearchCard() {
                       <button
                         onClick={() => setChildren((v) => Math.max(0, v - 1))}
                         disabled={children <= 0}
-                        className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label={t("lessChildren")}
                       >
                         <span className="material-symbols-outlined text-[18px]">remove</span>
@@ -285,7 +286,7 @@ export default function SearchCard() {
                       <button
                         onClick={() => setChildren((v) => Math.min(5, v + 1))}
                         disabled={children >= 5}
-                        className="w-8 h-8 rounded-full border border-surface flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
                         aria-label={t("moreChildren")}
                       >
                         <span className="material-symbols-outlined text-[18px]">add</span>
@@ -300,7 +301,7 @@ export default function SearchCard() {
             <button
               onClick={handleSearch}
               disabled={!hasRange || loading}
-              className="w-full h-12 bg-primary hover:bg-primary/90 text-white font-display font-semibold text-[15px] rounded-[0.5rem] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-12 bg-primary hover:bg-primary/90 text-background font-display font-semibold text-[15px] rounded-[0.5rem] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

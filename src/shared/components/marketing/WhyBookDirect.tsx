@@ -19,7 +19,7 @@ export default async function WhyBookDirect() {
           {benefitIcons.map((benefit) => (
             <div
               key={benefit.icon}
-              className="bg-white p-5 rounded-[0.75rem] shadow-sm flex gap-4 items-start"
+              className="bg-surface p-5 rounded-[0.75rem] shadow-sm flex gap-4 items-start"
             >
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-primary text-[24px]">

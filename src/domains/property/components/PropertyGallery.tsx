@@ -34,8 +34,8 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
 
   if (images.length === 0) {
     return (
-      <div className="w-full h-[280px] bg-slate-100 flex items-center justify-center rounded-xl">
-        <div className="flex flex-col items-center gap-2 text-slate-300">
+      <div className="w-full h-[280px] bg-white/5 flex items-center justify-center rounded-xl">
+        <div className="flex flex-col items-center gap-2 text-text-muted">
           <Camera size={48} strokeWidth={1.5} />
           <span className="text-sm font-medium">{t('noPhotos')}</span>
         </div>
@@ -105,8 +105,8 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
           </div>
         ) : (
-          <div className="bg-slate-100 flex items-center justify-center">
-            <Camera className="text-slate-200" size={32} />
+          <div className="bg-white/5 flex items-center justify-center">
+            <Camera className="text-text-muted" size={32} />
           </div>
         )}
 
@@ -132,22 +132,22 @@ export default function PropertyGallery({ images, propertyTitle }: PropertyGalle
                   e.stopPropagation()
                   openAt(0)
                 }}
-                className="flex items-center gap-2 bg-white text-slate-900 text-[13px] font-bold px-4 py-2 rounded-lg shadow-xl hover:bg-slate-50 transition-all transform active:scale-95"
+                className="flex items-center gap-2 bg-surface text-text-main text-[13px] font-bold px-4 py-2 rounded-lg shadow-xl hover:bg-white/5 transition-all transform active:scale-95"
               >
-                <Grid2x2 size={16} className="text-[#8b1a1a]" />
+                <Grid2x2 size={16} className="text-primary" />
                 {t('viewPhotos', { total })}
               </button>
             </div>
           </div>
         ) : (
-          <div className="relative bg-slate-100 flex items-center justify-center">
-            <Camera className="text-slate-200" size={32} />
+          <div className="relative bg-white/5 flex items-center justify-center">
+            <Camera className="text-text-muted" size={32} />
             <div className="absolute bottom-4 right-4 z-10">
               <button
                 onClick={() => openAt(0)}
-                className="flex items-center gap-2 bg-white text-slate-900 text-[13px] font-bold px-4 py-2 rounded-lg shadow-xl hover:bg-slate-50 transition-all transform active:scale-95"
+                className="flex items-center gap-2 bg-surface text-text-main text-[13px] font-bold px-4 py-2 rounded-lg shadow-xl hover:bg-white/5 transition-all transform active:scale-95"
               >
-                <Grid2x2 size={16} className="text-[#8b1a1a]" />
+                <Grid2x2 size={16} className="text-primary" />
                 {t('viewPhotos', { total })}
               </button>
             </div>

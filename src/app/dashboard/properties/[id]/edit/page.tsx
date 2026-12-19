@@ -77,28 +77,28 @@ export default async function PropertyEditPage({ params }: PageProps) {
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-slate-500">
-        <Link href="/dashboard/properties" className="hover:text-[#8b1a1a] transition-colors">
+      <div className="flex items-center gap-2 text-sm text-text-muted">
+        <Link href="/dashboard/properties" className="hover:text-primary transition-colors">
           {t('listTitle')}
         </Link>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#1a1a2e] font-medium">{propertyData.title}</span>
+        <span className="text-text-main font-medium">{propertyData.title}</span>
         <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-[#1a1a2e] font-medium">{t('editBreadcrumb')}</span>
+        <span className="text-text-main font-medium">{t('editBreadcrumb')}</span>
       </div>
 
       {/* Page title */}
       <div>
-        <h1 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">
+        <h1 className="text-3xl font-extrabold text-text-main tracking-tight">
           {t('editTitle')}
         </h1>
-        <p className="text-slate-500 mt-1">
+        <p className="text-text-muted mt-1">
           {t('editSubtitle')}
         </p>
       </div>
 
       {/* Form */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+      <div className="bg-surface rounded-xl shadow-sm border border-white/10 p-8">
         <PropertyEditForm property={propertyData} />
       </div>
     </div>

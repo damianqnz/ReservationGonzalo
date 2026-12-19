@@ -29,9 +29,9 @@ function datePattern(locale: string, dayMonth: string, full: string) {
 }
 
 const STATUS_STYLE: Record<string, { bg: string; border: string; text: string; line?: boolean }> = {
-  CONFIRMED: { bg: 'bg-emerald-100', border: 'border-l-emerald-500', text: 'text-emerald-800' },
-  PENDING:   { bg: 'bg-amber-100',   border: 'border-l-amber-500',   text: 'text-amber-800'   },
-  CANCELLED: { bg: 'bg-red-100',     border: 'border-l-red-400',     text: 'text-red-600', line: true },
+  CONFIRMED: { bg: 'bg-emerald-500/15', border: 'border-l-emerald-500', text: 'text-emerald-300' },
+  PENDING:   { bg: 'bg-amber-500/15',   border: 'border-l-amber-500',   text: 'text-amber-300'   },
+  CANCELLED: { bg: 'bg-red-500/15',     border: 'border-l-red-400',     text: 'text-red-400', line: true },
 }
 
 const STATUS_KEY: Record<string, 'confirmed' | 'pending' | 'cancelled'> = {
@@ -116,16 +116,16 @@ function BookingModal({ booking, onClose }: { booking: CalendarBooking; onClose:
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-0.5">
+            <p className="text-xs font-bold uppercase tracking-widest text-text-muted mb-0.5">
               {booking.confirmationCode}
             </p>
-            <h3 className="text-lg font-bold text-[#1a1a2e]">{booking.guestName}</h3>
-            {booking.roomName && <p className="text-sm text-slate-500">{booking.roomName}</p>}
+            <h3 className="text-lg font-bold text-text-main">{booking.guestName}</h3>
+            {booking.roomName && <p className="text-sm text-text-muted">{booking.roomName}</p>}
           </div>
           <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${s.bg} ${s.text}`}>
             {statusLabel}
@@ -133,49 +133,49 @@ function BookingModal({ booking, onClose }: { booking: CalendarBooking; onClose:
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="bg-slate-50 rounded-xl p-3">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{t('modal.checkIn')}</p>
-            <p className="font-semibold text-[#1a1a2e]">
+          <div className="bg-white/5 rounded-xl p-3">
+            <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-0.5">{t('modal.checkIn')}</p>
+            <p className="font-semibold text-text-main">
               {format(new Date(booking.checkIn + 'T00:00:00'), 'dd MMM yyyy', { locale: dfLocale })}
             </p>
           </div>
-          <div className="bg-slate-50 rounded-xl p-3">
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">{t('modal.checkOut')}</p>
-            <p className="font-semibold text-[#1a1a2e]">
+          <div className="bg-white/5 rounded-xl p-3">
+            <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-0.5">{t('modal.checkOut')}</p>
+            <p className="font-semibold text-text-main">
               {format(new Date(booking.checkOut + 'T00:00:00'), 'dd MMM yyyy', { locale: dfLocale })}
             </p>
           </div>
         </div>
 
-        <div className="space-y-1.5 text-sm text-slate-600">
+        <div className="space-y-1.5 text-sm text-text-main">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm text-slate-400">mail</span>
+            <span className="material-symbols-outlined text-sm text-text-muted">mail</span>
             {booking.guestEmail}
           </div>
           {booking.guestPhone && (
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm text-slate-400">phone</span>
+              <span className="material-symbols-outlined text-sm text-text-muted">phone</span>
               {booking.guestPhone}
             </div>
           )}
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm text-slate-400">group</span>
+            <span className="material-symbols-outlined text-sm text-text-muted">group</span>
             {t('guests', { count: booking.guestCount })}
             &nbsp;·&nbsp;{t('nights', { count: booking.nights })}
           </div>
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm text-slate-400">payments</span>
+            <span className="material-symbols-outlined text-sm text-text-muted">payments</span>
             {fmtCurrency(booking.totalPrice, locale)}
           </div>
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm text-slate-400">home</span>
+            <span className="material-symbols-outlined text-sm text-text-muted">home</span>
             {booking.propertyTitle}
           </div>
         </div>
 
         <button
           onClick={onClose}
-          className="w-full py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+          className="w-full py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors"
         >
           {tCommon('close')}
         </button>
@@ -280,22 +280,22 @@ function BlockRangeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-white rounded-2xl shadow-xl w-full max-w-[460px] overflow-hidden"
+        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-[460px] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
-            <h3 className="text-lg font-bold text-[#1a1a2e]">{t('blockModal.title')}</h3>
+            <h3 className="text-lg font-bold text-text-main">{t('blockModal.title')}</h3>
             {count > 0 && (
-              <p className="text-xs text-slate-500 mt-0.5 capitalize">
+              <p className="text-xs text-text-muted mt-0.5 capitalize">
                 {fmtDate(editStart, locale, dfLocale)} → {fmtDate(editEnd, locale, dfLocale)} &middot; {t('dayCount', { count })}
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -305,7 +305,7 @@ function BlockRangeModal({
           {/* Date range (editable — useful on mobile) */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.startLabel')}
               </label>
               <input
@@ -316,7 +316,7 @@ function BlockRangeModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.endLabel')}
               </label>
               <input
@@ -332,7 +332,7 @@ function BlockRangeModal({
           {/* Property select */}
           {properties.length > 1 && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.propertyLabel')}
               </label>
               <select
@@ -351,7 +351,7 @@ function BlockRangeModal({
           {/* Room select — only if current property has rooms and rooms are loaded */}
           {selectedProp?.hasRooms && rooms.length > 0 && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.roomLabel')}
               </label>
               <select
@@ -369,7 +369,7 @@ function BlockRangeModal({
 
           {/* Reason */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+            <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
               {t('blockModal.reasonLabel')}
             </label>
             <select
@@ -386,7 +386,7 @@ function BlockRangeModal({
           {/* Notes — only if "Outro" */}
           {reasonKey === 'other' && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.notesLabel')}
               </label>
               <textarea
@@ -401,17 +401,17 @@ function BlockRangeModal({
 
         </div>
 
-        <div className="flex gap-3 px-6 py-4 border-t border-slate-100">
+        <div className="flex gap-3 px-6 py-4 border-t border-white/10">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+            className="flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors"
           >
             {tCommon('cancel')}
           </button>
           <button
             onClick={handleBlock}
             disabled={loading || !propId || count === 0}
-            className="flex-1 py-2.5 rounded-xl bg-[#8b1a1a] text-white text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 rounded-xl bg-primary text-background text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             {loading
               ? <><span className="material-symbols-outlined text-base animate-spin">progress_activity</span> {t('blockModal.blocking')}</>
@@ -474,30 +474,30 @@ function UnblockDayModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-bold text-[#1a1a2e]">{t('unblockModal.title')}</h3>
-            <p className="text-sm text-slate-500 capitalize mt-0.5">
+            <h3 className="text-lg font-bold text-text-main">{t('unblockModal.title')}</h3>
+            <p className="text-sm text-text-muted capitalize mt-0.5">
               {fmtDate(blocked.date, locale, dfLocale)}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center">
-            <span className="material-symbols-outlined text-slate-500">lock</span>
+          <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
+            <span className="material-symbols-outlined text-text-muted">lock</span>
           </div>
         </div>
 
-        <div className="bg-slate-50 rounded-xl px-4 py-3 space-y-1">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('unblockModal.reasonLabel')}</p>
-          <p className="text-sm text-slate-700">{blocked.reason || '—'}</p>
+        <div className="bg-white/5 rounded-xl px-4 py-3 space-y-1">
+          <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{t('unblockModal.reasonLabel')}</p>
+          <p className="text-sm text-text-main">{blocked.reason || '—'}</p>
         </div>
 
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+            className="flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors"
           >
             {tCommon('cancel')}
           </button>
@@ -549,11 +549,11 @@ function MonthGrid({
   const effectiveEnd = rangeEnd ?? rangeHover
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm overflow-hidden">
       {/* Day headers */}
-      <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200">
+      <div className="grid grid-cols-7 bg-white/5 border-b border-white/10">
         {dayLabels.map((label) => (
-          <div key={label} className="py-3 text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+          <div key={label} className="py-3 text-center text-[11px] font-bold text-text-muted uppercase tracking-wider">
             {label}
           </div>
         ))}
@@ -571,27 +571,27 @@ function MonthGrid({
           const maxVisible = 3
 
           let cellBg = ''
-          if (isEndpoint)      cellBg = 'bg-[#8b1a1a]/20'
-          else if (isInRange)  cellBg = 'bg-[#8b1a1a]/10'
-          else if (blocked)    cellBg = 'bg-slate-100'
-          else if (!inMonth)   cellBg = 'bg-slate-50/60'
+          if (isEndpoint)      cellBg = 'bg-primary/20'
+          else if (isInRange)  cellBg = 'bg-primary/10'
+          else if (blocked)    cellBg = 'bg-white/5'
+          else if (!inMonth)   cellBg = 'bg-white/5'
 
           const cursorCls = selecting ? 'cursor-crosshair' : 'cursor-pointer'
 
           let dayNumBg = ''
-          if (isEndpoint)    dayNumBg = 'bg-[#8b1a1a] text-white'
-          else if (today)    dayNumBg = 'bg-[#8b1a1a] text-white'
-          else if (inMonth)  dayNumBg = 'text-[#1a1a2e]'
-          else               dayNumBg = 'text-slate-300'
+          if (isEndpoint)    dayNumBg = 'bg-primary text-background'
+          else if (today)    dayNumBg = 'bg-primary text-background'
+          else if (inMonth)  dayNumBg = 'text-text-main'
+          else               dayNumBg = 'text-text-muted'
 
           return (
             <div
               key={dateStr}
               onClick={() => onDayClick(dateStr, blocked)}
               onMouseEnter={() => onDayHover(dateStr)}
-              className={`min-h-[100px] p-1.5 border-r border-b border-slate-100 transition-colors group
+              className={`min-h-[100px] p-1.5 border-r border-b border-white/10 transition-colors group
                 ${cellBg}
-                ${!isEndpoint && !isInRange && !blocked && inMonth ? 'hover:bg-slate-50/80' : ''}
+                ${!isEndpoint && !isInRange && !blocked && inMonth ? 'hover:bg-white/5' : ''}
                 ${cursorCls}
               `}
             >
@@ -601,21 +601,21 @@ function MonthGrid({
                 </span>
                 {blocked && !isEndpoint && (
                   <span
-                    className="material-symbols-outlined text-sm text-slate-400"
+                    className="material-symbols-outlined text-sm text-text-muted"
                     title={blocked.reason ? localizeReason(blocked.reason, t) : t('blocked')}
                   >
                     lock
                   </span>
                 )}
                 {isEndpoint && !rangeEnd && (
-                  <span className="material-symbols-outlined text-xs text-[#8b1a1a] opacity-70">
+                  <span className="material-symbols-outlined text-xs text-primary opacity-70">
                     radio_button_checked
                   </span>
                 )}
               </div>
 
               {blocked && !isEndpoint && !isInRange && (
-                <div className="mb-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-slate-500 bg-slate-200 truncate">
+                <div className="mb-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-text-muted bg-white/10 truncate">
                   {blocked.reason ? localizeReason(blocked.reason, t) : t('blocked')}
                 </div>
               )}
@@ -640,7 +640,7 @@ function MonthGrid({
                   )
                 })}
                 {dayBkgs.length > maxVisible && (
-                  <p className="text-[10px] text-slate-400 font-medium px-1">
+                  <p className="text-[10px] text-text-muted font-medium px-1">
                     {t('moreDays', { count: dayBkgs.length - maxVisible })}
                   </p>
                 )}
@@ -679,23 +679,23 @@ function WeekGrid({
   const effectiveEnd = rangeEnd ?? rangeHover
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-      <div className="grid grid-cols-7 bg-slate-50 border-b border-slate-200">
+    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm overflow-hidden">
+      <div className="grid grid-cols-7 bg-white/5 border-b border-white/10">
         {days.map((day) => {
           const today = isToday(day)
           return (
-            <div key={day.toISOString()} className={`py-3 text-center ${today ? 'bg-[#1a1a2e]/5' : ''}`}>
-              <p className={`text-[10px] font-bold uppercase tracking-wider ${today ? 'text-[#1a1a2e]' : 'text-slate-400'}`}>
+            <div key={day.toISOString()} className={`py-3 text-center ${today ? 'bg-surface/5' : ''}`}>
+              <p className={`text-[10px] font-bold uppercase tracking-wider ${today ? 'text-text-main' : 'text-text-muted'}`}>
                 {format(day, 'EEE', { locale: dfLocale })}
               </p>
-              <p className={`text-lg font-extrabold ${today ? 'text-[#8b1a1a]' : 'text-[#1a1a2e]'}`}>
+              <p className={`text-lg font-extrabold ${today ? 'text-primary' : 'text-text-main'}`}>
                 {format(day, 'd')}
               </p>
             </div>
           )
         })}
       </div>
-      <div className="grid grid-cols-7 divide-x divide-slate-100" onMouseLeave={onGridLeave}>
+      <div className="grid grid-cols-7 divide-x divide-white/10" onMouseLeave={onGridLeave}>
         {days.map((day) => {
           const dateStr  = format(day, 'yyyy-MM-dd')
           const today    = isToday(day)
@@ -705,10 +705,10 @@ function WeekGrid({
           const cursorCls = selecting ? 'cursor-crosshair' : 'cursor-pointer'
 
           let cellBg = ''
-          if (isEndpoint)     cellBg = 'bg-[#8b1a1a]/20'
-          else if (isInRange) cellBg = 'bg-[#8b1a1a]/10'
-          else if (blocked)   cellBg = 'bg-slate-100'
-          else if (today)     cellBg = 'bg-[#1a1a2e]/3'
+          if (isEndpoint)     cellBg = 'bg-primary/20'
+          else if (isInRange) cellBg = 'bg-primary/10'
+          else if (blocked)   cellBg = 'bg-white/5'
+          else if (today)     cellBg = 'bg-surface/3'
 
           return (
             <div
@@ -717,18 +717,18 @@ function WeekGrid({
               onMouseEnter={() => onDayHover(dateStr)}
               className={`min-h-[180px] p-2 space-y-1.5 transition-colors
                 ${cellBg}
-                ${!isEndpoint && !isInRange && !blocked ? 'hover:bg-slate-50' : ''}
+                ${!isEndpoint && !isInRange && !blocked ? 'hover:bg-white/5' : ''}
                 ${cursorCls}
               `}
             >
               {blocked && !isEndpoint && !isInRange && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 bg-slate-200 flex items-center gap-1">
+                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-text-muted bg-white/10 flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm">lock</span>
                   {blocked.reason ? localizeReason(blocked.reason, t) : t('blocked')}
                 </div>
               )}
               {isEndpoint && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-white bg-[#8b1a1a] flex items-center gap-1">
+                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-background bg-primary flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm">
                     {!rangeEnd ? 'radio_button_checked' : 'lock'}
                   </span>
@@ -736,7 +736,7 @@ function WeekGrid({
                 </div>
               )}
               {isInRange && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-[#8b1a1a] bg-[#8b1a1a]/20 flex items-center gap-1">
+                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-primary bg-primary/20 flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm">horizontal_rule</span>
                   {t('selected')}
                 </div>
@@ -786,12 +786,12 @@ function DayView({
   const displayDate = format(day, datePattern(locale, 'EEEE, d MMMM yyyy', "EEEE, d 'de' MMMM yyyy"), { locale: dfLocale })
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-[#1a1a2e] capitalize">{displayDate}</h3>
+        <h3 className="text-base font-bold text-text-main capitalize">{displayDate}</h3>
         <button
           onClick={() => onDayClick(dateStr, blocked)}
-          className="text-xs font-semibold text-slate-500 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-50 transition-colors flex items-center gap-1"
+          className="text-xs font-semibold text-text-muted border border-white/10 rounded-lg px-3 py-1.5 hover:bg-white/5 transition-colors flex items-center gap-1"
         >
           <span className="material-symbols-outlined text-sm">
             {blocked ? 'lock_open' : 'lock'}
@@ -801,14 +801,14 @@ function DayView({
       </div>
 
       {blocked && (
-        <div className="bg-slate-100 rounded-xl px-4 py-3 flex items-center gap-2 text-slate-600 text-sm">
+        <div className="bg-white/5 rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm">
           <span className="material-symbols-outlined text-sm">lock</span>
           {t('blockedLabel', { reason: blocked.reason ? localizeReason(blocked.reason, t) : '—' })}
         </div>
       )}
 
       {dayBkgs.length === 0 && !blocked && (
-        <p className="text-sm text-slate-400 text-center py-8">{t('noBookingsDay')}</p>
+        <p className="text-sm text-text-muted text-center py-8">{t('noBookingsDay')}</p>
       )}
 
       <div className="space-y-3">
@@ -825,13 +825,13 @@ function DayView({
                   <p className={`font-bold text-sm ${s.text} ${s.line ? 'line-through' : ''}`}>
                     {b.guestName}
                   </p>
-                  {b.roomName && <p className="text-xs text-slate-500 mt-0.5">{b.roomName}</p>}
+                  {b.roomName && <p className="text-xs text-text-muted mt-0.5">{b.roomName}</p>}
                 </div>
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>
                   {STATUS_KEY[b.status] ? t(`status.${STATUS_KEY[b.status]}`) : b.status}
                 </span>
               </div>
-              <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+              <div className="flex items-center gap-4 mt-2 text-xs text-text-muted">
                 <span>{b.checkIn} → {b.checkOut}</span>
                 <span>{t('nights', { count: b.nights })}</span>
                 <span>{fmtCurrency(b.totalPrice, locale)}</span>
@@ -846,8 +846,8 @@ function DayView({
 
 // ─── Shared input classes ─────────────────────────────────────────────────────
 
-const inputCls  = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a]'
-const selectCls = 'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a] bg-white'
+const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+const selectCls = 'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -992,8 +992,8 @@ export default function CalendarClient({
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
-            <p className="text-sm text-slate-500 mt-0.5">{t('subtitle')}</p>
+            <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+            <p className="text-sm text-text-muted mt-0.5">{t('subtitle')}</p>
           </div>
 
           {/* Quick actions */}
@@ -1001,7 +1001,7 @@ export default function CalendarClient({
             {selecting ? (
               <button
                 onClick={clearSelection}
-                className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-2 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-semibold text-text-main border border-white/10 rounded-lg px-3 py-2 hover:bg-white/5 transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">close</span>
                 {t('clearSelection')}
@@ -1012,7 +1012,7 @@ export default function CalendarClient({
                   // Focus the calendar — user then clicks to start range
                   clearSelection()
                 }}
-                className="flex items-center gap-1.5 text-xs font-semibold text-[#8b1a1a] border border-[#8b1a1a]/30 rounded-lg px-3 py-2 hover:bg-[#8b1a1a]/5 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-semibold text-primary border border-primary/30 rounded-lg px-3 py-2 hover:bg-primary/5 transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">lock</span>
                 {t('blockPeriod')}
@@ -1023,8 +1023,8 @@ export default function CalendarClient({
 
         {/* Selection hint banner */}
         {rangeStart && !rangeEnd && (
-          <div className="flex items-center justify-between gap-3 bg-[#8b1a1a]/5 border border-[#8b1a1a]/20 rounded-xl px-4 py-3">
-            <div className="flex items-center gap-2 text-sm text-[#8b1a1a] font-semibold">
+          <div className="flex items-center justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2 text-sm text-primary font-semibold">
               <span className="material-symbols-outlined text-base">touch_app</span>
               <span>
                 {t('selectionHintStart')} <strong className="capitalize">{fmtDate(rangeStart, locale, dfLocale)}</strong>
@@ -1033,7 +1033,7 @@ export default function CalendarClient({
             </div>
             <button
               onClick={clearSelection}
-              className="p-1 rounded-lg text-[#8b1a1a]/60 hover:text-[#8b1a1a] hover:bg-[#8b1a1a]/10 transition-colors"
+              className="p-1 rounded-lg text-primary/60 hover:text-primary hover:bg-primary/10 transition-colors"
               title={t('cancelSelection')}
             >
               <span className="material-symbols-outlined text-base">close</span>
@@ -1042,17 +1042,17 @@ export default function CalendarClient({
         )}
 
         {/* Controls */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center gap-4">
+        <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-4 flex flex-wrap items-center gap-4">
           {/* Navigation */}
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate('prev')} className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
-              <span className="material-symbols-outlined text-lg text-slate-500">chevron_left</span>
+            <button onClick={() => navigate('prev')} className="p-2 rounded-lg hover:bg-white/5 transition-colors">
+              <span className="material-symbols-outlined text-lg text-text-muted">chevron_left</span>
             </button>
-            <span className="text-sm font-bold text-[#1a1a2e] capitalize min-w-[160px] text-center">
+            <span className="text-sm font-bold text-text-main capitalize min-w-[160px] text-center">
               {focusLabel}
             </span>
-            <button onClick={() => navigate('next')} className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
-              <span className="material-symbols-outlined text-lg text-slate-500">chevron_right</span>
+            <button onClick={() => navigate('next')} className="p-2 rounded-lg hover:bg-white/5 transition-colors">
+              <span className="material-symbols-outlined text-lg text-text-muted">chevron_right</span>
             </button>
           </div>
 
@@ -1063,19 +1063,19 @@ export default function CalendarClient({
               setFocusDate(today)
               router.push(buildUrl({ month: format(today, 'yyyy-MM') }))
             }}
-            className="text-xs font-semibold text-slate-600 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-50 transition-colors"
+            className="text-xs font-semibold text-text-main border border-white/10 rounded-lg px-3 py-1.5 hover:bg-white/5 transition-colors"
           >
             {t('today')}
           </button>
 
           {/* View selector */}
-          <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+          <div className="flex rounded-lg border border-white/10 overflow-hidden">
             {(['month', 'week', 'day'] as ViewMode[]).map((v) => (
               <button
                 key={v}
                 onClick={() => { setView(v); clearSelection() }}
                 className={`px-3 py-1.5 text-xs font-semibold transition-colors
-                  ${view === v ? 'bg-[#1a1a2e] text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                  ${view === v ? 'bg-primary text-background' : 'text-text-main hover:bg-white/5'}`}
               >
                 {{ month: t('viewMonth'), week: t('viewWeek'), day: t('viewDay') }[v]}
               </button>
@@ -1089,7 +1089,7 @@ export default function CalendarClient({
             <select
               value={propertyIdFilter}
               onChange={handlePropertyChange}
-              className="text-xs font-medium border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 bg-white"
+              className="text-xs font-medium border border-white/10 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
             >
               <option value="">{t('allProperties')}</option>
               {properties.map((p) => (
@@ -1103,7 +1103,7 @@ export default function CalendarClient({
             <select
               value={roomIdFilter}
               onChange={handleRoomChange}
-              className="text-xs font-medium border border-slate-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 bg-white"
+              className="text-xs font-medium border border-white/10 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
             >
               <option value="">{t('allRooms')}</option>
               {rooms.map((r) => (
@@ -1114,21 +1114,21 @@ export default function CalendarClient({
 
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5 text-xs text-text-muted">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" />{t('legendConfirmed')}
             </span>
-            <span className="flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5 text-xs text-text-muted">
               <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" />{t('legendPending')}
             </span>
-            <span className="flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="flex items-center gap-1.5 text-xs text-text-muted">
               <span className="w-2.5 h-2.5 rounded-sm bg-red-300" />{t('legendCancelled')}
             </span>
-            <span className="flex items-center gap-1.5 text-xs text-slate-500">
-              <span className="w-2.5 h-2.5 rounded-sm bg-slate-300" />{t('legendBlocked')}
+            <span className="flex items-center gap-1.5 text-xs text-text-muted">
+              <span className="w-2.5 h-2.5 rounded-sm bg-white/20" />{t('legendBlocked')}
             </span>
             {(rangeStart ?? selecting) && (
-              <span className="flex items-center gap-1.5 text-xs text-[#8b1a1a] font-semibold">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#8b1a1a]/40" />{t('legendSelected')}
+              <span className="flex items-center gap-1.5 text-xs text-primary font-semibold">
+                <span className="w-2.5 h-2.5 rounded-sm bg-primary/40" />{t('legendSelected')}
               </span>
             )}
           </div>
@@ -1136,9 +1136,9 @@ export default function CalendarClient({
 
         {/* Empty state */}
         {properties.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center">
-            <span className="material-symbols-outlined text-4xl text-slate-300">calendar_today</span>
-            <p className="text-slate-400 mt-2 font-medium">{t('empty')}</p>
+          <div className="bg-surface rounded-2xl border border-white/10 p-16 text-center">
+            <span className="material-symbols-outlined text-4xl text-text-muted">calendar_today</span>
+            <p className="text-text-muted mt-2 font-medium">{t('empty')}</p>
           </div>
         ) : (
           <>
@@ -1186,7 +1186,7 @@ export default function CalendarClient({
 
         {/* Legend for selection state */}
         {!rangeStart && !selecting && (
-          <p className="text-xs text-slate-400 text-center pb-2">
+          <p className="text-xs text-text-muted text-center pb-2">
             {t('selectionHintBottom')}
           </p>
         )}

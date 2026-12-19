@@ -224,18 +224,18 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
       onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose() }}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[560px] flex flex-col max-h-[90vh]">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[560px] flex flex-col max-h-[90vh]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-          <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight flex items-center gap-2">
-            <Plus size={18} className="text-[#8b1a1a]" />
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
+          <h2 className="text-lg font-extrabold text-text-main tracking-tight flex items-center gap-2">
+            <Plus size={18} className="text-primary" />
             {t('addModal.title')}
           </h2>
           <button
             onClick={onClose}
             disabled={loading}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-40"
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors disabled:opacity-40"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -345,7 +345,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
               </div>
 
               {nights > 0 && (
-                <p className="text-xs font-semibold text-slate-500">
+                <p className="text-xs font-semibold text-text-muted">
                   <span className="material-symbols-outlined text-sm align-middle mr-1">nights_stay</span>
                   {t('addModal.nights', { count: nights })}
                 </p>
@@ -353,19 +353,19 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 
               {/* Availability indicator */}
               {checking && (
-                <p className="text-xs text-slate-400 flex items-center gap-1">
+                <p className="text-xs text-text-muted flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
                   {t('addModal.checking')}
                 </p>
               )}
               {!checking && availability === 'unavailable' && (
-                <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-amber-800 text-xs font-semibold">
+                <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 text-amber-300 text-xs font-semibold">
                   <span className="material-symbols-outlined text-base">warning</span>
                   {t('addModal.unavailable')}
                 </div>
               )}
               {!checking && availability === 'available' && nights > 0 && (
-                <p className="text-xs text-emerald-600 flex items-center gap-1 font-semibold">
+                <p className="text-xs text-emerald-400 flex items-center gap-1 font-semibold">
                   <span className="material-symbols-outlined text-sm">check_circle</span>
                   {t('addModal.available')}
                 </p>
@@ -506,9 +506,9 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 
               {/* Total */}
               {nights > 0 && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-600">{t('addModal.totalCalculated')}</span>
-                  <span className="text-base font-extrabold text-[#1a1a2e]">
+                <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 flex items-center justify-between">
+                  <span className="text-sm font-semibold text-text-main">{t('addModal.totalCalculated')}</span>
+                  <span className="text-base font-extrabold text-text-main">
                     {fmtCurrency(total, locale)}
                   </span>
                 </div>
@@ -532,12 +532,12 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 gap-3 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-white/10 gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-5 py-2 text-sm font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-40"
+            className="px-5 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-40"
           >
             {tCommon('cancel')}
           </button>
@@ -546,7 +546,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
             form="add-booking-form"
             disabled={loading || !form.propertyId || !form.checkIn || !form.checkOut || nights <= 0}
             onClick={handleSubmit}
-            className="flex items-center gap-2 px-6 py-2 bg-[#8b1a1a] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-6 py-2 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>
@@ -569,16 +569,16 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a]'
+  'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
 const selectCls =
-  'w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a] bg-white'
+  'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+    <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1.5">
       {children}
-      {required && <span className="text-red-500 ml-0.5">*</span>}
+      {required && <span className="text-red-400 ml-0.5">*</span>}
     </label>
   )
 }
@@ -590,8 +590,8 @@ function Section({
 }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-extrabold uppercase tracking-widest text-slate-400 flex items-center gap-1.5 border-b border-slate-100 pb-2">
-        <span className="material-symbols-outlined text-[#8b1a1a] text-base">{icon}</span>
+      <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-muted flex items-center gap-1.5 border-b border-white/10 pb-2">
+        <span className="material-symbols-outlined text-primary text-base">{icon}</span>
         {title}
       </h3>
       {children}

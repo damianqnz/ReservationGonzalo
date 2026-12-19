@@ -220,15 +220,15 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
-          <p className="text-slate-500 mt-1">
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+          <p className="text-text-muted mt-1">
             {t('count', { count: total })}
           </p>
         </div>
         <AddBookingButton properties={propertiesForModal} />
       </div>
 
-      <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
         <Suspense fallback={null}>
           <SearchFilters
             currentStatus={statusFilter ?? ''}

@@ -13,7 +13,8 @@
     "test:coverage": "jest --coverage",
     "test:ci": "jest --ci --coverage --runInBand",
     "preinstall": "npx only-allow pnpm",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed:casa-mo": "tsx prisma/seed-casa-mo.ts"
   },
   "packageManager": "pnpm@12.18.0",
   "engines": {
@@ -36,6 +37,7 @@
     "cloudinary": "^2.12.0",
     "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
+    "gsap": "^3.15.1",
     "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.94.0",

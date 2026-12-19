@@ -32,14 +32,14 @@ function timeAgoParts(dateStr: string): { key: string; count?: number } {
 
 function notifIcon(type: string): { emoji: string; color: string } {
   switch (type) {
-    case 'NEW_BOOKING':        return { emoji: '📅', color: 'bg-emerald-50' }
-    case 'BOOKING_CONFIRMED':  return { emoji: '✅', color: 'bg-emerald-50' }
-    case 'PAYMENT_RECEIVED':   return { emoji: '💰', color: 'bg-emerald-50' }
-    case 'BOOKING_CANCELLED':  return { emoji: '❌', color: 'bg-red-50' }
-    case 'CHECK_IN_REMINDER':  return { emoji: '🏠', color: 'bg-blue-50' }
-    case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-50' }
-    case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-50' }
-    default:                   return { emoji: 'ℹ️', color: 'bg-slate-50' }
+    case 'NEW_BOOKING':        return { emoji: '📅', color: 'bg-emerald-500/10' }
+    case 'BOOKING_CONFIRMED':  return { emoji: '✅', color: 'bg-emerald-500/10' }
+    case 'PAYMENT_RECEIVED':   return { emoji: '💰', color: 'bg-emerald-500/10' }
+    case 'BOOKING_CANCELLED':  return { emoji: '❌', color: 'bg-red-500/10' }
+    case 'CHECK_IN_REMINDER':  return { emoji: '🏠', color: 'bg-blue-500/10' }
+    case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-500/10' }
+    case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-500/10' }
+    default:                   return { emoji: 'ℹ️', color: 'bg-white/5' }
   }
 }
 
@@ -110,15 +110,15 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
       {/* Toolbar */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         {/* Filter tabs */}
-        <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
+        <div className="flex gap-1 bg-white/5 rounded-lg p-1">
           {TABS.map((tabItem) => (
             <button
               key={tabItem.key}
               onClick={() => setTab(tabItem.key)}
               className={`px-3 py-1.5 text-[13px] font-medium rounded-md transition-all ${
                 tab === tabItem.key
-                  ? 'bg-white shadow-sm text-[#1a1a2e]'
-                  : 'text-slate-500 hover:text-[#1a1a2e]'
+                  ? 'bg-surface shadow-sm text-text-main'
+                  : 'text-text-muted hover:text-text-main'
               }`}
             >
               {t(tabItem.labelKey)}
@@ -131,7 +131,7 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
           <button
             onClick={handleMarkAll}
             disabled={markingAll}
-            className="text-sm font-medium text-[#8b1a1a] hover:underline disabled:opacity-50"
+            className="text-sm font-medium text-primary hover:underline disabled:opacity-50"
           >
             {markingAll ? t('list.markingAll') : t('list.markAllRead')}
           </button>
@@ -139,9 +139,9 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
       </div>
 
       {/* List */}
-      <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+      <div className="bg-surface rounded-xl border border-white/10 divide-y divide-white/10 overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+          <div className="flex flex-col items-center justify-center py-16 text-text-muted">
             <span className="text-5xl mb-4">🎉</span>
             <p className="text-sm font-medium">{t('list.empty')}</p>
           </div>
@@ -153,8 +153,8 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
               <div
                 key={item.id}
                 onClick={() => handleItemClick(item)}
-                className={`flex gap-4 px-5 py-4 transition-colors cursor-pointer hover:bg-slate-50 ${
-                  !item.isRead ? 'bg-blue-50/30' : ''
+                className={`flex gap-4 px-5 py-4 transition-colors cursor-pointer hover:bg-white/5 ${
+                  !item.isRead ? 'bg-blue-500/10' : ''
                 }`}
               >
                 {/* Unread dot */}
@@ -169,17 +169,17 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
                 </div>
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <p className={`text-[14px] leading-snug ${!item.isRead ? 'font-semibold text-[#1a1a2e]' : 'font-medium text-slate-700'}`}>
+                  <p className={`text-[14px] leading-snug ${!item.isRead ? 'font-semibold text-text-main' : 'font-medium text-text-main'}`}>
                     {item.title}
                   </p>
-                  <p className="text-[13px] text-slate-500 mt-0.5 leading-relaxed">
+                  <p className="text-[13px] text-text-muted mt-0.5 leading-relaxed">
                     {item.message}
                   </p>
                 </div>
                 {/* Timestamp */}
                 <div className="shrink-0 text-right">
-                  <p className="text-[11px] text-slate-400">{timeAgo(item.createdAt)}</p>
-                  <p className="text-[11px] text-slate-300 mt-0.5">
+                  <p className="text-[11px] text-text-muted">{timeAgo(item.createdAt)}</p>
+                  <p className="text-[11px] text-text-muted mt-0.5">
                     {date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                   </p>
                 </div>

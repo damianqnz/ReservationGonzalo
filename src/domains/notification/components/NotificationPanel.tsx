@@ -35,14 +35,14 @@ function timeAgoParts(dateStr: string): { key: string; count?: number } {
 
 function notifIcon(type: string): { emoji: string; color: string } {
   switch (type) {
-    case 'NEW_BOOKING':        return { emoji: '📅', color: 'bg-emerald-50' }
-    case 'BOOKING_CONFIRMED':  return { emoji: '✅', color: 'bg-emerald-50' }
-    case 'PAYMENT_RECEIVED':   return { emoji: '💰', color: 'bg-emerald-50' }
-    case 'BOOKING_CANCELLED':  return { emoji: '❌', color: 'bg-red-50' }
-    case 'CHECK_IN_REMINDER':  return { emoji: '🏠', color: 'bg-blue-50' }
-    case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-50' }
-    case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-50' }
-    default:                   return { emoji: 'ℹ️', color: 'bg-slate-50' }
+    case 'NEW_BOOKING':        return { emoji: '📅', color: 'bg-emerald-500/10' }
+    case 'BOOKING_CONFIRMED':  return { emoji: '✅', color: 'bg-emerald-500/10' }
+    case 'PAYMENT_RECEIVED':   return { emoji: '💰', color: 'bg-emerald-500/10' }
+    case 'BOOKING_CANCELLED':  return { emoji: '❌', color: 'bg-red-500/10' }
+    case 'CHECK_IN_REMINDER':  return { emoji: '🏠', color: 'bg-blue-500/10' }
+    case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-500/10' }
+    case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-500/10' }
+    default:                   return { emoji: 'ℹ️', color: 'bg-white/5' }
   }
 }
 
@@ -67,11 +67,11 @@ function notifUrl(type: string): string {
 function SkeletonRow() {
   return (
     <div className="flex gap-3 px-4 py-3 animate-pulse">
-      <div className="w-9 h-9 rounded-full bg-slate-100 shrink-0" />
+      <div className="w-9 h-9 rounded-full bg-white/5 shrink-0" />
       <div className="flex-1 space-y-1.5">
-        <div className="h-3 bg-slate-100 rounded w-2/3" />
-        <div className="h-2.5 bg-slate-100 rounded w-full" />
-        <div className="h-2 bg-slate-100 rounded w-1/4" />
+        <div className="h-3 bg-white/5 rounded w-2/3" />
+        <div className="h-2.5 bg-white/5 rounded w-full" />
+        <div className="h-2 bg-white/5 rounded w-1/4" />
       </div>
     </div>
   )
@@ -157,16 +157,16 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
     <>
       <div
         ref={panelRef}
-        className="absolute right-0 top-full mt-2 w-96 bg-white rounded-xl border border-slate-200 shadow-xl z-50
+        className="absolute right-0 top-full mt-2 w-96 bg-surface rounded-xl border border-white/10 shadow-xl z-50
           animate-in fade-in slide-in-from-top-2 duration-150 flex flex-col overflow-hidden"
         style={{ maxHeight: 'calc(100vh - 80px)' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-          <h3 className="text-sm font-bold text-[#1a1a2e]">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+          <h3 className="text-sm font-bold text-text-main">
             {t('panel.title')}
             {unread > 0 && (
-              <span className="ml-2 text-[10px] font-bold bg-[#8b1a1a] text-white px-1.5 py-0.5 rounded-full">
+              <span className="ml-2 text-[10px] font-bold bg-primary text-background px-1.5 py-0.5 rounded-full">
                 {unread}
               </span>
             )}
@@ -175,14 +175,14 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
             {unread > 0 && (
               <button
                 onClick={markAllRead}
-                className="text-[11px] text-slate-500 hover:text-[#1a1a2e] transition-colors font-medium"
+                className="text-[11px] text-text-muted hover:text-text-main transition-colors font-medium"
               >
                 {t('panel.markAllRead')}
               </button>
             )}
             <button
               onClick={() => setPrefOpen(true)}
-              className="p-1 text-slate-400 hover:text-slate-600 transition-colors rounded hover:bg-slate-100"
+              className="p-1 text-text-muted hover:text-text-main transition-colors rounded hover:bg-white/5"
               title={t('panel.preferences')}
             >
               <Settings size={15} />
@@ -199,7 +199,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
               <SkeletonRow />
             </>
           ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+            <div className="flex flex-col items-center justify-center py-12 text-text-muted">
               <span className="text-4xl mb-3">🎉</span>
               <p className="text-sm font-medium">{t('panel.empty')}</p>
             </div>
@@ -210,8 +210,8 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
                 <button
                   key={item.id}
                   onClick={() => handleItemClick(item)}
-                  className={`w-full flex gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
-                    !item.isRead ? 'bg-blue-50/40' : ''
+                  className={`w-full flex gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5 ${
+                    !item.isRead ? 'bg-blue-500/10' : ''
                   }`}
                 >
                   {/* Unread dot */}
@@ -226,13 +226,13 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
                   </div>
                   {/* Content */}
                   <div className="flex-1 min-w-0">
-                    <p className={`text-[13px] leading-tight truncate ${!item.isRead ? 'font-semibold text-[#1a1a2e]' : 'font-medium text-slate-700'}`}>
+                    <p className={`text-[13px] leading-tight truncate ${!item.isRead ? 'font-semibold text-text-main' : 'font-medium text-text-main'}`}>
                       {item.title}
                     </p>
-                    <p className="text-[12px] text-slate-500 leading-snug mt-0.5 line-clamp-2">
+                    <p className="text-[12px] text-text-muted leading-snug mt-0.5 line-clamp-2">
                       {item.message}
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[11px] text-text-muted mt-1">
                       {timeAgo(item.createdAt)}
                     </p>
                   </div>
@@ -243,11 +243,11 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="border-t border-slate-100 px-4 py-2.5">
+        <div className="border-t border-white/10 px-4 py-2.5">
           <Link
             href="/dashboard/notifications"
             onClick={onClose}
-            className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-slate-500 hover:text-[#1a1a2e] transition-colors"
+            className="flex items-center justify-center gap-1.5 text-[12px] font-medium text-text-muted hover:text-text-main transition-colors"
           >
             {t('panel.viewAll')}
             <ExternalLink size={12} />

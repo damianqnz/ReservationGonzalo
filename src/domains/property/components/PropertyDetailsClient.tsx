@@ -200,7 +200,7 @@ function AccordionItem({
   onClick: () => void;
 }) {
   return (
-    <div className="border-b border-gray-100">
+    <div className="border-b border-white/10">
       <button
         type="button"
         onClick={onClick}
@@ -232,7 +232,7 @@ function AccordionItem({
           isOpen ? "max-h-[1000px] opacity-100 pb-5" : "max-h-0 opacity-0"
         }`}
       >
-        <div className="text-[14px] text-gray-600 leading-relaxed">
+        <div className="text-[14px] text-text-main leading-relaxed">
           {children}
         </div>
       </div>
@@ -309,7 +309,7 @@ const CANCELLATION_LABELS: Record<string, string> = {
   STRICT: "Política Estrita — não reembolsável",
 };
 
-const AVATAR_COLORS = ['#8b1a1a', '#1a1a2e', '#059669', '#d97706', '#7c3aed', '#db2777'];
+const AVATAR_COLORS = ['var(--color-primary)', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#60a5fa'];
 
 function formatShortDate(iso: string, locale: SupportedLocale): string {
   if (!iso) return "";
@@ -389,7 +389,7 @@ function StarRating({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'md
             key={i}
             size={iconSize}
             fill={isFilled || isHalf ? "#F59E0B" : "none"}
-            stroke={isFilled || isHalf ? "#F59E0B" : "#D1D5DB"}
+            stroke={isFilled || isHalf ? "#F59E0B" : "var(--color-text-muted)"}
             className={isHalf ? "opacity-70" : ""} // Approximation of half star
           />
         );
@@ -404,9 +404,9 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 const SOURCE_CLASSES: Record<string, string> = {
-  AIRBNB: "bg-orange-50 text-orange-700 border-orange-100",
-  BOOKING: "bg-blue-50 text-blue-700 border-blue-100",
-  MANUAL: "bg-gray-50 text-gray-700 border-gray-100",
+  AIRBNB: "bg-orange-500/10 text-orange-400 border-orange-500/30",
+  BOOKING: "bg-blue-500/10 text-blue-400 border-blue-500/30",
+  MANUAL: "bg-white/5 text-text-main border-white/10",
 };
 
 
@@ -468,7 +468,7 @@ function DateRangePickerCard({
       </div>
       <p
         className={`text-center text-[14px] min-h-[20px] ${localCheckIn && localCheckOut
-            ? "text-green-700 font-medium"
+            ? "text-green-400 font-medium"
             : "text-text-muted"
           }`}
       >
@@ -478,7 +478,7 @@ function DateRangePickerCard({
         <button
           type="button"
           onClick={onClear}
-          className="flex-1 h-11 border border-surface rounded-lg text-[14px] font-medium text-text-muted hover:bg-surface transition-colors"
+          className="flex-1 h-11 border border-white/10 rounded-lg text-[14px] font-medium text-text-muted hover:bg-surface transition-colors"
         >
           {t("clear")}
         </button>
@@ -486,7 +486,7 @@ function DateRangePickerCard({
           type="button"
           onClick={onConfirm}
           disabled={!localCheckIn || !localCheckOut}
-          className="flex-1 h-11 bg-primary hover:bg-primary/90 text-white rounded-lg text-[14px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="flex-1 h-11 bg-primary hover:bg-primary/90 text-background rounded-lg text-[14px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {t("confirm")}
         </button>
@@ -522,8 +522,8 @@ function DatePickerPanel({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative w-full sm:max-w-lg bg-white sm:rounded-2xl rounded-t-2xl shadow-xl overflow-hidden max-h-[92dvh] flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-surface shrink-0">
+      <div className="relative w-full sm:max-w-lg bg-surface sm:rounded-2xl rounded-t-2xl shadow-xl overflow-hidden max-h-[92dvh] flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
           <h2 className="font-display font-semibold text-[17px] text-text-main">
             {t("panelTitle")}
           </h2>
@@ -636,9 +636,9 @@ function GuestModal({
         onClick={onClose}
         aria-hidden="true"
       />
-      <div className="relative w-full sm:max-w-md bg-white sm:rounded-2xl rounded-t-2xl shadow-xl overflow-hidden max-h-[92dvh] flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200">
+      <div className="relative w-full sm:max-w-md bg-surface sm:rounded-2xl rounded-t-2xl shadow-xl overflow-hidden max-h-[92dvh] flex flex-col animate-in fade-in slide-in-from-bottom-4 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-surface shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
           <h2 className="font-display font-semibold text-[17px] text-text-main">
             {t("title")} {selectedRoomName ? `— ${selectedRoomName}` : ""}
           </h2>
@@ -664,10 +664,10 @@ function GuestModal({
             <input
               {...register("guestName")}
               placeholder={t("namePlaceholder")}
-              className="w-full h-11 px-3 rounded-lg border border-surface bg-surface text-[14px] text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             />
             {errors.guestName && (
-              <p className="text-[12px] text-red-600 mt-1">{errors.guestName.message}</p>
+              <p className="text-[12px] text-red-400 mt-1">{errors.guestName.message}</p>
             )}
           </div>
 
@@ -680,10 +680,10 @@ function GuestModal({
               {...register("guestEmail")}
               type="email"
               placeholder={t("emailPlaceholder")}
-              className="w-full h-11 px-3 rounded-lg border border-surface bg-surface text-[14px] text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             />
             {errors.guestEmail && (
-              <p className="text-[12px] text-red-600 mt-1">{errors.guestEmail.message}</p>
+              <p className="text-[12px] text-red-400 mt-1">{errors.guestEmail.message}</p>
             )}
           </div>
 
@@ -696,7 +696,7 @@ function GuestModal({
               {...register("guestPhone")}
               type="tel"
               placeholder={t("phonePlaceholder")}
-              className="w-full h-11 px-3 rounded-lg border border-surface bg-surface text-[14px] text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             />
           </div>
 
@@ -710,13 +710,13 @@ function GuestModal({
               type="number"
               min={1}
               max={property.maxGuests}
-              className="w-full h-11 px-3 rounded-lg border border-surface bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             />
             <p className="text-[11px] text-text-muted mt-1">
               {t("maxGuests", { count: property.maxGuests })}
             </p>
             {errors.guestCount && (
-              <p className="text-[12px] text-red-600 mt-1">{errors.guestCount.message}</p>
+              <p className="text-[12px] text-red-400 mt-1">{errors.guestCount.message}</p>
             )}
           </div>
 
@@ -729,10 +729,10 @@ function GuestModal({
               {...register("guestMessage")}
               rows={3}
               placeholder={t("messagePlaceholder")}
-              className="w-full px-3 py-2.5 rounded-lg border border-surface bg-surface text-[14px] text-text-main placeholder:text-text-muted resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              className="w-full px-3 py-2.5 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main placeholder:text-text-muted resize-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             />
             {errors.guestMessage && (
-              <p className="text-[12px] text-red-600 mt-1">{errors.guestMessage.message}</p>
+              <p className="text-[12px] text-red-400 mt-1">{errors.guestMessage.message}</p>
             )}
           </div>
 
@@ -743,7 +743,7 @@ function GuestModal({
             </label>
             <select
               {...register("guestCountry")}
-              className="w-full h-11 px-3 rounded-lg border border-surface bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             >
               <option value="" disabled>{t("countryPlaceholder")}</option>
               {PRIORITY_COUNTRY_CODES.map((code) => (
@@ -755,7 +755,7 @@ function GuestModal({
               ))}
             </select>
             {errors.guestCountry && (
-              <p className="text-[12px] text-red-600 mt-1">{errors.guestCountry.message}</p>
+              <p className="text-[12px] text-red-400 mt-1">{errors.guestCountry.message}</p>
             )}
           </div>
 
@@ -766,7 +766,7 @@ function GuestModal({
                 {...register("acceptedTerms")}
                 id="acceptedTerms"
                 type="checkbox"
-                className="mt-0.5 w-4 h-4 shrink-0 rounded border-surface text-primary focus:ring-primary/30 cursor-pointer"
+                className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/10 text-primary focus:ring-primary/30 cursor-pointer"
               />
               <label htmlFor="acceptedTerms" className="text-[13px] text-text-main leading-snug cursor-pointer">
                 {t("acceptTermsPrefix")}{" "}
@@ -782,7 +782,7 @@ function GuestModal({
               </label>
             </div>
             {errors.acceptedTerms && (
-              <p className="text-[12px] text-red-600 -mt-1 ml-7">{errors.acceptedTerms.message}</p>
+              <p className="text-[12px] text-red-400 -mt-1 ml-7">{errors.acceptedTerms.message}</p>
             )}
 
             <div className="flex items-start gap-3">
@@ -790,7 +790,7 @@ function GuestModal({
                 {...register("acceptedPrivacy")}
                 id="acceptedPrivacy"
                 type="checkbox"
-                className="mt-0.5 w-4 h-4 shrink-0 rounded border-surface text-primary focus:ring-primary/30 cursor-pointer"
+                className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/10 text-primary focus:ring-primary/30 cursor-pointer"
               />
               <label htmlFor="acceptedPrivacy" className="text-[13px] text-text-main leading-snug cursor-pointer">
                 {t("acceptPrivacyPrefix")}{" "}
@@ -806,7 +806,7 @@ function GuestModal({
               </label>
             </div>
             {errors.acceptedPrivacy && (
-              <p className="text-[12px] text-red-600 -mt-1 ml-7">{errors.acceptedPrivacy.message}</p>
+              <p className="text-[12px] text-red-400 -mt-1 ml-7">{errors.acceptedPrivacy.message}</p>
             )}
 
             <div className="flex items-start gap-3">
@@ -814,7 +814,7 @@ function GuestModal({
                 {...register("acceptedMarketing")}
                 id="acceptedMarketing"
                 type="checkbox"
-                className="mt-0.5 w-4 h-4 shrink-0 rounded border-surface text-primary focus:ring-primary/30 cursor-pointer"
+                className="mt-0.5 w-4 h-4 shrink-0 rounded border-white/10 text-primary focus:ring-primary/30 cursor-pointer"
               />
               <label htmlFor="acceptedMarketing" className="text-[13px] text-text-muted leading-snug cursor-pointer">
                 {t("acceptMarketing")}
@@ -823,25 +823,25 @@ function GuestModal({
           </div>
 
           {apiError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 text-[13px] text-red-700">
+            <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2.5 text-[13px] text-red-400">
               {apiError}
             </div>
           )}
         </form>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t border-surface flex gap-3 shrink-0">
+        <div className="px-5 py-4 border-t border-white/10 flex gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 h-11 border border-surface rounded-lg text-[14px] font-medium text-text-muted hover:bg-surface transition-colors"
+            className="flex-1 h-11 border border-white/10 rounded-lg text-[14px] font-medium text-text-muted hover:bg-surface transition-colors"
           >
             {t("cancel")}
           </button>
           <button
             onClick={handleSubmit(onSubmit)}
             disabled={isSubmitting}
-            className="flex-1 h-11 bg-primary hover:bg-primary/90 text-white rounded-lg text-[14px] font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+            className="flex-1 h-11 bg-primary hover:bg-primary/90 text-background rounded-lg text-[14px] font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
@@ -951,8 +951,8 @@ function ShareModal({
     {
       name: "Email",
       icon: (
-        <div className="w-10 h-10 flex items-center justify-center bg-gray-100 rounded-full">
-          <Mail className="w-5 h-5 text-gray-600" />
+        <div className="w-10 h-10 flex items-center justify-center bg-white/5 rounded-full">
+          <Mail className="w-5 h-5 text-text-main" />
         </div>
       ),
       url: `mailto:?subject=${encodeURIComponent(`🏠 ${propertyTitle}`)}&body=${encodeURIComponent(t('emailBody', { url: propertyUrl }))}`
@@ -963,19 +963,19 @@ function ShareModal({
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
         ref={modalRef}
-        className="bg-white w-full max-w-[400px] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-surface w-full max-w-[400px] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200"
       >
         <div className="p-6 space-y-6">
           <div className="flex items-center justify-between">
             <div className="space-y-1">
-              <h2 className="text-xl font-bold text-[#1a1a2e]">{t("title")}</h2>
-              <p className="text-sm text-gray-500 truncate max-w-[280px]">{propertyTitle}</p>
+              <h2 className="text-xl font-bold text-text-main">{t("title")}</h2>
+              <p className="text-sm text-text-muted truncate max-w-[280px]">{propertyTitle}</p>
             </div>
             <button 
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/5 transition-colors"
             >
-              <X size={20} className="text-gray-400" />
+              <X size={20} className="text-text-muted" />
             </button>
           </div>
 
@@ -986,25 +986,25 @@ function ShareModal({
                 href={option.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-gray-50 transition-all group"
+                className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-white/5 transition-all group"
               >
                 <div className="group-hover:scale-110 transition-transform">
                   {option.icon}
                 </div>
-                <span className="text-xs font-medium text-gray-600">{option.name}</span>
+                <span className="text-xs font-medium text-text-main">{option.name}</span>
               </a>
             ))}
           </div>
 
-          <div className="space-y-3 pt-4 border-t border-gray-100">
-            <p className="text-sm font-semibold text-[#1a1a2e]">{t("copyLabel")}</p>
+          <div className="space-y-3 pt-4 border-t border-white/10">
+            <p className="text-sm font-semibold text-text-main">{t("copyLabel")}</p>
             <div className="flex gap-2">
-              <div className="flex-1 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2 flex items-center min-w-0">
-                <span className="text-sm text-gray-500 truncate">{propertyUrl}</span>
+              <div className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 flex items-center min-w-0">
+                <span className="text-sm text-text-muted truncate">{propertyUrl}</span>
               </div>
               <button 
                 onClick={handleCopy}
-                className="shrink-0 bg-[#8b1a1a] text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-[#6d1414] transition-all flex items-center gap-2"
+                className="shrink-0 bg-primary text-background px-4 py-2 rounded-xl text-sm font-bold hover:bg-primary/90 transition-all flex items-center gap-2"
               >
                 {copied ? <CheckCircle2 size={16} /> : <Copy size={16} />}
                 {copied ? t('copied') : t('copy')}
@@ -1124,7 +1124,7 @@ export default function PropertyDetailsClient({
   return (
     <div className="bg-background text-text-main antialiased pb-24">
       {/* ── App Bar ─────────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-gray-100">
+      <header className="sticky top-0 z-40 bg-surface/80 backdrop-blur-md border-b border-white/10">
         <div className="container-main py-3 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Link href="/" aria-label={t("back")} className="p-2 -ml-2">
@@ -1175,11 +1175,11 @@ export default function PropertyDetailsClient({
           if (!longStay && !weekendMarkup) return null;
           return (
             <div className="container-main py-3">
-              <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap gap-3 items-center">
-                <span className="material-symbols-outlined text-amber-600 text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>local_offer</span>
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 flex flex-wrap gap-3 items-center">
+                <span className="material-symbols-outlined text-amber-400 text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }}>local_offer</span>
                 <div className="flex flex-wrap gap-4 text-[13px]">
                   {longStay && (
-                    <span className="text-amber-800 font-medium">
+                    <span className="text-amber-300 font-medium">
                       {longStay.isPercentage
                         ? t("price.longStayPercent", { value: longStay.value })
                         : t("price.longStayFixed", { value: longStay.value })}{" "}
@@ -1187,7 +1187,7 @@ export default function PropertyDetailsClient({
                     </span>
                   )}
                   {weekendMarkup && (
-                    <span className="text-amber-800 font-medium">
+                    <span className="text-amber-300 font-medium">
                       {t("price.weekendSpecial")}
                       {weekendMarkup.isPercentage ? ` (+${weekendMarkup.value}%)` : ` (+€${weekendMarkup.value})`}
                     </span>
@@ -1205,7 +1205,7 @@ export default function PropertyDetailsClient({
               onClick={() => {
                 document.getElementById("reviews-section")?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="inline-flex items-center gap-2 bg-green-50 hover:bg-green-100 transition-colors px-4 py-2 rounded-full"
+              className="inline-flex items-center gap-2 bg-green-500/10 hover:bg-green-500/15 transition-colors px-4 py-2 rounded-full"
             >
               <StarRating rating={property.avgRating} size="sm" />
               <span className="text-[14px] font-bold">{property.avgRating}</span>
@@ -1219,7 +1219,7 @@ export default function PropertyDetailsClient({
 
         {/* ── Title + Specs ───────────────────────────────────────────────── */}
         <div className="container-main pt-4 pb-2 space-y-2">
-          <h1 className="text-2xl md:text-3xl font-bold text-[#1a1a2e] leading-tight">
+          <h1 className="text-2xl md:text-3xl font-bold text-text-main leading-tight">
             {property.title}
           </h1>
           {(() => {
@@ -1229,7 +1229,7 @@ export default function PropertyDetailsClient({
             if (property.floors) parts.push(t("specs.floors", { count: property.floors }))
             parts.push(property.hasElevator ? t("specs.elevator") : t("specs.stairs"))
             return (
-              <p className="text-sm text-gray-500">{parts.join(" · ")}</p>
+              <p className="text-sm text-text-muted">{parts.join(" · ")}</p>
             )
           })()}
         </div>
@@ -1347,14 +1347,14 @@ export default function PropertyDetailsClient({
                 {cards.map((card, i) => (
                   <div
                     key={i}
-                    className="bg-gray-50 border border-gray-100 rounded-xl p-4 flex gap-3 items-start"
+                    className="bg-white/5 border border-white/10 rounded-xl p-4 flex gap-3 items-start"
                   >
                     {card.icon}
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 leading-tight mb-0.5">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-text-muted leading-tight mb-0.5">
                         {card.label}
                       </p>
-                      <p className="text-[13px] text-gray-700 leading-snug">{card.value}</p>
+                      <p className="text-[13px] text-text-main leading-snug">{card.value}</p>
                     </div>
                   </div>
                 ))}
@@ -1363,7 +1363,7 @@ export default function PropertyDetailsClient({
           )
         })()}
 
-        <hr className="mx-4 border-surface" />
+        <hr className="mx-4 border-white/10" />
 
         {/* ── Property Info ────────────────────────────────────────────────── */}
         <section className="container-main py-6 space-y-4">
@@ -1383,7 +1383,7 @@ export default function PropertyDetailsClient({
               </div>
             </div>
               {property.avgRating !== null && (
-                <div className="flex items-center gap-1 bg-green-50 px-3 py-1.5 rounded-full shrink-0">
+                <div className="flex items-center gap-1 bg-green-500/10 px-3 py-1.5 rounded-full shrink-0">
                   <StarRating rating={property.avgRating} size="sm" />
                   <span className="text-[14px] font-bold">{property.avgRating}</span>
                   {property.reviewCount > 0 && (
@@ -1412,16 +1412,16 @@ export default function PropertyDetailsClient({
           </div>
         </section>
 
-        <hr className="mx-4 border-surface" />
+        <hr className="mx-4 border-white/10" />
 
         {/* ── Host ────────────────────────────────────────────────────────── */}
         <section id="host-section" className="container-main py-8 space-y-6">
-          <h2 className="text-[20px] font-display font-bold text-[#1a1a2e]">{t("host.title")}</h2>
+          <h2 className="text-[20px] font-display font-bold text-text-main">{t("host.title")}</h2>
           
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {/* Owner Info Card */}
             <div className="flex items-start gap-4 min-w-0">
-              <div className="relative w-16 h-16 shrink-0 rounded-full overflow-hidden bg-[#8b1a1a] flex items-center justify-center">
+              <div className="relative w-16 h-16 shrink-0 rounded-full overflow-hidden bg-primary flex items-center justify-center">
                 {property.owner.image ? (
                   <Image
                     src={property.owner.image}
@@ -1430,21 +1430,21 @@ export default function PropertyDetailsClient({
                     className="object-cover"
                   />
                 ) : (
-                  <span className="text-white font-bold text-xl uppercase">
+                  <span className="text-background font-bold text-xl uppercase">
                     {getInitials(property.owner.name)}
                   </span>
                 )}
               </div>
               <div className="space-y-1 min-w-0">
-                <p className="text-[17px] font-bold text-[#1a1a2e] truncate">
+                <p className="text-[17px] font-bold text-text-main truncate">
                   {property.owner.name || "Gonzalo Rodríguez"}
                 </p>
                 <div className="space-y-0.5">
-                  <p className="text-[13px] text-gray-500">
+                  <p className="text-[13px] text-text-muted">
                     {t("host.since", { year: new Date(property.owner.createdAt).getFullYear() })}
                   </p>
                   {property.licenseNumber && (
-                    <p className="text-[13px] text-gray-500">
+                    <p className="text-[13px] text-text-muted">
                       {t("host.license", { number: property.licenseNumber })}
                     </p>
                   )}
@@ -1455,7 +1455,7 @@ export default function PropertyDetailsClient({
             {/* Description & Button */}
             <div className="flex-1 space-y-4">
               <div className="space-y-2">
-                <div className={`text-[14px] text-gray-600 leading-relaxed ${!hostDescExpanded ? "line-clamp-3" : ""}`}>
+                <div className={`text-[14px] text-text-main leading-relaxed ${!hostDescExpanded ? "line-clamp-3" : ""}`}>
                   {property.hostDescription || t("host.descriptionFallback")}
                 </div>
                 {property.hostDescription && property.hostDescription.length > 150 && (
@@ -1470,7 +1470,7 @@ export default function PropertyDetailsClient({
 
               <button 
                 onClick={() => window.Tawk_API?.toggle?.()}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-[#8b1a1a] text-[#8b1a1a] font-bold hover:bg-[#8b1a1a]/5 transition-all text-sm"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border-2 border-primary text-primary font-bold hover:bg-primary/5 transition-all text-sm"
               >
                 💬 {t("host.sendMessage")}
               </button>
@@ -1478,7 +1478,7 @@ export default function PropertyDetailsClient({
           </div>
         </section>
 
-        <hr className="mx-4 border-surface" />
+        <hr className="mx-4 border-white/10" />
 
         {/* ── Description ─────────────────────────────────────────────────── */}
         <section className="container-main py-6 space-y-3">
@@ -1488,7 +1488,7 @@ export default function PropertyDetailsClient({
           </p>
         </section>
 
-        <hr className="mx-4 border-surface" />
+        <hr className="mx-4 border-white/10" />
 
         {/* ── Services & Amenities ────────────────────────────────────────── */}
         {(() => {
@@ -1517,14 +1517,14 @@ export default function PropertyDetailsClient({
           return (
             <>
               <section id="amenities-section" className="container-main py-8 space-y-6">
-                <h3 className="text-[18px] font-display font-bold text-[#1a1a2e]">
+                <h3 className="text-[18px] font-display font-bold text-text-main">
                   {t("services.title")}
                 </h3>
 
                 <div className="space-y-8">
                   {Object.entries(groupedServices).map(([catKey, cat]) => (
                     <div key={catKey} className="space-y-4">
-                      <h4 className="text-[12px] font-bold text-gray-400 uppercase tracking-widest">
+                      <h4 className="text-[12px] font-bold text-text-muted uppercase tracking-widest">
                         {cat.label}
                       </h4>
                       <div className="grid grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-8">
@@ -1536,13 +1536,13 @@ export default function PropertyDetailsClient({
                               className="flex items-center gap-3 transition-all duration-200"
                             >
                               {isIncluded ? (
-                                <Check size={20} className="text-green-600 shrink-0" />
+                                <Check size={20} className="text-green-400 shrink-0" />
                               ) : (
-                                <X size={20} className="text-gray-300 shrink-0" />
+                                <X size={20} className="text-text-muted shrink-0" />
                               )}
                               <span className={`text-[15px] ${isIncluded
-                                  ? "text-gray-800"
-                                  : "text-gray-300 line-through decoration-gray-300/50"
+                                  ? "text-text-main"
+                                  : "text-text-muted line-through decoration-white/20"
                                 }`}>
                                 {service.label[locale]}
                               </span>
@@ -1557,7 +1557,7 @@ export default function PropertyDetailsClient({
                 {allServices.length > 12 && (
                   <button
                     onClick={() => setShowAllServices(!showAllServices)}
-                    className="mt-6 flex items-center gap-2 px-6 py-3 border border-[#1a1a2e]/10 rounded-xl text-[14px] font-bold text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all"
+                    className="mt-6 flex items-center gap-2 px-6 py-3 border border-white/10/10 rounded-xl text-[14px] font-bold text-text-main hover:bg-surface/5 transition-all"
                   >
                     {showAllServices ? (
                       <>
@@ -1573,7 +1573,7 @@ export default function PropertyDetailsClient({
                   </button>
                 )}
               </section>
-              <hr className="mx-4 border-surface" />
+              <hr className="mx-4 border-white/10" />
             </>
           );
         })()}
@@ -1583,10 +1583,10 @@ export default function PropertyDetailsClient({
           {property.reviews.length > 0 ? (
             <>
               {/* Header Grid */}
-              <div className="flex flex-col md:flex-row md:items-start justify-between gap-8 pb-4 border-b border-gray-100">
+              <div className="flex flex-col md:flex-row md:items-start justify-between gap-8 pb-4 border-b border-white/10">
                 <div className="space-y-1">
                   <div className="flex items-center gap-3">
-                    <span className="text-4xl font-bold text-[#1a1a2e]">
+                    <span className="text-4xl font-bold text-text-main">
                       {property.avgRating?.toFixed(1)}
                     </span>
                     <div className="space-y-0.5">
@@ -1605,7 +1605,7 @@ export default function PropertyDetailsClient({
                     { label: t("reviews.communication"), rating: Math.min(5, (property.avgRating ?? 0) * 1.02) },
                   ].map((cat) => (
                     <div key={cat.label} className="flex items-center justify-between gap-4">
-                      <span className="text-[13px] text-gray-600 font-medium">{cat.label}</span>
+                      <span className="text-[13px] text-text-main font-medium">{cat.label}</span>
                       <div className="flex items-center gap-2">
                         <StarRating rating={cat.rating} size="sm" />
                         <span className="text-[12px] font-bold w-6">{cat.rating.toFixed(1)}</span>
@@ -1618,17 +1618,17 @@ export default function PropertyDetailsClient({
               {/* Reviews List */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {(reviewsExpanded ? property.reviews : property.reviews.slice(0, 6)).map((r, idx) => (
-                  <div key={r.id} className="space-y-4 p-6 bg-gray-50/50 rounded-2xl border border-gray-100 hover:bg-gray-50 transition-colors">
+                  <div key={r.id} className="space-y-4 p-6 bg-white/5 rounded-2xl border border-white/10 hover:bg-white/5 transition-colors">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div 
-                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white font-bold text-sm"
+                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-background font-bold text-sm"
                           style={{ backgroundColor: AVATAR_COLORS[idx % AVATAR_COLORS.length] }}
                         >
                           {getInitials(r.guestName)}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-[14px] text-[#1a1a2e] truncate flex items-center gap-2">
+                          <p className="font-bold text-[14px] text-text-main truncate flex items-center gap-2">
                             {r.guestName}
                             {r.source && r.source !== "WEBSITE" && (
                               <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${SOURCE_CLASSES[r.source] ?? ""}`}>
@@ -1647,18 +1647,18 @@ export default function PropertyDetailsClient({
                     </div>
 
                     <div className="space-y-2">
-                      <p className="text-[14px] text-gray-600 leading-relaxed line-clamp-3 whitespace-pre-line">
+                      <p className="text-[14px] text-text-main leading-relaxed line-clamp-3 whitespace-pre-line">
                         &quot;{r.comment}&quot;
                       </p>
                     </div>
 
                     {r.ownerReply && (
-                      <div className="mt-4 pl-4 border-l-2 border-[#8b1a1a] space-y-2 bg-white/50 p-3 rounded-r-xl">
+                      <div className="mt-4 pl-4 border-l-2 border-primary space-y-2 bg-white/5 p-3 rounded-r-xl">
                         <div className="flex items-center gap-2 text-primary">
                           <MessageSquare size={14} />
                           <span className="text-[12px] font-bold uppercase tracking-wider">{t("reviews.ownerReply")}</span>
                         </div>
-                        <p className="text-[13px] text-gray-600 italic">
+                        <p className="text-[13px] text-text-main italic">
                           &quot;{r.ownerReply}&quot;
                         </p>
                       </div>
@@ -1670,7 +1670,7 @@ export default function PropertyDetailsClient({
               {property.reviews.length > 6 && (
                 <button
                   onClick={() => setReviewsExpanded(!reviewsExpanded)}
-                  className="w-full flex items-center justify-center gap-2 px-6 py-4 border-2 border-[#8b1a1a] rounded-xl text-[15px] font-bold text-[#8b1a1a] hover:bg-[#8b1a1a]/5 transition-all"
+                  className="w-full flex items-center justify-center gap-2 px-6 py-4 border-2 border-primary rounded-xl text-[15px] font-bold text-primary hover:bg-primary/5 transition-all"
                 >
                   {reviewsExpanded ? (
                     <>{t("viewLess")} ▲</>
@@ -1681,28 +1681,28 @@ export default function PropertyDetailsClient({
               )}
             </>
           ) : (
-            <div className="py-12 border-2 border-dashed border-gray-100 rounded-3xl flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center">
+            <div className="py-12 border-2 border-dashed border-white/10 rounded-3xl flex flex-col items-center justify-center text-center space-y-3">
+              <div className="w-16 h-16 rounded-full bg-amber-500/10 flex items-center justify-center">
                 <Star size={32} className="text-amber-400" />
               </div>
               <div className="space-y-1">
-                <p className="text-lg font-bold text-[#1a1a2e]">{t("reviews.emptyTitle")}</p>
-                <p className="text-sm text-gray-500">{t("reviews.emptySubtitle")}</p>
+                <p className="text-lg font-bold text-text-main">{t("reviews.emptyTitle")}</p>
+                <p className="text-sm text-text-muted">{t("reviews.emptySubtitle")}</p>
               </div>
             </div>
           )}
 
-          <p className="text-[11px] text-gray-400 text-center pt-4 italic">
+          <p className="text-[11px] text-text-muted text-center pt-4 italic">
             {t("reviews.disclaimer")}
           </p>
         </section>
-        <hr className="mx-4 border-surface" />
+        <hr className="mx-4 border-white/10" />
 
         {/* ── House Rules FAQ ──────────────────────────────────────────────── */}
         <section className="container-main py-8 space-y-6">
-          <h2 className="text-[20px] font-display font-bold text-[#1a1a2e]">{t("rules.title")}</h2>
+          <h2 className="text-[20px] font-display font-bold text-text-main">{t("rules.title")}</h2>
           
-          <div className="border-t border-gray-100">
+          <div className="border-t border-white/10">
             <AccordionItem
               title={t("rules.arrival.title")}
               icon={DoorOpen}
@@ -1758,7 +1758,7 @@ export default function PropertyDetailsClient({
                 <p>{property.petsAllowed ? t("rules.rules.petsAllowed") : t("rules.rules.petsForbidden")}</p>
                 <p>{property.childrenAllowed ? t("rules.rules.childrenWelcome") : t("rules.rules.childrenNotRecommended")}</p>
                 {property.houseRules && (
-                  <div className="pt-2 border-t border-gray-100 mt-2">
+                  <div className="pt-2 border-t border-white/10 mt-2">
                     <p className="font-semibold mb-1">{t("rules.rules.additional")}</p>
                     <p className="whitespace-pre-line">{property.houseRules}</p>
                   </div>
@@ -1815,7 +1815,7 @@ export default function PropertyDetailsClient({
                     ? t("rules.access.guided")
                     : t("rules.access.fallback")}
                 </p>
-                {property.accessInfo && <p className="pt-2 border-t border-gray-100">{property.accessInfo}</p>}
+                {property.accessInfo && <p className="pt-2 border-t border-white/10">{property.accessInfo}</p>}
               </div>
             </AccordionItem>
 
@@ -1843,12 +1843,12 @@ export default function PropertyDetailsClient({
           </div>
         </section>
 
-        <hr className="mx-4 border-surface" />
+        <hr className="mx-4 border-white/10" />
 
         {/* ── Room Selector (if applicable) ────────────────────────────────── */}
         {property.hasRooms && property.rooms.length > 0 && (
           <>
-            <section id="room-selector" className="py-8 bg-slate-50">
+            <section id="room-selector" className="py-8 bg-white/5">
               <div className="container-main space-y-6">
               <div className="space-y-1">
                 <h3 className="text-[20px] font-display font-bold">
@@ -1872,20 +1872,20 @@ export default function PropertyDetailsClient({
                     <div key={room.id} className="space-y-2">
                       {isExcl && (
                         <div className="flex items-center gap-4 py-2">
-                          <div className="h-px bg-slate-200 flex-1" />
-                          <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest">
+                          <div className="h-px bg-white/10 flex-1" />
+                          <span className="text-[12px] font-bold text-text-muted uppercase tracking-widest">
                             {t("rooms.or")}
                           </span>
-                          <div className="h-px bg-slate-200 flex-1" />
+                          <div className="h-px bg-white/10 flex-1" />
                         </div>
                       )}
 
                       <button
                         onClick={() => setSelectedRoomId(room.id)}
                         className={`w-full text-left flex flex-col sm:flex-row gap-4 p-4 rounded-2xl border-2 transition-all ${isSelected
-                          ? "border-[#8b1a1a] bg-white shadow-md ring-1 ring-[#8b1a1a]/10"
-                          : "border-surface bg-white hover:border-slate-300"
-                          } ${isExcl ? "bg-amber-50/50" : ""}`}
+                          ? "border-primary bg-surface shadow-md ring-1 ring-primary/10"
+                          : "border-white/10 bg-surface hover:border-white/20"
+                          } ${isExcl ? "bg-amber-500/10" : ""}`}
                       >
                         {/* Room Image */}
                         <div className="relative w-full sm:w-32 h-24 shrink-0 rounded-xl overflow-hidden bg-surface">
@@ -1911,7 +1911,7 @@ export default function PropertyDetailsClient({
                                 </span>
                               </div>
                               {isExcl && (
-                                <p className="text-[12px] text-amber-700 font-medium">
+                                <p className="text-[12px] text-amber-400 font-medium">
                                   {t("rooms.includesAll")}
                                 </p>
                               )}
@@ -1958,12 +1958,12 @@ export default function PropertyDetailsClient({
                         <div className="mt-2 sm:mt-0 flex items-center justify-center">
                           <div
                             className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected
-                              ? "bg-[#8b1a1a] border-[#8b1a1a]"
-                              : "border-slate-300"
+                              ? "bg-primary border-primary"
+                              : "border-white/20"
                               }`}
                           >
                             {isSelected && (
-                              <Check size={14} className="text-white" />
+                              <Check size={14} className="text-background" />
                             )}
                           </div>
                         </div>
@@ -1974,7 +1974,7 @@ export default function PropertyDetailsClient({
               </div>
             </div>
           </section>
-            <hr className="mx-4 border-surface" />
+            <hr className="mx-4 border-white/10" />
           </>
         )}
 
@@ -1992,7 +1992,7 @@ export default function PropertyDetailsClient({
               radius={300}
             />
           ) : (
-            <div className="h-[200px] bg-gray-50 rounded-xl flex items-center justify-center text-gray-400">
+            <div className="h-[200px] bg-white/5 rounded-xl flex items-center justify-center text-text-muted">
               <p className="text-[14px]">{t("location.unavailable")}</p>
             </div>
           )}
@@ -2000,7 +2000,7 @@ export default function PropertyDetailsClient({
       </main>
 
       {/* ── Sticky Booking Bar ───────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-surface shadow-[0_-4px_20px_rgba(26,26,46,0.08)]">
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.4)]">
         <div className="container-main py-3">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
           <div className="min-w-0">
@@ -2039,7 +2039,7 @@ export default function PropertyDetailsClient({
           {hasDates ? (
             <button
               onClick={handleBookNow}
-              className={`shrink-0 bg-primary hover:bg-primary/90 text-white font-bold px-6 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[15px] ${property.hasRooms && !selectedRoomId ? "opacity-60" : ""
+              className={`shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-6 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[15px] ${property.hasRooms && !selectedRoomId ? "opacity-60" : ""
                 }`}
             >
               {property.hasRooms && !selectedRoomId
@@ -2049,7 +2049,7 @@ export default function PropertyDetailsClient({
           ) : (
             <button
               onClick={() => setShowDatePicker(true)}
-              className="shrink-0 bg-primary hover:bg-primary/90 text-white font-bold px-5 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[14px]"
+              className="shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-5 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[14px]"
             >
               {t("checkAvailability")}
             </button>

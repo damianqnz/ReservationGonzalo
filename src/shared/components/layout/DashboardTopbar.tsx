@@ -92,14 +92,14 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
   const badgeLabel = unread > 9 ? '9+' : unread > 0 ? String(unread) : null
 
   return (
-    <header className={`fixed top-0 right-0 h-16 border-b border-slate-200 bg-white/80 backdrop-blur-md flex justify-between items-center px-8 z-20 transition-all duration-300 ${collapsed ? 'left-16' : 'left-64'}`}>
+    <header className={`fixed top-0 right-0 h-16 border-b border-white/10 bg-surface/80 backdrop-blur-md flex justify-between items-center px-8 z-20 transition-all duration-300 ${collapsed ? 'left-16' : 'left-64'}`}>
       <div className="flex items-center gap-4 flex-1">
-        <div className="relative w-full max-w-md focus-within:ring-2 focus-within:ring-[#1a1a2e]/20 rounded-lg transition-all">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">
+        <div className="relative w-full max-w-md focus-within:ring-2 focus-within:ring-white/10/20 rounded-lg transition-all">
+          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xl">
             search
           </span>
           <input
-            className="w-full bg-slate-50 border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-0"
+            className="w-full bg-white/5 border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-0"
             placeholder={t('searchPlaceholder')}
             type="text"
           />
@@ -113,12 +113,12 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
             <button
               onClick={() => setBellOpen((v) => !v)}
               aria-label={t('notifications')}
-              className="relative p-2 hover:bg-slate-100 rounded-full transition-all"
+              className="relative p-2 hover:bg-white/5 rounded-full transition-all"
             >
-              <span className="material-symbols-outlined text-slate-500">notifications</span>
+              <span className="material-symbols-outlined text-text-muted">notifications</span>
               {badgeLabel && (
-                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 bg-[#8b1a1a] rounded-full border-2 border-white flex items-center justify-center">
-                  <span className="text-[9px] font-bold text-white px-0.5">{badgeLabel}</span>
+                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 bg-primary rounded-full border-2 border-background flex items-center justify-center">
+                  <span className="text-[9px] font-bold text-background px-0.5">{badgeLabel}</span>
                 </span>
               )}
             </button>
@@ -134,13 +134,13 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
           <button
             onClick={() => window.open('https://app.tawk.to/#/inbox', '_blank')}
             title={t('openInbox')}
-            className="p-2 hover:bg-slate-100 rounded-full transition-all"
+            className="p-2 hover:bg-white/5 rounded-full transition-all"
           >
-            <span className="material-symbols-outlined text-slate-500">chat_bubble</span>
+            <span className="material-symbols-outlined text-text-muted">chat_bubble</span>
           </button>
         </div>
 
-        <div className="h-8 w-[1px] bg-slate-200" />
+        <div className="h-8 w-[1px] bg-white/10" />
 
         {/* Profile dropdown */}
         <div ref={dropdownRef} className="relative">
@@ -151,14 +151,14 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
             className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
           >
             <div className="text-right hidden sm:block">
-              <p className="text-sm font-bold text-[#1a1a2e]">{userName}</p>
-              <p className="text-[10px] text-slate-500">{t('roleLabel')}</p>
+              <p className="text-sm font-bold text-text-main">{userName}</p>
+              <p className="text-[10px] text-text-muted">{t('roleLabel')}</p>
             </div>
-            <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-slate-200 flex items-center justify-center bg-[#1a1a2e]">
+            <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-white/10 flex items-center justify-center bg-primary">
               {userImage ? (
                 <Image src={userImage} alt={userName} fill className="object-cover" />
               ) : (
-                <span className="text-white text-sm font-bold">{initial}</span>
+                <span className="text-background text-sm font-bold">{initial}</span>
               )}
             </div>
           </button>
@@ -166,20 +166,20 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
           {dropdownOpen && (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+              className="absolute right-0 mt-2 w-56 bg-surface border border-white/10 rounded-xl shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
             >
-              <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-[#1a1a2e] truncate">{userName}</p>
-                <p className="text-xs text-slate-500 truncate">{userEmail}</p>
+              <div className="px-4 py-3 border-b border-white/10">
+                <p className="text-sm font-semibold text-text-main truncate">{userName}</p>
+                <p className="text-xs text-text-muted truncate">{userEmail}</p>
               </div>
 
               <Link
                 href="/dashboard/settings"
                 role="menuitem"
                 onClick={() => setDropdownOpen(false)}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 text-sm text-text-main hover:bg-white/5 transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-slate-500">manage_accounts</span>
+                <span className="material-symbols-outlined text-[18px] text-text-muted">manage_accounts</span>
                 {t('profile')}
               </Link>
 
@@ -187,24 +187,24 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
                 href="/dashboard/notifications"
                 role="menuitem"
                 onClick={() => setDropdownOpen(false)}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-2 px-4 py-2.5 text-sm text-text-main hover:bg-white/5 transition-colors"
               >
-                <span className="material-symbols-outlined text-[18px] text-slate-500">notifications</span>
+                <span className="material-symbols-outlined text-[18px] text-text-muted">notifications</span>
                 {t('notifications')}
                 {unread > 0 && (
-                  <span className="ml-auto text-[10px] font-bold bg-[#8b1a1a] text-white px-1.5 py-0.5 rounded-full">
+                  <span className="ml-auto text-[10px] font-bold bg-primary text-background px-1.5 py-0.5 rounded-full">
                     {unread > 9 ? '9+' : unread}
                   </span>
                 )}
               </Link>
 
-              <div className="border-t border-slate-100 my-1" />
+              <div className="border-t border-white/10 my-1" />
 
               <button
                 role="menuitem"
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-[#8b1a1a] hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-primary hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-[18px]">logout</span>
                 {signingOut ? t('signingOut') : t('signOut')}

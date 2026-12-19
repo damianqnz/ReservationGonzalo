@@ -1,4 +1,4 @@
-import { BookingStatus } from '@/generated/prisma/client'
+import { BookingStatus, RoomType } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { isDateOverlap, normalizeDate } from '@/shared/utils/date'
 
@@ -84,19 +84,61 @@ export async function checkRoomAvailability(
   const end = normalizeDate(endDate)
 
   return db.$transaction(async (tx) => {
+    const room = await tx.room.findUnique({
+      where: { id: roomId },
+      select: { propertyId: true, type: true },
+    })
+
+    // Date predicate pushed to the DB so only overlapping rows are read.
+    const dateRange = { checkIn: { lt: end }, checkOut: { gt: start } }
+
     const activeBookings = await tx.booking.findMany({
       where: {
         roomId,
         status: { in: ACTIVE_STATUSES },
+        ...dateRange,
       },
       select: { checkIn: true, checkOut: true },
     })
 
-    const hasConflict = activeBookings.some(({ checkIn, checkOut }) =>
-      isDateOverlap(normalizeDate(checkIn), normalizeDate(checkOut), start, end),
-    )
+    const overlaps = ({ checkIn, checkOut }: { checkIn: Date; checkOut: Date }) =>
+      isDateOverlap(normalizeDate(checkIn), normalizeDate(checkOut), start, end)
 
-    if (hasConflict) return false
+    if (activeBookings.some(overlaps)) return false
+
+    // S14 — the whole house and the individual rooms are mutually exclusive:
+    // a whole-house booking blocks every sibling room and vice versa.
+    if (room?.type === RoomType.ENTIRE_PLACE) {
+      const siblingBookings = await tx.booking.findMany({
+        where: {
+          status: { in: ACTIVE_STATUSES },
+          ...dateRange,
+          room: {
+            propertyId: room.propertyId,
+            type: { not: RoomType.ENTIRE_PLACE },
+            status: 'ACTIVE',
+          },
+        },
+        select: { checkIn: true, checkOut: true },
+      })
+
+      if (siblingBookings.some(overlaps)) return false
+    } else if (room) {
+      const wholeHouseBookings = await tx.booking.findMany({
+        where: {
+          status: { in: ACTIVE_STATUSES },
+          ...dateRange,
+          room: {
+            propertyId: room.propertyId,
+            type: RoomType.ENTIRE_PLACE,
+            status: 'ACTIVE',
+          },
+        },
+        select: { checkIn: true, checkOut: true },
+      })
+
+      if (wholeHouseBookings.some(overlaps)) return false
+    }
 
     const blockedDate = await tx.roomBlockedDate.findFirst({
       where: {

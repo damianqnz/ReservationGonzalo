@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type ComponentType } from "react";
+import { useEffect, useRef, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -122,7 +123,7 @@ function PropertyCard({
   const extraCount = property.amenities.length - visibleAmenities.length;
 
   return (
-    <article className="flex gap-4 p-4 bg-white rounded-xl border border-surface hover:shadow-soft transition-shadow">
+    <article className="flex gap-4 p-4 bg-surface rounded-xl border border-white/10 hover:shadow-soft transition-shadow">
       {/* Cover image */}
       <div className="relative w-40 h-32 shrink-0 rounded-lg overflow-hidden bg-surface">
         {property.coverImage ? (
@@ -188,7 +189,7 @@ function PropertyCard({
                     className="flex items-center gap-1 text-[11px] text-text-muted bg-surface px-1.5 py-0.5 rounded"
                     title={a.name}
                   >
-                    <IconComp size={12} className="text-gray-500 shrink-0" />
+                    <IconComp size={12} className="text-text-muted shrink-0" />
                     {a.name}
                   </span>
                 );
@@ -218,7 +219,7 @@ function PropertyCard({
           </div>
           <Link
             href={detailsHref}
-            className="text-[13px] font-semibold text-white bg-primary hover:bg-primary/90 transition-colors px-3 py-1.5 rounded-lg"
+            className="text-[13px] font-semibold text-background bg-primary hover:bg-primary/90 transition-colors px-3 py-1.5 rounded-lg"
           >
             {t("viewDetails")}
           </Link>
@@ -227,6 +228,8 @@ function PropertyCard({
     </article>
   );
 }
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // ─── Modal ────────────────────────────────────────────────────────────────────
 
@@ -241,13 +244,50 @@ export default function SearchResultsModal({
 }: SearchResultsModalProps) {
   const t = useTranslations("Home.results");
 
-  // Lock body scroll while open
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Lock body scroll while open and tell the scroll world to pause its scrub
   useEffect(() => {
     document.body.style.overflow = "hidden";
+    document.documentElement.dataset.modalOpen = "true";
     return () => {
       document.body.style.overflow = "";
+      delete document.documentElement.dataset.modalOpen;
     };
   }, []);
+
+  // Focus the first control on open, restore focus to the opener on close
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    (dialog?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog)?.focus({ preventScroll: true });
+    return () => {
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // Keep Tab / Shift+Tab inside the dialog
+  function handleTrap(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Tab") return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (items.length === 0) {
+      e.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || active === dialog)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   // Close on Escape
   useEffect(() => {
@@ -258,9 +298,12 @@ export default function SearchResultsModal({
     return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+      ref={dialogRef}
+      tabIndex={-1}
+      onKeyDown={handleTrap}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center outline-none"
       role="dialog"
       aria-modal="true"
     >
@@ -272,9 +315,9 @@ export default function SearchResultsModal({
       />
 
       {/* Panel */}
-      <div className="relative w-full sm:max-w-xl max-h-[90dvh] sm:max-h-[80dvh] flex flex-col bg-white sm:rounded-2xl rounded-t-2xl shadow-[0_-8px_30px_rgba(26,26,46,0.15)] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+      <div className="relative w-full sm:max-w-xl max-h-[90dvh] sm:max-h-[80dvh] flex flex-col bg-surface sm:rounded-2xl rounded-t-2xl shadow-[0_-8px_30px_rgba(26,26,46,0.15)] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-surface shrink-0">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 shrink-0">
           <h2 className="font-display font-semibold text-[17px] text-text-main">
             {t("count", { count: properties.length })}
           </h2>
@@ -323,6 +366,7 @@ export default function SearchResultsModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

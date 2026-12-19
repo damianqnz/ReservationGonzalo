@@ -37,7 +37,7 @@ function buildEmailHtml(params: {
     value
       ? `<tr>
           <td style="padding:8px 12px;color:#64748b;font-size:13px;width:120px;">${icon} ${label}</td>
-          <td style="padding:8px 12px;color:#1a1a2e;font-size:13px;font-weight:600;">${value}</td>
+          <td style="padding:8px 12px;color:#131209;font-size:13px;font-weight:600;">${value}</td>
          </tr>`
       : ''
 
@@ -50,15 +50,15 @@ function buildEmailHtml(params: {
       <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.1);">
         <!-- Header -->
         <tr>
-          <td style="background:#8b1a1a;padding:32px;text-align:center;">
-            <h1 style="margin:0;color:#fff;font-size:22px;font-weight:700;">${t('checkin.heading', { property: propertyTitle })}</h1>
-            <p style="margin:8px 0 0;color:#e8c4c4;font-size:14px;">${unitName} · ${checkIn} → ${checkOut}</p>
+          <td style="background:#d0703a;padding:32px;text-align:center;">
+            <h1 style="margin:0;color:#131209;font-size:22px;font-weight:700;">${t('checkin.heading', { property: propertyTitle })}</h1>
+            <p style="margin:8px 0 0;color:#131209;font-size:14px;">${unitName} · ${checkIn} → ${checkOut}</p>
           </td>
         </tr>
         <!-- Greeting -->
         <tr>
           <td style="padding:28px 32px 16px;">
-            <p style="margin:0;color:#1a1a2e;font-size:16px;">${t.markup('checkin.greeting', { name: guestName, strong: (chunks: ReactNode) => `<strong>${chunks}</strong>` })}</p>
+            <p style="margin:0;color:#131209;font-size:16px;">${t.markup('checkin.greeting', { name: guestName, strong: (chunks: ReactNode) => `<strong>${chunks}</strong>` })}</p>
             <p style="margin:12px 0 0;color:#64748b;font-size:14px;line-height:1.6;">
               ${t('checkin.intro')}
             </p>
@@ -67,7 +67,7 @@ function buildEmailHtml(params: {
         <!-- Access data -->
         <tr>
           <td style="padding:0 32px 24px;">
-            <h2 style="margin:0 0 16px;color:#1a1a2e;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${t('checkin.accessTitle')}</h2>
+            <h2 style="margin:0 0 16px;color:#131209;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${t('checkin.accessTitle')}</h2>
             <table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
               ${row('🔑', t('checkin.rowCode'), accessCode)}
               ${row('📶', t('checkin.rowWifi'), wifiName ? `${wifiName}${wifiPassword ? ` / ${wifiPassword}` : ''}` : null)}
@@ -77,7 +77,7 @@ function buildEmailHtml(params: {
             ${accessInstructions
               ? `<div style="margin-top:16px;padding:16px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;">
                    <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#c2410c;text-transform:uppercase;letter-spacing:.05em;">${t('checkin.instructionsTitle')}</p>
-                   <p style="margin:0;font-size:14px;color:#1a1a2e;white-space:pre-wrap;line-height:1.6;">${accessInstructions}</p>
+                   <p style="margin:0;font-size:14px;color:#131209;white-space:pre-wrap;line-height:1.6;">${accessInstructions}</p>
                  </div>`
               : ''}
           </td>

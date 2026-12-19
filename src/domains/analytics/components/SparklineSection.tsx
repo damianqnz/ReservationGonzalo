@@ -18,15 +18,15 @@ export default function SparklineSection({ data }: Props) {
   const hasData = data.some((d) => d.bookings > 0)
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+    <div className="bg-surface rounded-lg shadow-sm border border-white/10 p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="font-bold text-[#1a1a2e]">{t('quickAnalyticsTitle')}</h3>
-          <p className="text-xs text-slate-400">{t('quickAnalyticsSubtitle')}</p>
+          <h3 className="font-bold text-text-main">{t('quickAnalyticsTitle')}</h3>
+          <p className="text-xs text-text-muted">{t('quickAnalyticsSubtitle')}</p>
         </div>
         <Link
           href="/dashboard/analytics"
-          className="text-[#8b1a1a] text-sm font-semibold hover:underline flex items-center gap-1"
+          className="text-primary text-sm font-semibold hover:underline flex items-center gap-1"
         >
           {t('viewFullAnalytics')}
           <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -36,9 +36,9 @@ export default function SparklineSection({ data }: Props) {
       {hasData ? (
         <ResponsiveContainer width="100%" height={110}>
           <BarChart data={data} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
-            <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+            <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
             <Tooltip
-              cursor={{ fill: '#f8fafc' }}
+              cursor={{ fill: 'color-mix(in oklab, #f3eadb 8%, transparent)' }}
               formatter={(v) => [v, t('sparkTooltipBookings')]}
               labelFormatter={(l) => `${l}`}
             />
@@ -46,7 +46,7 @@ export default function SparklineSection({ data }: Props) {
               {data.map((_, idx) => (
                 <Cell
                   key={idx}
-                  fill={idx === data.length - 1 ? '#8b1a1a' : '#e8c4c4'}
+                  fill={idx === data.length - 1 ? 'var(--color-primary)' : 'color-mix(in oklab, #d0703a 35%, #131209)'}
                 />
               ))}
             </Bar>
@@ -54,7 +54,7 @@ export default function SparklineSection({ data }: Props) {
         </ResponsiveContainer>
       ) : (
         <div className="h-[110px] flex items-center justify-center">
-          <p className="text-sm text-slate-400 italic">{t('sparkEmpty')}</p>
+          <p className="text-sm text-text-muted italic">{t('sparkEmpty')}</p>
         </div>
       )}
     </div>

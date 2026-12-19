@@ -53,14 +53,14 @@ export default function DashboardSidebar({
 
   return (
     <aside
-      className={`fixed left-0 top-0 h-screen border-r border-slate-200 bg-white flex flex-col py-6 font-sans antialiased text-sm font-medium z-30 transition-all duration-300 ${
+      className={`fixed left-0 top-0 h-screen border-r border-white/10 bg-surface flex flex-col py-6 font-sans antialiased text-sm font-medium z-30 transition-all duration-300 ${
         collapsed ? 'w-16' : 'w-64'
       }`}
     >
       {/* Toggle button — right edge of sidebar */}
       <button
         onClick={onToggle}
-        className="absolute -right-3 top-8 w-6 h-6 bg-white border border-slate-200 rounded-full shadow-sm flex items-center justify-center text-slate-500 hover:text-[#1a1a2e] hover:border-slate-300 transition-colors z-10"
+        className="absolute -right-3 top-8 w-6 h-6 bg-surface border border-white/10 rounded-full shadow-sm flex items-center justify-center text-text-muted hover:text-text-main hover:border-white/20 transition-colors z-10"
         title={collapsed ? t('expand') : t('collapse')}
       >
         {collapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
@@ -69,19 +69,19 @@ export default function DashboardSidebar({
       {/* Logo */}
       <div className={`mb-10 ${collapsed ? 'px-3' : 'px-6'}`}>
         {collapsed ? (
-          <div className="w-10 h-10 bg-[#1a1a2e] flex items-center justify-center rounded-lg mx-auto">
-            <span className="text-white text-xs font-extrabold tracking-tight">RG</span>
+          <div className="w-10 h-10 bg-primary flex items-center justify-center rounded-lg mx-auto">
+            <span className="text-background text-xs font-extrabold tracking-tight">RG</span>
           </div>
         ) : (
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#1a1a2e] flex items-center justify-center rounded-lg shrink-0">
-              <span className="material-symbols-outlined text-white">apartment</span>
+            <div className="w-10 h-10 bg-primary flex items-center justify-center rounded-lg shrink-0">
+              <span className="material-symbols-outlined text-background">apartment</span>
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#1a1a2e] leading-tight">
+              <h1 className="text-xl font-bold tracking-tight text-text-main leading-tight">
                 ReservationGonzalo
               </h1>
-              <p className="text-[10px] uppercase tracking-widest text-slate-500 font-bold">
+              <p className="text-[10px] uppercase tracking-widest text-text-muted font-bold">
                 {t('portal')}
               </p>
             </div>
@@ -103,8 +103,8 @@ export default function DashboardSidebar({
                 collapsed ? 'justify-center px-3' : 'px-6'
               } ${
                 isActive
-                  ? 'text-[#1a1a2e] bg-slate-100 border-r-4 border-[#1a1a2e]'
-                  : 'text-slate-500 hover:text-[#1a1a2e] hover:bg-slate-50'
+                  ? 'text-text-main bg-white/5 border-r-4 border-white/10'
+                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
               }`}
             >
               <span className="material-symbols-outlined shrink-0">{item.icon}</span>
@@ -112,7 +112,7 @@ export default function DashboardSidebar({
                 <span className="flex-1 flex items-center justify-between">
                   {name}
                   {item.href === '/dashboard/notifications' && unreadCount > 0 && (
-                    <span className="text-[9px] font-bold bg-[#8b1a1a] text-white px-1.5 py-0.5 rounded-full leading-none">
+                    <span className="text-[9px] font-bold bg-primary text-background px-1.5 py-0.5 rounded-full leading-none">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
@@ -142,8 +142,8 @@ export default function DashboardSidebar({
                 collapsed ? 'justify-center px-1' : 'px-4'
               } ${
                 isActive
-                  ? 'text-white bg-[#8b1a1a] rounded-lg shadow-md'
-                  : 'text-slate-500 hover:text-[#1a1a2e] hover:bg-slate-50'
+                  ? 'text-background bg-primary rounded-lg shadow-md'
+                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
               }`}
             >
               <span className="material-symbols-outlined shrink-0">{item.icon}</span>
@@ -156,7 +156,7 @@ export default function DashboardSidebar({
           onClick={handleSignOut}
           disabled={signingOut}
           title={collapsed ? (signingOut ? t('signingOut') : t('signOut')) : undefined}
-          className={`w-full flex items-center gap-3 py-3 text-slate-500 hover:text-[#8b1a1a] hover:bg-slate-50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`w-full flex items-center gap-3 py-3 text-text-muted hover:text-primary hover:bg-white/5 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
             collapsed ? 'justify-center px-1' : 'px-4'
           }`}
         >

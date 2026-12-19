@@ -16,7 +16,7 @@ export default function PropertyManageButton({ property }: Props) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="w-full text-center text-sm font-bold text-white bg-[#1a1a2e] rounded-xl py-2.5 hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2"
+        className="w-full text-center text-sm font-bold text-background bg-primary rounded-xl py-2.5 hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2"
       >
         <span className="material-symbols-outlined text-base">tune</span>
         {t('manageButton')}

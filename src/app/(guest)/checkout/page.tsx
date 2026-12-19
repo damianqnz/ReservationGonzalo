@@ -140,9 +140,9 @@ function CountdownBanner({
 
   if (expired) {
     return (
-      <div className="rounded-xl bg-red-50 border border-red-200 px-5 py-4 flex items-center gap-3">
-        <span className="material-symbols-outlined text-red-500 text-[22px]">timer_off</span>
-        <p className="text-[14px] font-medium text-red-700">
+      <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-5 py-4 flex items-center gap-3">
+        <span className="material-symbols-outlined text-red-400 text-[22px]">timer_off</span>
+        <p className="text-[14px] font-medium text-red-400">
           {t('countdownExpired')}
         </p>
       </div>
@@ -154,24 +154,24 @@ function CountdownBanner({
   return (
     <div
       className={`rounded-xl border px-5 py-4 flex items-center justify-between gap-4 ${
-        isUrgent ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200'
+        isUrgent ? 'bg-amber-500/10 border-amber-500/30' : 'bg-emerald-500/10 border-emerald-500/30'
       }`}
     >
       <div className="flex items-center gap-2.5">
         <span
           className={`material-symbols-outlined text-[22px] ${
-            isUrgent ? 'text-amber-600' : 'text-emerald-600'
+            isUrgent ? 'text-amber-400' : 'text-emerald-400'
           }`}
         >
           timer
         </span>
-        <p className={`text-[14px] font-medium ${isUrgent ? 'text-amber-800' : 'text-emerald-800'}`}>
+        <p className={`text-[14px] font-medium ${isUrgent ? 'text-amber-300' : 'text-emerald-300'}`}>
           {t('countdownReserved')}
         </p>
       </div>
       <span
         className={`font-mono font-bold text-[24px] tabular-nums shrink-0 ${
-          isUrgent ? 'text-amber-700' : 'text-emerald-700'
+          isUrgent ? 'text-amber-400' : 'text-emerald-400'
         }`}
       >
         {formatCountdown(remaining)}
@@ -186,11 +186,11 @@ const CARD_ELEMENT_OPTIONS: React.ComponentProps<typeof CardElement>['options'] 
   style: {
     base: {
       fontSize: '16px',
-      color: '#1a1a2e',
+      color: '#f3eadb',
       fontFamily: 'inherit',
-      '::placeholder': { color: '#9ca3af' },
+      '::placeholder': { color: '#9e9889' },
     },
-    invalid: { color: '#ef4444' },
+    invalid: { color: '#f87171' },
   },
 }
 
@@ -330,7 +330,7 @@ function PaymentForm({
             Powered by Stripe
           </span>
         </div>
-        <div className="border border-gray-300 rounded-lg p-4 bg-white focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition">
+        <div className="border border-white/20 rounded-lg p-4 bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition">
           <CardElement
             options={CARD_ELEMENT_OPTIONS}
             onChange={(e) => {
@@ -353,14 +353,14 @@ function PaymentForm({
         </label>
 
         {appliedCoupon ? (
-          <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
             <div>
-              <p className="text-[13px] font-semibold text-emerald-800 font-mono">{appliedCoupon.code}</p>
-              <p className="text-[12px] text-emerald-700">{appliedCoupon.description} — {t('couponDiscountAmount', { amount: formatCurrency(appliedCoupon.discount, locale) })}</p>
+              <p className="text-[13px] font-semibold text-emerald-300 font-mono">{appliedCoupon.code}</p>
+              <p className="text-[12px] text-emerald-400">{appliedCoupon.description} — {t('couponDiscountAmount', { amount: formatCurrency(appliedCoupon.discount, locale) })}</p>
             </div>
             <button
               onClick={removeCoupon}
-              className="ml-3 text-emerald-600 hover:text-emerald-800 transition-colors"
+              className="ml-3 text-emerald-400 hover:text-emerald-300 transition-colors"
               aria-label={t('couponRemoveAria')}
             >
               <X size={18} />
@@ -374,13 +374,13 @@ function PaymentForm({
               onChange={(e) => { setCouponCode(e.target.value.toUpperCase()); setCouponError(null) }}
               onKeyDown={(e) => { if (e.key === 'Enter') handleValidateCoupon() }}
               placeholder={t('couponPlaceholder')}
-              className="flex-1 h-10 px-3 rounded-lg border border-gray-300 text-[14px] font-mono bg-white placeholder:text-gray-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              className="flex-1 h-10 px-3 rounded-lg border border-white/20 text-[14px] font-mono bg-surface placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
               disabled={couponValidating}
             />
             <button
               onClick={handleValidateCoupon}
               disabled={!couponCode.trim() || couponValidating}
-              className="h-10 px-4 rounded-lg bg-primary text-white text-[13px] font-semibold hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0"
+              className="h-10 px-4 rounded-lg bg-primary text-background text-[13px] font-semibold hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5 shrink-0"
             >
               {couponValidating ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -390,7 +390,7 @@ function PaymentForm({
         )}
 
         {couponError && (
-          <p className="text-[12px] text-red-600">{couponError}</p>
+          <p className="text-[12px] text-red-400">{couponError}</p>
         )}
       </div>
 
@@ -405,10 +405,10 @@ function PaymentForm({
           />
           <div
             className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${
-              termsAccepted ? 'bg-primary border-primary' : 'border-gray-300 bg-white'
+              termsAccepted ? 'bg-primary border-primary' : 'border-white/20 bg-surface'
             }`}
           >
-            {termsAccepted && <Check size={12} className="text-white" strokeWidth={3} />}
+            {termsAccepted && <Check size={12} className="text-background" strokeWidth={3} />}
           </div>
         </div>
         <span className="text-[13px] text-text-muted leading-relaxed">
@@ -425,7 +425,7 @@ function PaymentForm({
 
       {/* Payment error */}
       {payError && (
-        <div className="rounded-lg bg-red-50 border border-red-100 px-4 py-3 text-[13px] text-red-700">
+        <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-3 text-[13px] text-red-400">
           {payError}
         </div>
       )}
@@ -434,7 +434,7 @@ function PaymentForm({
       <button
         onClick={handlePay}
         disabled={!canPay}
-        className="w-full h-14 rounded-xl bg-primary text-white font-bold text-[16px] shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        className="w-full h-14 rounded-xl bg-primary text-background font-bold text-[16px] shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
       >
         {paying ? (
           <>
@@ -478,7 +478,7 @@ function SummaryPanel({
     : ''
 
   return (
-    <div className="bg-white rounded-2xl border border-surface overflow-hidden shadow-soft">
+    <div className="bg-surface rounded-2xl border border-white/10 overflow-hidden shadow-soft">
       {/* Cover image */}
       {coverImage ? (
         <div className="relative w-full h-44">
@@ -516,7 +516,7 @@ function SummaryPanel({
           )}
         </div>
 
-        <hr className="border-surface" />
+        <hr className="border-white/10" />
 
         {/* Booking dates */}
         <div className="space-y-2.5">
@@ -542,7 +542,7 @@ function SummaryPanel({
           </div>
         </div>
 
-        <hr className="border-surface" />
+        <hr className="border-white/10" />
 
         {/* Price breakdown */}
         <div className="space-y-2.5">
@@ -564,7 +564,7 @@ function SummaryPanel({
                 </div>
               )}
               {pricing.longStayDiscount > 0 && (
-                <div className="flex justify-between text-[14px] text-emerald-700">
+                <div className="flex justify-between text-[14px] text-emerald-400">
                   <span>{t('longStayDiscount')}</span>
                   <span>−{formatCurrency(pricing.longStayDiscount, locale)}</span>
                 </div>
@@ -602,13 +602,13 @@ function SummaryPanel({
         </div>
 
         {discount > 0 && (
-          <div className="flex justify-between text-[14px] text-emerald-700 font-medium">
+          <div className="flex justify-between text-[14px] text-emerald-400 font-medium">
             <span className="flex items-center gap-1"><Tag size={13} /> {t('couponDiscount')}</span>
             <span>−{formatCurrency(discount, locale)}</span>
           </div>
         )}
 
-        <hr className="border-surface" />
+        <hr className="border-white/10" />
 
         {/* Total */}
         <div className="flex items-center justify-between">
@@ -764,9 +764,9 @@ function CheckoutInner() {
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
-    <div className="bg-[#f9fafb] text-text-main antialiased min-h-screen">
+    <div className="bg-background text-text-main antialiased min-h-screen">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-surface bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-white/10 bg-surface/90 backdrop-blur-md">
         <div className="container-main flex h-16 items-center justify-between">
           <Link
             href="/"
@@ -786,7 +786,7 @@ function CheckoutInner() {
         <div className="flex items-center gap-3 mb-8">
           <Link
             href="/"
-            className="w-9 h-9 flex items-center justify-center rounded-full border border-surface bg-white hover:bg-surface transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-full border border-white/10 bg-surface hover:bg-surface transition-colors"
             aria-label={t('backAria')}
           >
             <span className="material-symbols-outlined text-[20px]">chevron_left</span>
@@ -804,9 +804,9 @@ function CheckoutInner() {
 
         {/* ── Error ──────────────────────────────────────────────────────── */}
         {!showLoading && shownError && (
-          <div className="max-w-sm mx-auto rounded-2xl bg-red-50 border border-red-100 px-6 py-10 text-center">
+          <div className="max-w-sm mx-auto rounded-2xl bg-red-500/10 border border-red-500/30 px-6 py-10 text-center">
             <span className="material-symbols-outlined text-[52px] text-red-400">error</span>
-            <p className="text-red-700 font-medium mt-3 mb-6 text-[15px]">{shownError}</p>
+            <p className="text-red-400 font-medium mt-3 mb-6 text-[15px]">{shownError}</p>
             <Link
               href="/"
               className="inline-block text-[14px] font-bold text-primary border border-primary rounded-lg px-5 py-2.5 hover:bg-primary/5 transition-colors"
@@ -840,7 +840,7 @@ function CheckoutInner() {
               )}
 
               {/* Section 1 — Guest details (read-only, from booking) */}
-              <div className="bg-white rounded-2xl border border-surface p-5 space-y-4">
+              <div className="bg-surface rounded-2xl border border-white/10 p-5 space-y-4">
                 <h2 className="font-display font-semibold text-[17px] text-text-main">
                   {t('guestDetailsTitle')}
                 </h2>
@@ -879,7 +879,7 @@ function CheckoutInner() {
               </div>
 
               {/* Section 2 — Payment */}
-              <div className="bg-white rounded-2xl border border-surface p-5 space-y-4">
+              <div className="bg-surface rounded-2xl border border-white/10 p-5 space-y-4">
                 <h2 className="font-display font-semibold text-[17px] text-text-main">
                   {t('paymentTitle')}
                 </h2>
@@ -894,8 +894,8 @@ function CheckoutInner() {
 
                 {/* Stripe init error */}
                 {paymentError && !loadingPayment && (
-                  <div className="rounded-lg bg-red-50 border border-red-100 px-4 py-3 space-y-2">
-                    <p className="text-[13px] text-red-700">{paymentError}</p>
+                  <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-3 space-y-2">
+                    <p className="text-[13px] text-red-400">{paymentError}</p>
                     <button
                       onClick={retryPaymentInit}
                       className="text-[13px] font-semibold text-primary underline"

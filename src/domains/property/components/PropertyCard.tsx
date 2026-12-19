@@ -47,14 +47,14 @@ export default async function PropertyCard({
 
   return (
     <Link href={href} className="block group">
-      <article className="bg-white rounded-[0.75rem] shadow-soft overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300">
+      <article className="bg-surface rounded-[0.75rem] shadow-soft overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-300">
       <div className="relative h-[200px] overflow-hidden">
         <img
           alt={alt}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           src={resolvedImage}
         />
-        <div className="absolute top-3 left-3 bg-white/90 backdrop-blur px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
+        <div className="absolute top-3 left-3 bg-surface/90 backdrop-blur px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm">
           <span
             className="material-symbols-outlined text-[14px] text-accent"
             style={{ fontVariationSettings: "'FILL' 1" }}
@@ -78,7 +78,7 @@ export default async function PropertyCard({
             </p>
           </div>
         </div>
-        <div className="mt-4 pt-4 border-t border-surface flex items-center justify-between">
+        <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
           <div className="text-[16px]">
             <span className="font-display font-bold text-text-main">
               {price}

@@ -48,7 +48,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#fbfbfb]">
+    <div className="min-h-screen bg-background">
       <DashboardSidebar 
         collapsed={collapsed} 
         onToggle={toggleSidebar} 

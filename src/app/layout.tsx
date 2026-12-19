@@ -1,5 +1,5 @@
-import type { Metadata } from 'next'
-import { Plus_Jakarta_Sans, Outfit } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Hina_Mincho, Zen_Kaku_Gothic_New } from 'next/font/google'
 import './globals.css'
 import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { Providers } from '@/shared/providers/Providers'
@@ -8,24 +8,32 @@ import CookieBanner from '@/shared/components/ui/CookieBanner'
 import { Toaster } from 'sileo'
 import TawkChat from '@/shared/components/ui/TawkChat'
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  variable: '--font-display',
+const hinaMincho = Hina_Mincho({
+  weight: '400',
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-hina',
   display: 'swap',
 })
 
-const outfit = Outfit({
-  variable: '--font-body',
+const zenKaku = Zen_Kaku_Gothic_New({
+  weight: ['400', '500'],
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-zen',
   display: 'swap',
 })
+
+export const viewport: Viewport = {
+  themeColor: '#131209',
+}
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Layout.metadata')
 
   return {
+    metadataBase: new URL(SITE_URL),
     title: {
       default: t('title'),
       template: '%s | ReservationGonzalo',
@@ -43,14 +51,14 @@ export default async function RootLayout({
   const messages = await getMessages()
 
   return (
-    <html lang={locale}>
+    <html lang={locale} className={`${hinaMincho.variable} ${zenKaku.variable}`}>
       <head>
         <link
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className={`${plusJakartaSans.variable} ${outfit.variable} font-body text-text-main antialiased`}>
+      <body className="font-body text-text-main antialiased">
         <Providers locale={locale} messages={messages} timeZone={TIME_ZONE}>
           {children}
           <CookieBanner />

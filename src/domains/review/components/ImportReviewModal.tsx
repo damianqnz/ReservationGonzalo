@@ -96,29 +96,29 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/40 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-surface w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
+        <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-surface sticky top-0 z-10">
           <div>
-            <h2 className="text-xl font-bold text-navy-900">{t('title')}</h2>
-            <p className="text-sm text-slate-500">{t('subtitle')}</p>
+            <h2 className="text-xl font-bold text-text-main">{t('title')}</h2>
+            <p className="text-sm text-text-muted">{t('subtitle')}</p>
           </div>
           <button 
             onClick={onClose} 
-            className="p-2 hover:bg-slate-100 rounded-lg transition-all"
+            className="p-2 hover:bg-white/5 rounded-lg transition-all"
             aria-label={tCommon('close')}
           >
-            <X size={20} className="text-slate-400" />
+            <X size={20} className="text-text-muted" />
           </button>
         </div>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Warning Banner */}
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
-            <AlertCircle className="text-amber-600 shrink-0 mt-0.5" size={20} />
-            <p className="text-sm text-amber-800 leading-relaxed">
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex gap-3">
+            <AlertCircle className="text-amber-400 shrink-0 mt-0.5" size={20} />
+            <p className="text-sm text-amber-300 leading-relaxed">
               <strong>{t('warningLabel')}</strong> {t('warningText')}
             </p>
           </div>
@@ -126,14 +126,14 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Property */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                {t('propertyLabel')} <span className="text-red-500">*</span>
+              <label className="text-sm font-semibold text-text-main flex items-center gap-1">
+                {t('propertyLabel')} <span className="text-red-400">*</span>
               </label>
               <select 
                 required
                 value={formData.propertyId}
                 onChange={(e) => setFormData({ ...formData, propertyId: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-primary focus:bg-surface outline-none transition-all"
               >
                 <option value="">{t('selectProperty')}</option>
                 {properties.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
@@ -142,14 +142,14 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
 
             {/* Source */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                {t('sourceLabel')} <span className="text-red-500">*</span>
+              <label className="text-sm font-semibold text-text-main flex items-center gap-1">
+                {t('sourceLabel')} <span className="text-red-400">*</span>
               </label>
               <select 
                 required
                 value={formData.source}
                 onChange={(e) => setFormData({ ...formData, source: e.target.value as ReviewSource })}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-primary focus:bg-surface outline-none transition-all"
               >
                 {SOURCES.map(s => <option key={s.id} value={s.id}>{s.labelKey === 'Airbnb' ? 'Airbnb' : s.labelKey === 'Booking.com' ? 'Booking.com' : t(s.labelKey)}</option>)}
               </select>
@@ -157,8 +157,8 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
 
             {/* Guest Name */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                {t('guestNameLabel')} <span className="text-red-500">*</span>
+              <label className="text-sm font-semibold text-text-main flex items-center gap-1">
+                {t('guestNameLabel')} <span className="text-red-400">*</span>
               </label>
               <input 
                 type="text"
@@ -166,14 +166,14 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
                 placeholder={t('guestNamePlaceholder')}
                 value={formData.guestName}
                 onChange={(e) => setFormData({ ...formData, guestName: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-primary focus:bg-surface outline-none transition-all"
               />
             </div>
 
             {/* Rating */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-                {t('ratingLabel')} <span className="text-red-500">*</span>
+              <label className="text-sm font-semibold text-text-main flex items-center gap-1">
+                {t('ratingLabel')} <span className="text-red-400">*</span>
               </label>
               <div className="flex items-center gap-2 px-1 py-2">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -185,7 +185,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
                   >
                     <Star 
                       size={28} 
-                      className={star <= formData.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-200'} 
+                      className={star <= formData.rating ? 'fill-amber-400 text-amber-400' : 'text-text-muted'} 
                     />
                   </button>
                 ))}
@@ -195,8 +195,8 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
 
           {/* Comment */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-navy-900 flex items-center gap-1">
-              {t('commentLabel')} <span className="text-red-500">*</span>
+            <label className="text-sm font-semibold text-text-main flex items-center gap-1">
+              {t('commentLabel')} <span className="text-red-400">*</span>
             </label>
             <textarea 
               required
@@ -204,43 +204,43 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
               placeholder={t('commentPlaceholder')}
               value={formData.comment}
               onChange={(e) => setFormData({ ...formData, comment: e.target.value })}
-              className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all resize-none"
+              className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-primary focus:bg-surface outline-none transition-all resize-none"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Stay Date */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900">{t('stayDateLabel')}</label>
+              <label className="text-sm font-semibold text-text-main">{t('stayDateLabel')}</label>
               <input 
                 type="date"
                 value={formData.stayDate}
                 onChange={(e) => setFormData({ ...formData, stayDate: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-primary focus:bg-surface outline-none transition-all"
               />
             </div>
 
             {/* Original Link */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-navy-900">{t('sourceUrlLabel')}</label>
+              <label className="text-sm font-semibold text-text-main">{t('sourceUrlLabel')}</label>
               <input 
                 type="url"
                 placeholder="https://airbnb.com/rooms/..."
                 value={formData.sourceUrl}
                 onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })}
-                className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-navy-500 focus:bg-white outline-none transition-all"
+                className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-primary focus:bg-surface outline-none transition-all"
               />
-              <p className="text-[10px] text-slate-400 mt-1 pl-1">{t('sourceUrlHint')}</p>
+              <p className="text-[10px] text-text-muted mt-1 pl-1">{t('sourceUrlHint')}</p>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3 sticky bottom-0 z-10">
+        <div className="px-6 py-4 bg-white/5 border-t border-white/10 flex items-center justify-end gap-3 sticky bottom-0 z-10">
           <button 
             type="button"
             onClick={onClose}
-            className="px-6 py-2 text-sm font-bold text-slate-600 hover:text-navy-900 transition-all"
+            className="px-6 py-2 text-sm font-bold text-text-main hover:text-text-main transition-all"
           >
             {tCommon('cancel')}
           </button>
@@ -248,7 +248,7 @@ export default function ImportReviewModal({ isOpen, onClose, properties, onSucce
             type="submit"
             onClick={() => handleSubmit()}
             disabled={isSubmitting}
-            className="px-6 py-2.5 bg-navy-900 text-white text-sm font-bold rounded-xl hover:bg-navy-800 transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+            className="px-6 py-2.5 bg-primary text-background text-sm font-bold rounded-xl hover:opacity-90 transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:active:scale-100"
           >
             {isSubmitting ? t('importing') : t('importButton')}
           </button>

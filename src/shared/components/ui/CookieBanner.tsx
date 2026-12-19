@@ -66,13 +66,13 @@ export default function CookieBanner() {
     <div
       role="dialog"
       aria-label={t('ariaLabel')}
-      className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-slate-200 shadow-[0_-4px_24px_rgba(0,0,0,0.08)]"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-surface border-t border-white/10 shadow-[0_-4px_24px_rgba(0,0,0,0.4)]"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         {/* Text */}
-        <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
+        <p className="text-sm text-text-main max-w-2xl leading-relaxed">
           {t('description')}{' '}
-          <Link href="/cookies" className="underline text-slate-800 hover:text-[#8b1a1a] transition-colors">
+          <Link href="/cookies" className="underline text-text-main hover:text-primary transition-colors">
             {t('policy')}
           </Link>
           .
@@ -82,13 +82,13 @@ export default function CookieBanner() {
         <div className="flex items-center gap-3 shrink-0">
           <button
             onClick={rejectOptional}
-            className="px-4 py-2 text-sm font-semibold text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+            className="px-4 py-2 text-sm font-semibold text-text-main border border-white/20 rounded-lg hover:bg-white/5 transition-colors whitespace-nowrap"
           >
             {t('reject')}
           </button>
           <button
             onClick={acceptAll}
-            className="px-5 py-2 text-sm font-semibold text-white bg-[#8b1a1a] rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="px-5 py-2 text-sm font-semibold text-background bg-primary rounded-lg hover:opacity-90 transition-opacity whitespace-nowrap"
           >
             {t('accept')}
           </button>

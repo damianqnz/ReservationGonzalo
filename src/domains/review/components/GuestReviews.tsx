@@ -75,7 +75,7 @@ export default async function GuestReviews() {
         {reviews.map((review, idx) => (
           <div
             key={`${review.author}-${idx}`}
-            className="w-[280px] shrink-0 bg-white border border-surface rounded-[0.75rem] p-5 shadow-sm snap-center"
+            className="w-[280px] shrink-0 bg-surface border border-white/10 rounded-[0.75rem] p-5 shadow-sm snap-center"
           >
             <StarRow rating={review.rating} />
             <p className="text-[14px] text-text-main font-medium italic mb-4 leading-relaxed line-clamp-4">

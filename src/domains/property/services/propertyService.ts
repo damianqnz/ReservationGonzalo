@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { db } from '@/shared/lib/db'
 import { deleteImage } from '@/shared/lib/cloudinary-server'
 import { getImageUrl } from '@/shared/lib/cloudinary'
@@ -423,6 +424,51 @@ export async function deleteProperty(id: string, userId: string, userRole: strin
     return { data: null, error: 'An unexpected error occurred.', status: 500 } as const
   }
 }
+
+// ─── getActivePropertyWithRoomsBySlug ─────────────────────────────────────────
+
+/**
+ * Returns the ACTIVE property by slug with its ACTIVE rooms (ordered) and their
+ * images, or null. Wrapped in React `cache` so the page and its children share
+ * one query per request.
+ */
+export const getActivePropertyWithRoomsBySlug = cache(async function getActivePropertyWithRoomsBySlug(slug: string) {
+  try {
+    return await db.property.findUnique({
+      where: { slug, status: PropertyStatus.ACTIVE },
+      select: {
+        id: true,
+        title: true,
+        city: true,
+        country: true,
+        bedrooms: true,
+        maxGuests: true,
+        petsAllowed: true,
+        amenities: { select: { amenity: { select: { name: true } } } },
+        rooms: {
+          where: { status: RoomStatus.ACTIVE },
+          orderBy: { order: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            maxGuests: true,
+            bathrooms: true,
+            beds: true,
+            bedsList: true,
+            images: {
+              orderBy: { order: 'asc' },
+              select: { id: true, url: true, alt: true },
+            },
+          },
+        },
+      },
+    })
+  } catch (error) {
+    console.error('[PropertyService.getActivePropertyWithRoomsBySlug]', error)
+    return null
+  }
+})
 
 // ─── searchProperties ─────────────────────────────────────────────────────────
 

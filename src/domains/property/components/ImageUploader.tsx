@@ -234,8 +234,8 @@ export default function ImageUploader({
         <div
           className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
             dragActive
-              ? 'border-[#8b1a1a] bg-[#8b1a1a]/5'
-              : 'border-slate-200 hover:border-[#8b1a1a]/40 hover:bg-slate-50'
+              ? 'border-primary bg-primary/5'
+              : 'border-white/10 hover:border-primary/40 hover:bg-white/5'
           }`}
           onClick={() => fileInputRef.current?.click()}
           onDragOver={(e) => {
@@ -261,15 +261,15 @@ export default function ImageUploader({
             }}
           />
           {isUploading ? (
-            <div className="flex flex-col items-center gap-3 text-slate-500">
-              <div className="w-8 h-8 border-2 border-[#8b1a1a]/30 border-t-[#8b1a1a] rounded-full animate-spin" />
+            <div className="flex flex-col items-center gap-3 text-text-muted">
+              <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
               <p className="text-sm font-medium">{t('uploading')}</p>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-3 text-slate-400 select-none">
-              <Upload size={32} className="text-slate-300" />
+            <div className="flex flex-col items-center gap-3 text-text-muted select-none">
+              <Upload size={32} className="text-text-muted" />
               <div>
-                <p className="text-sm font-semibold text-slate-600">
+                <p className="text-sm font-semibold text-text-main">
                   {t('dropTitle')}
                 </p>
                 <p className="text-xs mt-1">{t('dropHint', { max: maxImages })}</p>
@@ -281,7 +281,7 @@ export default function ImageUploader({
 
       {/* Error */}
       {uploadError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+        <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-sm text-red-400">
           {uploadError}
         </div>
       )}
@@ -289,7 +289,7 @@ export default function ImageUploader({
       {/* Images grid */}
       {images.length > 0 && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
             {t('imagesCount', { count: images.length })}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -304,12 +304,12 @@ export default function ImageUploader({
                   onDrop={() => handleDrop(index)}
                   className={`group relative rounded-xl overflow-hidden border-2 transition-all ${
                     img.isCover
-                      ? 'border-[#8b1a1a]'
-                      : 'border-transparent hover:border-slate-200'
+                      ? 'border-primary'
+                      : 'border-transparent hover:border-white/10'
                   } ${dragIndex === index ? 'opacity-50' : ''}`}
                 >
                   {/* Image */}
-                  <div className="aspect-[4/3] bg-slate-100 cursor-grab active:cursor-grabbing">
+                  <div className="aspect-[4/3] bg-white/5 cursor-grab active:cursor-grabbing">
                     {img.url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -319,19 +319,19 @@ export default function ImageUploader({
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <ImageOff size={24} className="text-slate-300" />
+                        <ImageOff size={24} className="text-text-muted" />
                       </div>
                     )}
                   </div>
 
                   {/* Drag handle */}
-                  <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 rounded p-0.5">
-                    <GripVertical size={14} className="text-slate-500" />
+                  <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity bg-surface/80 rounded p-0.5">
+                    <GripVertical size={14} className="text-text-muted" />
                   </div>
 
                   {/* Cover badge */}
                   {img.isCover && (
-                    <div className="absolute top-2 right-2 bg-[#8b1a1a] text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <div className="absolute top-2 right-2 bg-primary text-background text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Star size={9} fill="white" />
                       {t('cover')}
                     </div>
@@ -343,7 +343,7 @@ export default function ImageUploader({
                       <button
                         onClick={() => handleSetCover(img)}
                         title={t('setCover')}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity bg-white text-slate-700 text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-slate-50 flex items-center gap-1"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1"
                       >
                         <Star size={10} />
                         {t('cover')}
@@ -359,11 +359,11 @@ export default function ImageUploader({
                   </div>
 
                   {/* Category selector */}
-                  <div className="px-2 py-1.5 bg-white border-t border-slate-100">
+                  <div className="px-2 py-1.5 bg-surface border-t border-white/10">
                     <select
                       value={img.category ?? 'OUTRO'}
                       onChange={(e) => handleCategoryChange(img, e.target.value as ImageCategory)}
-                      className="w-full text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded px-1.5 py-1 focus:ring-[#8b1a1a] focus:border-[#8b1a1a] outline-none cursor-pointer"
+                      className="w-full text-[11px] text-text-main bg-white/5 border border-white/10 rounded px-1.5 py-1 focus:ring-primary focus:border-primary outline-none cursor-pointer"
                       title={t('imageCategory')}
                     >
                       {Object.entries(IMAGE_CATEGORIES)
@@ -375,7 +375,7 @@ export default function ImageUploader({
                         ))}
                     </select>
                     {catConfig && (
-                      <p className="text-[10px] text-slate-400 mt-0.5 text-center">
+                      <p className="text-[10px] text-text-muted mt-0.5 text-center">
                         {catConfig.icon} {catConfig.label[locale]}
                       </p>
                     )}
@@ -388,7 +388,7 @@ export default function ImageUploader({
       )}
 
       {images.length === 0 && !canUploadMore && (
-        <p className="text-sm text-slate-400 text-center">{t('noImages')}</p>
+        <p className="text-sm text-text-muted text-center">{t('noImages')}</p>
       )}
     </div>
   )

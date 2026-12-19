@@ -25,10 +25,10 @@ export default async function NotificationsPage() {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">
+        <h1 className="text-3xl font-extrabold text-text-main tracking-tight">
           {t('title')}
         </h1>
-        <p className="text-slate-500 mt-1">
+        <p className="text-text-muted mt-1">
           {t('subtitle')}
         </p>
       </div>

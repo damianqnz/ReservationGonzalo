@@ -199,17 +199,17 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">
             {t('title')}
           </h2>
-          <p className="text-slate-500 mt-1">
+          <p className="text-text-muted mt-1">
             {t('subtitle')}
           </p>
         </div>
         <div className="flex gap-3">
           <Link
             href="/dashboard/reservations"
-            className="px-4 py-2 bg-[#1a1a2e] text-white rounded-lg text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-all"
+            className="px-4 py-2 bg-primary text-background rounded-lg text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-all"
           >
             <span className="material-symbols-outlined text-lg">event_available</span>
             <span>{t('viewReservations')}</span>
@@ -257,24 +257,24 @@ export default async function DashboardPage() {
       {(upcomingCheckIns.length > 0 || upcomingCheckOuts.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Check-ins */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-            <h3 className="font-bold text-[#1a1a2e] mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-emerald-600 text-xl">login</span>
+          <div className="bg-surface p-6 rounded-lg shadow-sm border border-white/10">
+            <h3 className="font-bold text-text-main mb-4 flex items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-400 text-xl">login</span>
               {t('upcomingCheckInsTitle')}
             </h3>
             {upcomingCheckIns.length === 0 ? (
-              <p className="text-sm text-slate-400 italic">{t('upcomingCheckInsEmpty')}</p>
+              <p className="text-sm text-text-muted italic">{t('upcomingCheckInsEmpty')}</p>
             ) : (
               <ul className="space-y-3">
                 {upcomingCheckIns.map((b) => (
                   <li key={b.id} className="flex items-center justify-between text-sm">
                     <div>
-                      <p className="font-semibold text-[#1a1a2e]">{b.guestName}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-semibold text-text-main">{b.guestName}</p>
+                      <p className="text-xs text-text-muted">
                         {b.property?.title} · {fmtDate(b.checkIn, locale)}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                    <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-full">
                       {t('nights', { count: b.nights })}
                     </span>
                   </li>
@@ -284,24 +284,24 @@ export default async function DashboardPage() {
           </div>
 
           {/* Check-outs */}
-          <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
-            <h3 className="font-bold text-[#1a1a2e] mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#8b1a1a] text-xl">logout</span>
+          <div className="bg-surface p-6 rounded-lg shadow-sm border border-white/10">
+            <h3 className="font-bold text-text-main mb-4 flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-xl">logout</span>
               {t('upcomingCheckOutsTitle')}
             </h3>
             {upcomingCheckOuts.length === 0 ? (
-              <p className="text-sm text-slate-400 italic">{t('upcomingCheckOutsEmpty')}</p>
+              <p className="text-sm text-text-muted italic">{t('upcomingCheckOutsEmpty')}</p>
             ) : (
               <ul className="space-y-3">
                 {upcomingCheckOuts.map((b) => (
                   <li key={b.id} className="flex items-center justify-between text-sm">
                     <div>
-                      <p className="font-semibold text-[#1a1a2e]">{b.guestName}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="font-semibold text-text-main">{b.guestName}</p>
+                      <p className="text-xs text-text-muted">
                         {b.property?.title} · {fmtDate(b.checkOut, locale)}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-full">
+                    <span className="text-xs font-bold text-text-main bg-white/5 px-2 py-1 rounded-full">
                       {fmtCurrency(b.totalPrice, locale)}
                     </span>
                   </li>
@@ -316,15 +316,15 @@ export default async function DashboardPage() {
       <SparklineSection data={sparkMonths} />
 
       {/* Recent bookings table */}
-      <div className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-8 border-b border-slate-200 flex justify-between items-center">
+      <div className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
+        <div className="p-8 border-b border-white/10 flex justify-between items-center">
           <div>
-            <h3 className="text-xl font-bold text-[#1a1a2e]">{t('recentTitle')}</h3>
-            <p className="text-sm text-slate-500">{t('recentSubtitle')}</p>
+            <h3 className="text-xl font-bold text-text-main">{t('recentTitle')}</h3>
+            <p className="text-sm text-text-muted">{t('recentSubtitle')}</p>
           </div>
           <Link
             href="/dashboard/reservations"
-            className="text-[#8b1a1a] text-sm font-bold hover:underline"
+            className="text-primary text-sm font-bold hover:underline"
           >
             {t('viewAll')}
           </Link>
@@ -332,28 +332,28 @@ export default async function DashboardPage() {
 
         {recentBookings.length === 0 ? (
           <div className="p-12 text-center">
-            <span className="material-symbols-outlined text-4xl text-slate-300">
+            <span className="material-symbols-outlined text-4xl text-text-muted">
               event_busy
             </span>
-            <p className="text-slate-400 mt-2">{t('recentEmptyTitle')}</p>
-            <p className="text-sm text-slate-400">
+            <p className="text-text-muted mt-2">{t('recentEmptyTitle')}</p>
+            <p className="text-sm text-text-muted">
               {t('recentEmptySubtitle')}
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-slate-50">
+              <thead className="bg-white/5">
                 <tr>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableCode')}</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableGuest')}</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableCheckIn')}</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableStatus')}</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableValue')}</th>
-                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">{t('tableAction')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableCode')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableGuest')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableCheckIn')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableStatus')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableValue')}</th>
+                  <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableAction')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-white/10">
                 {recentBookings.map((res) => {
                   const statusColor = STATUS_COLORS[res.status] ?? 'slate'
                   const statusKey = STATUS_KEYS[res.status]
@@ -362,19 +362,19 @@ export default async function DashboardPage() {
                     color: statusColor,
                   }
                   return (
-                    <tr key={res.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-8 py-4 font-bold text-[#1a1a2e] text-sm">
+                    <tr key={res.id} className="hover:bg-white/5 transition-colors">
+                      <td className="px-8 py-4 font-bold text-text-main text-sm">
                         {res.confirmationCode}
                       </td>
                       <td className="px-8 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold text-[#1a1a2e] text-xs">
+                          <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center font-bold text-text-main text-xs">
                             {initials(res.guestName)}
                           </div>
                           <span className="text-sm font-medium">{res.guestName}</span>
                         </div>
                       </td>
-                      <td className="px-8 py-4 text-sm text-slate-500">{fmtDate(res.checkIn, locale)}</td>
+                      <td className="px-8 py-4 text-sm text-text-muted">{fmtDate(res.checkIn, locale)}</td>
                       <td className="px-8 py-4">
                         <span className={`px-3 py-1 bg-${s.color}-50 text-${s.color}-700 text-xs font-bold rounded-full`}>
                           {s.label}
@@ -384,9 +384,9 @@ export default async function DashboardPage() {
                       <td className="px-8 py-4">
                         <Link
                           href={`/dashboard/reservations?search=${res.confirmationCode}`}
-                          className="p-2 hover:bg-slate-100 rounded-lg transition-all inline-block"
+                          className="p-2 hover:bg-white/5 rounded-lg transition-all inline-block"
                         >
-                          <span className="material-symbols-outlined text-slate-400">more_horiz</span>
+                          <span className="material-symbols-outlined text-text-muted">more_horiz</span>
                         </Link>
                       </td>
                     </tr>

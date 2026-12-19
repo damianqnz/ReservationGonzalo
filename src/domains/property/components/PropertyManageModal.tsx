@@ -88,19 +88,19 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[520px]">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[520px]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('label')}</p>
-            <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight truncate max-w-[360px]">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('label')}</p>
+            <h2 className="text-lg font-extrabold text-text-main tracking-tight truncate max-w-[360px]">
               {property.title}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -112,22 +112,22 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
             <button
               key={action.href}
               onClick={() => navigate(action.href)}
-              className="flex flex-col items-center gap-2 p-5 rounded-xl border border-slate-100 hover:bg-[#f5f5f5] hover:border-slate-200 transition-colors text-center cursor-pointer"
+              className="flex flex-col items-center gap-2 p-5 rounded-xl border border-white/10 hover:bg-white/5 hover:border-white/10 transition-colors text-center cursor-pointer"
             >
-              <span className="material-symbols-outlined text-3xl text-[#1a1a2e]">
+              <span className="material-symbols-outlined text-3xl text-text-main">
                 {action.icon}
               </span>
-              <span className="text-sm font-bold text-[#1a1a2e]">{t(`actions.${action.actionKey}.title`)}</span>
-              <span className="text-[11px] text-slate-400 leading-snug">{t(`actions.${action.actionKey}.desc`)}</span>
+              <span className="text-sm font-bold text-text-main">{t(`actions.${action.actionKey}.title`)}</span>
+              <span className="text-[11px] text-text-muted leading-snug">{t(`actions.${action.actionKey}.desc`)}</span>
             </button>
           ))}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-100 flex justify-end">
+        <div className="px-6 py-4 border-t border-white/10 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
+            className="px-6 py-2 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
           >
             {tCommon('close')}
           </button>

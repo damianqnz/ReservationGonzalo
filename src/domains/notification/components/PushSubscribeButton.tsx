@@ -112,7 +112,7 @@ export default function PushSubscribeButton() {
 
   if (!supported || status === 'unsupported') {
     return (
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-text-muted">
         {t('push.unsupported')}
       </p>
     )
@@ -121,13 +121,13 @@ export default function PushSubscribeButton() {
   if (status === 'subscribed') {
     return (
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-medium text-emerald-600">
+        <div className="flex items-center gap-2 text-sm font-medium text-emerald-400">
           <Bell size={15} />
           {t('push.active')}
         </div>
         <button
           onClick={handleUnsubscribe}
-          className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#8b1a1a] transition-colors"
+          className="flex items-center gap-1.5 text-xs text-text-muted hover:text-primary transition-colors"
         >
           <BellOff size={13} />
           {t('push.disable')}
@@ -138,7 +138,7 @@ export default function PushSubscribeButton() {
 
   if (status === 'denied') {
     return (
-      <p className="text-xs text-amber-600">
+      <p className="text-xs text-amber-400">
         {t('push.denied')}
       </p>
     )
@@ -148,7 +148,7 @@ export default function PushSubscribeButton() {
     <button
       onClick={handleSubscribe}
       disabled={status === 'loading'}
-      className="flex items-center gap-2 w-full px-3 py-2 text-sm font-medium bg-[#1a1a2e] text-white rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+      className="flex items-center gap-2 w-full px-3 py-2 text-sm font-medium bg-primary text-background rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
     >
       {status === 'loading' ? (
         <Loader2 size={15} className="animate-spin" />

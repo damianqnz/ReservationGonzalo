@@ -30,16 +30,16 @@ interface Props {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const PRIMARY   = '#8b1a1a'
-const NAVY      = '#1a1a2e'
-const PREV_LINE = '#94a3b8'
+const PRIMARY   = 'var(--color-primary)'
+const NAVY      = 'var(--color-text-main)'
+const PREV_LINE = 'var(--color-text-muted)'
 
 const STATUS_COLORS: Record<string, string> = {
   CONFIRMED: '#22c55e',
   COMPLETED: '#3b82f6',
   CANCELLED: '#ef4444',
   PENDING:   '#f59e0b',
-  NO_SHOW:   '#94a3b8',
+  NO_SHOW:   'var(--color-text-muted)',
 }
 const STATUS_KEY: Record<string, 'confirmed' | 'completed' | 'cancelled' | 'pending' | 'noShow'> = {
   CONFIRMED: 'confirmed',
@@ -52,8 +52,8 @@ const STATUS_KEY: Record<string, 'confirmed' | 'completed' | 'cancelled' | 'pend
 const SOURCE_COLORS: Record<string, string> = {
   DIRECT:  PRIMARY,
   AIRBNB:  '#ff5a5f',
-  BOOKING: '#003580',
-  MANUAL:  '#94a3b8',
+  BOOKING: '#60a5fa',
+  MANUAL:  'var(--color-text-muted)',
 }
 const SOURCE_KEY: Record<string, 'direct' | 'website' | 'airbnb' | 'booking' | 'manual'> = {
   DIRECT:  'direct',
@@ -64,9 +64,9 @@ const SOURCE_KEY: Record<string, 'direct' | 'website' | 'airbnb' | 'booking' | '
 }
 
 const NAT_PALETTE = [
-  '#8b1a1a', '#1a1a2e', '#3b82f6', '#22c55e',
+  'var(--color-primary)', 'var(--color-text-main)', '#3b82f6', '#22c55e',
   '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6',
-  '#f97316', '#64748b',
+  '#f97316', 'var(--color-text-muted)',
 ]
 
 const ROOM_TYPE_KEY: Record<string, 'entirePlace' | 'privateRoom' | 'sharedRoom' | 'single' | 'double' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'> = {
@@ -132,12 +132,12 @@ function KPICard({
   title, value, subtitle, change, vsLabel,
 }: { title: string; value: string; subtitle?: string; change?: { text: string; positive: boolean }; vsLabel: string }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-      <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-1">{title}</p>
-      <p className="text-2xl font-extrabold text-[#1a1a2e] leading-none">{value}</p>
-      {subtitle && <p className="text-xs text-slate-400 mt-1">{subtitle}</p>}
+    <div className="bg-surface rounded-xl border border-white/10 shadow-sm p-5">
+      <p className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-1">{title}</p>
+      <p className="text-2xl font-extrabold text-text-main leading-none">{value}</p>
+      {subtitle && <p className="text-xs text-text-muted mt-1">{subtitle}</p>}
       {change && (
-        <p className={`text-xs font-semibold mt-2 ${change.positive ? 'text-emerald-600' : 'text-red-500'}`}>
+        <p className={`text-xs font-semibold mt-2 ${change.positive ? 'text-emerald-400' : 'text-red-400'}`}>
           {change.text} {vsLabel}
         </p>
       )}
@@ -147,9 +147,9 @@ function KPICard({
 
 function SectionCard({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm ${className}`}>
-      <div className="px-6 py-4 border-b border-slate-100">
-        <h3 className="font-bold text-[#1a1a2e] text-base">{title}</h3>
+    <div className={`bg-surface rounded-xl border border-white/10 shadow-sm ${className}`}>
+      <div className="px-6 py-4 border-b border-white/10">
+        <h3 className="font-bold text-text-main text-base">{title}</h3>
       </div>
       <div className="p-6">{children}</div>
     </div>
@@ -157,14 +157,14 @@ function SectionCard({ title, children, className = '' }: { title: string; child
 }
 
 function SkeletonRow() {
-  return <div className="h-[300px] bg-slate-100 animate-pulse rounded-lg" />
+  return <div className="h-[300px] bg-white/5 animate-pulse rounded-lg" />
 }
 
 function ChartTooltip({ active, payload, label, locale, revenueLabel }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string; locale: string; revenueLabel: string }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white border border-slate-200 rounded-lg p-3 shadow-lg text-sm min-w-[140px]">
-      {label && <p className="font-semibold text-[#1a1a2e] mb-1">{label}</p>}
+    <div className="bg-surface border border-white/10 rounded-lg p-3 shadow-lg text-sm min-w-[140px]">
+      {label && <p className="font-semibold text-text-main mb-1">{label}</p>}
       {payload.map((p) => (
         <p key={p.name} className="text-xs py-0.5" style={{ color: p.color }}>
           {p.name}: {typeof p.value === 'number' && p.name === revenueLabel ? fmtEUR(p.value, locale) : p.value}
@@ -218,14 +218,14 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
   if (!hasBookings) {
     return (
       <div className="space-y-6">
-        <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
-        <div className="bg-white rounded-xl border border-slate-200 p-16 text-center">
-          <span className="material-symbols-outlined text-5xl text-slate-300">bar_chart</span>
-          <p className="text-slate-500 mt-4 font-medium">{t('emptyTitle')}</p>
-          <p className="text-sm text-slate-400 mt-1">
+        <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+        <div className="bg-surface rounded-xl border border-white/10 p-16 text-center">
+          <span className="material-symbols-outlined text-5xl text-text-muted">bar_chart</span>
+          <p className="text-text-muted mt-4 font-medium">{t('emptyTitle')}</p>
+          <p className="text-sm text-text-muted mt-1">
             {t('emptySubtitle')}
           </p>
-          <Link href="/dashboard/reservations" className="inline-block mt-4 text-[#8b1a1a] text-sm font-semibold hover:underline">
+          <Link href="/dashboard/reservations" className="inline-block mt-4 text-primary text-sm font-semibold hover:underline">
             {t('viewReservations')}
           </Link>
         </div>
@@ -238,15 +238,15 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
-          <p className="text-slate-500 mt-1 text-sm">{t('subtitle')}</p>
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+          <p className="text-text-muted mt-1 text-sm">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           {/* Year selector */}
           <select
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-[#1a1a2e] font-medium focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30"
+            className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             {yearOptions.map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -258,7 +258,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
             <select
               value={propertyId}
               onChange={(e) => setPropertyId(e.target.value)}
-              className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-[#1a1a2e] font-medium focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30"
+              className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
             >
               <option value="">{t('allProperties')}</option>
               {properties.map((p) => (
@@ -271,7 +271,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <button
             disabled
             title={t('comingSoon')}
-            className="px-4 py-2 text-sm font-semibold text-slate-400 border border-slate-200 rounded-lg cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 text-sm font-semibold text-text-muted border border-white/10 rounded-lg cursor-not-allowed flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-base">download</span>
             {t('exportReport')}
@@ -280,7 +280,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
       </div>
 
       {loading && (
-        <div className="flex items-center gap-2 text-sm text-slate-400">
+        <div className="flex items-center gap-2 text-sm text-text-muted">
           <span className="animate-spin material-symbols-outlined text-base">refresh</span>
           {t('updating')}
         </div>
@@ -322,10 +322,10 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         {loading ? <SkeletonRow /> : (
           <ResponsiveContainer width="100%" height={320}>
             <ComposedChart data={localizedBookingsByMonth} margin={{ top: 8, right: 24, left: 8, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748b' }} />
-              <YAxis yAxisId="left" tick={{ fontSize: 12, fill: '#64748b' }} allowDecimals={false} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: '#64748b' }} tickFormatter={fmtEURCompact} />
+              <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+              <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} />
+              <YAxis yAxisId="left" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} allowDecimals={false} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} tickFormatter={fmtEURCompact} />
               <Tooltip content={<ChartTooltip locale={locale} revenueLabel={t('legendRevenue')} />} />
               <Legend formatter={(v) => v === 'bookings' ? t('legendBookings') : t('legendRevenue')} />
               <Bar yAxisId="left" dataKey="bookings" name={t('legendBookings')} fill={PRIMARY} radius={[4, 4, 0, 0]} maxBarSize={40} />
@@ -341,9 +341,9 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           {loading ? <SkeletonRow /> : (
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={localizedRevenueComparison} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#64748b' }} tickFormatter={fmtEURCompact} />
+                <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} />
+                <YAxis tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} tickFormatter={fmtEURCompact} />
                 <Tooltip
                   formatter={(value, name) => [
                     fmtEUR(typeof value === 'number' ? value : 0, locale),
@@ -376,7 +376,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   labelLine={false}
                 >
                   {data.byStatus.map((entry) => (
-                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] ?? '#94a3b8'} />
+                    <Cell key={entry.status} fill={STATUS_COLORS[entry.status] ?? 'var(--color-text-muted)'} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(value, name) => [value, STATUS_KEY[name as string] ? tCommon(`bookingStatus.${STATUS_KEY[name as string]}`) : name]} />
@@ -395,7 +395,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <SectionCard title={t('nationalityTitle')}>
           {loading ? <SkeletonRow /> : data.byNationality.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">{t('noNationality')}</p>
+            <p className="text-sm text-text-muted italic">{t('noNationality')}</p>
           ) : (() => {
             const natTotal = data.byNationality.reduce((s, n) => s + n.bookings, 0)
             const nationality = data.byNationality.map((n) => ({
@@ -446,11 +446,11 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100">
-                        <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRank')}</th>
-                        <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colCountry')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colBookings')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colPctTotal')}</th>
+                      <tr className="border-b border-white/10">
+                        <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRank')}</th>
+                        <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colCountry')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colPctTotal')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -460,13 +460,13 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                         const displayName = row.countryName
                         const pct = natTotal > 0 ? ((row.bookings / natTotal) * 100).toFixed(1) : '0.0'
                         return (
-                          <tr key={row.country} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                            <td className="py-2 px-3 font-bold text-slate-400">#{idx + 1}</td>
-                            <td className="py-2 px-3 font-semibold text-[#1a1a2e]">
+                          <tr key={row.country} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                            <td className="py-2 px-3 font-bold text-text-muted">#{idx + 1}</td>
+                            <td className="py-2 px-3 font-semibold text-text-main">
                               <span className="mr-1">{displayFlag}</span>{displayName}
                             </td>
                             <td className="py-2 px-3 text-right">{row.bookings}</td>
-                            <td className="py-2 px-3 text-right text-slate-500">{pct}%</td>
+                            <td className="py-2 px-3 text-right text-text-muted">{pct}%</td>
                           </tr>
                         )
                       })}
@@ -480,7 +480,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
 
         <SectionCard title={t('sourceTitle')}>
           {loading ? <SkeletonRow /> : data.bySource.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">{t('noSource')}</p>
+            <p className="text-sm text-text-muted italic">{t('noSource')}</p>
           ) : (
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
@@ -497,7 +497,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   labelLine={false}
                 >
                   {data.bySource.map((entry) => (
-                    <Cell key={entry.source} fill={SOURCE_COLORS[entry.source] ?? '#94a3b8'} />
+                    <Cell key={entry.source} fill={SOURCE_COLORS[entry.source] ?? 'var(--color-text-muted)'} />
                   ))}
                 </Pie>
                 <Tooltip formatter={(value, name) => [value, SOURCE_KEY[name as string] ? t(`source.${SOURCE_KEY[name as string]}`) : name]} />
@@ -511,34 +511,34 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
       {/* ── ROW 5 — Top months table ──────────────────────────────────────────── */}
       <SectionCard title={t('topMonthsTitle')}>
         {data.topMonths.length === 0 ? (
-          <p className="text-sm text-slate-400 italic">{t('noData')}</p>
+          <p className="text-sm text-text-muted italic">{t('noData')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-100">
-                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRank')}</th>
-                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colMonth')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colTotalBookings')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colAvgRevenue')}</th>
+                <tr className="border-b border-white/10">
+                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRank')}</th>
+                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colMonth')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colTotalBookings')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colAvgRevenue')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.topMonths.map((row, idx) => (
-                  <tr key={row.month} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3 font-bold text-slate-400">
+                  <tr key={row.month} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                    <td className="py-3 px-3 font-bold text-text-muted">
                       {idx === 0 ? '🏆' : `#${idx + 1}`}
                     </td>
-                    <td className="py-3 px-3 font-semibold text-[#1a1a2e]">
+                    <td className="py-3 px-3 font-semibold text-text-main">
                       {formatMonthLong(row.month, locale)}
                       {idx === 0 && (
-                        <span className="ml-2 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
+                        <span className="ml-2 text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">
                           {t('bestMonth')}
                         </span>
                       )}
                     </td>
                     <td className="py-3 px-3 text-right font-semibold">{row.bookings}</td>
-                    <td className="py-3 px-3 text-right text-[#8b1a1a] font-bold">{fmtEUR(row.avgRevenue, locale)}</td>
+                    <td className="py-3 px-3 text-right text-primary font-bold">{fmtEUR(row.avgRevenue, locale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -553,26 +553,26 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-100">
-                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colProperty')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colBookings')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRevenueTotal')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colOccupancy')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colAvgPerBooking')}</th>
+                <tr className="border-b border-white/10">
+                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colProperty')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRevenueTotal')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colOccupancy')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colAvgPerBooking')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.byProperty.map((row) => (
-                  <tr key={row.propertyId} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3 font-semibold text-[#1a1a2e]">{row.propertyTitle}</td>
+                  <tr key={row.propertyId} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                    <td className="py-3 px-3 font-semibold text-text-main">{row.propertyTitle}</td>
                     <td className="py-3 px-3 text-right">{row.bookings}</td>
-                    <td className="py-3 px-3 text-right font-bold text-[#8b1a1a]">{fmtEUR(row.revenue, locale)}</td>
+                    <td className="py-3 px-3 text-right font-bold text-primary">{fmtEUR(row.revenue, locale)}</td>
                     <td className="py-3 px-3 text-right">
-                      <span className={`font-semibold ${row.occupancyRate >= 70 ? 'text-emerald-600' : row.occupancyRate >= 40 ? 'text-amber-600' : 'text-slate-500'}`}>
+                      <span className={`font-semibold ${row.occupancyRate >= 70 ? 'text-emerald-400' : row.occupancyRate >= 40 ? 'text-amber-400' : 'text-text-muted'}`}>
                         {row.occupancyRate}%
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right text-slate-600">
+                    <td className="py-3 px-3 text-right text-text-main">
                       {row.bookings > 0 ? fmtEUR(Math.round(row.revenue / row.bookings), locale) : '—'}
                     </td>
                   </tr>
@@ -589,20 +589,20 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-100">
-                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colType')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colBookings')}</th>
-                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRevenueTotal')}</th>
+                <tr className="border-b border-white/10">
+                  <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colType')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
+                  <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRevenueTotal')}</th>
                 </tr>
               </thead>
               <tbody>
                 {data.byRoomType.map((row) => (
-                  <tr key={row.type} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-3 font-semibold text-[#1a1a2e]">
+                  <tr key={row.type} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                    <td className="py-3 px-3 font-semibold text-text-main">
                       {ROOM_TYPE_KEY[row.type] ? t(`roomType.${ROOM_TYPE_KEY[row.type]}`) : row.type}
                     </td>
                     <td className="py-3 px-3 text-right">{row.bookings}</td>
-                    <td className="py-3 px-3 text-right font-bold text-[#8b1a1a]">{fmtEUR(row.revenue, locale)}</td>
+                    <td className="py-3 px-3 text-right font-bold text-primary">{fmtEUR(row.revenue, locale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -615,14 +615,14 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           MÉTRICAS AVANÇADAS
           ════════════════════════════════════════════════════════════════════ */}
       <div className="pt-4">
-        <h3 className="text-xl font-extrabold text-[#1a1a2e] mb-1">{t('advancedTitle')}</h3>
-        <p className="text-sm text-slate-400 mb-6">{t('advancedSubtitle')}</p>
+        <h3 className="text-xl font-extrabold text-text-main mb-1">{t('advancedTitle')}</h3>
+        <p className="text-sm text-text-muted mb-6">{t('advancedSubtitle')}</p>
 
         {/* ── A: Eficiência do Inventário ─────────────────────────────────────── */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-1 h-5 bg-[#8b1a1a] rounded-full" />
-            <h4 className="text-base font-bold text-slate-700">{t('invEfficiencyTitle')}</h4>
+            <div className="w-1 h-5 bg-primary rounded-full" />
+            <h4 className="text-base font-bold text-text-main">{t('invEfficiencyTitle')}</h4>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -640,10 +640,10 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   <div className="flex flex-col gap-4">
                     <ResponsiveContainer width="100%" height={220}>
                       <ComposedChart data={chartData} margin={{ top: 12, right: 24, left: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} />
-                        <YAxis yAxisId="left"  tickFormatter={fmtEURCompact} tick={{ fontSize: 11, fill: '#64748b' }} />
-                        <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
+                        <YAxis yAxisId="left"  tickFormatter={fmtEURCompact} tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
+                        <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
                         <Tooltip
                           formatter={(value, name) =>
                             name === 'revenue'
@@ -659,19 +659,19 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                     {/* avgValue row */}
                     <div className="grid grid-cols-3 gap-2">
                       {chartData.map((d) => (
-                        <div key={d.label} className="text-center bg-slate-50 rounded-lg p-2">
-                          <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wide">{d.shortLabel}</p>
-                          <p className="text-sm font-bold text-[#8b1a1a]">{d.avgValue > 0 ? fmtEUR(d.avgValue, locale) : '—'}</p>
-                          <p className="text-[10px] text-slate-400">{t('invAvgValue')}</p>
+                        <div key={d.label} className="text-center bg-white/5 rounded-lg p-2">
+                          <p className="text-[10px] text-text-muted font-semibold uppercase tracking-wide">{d.shortLabel}</p>
+                          <p className="text-sm font-bold text-primary">{d.avgValue > 0 ? fmtEUR(d.avgValue, locale) : '—'}</p>
+                          <p className="text-[10px] text-text-muted">{t('invAvgValue')}</p>
                         </div>
                       ))}
                     </div>
-                    <p className={`text-xs font-semibold px-3 py-2 rounded-lg ${inv.entirePlace.avgValue >= inv.individualRooms.avgValue * 0.8 ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                    <p className={`text-xs font-semibold px-3 py-2 rounded-lg ${inv.entirePlace.avgValue >= inv.individualRooms.avgValue * 0.8 ? 'bg-blue-500/10 text-blue-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
                       💡 {t(`insights.${inv.recommendation}`)}
                     </p>
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400 italic">{t('invNoData')}</p>
+                  <p className="text-sm text-text-muted italic">{t('invNoData')}</p>
                 )
               })()}
             </SectionCard>
@@ -680,34 +680,34 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
             <SectionCard title={t('blockedTitle')}>
               {loading ? <SkeletonRow /> : data.blockedOpportunities.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-40 text-center">
-                  <span className="material-symbols-outlined text-3xl text-slate-300 mb-2">check_circle</span>
-                  <p className="text-sm text-slate-400">{t('blockedNone')}</p>
+                  <span className="material-symbols-outlined text-3xl text-text-muted mb-2">check_circle</span>
+                  <p className="text-sm text-text-muted">{t('blockedNone')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <p className="text-xs text-slate-400 italic">
+                  <p className="text-xs text-text-muted italic">
                     {t('blockedDesc')}
                   </p>
                   {data.blockedOpportunities.map((opp) => (
-                    <div key={opp.propertyId} className="bg-slate-50 rounded-xl p-4">
-                      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">{opp.propertyTitle}</p>
+                    <div key={opp.propertyId} className="bg-white/5 rounded-xl p-4">
+                      <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-2">{opp.propertyTitle}</p>
                       <div className="flex items-end justify-between">
                         <div>
-                          <p className="text-3xl font-extrabold text-[#1a1a2e]">{opp.blockedDays}</p>
-                          <p className="text-xs text-slate-400">{t('blockedDays')}</p>
+                          <p className="text-3xl font-extrabold text-text-main">{opp.blockedDays}</p>
+                          <p className="text-xs text-text-muted">{t('blockedDays')}</p>
                         </div>
                         <div className="text-right">
-                          <p className="text-lg font-bold text-[#8b1a1a]">{fmtEUR(opp.estimatedLostRevenue, locale)}</p>
-                          <p className="text-xs text-slate-400">{t('estimatedLost')}</p>
+                          <p className="text-lg font-bold text-primary">{fmtEUR(opp.estimatedLostRevenue, locale)}</p>
+                          <p className="text-xs text-text-muted">{t('estimatedLost')}</p>
                         </div>
                       </div>
-                      <div className="mt-3 h-2 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="mt-3 h-2 bg-white/10 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#8b1a1a] rounded-full"
+                          className="h-full bg-primary rounded-full"
                           style={{ width: `${Math.min(100, (opp.blockedDays / 365) * 100)}%` }}
                         />
                       </div>
-                      <p className="text-[10px] text-slate-400 mt-1">{t('yearPercent', { value: ((opp.blockedDays / 365) * 100).toFixed(1) })}</p>
+                      <p className="text-[10px] text-text-muted mt-1">{t('yearPercent', { value: ((opp.blockedDays / 365) * 100).toFixed(1) })}</p>
                     </div>
                   ))}
                 </div>
@@ -719,8 +719,8 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         {/* ── B: Tempo e Antecipação ──────────────────────────────────────────── */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-1 h-5 bg-[#1a1a2e] rounded-full" />
-            <h4 className="text-base font-bold text-slate-700">{t('timeTitle')}</h4>
+            <div className="w-1 h-5 bg-surface rounded-full" />
+            <h4 className="text-base font-bold text-text-main">{t('timeTitle')}</h4>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -729,7 +729,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
               {loading ? <SkeletonRow /> : (() => {
                 const lt = data.leadTimeAnalysis
                 const rows = [
-                  { label: t('labelOverall'),          avg: lt.overall.avg,         median: lt.overall.median,         color: '#64748b' },
+                  { label: t('labelOverall'),          avg: lt.overall.avg,         median: lt.overall.median,         color: 'var(--color-text-muted)' },
                   { label: t('labelEntirePlace'),      avg: lt.entirePlace.avg,     median: lt.entirePlace.median,     color: PRIMARY   },
                   { label: t('labelIndividualRooms'),  avg: lt.individualRooms.avg, median: lt.individualRooms.median, color: NAVY      },
                 ]
@@ -737,25 +737,25 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   <div className="flex flex-col gap-4">
                     <div className="grid grid-cols-1 gap-3">
                       {rows.map((row) => (
-                        <div key={row.label} className="flex items-center justify-between bg-slate-50 rounded-xl px-4 py-3">
+                        <div key={row.label} className="flex items-center justify-between bg-white/5 rounded-xl px-4 py-3">
                           <div className="flex items-center gap-2">
                             <div className="w-2 h-2 rounded-full" style={{ backgroundColor: row.color }} />
-                            <span className="text-sm font-semibold text-[#1a1a2e]">{row.label}</span>
+                            <span className="text-sm font-semibold text-text-main">{row.label}</span>
                           </div>
                           <div className="flex items-center gap-4 text-right">
                             <div>
-                              <p className="text-lg font-extrabold text-[#1a1a2e]">{row.avg}</p>
-                              <p className="text-[10px] text-slate-400">{t('daysAvg')}</p>
+                              <p className="text-lg font-extrabold text-text-main">{row.avg}</p>
+                              <p className="text-[10px] text-text-muted">{t('daysAvg')}</p>
                             </div>
                             <div>
-                              <p className="text-lg font-bold text-slate-500">{row.median}</p>
-                              <p className="text-[10px] text-slate-400">{t('daysMedian')}</p>
+                              <p className="text-lg font-bold text-text-muted">{row.median}</p>
+                              <p className="text-[10px] text-text-muted">{t('daysMedian')}</p>
                             </div>
                           </div>
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs font-semibold bg-slate-50 text-slate-600 px-3 py-2 rounded-lg">
+                    <p className="text-xs font-semibold bg-white/5 text-text-main px-3 py-2 rounded-lg">
                       📅 {t(`insights.${lt.insight}`)}
                     </p>
                   </div>
@@ -770,7 +770,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 const insightText = t(`insights.${al.insight}`)
                 const isWarning = insightText.startsWith('⚠️')
                 const rows = [
-                  { label: t('labelOverall'),          value: al.overall,         color: '#64748b' },
+                  { label: t('labelOverall'),          value: al.overall,         color: 'var(--color-text-muted)' },
                   { label: t('labelEntirePlace'),      value: al.entirePlace,     color: PRIMARY   },
                   { label: t('labelIndividualRooms'),  value: al.individualRooms, color: NAVY      },
                 ]
@@ -778,17 +778,17 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   <div className="flex flex-col gap-4">
                     <div className="grid grid-cols-3 gap-3">
                       {rows.map((row) => (
-                        <div key={row.label} className="text-center bg-slate-50 rounded-xl p-4">
+                        <div key={row.label} className="text-center bg-white/5 rounded-xl p-4">
                           <div className="w-2 h-2 rounded-full mx-auto mb-2" style={{ backgroundColor: row.color }} />
                           <p className="text-2xl font-extrabold" style={{ color: row.color }}>
                             {row.value > 0 ? row.value : '—'}
                           </p>
-                          <p className="text-[10px] text-slate-400 mt-0.5">{row.value > 0 ? t('nightsUnit') : t('noDataShort')}</p>
-                          <p className="text-[10px] font-semibold text-slate-500 mt-1">{row.label}</p>
+                          <p className="text-[10px] text-text-muted mt-0.5">{row.value > 0 ? t('nightsUnit') : t('noDataShort')}</p>
+                          <p className="text-[10px] font-semibold text-text-muted mt-1">{row.label}</p>
                         </div>
                       ))}
                     </div>
-                    <p className={`text-xs font-semibold px-3 py-2 rounded-lg ${isWarning ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                    <p className={`text-xs font-semibold px-3 py-2 rounded-lg ${isWarning ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'}`}>
                       {insightText}
                     </p>
                   </div>
@@ -802,40 +802,40 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         <div className="mb-4">
           <div className="flex items-center gap-2 mb-4">
             <div className="w-1 h-5 bg-emerald-600 rounded-full" />
-            <h4 className="text-base font-bold text-slate-700">{t('financeTitle')}</h4>
+            <h4 className="text-base font-bold text-text-main">{t('financeTitle')}</h4>
           </div>
 
           <div className="space-y-6">
             {/* RevPAR */}
             <SectionCard title={t('revparTitle')}>
               {loading ? <SkeletonRow /> : data.revparByProperty.length === 0 ? (
-                <p className="text-sm text-slate-400 italic">{t('revparNoData')}</p>
+                <p className="text-sm text-text-muted italic">{t('revparNoData')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100">
-                        <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colProperty')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRevpar')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colOccupancyRate')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">ADR</th>
+                      <tr className="border-b border-white/10">
+                        <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colProperty')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRevpar')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colOccupancyRate')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">ADR</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.revparByProperty.map((row) => {
-                        const revparColor = row.revpar >= 50 ? 'text-emerald-600' : row.revpar >= 20 ? 'text-amber-600' : 'text-red-500'
+                        const revparColor = row.revpar >= 50 ? 'text-emerald-400' : row.revpar >= 20 ? 'text-amber-400' : 'text-red-400'
                         return (
-                          <tr key={row.propertyId} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                            <td className="py-3 px-3 font-semibold text-[#1a1a2e]">{row.propertyTitle}</td>
+                          <tr key={row.propertyId} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                            <td className="py-3 px-3 font-semibold text-text-main">{row.propertyTitle}</td>
                             <td className={`py-3 px-3 text-right font-extrabold text-base ${revparColor}`}>
                               {fmtEUR(row.revpar, locale)}
                             </td>
                             <td className="py-3 px-3 text-right">
-                              <span className={`font-semibold ${row.occupancyRate >= 70 ? 'text-emerald-600' : row.occupancyRate >= 40 ? 'text-amber-600' : 'text-slate-400'}`}>
+                              <span className={`font-semibold ${row.occupancyRate >= 70 ? 'text-emerald-400' : row.occupancyRate >= 40 ? 'text-amber-400' : 'text-text-muted'}`}>
                                 {row.occupancyRate}%
                               </span>
                             </td>
-                            <td className="py-3 px-3 text-right text-slate-600 font-medium">
+                            <td className="py-3 px-3 text-right text-text-main font-medium">
                               {row.adr > 0 ? fmtEUR(row.adr, locale) : '—'}
                             </td>
                           </tr>
@@ -850,61 +850,61 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
             {/* Net ADR by channel */}
             <SectionCard title={t('channelRevenueTitle')}>
               {loading ? <SkeletonRow /> : data.netAdrByChannel.length === 0 ? (
-                <p className="text-sm text-slate-400 italic">{t('noSource')}</p>
+                <p className="text-sm text-text-muted italic">{t('noSource')}</p>
               ) : (() => {
                 const totGross = data.netAdrByChannel.reduce((s, r) => s + r.grossRevenue,  0)
                 const totFees  = data.netAdrByChannel.reduce((s, r) => s + r.estimatedFees, 0)
                 const totNet   = data.netAdrByChannel.reduce((s, r) => s + r.netRevenue,    0)
                 const totBk    = data.netAdrByChannel.reduce((s, r) => s + r.bookings,      0)
                 const CHANNEL_COLORS: Record<string, string> = {
-                  DIRECT: 'bg-emerald-50 text-emerald-700', AIRBNB: 'bg-orange-50 text-orange-700',
-                  BOOKING: 'bg-blue-50 text-blue-700',      MANUAL: 'bg-slate-100 text-slate-600',
+                  DIRECT: 'bg-emerald-500/10 text-emerald-400', AIRBNB: 'bg-orange-500/10 text-orange-400',
+                  BOOKING: 'bg-blue-500/10 text-blue-400',      MANUAL: 'bg-white/5 text-text-main',
                 }
                 return (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-slate-100">
-                          <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colChannel')}</th>
-                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colBookings')}</th>
-                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colGrossRevenue')}</th>
-                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colEstimatedFees')}</th>
-                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colNetRevenue')}</th>
-                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colNetAdr')}</th>
-                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colFeeRate')}</th>
+                        <tr className="border-b border-white/10">
+                          <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colChannel')}</th>
+                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
+                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colGrossRevenue')}</th>
+                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colEstimatedFees')}</th>
+                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colNetRevenue')}</th>
+                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colNetAdr')}</th>
+                          <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colFeeRate')}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {data.netAdrByChannel.map((row) => (
-                          <tr key={row.source} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                          <tr key={row.source} className="border-b border-white/10 hover:bg-white/5 transition-colors">
                             <td className="py-3 px-3">
-                              <span className={`text-xs font-bold px-2 py-1 rounded-full ${CHANNEL_COLORS[row.source] ?? 'bg-slate-100 text-slate-600'}`}>
+                              <span className={`text-xs font-bold px-2 py-1 rounded-full ${CHANNEL_COLORS[row.source] ?? 'bg-white/5 text-text-main'}`}>
                                 {SOURCE_KEY[row.source] ? t(`source.${SOURCE_KEY[row.source]}`) : row.source}
                               </span>
                             </td>
                             <td className="py-3 px-3 text-right">{row.bookings}</td>
-                            <td className="py-3 px-3 text-right text-slate-500">{fmtEUR(row.grossRevenue, locale)}</td>
+                            <td className="py-3 px-3 text-right text-text-muted">{fmtEUR(row.grossRevenue, locale)}</td>
                             <td className="py-3 px-3 text-right text-red-400 font-medium">
                               {row.estimatedFees > 0 ? `−${fmtEUR(row.estimatedFees, locale)}` : '—'}
                             </td>
-                            <td className="py-3 px-3 text-right font-bold text-[#8b1a1a]">{fmtEUR(row.netRevenue, locale)}</td>
-                            <td className="py-3 px-3 text-right text-slate-600">{row.netAdr > 0 ? fmtEUR(row.netAdr, locale) : '—'}</td>
-                            <td className="py-3 px-3 text-right text-slate-400 text-xs">{row.feeRate}</td>
+                            <td className="py-3 px-3 text-right font-bold text-primary">{fmtEUR(row.netRevenue, locale)}</td>
+                            <td className="py-3 px-3 text-right text-text-main">{row.netAdr > 0 ? fmtEUR(row.netAdr, locale) : '—'}</td>
+                            <td className="py-3 px-3 text-right text-text-muted text-xs">{row.feeRate}</td>
                           </tr>
                         ))}
                       </tbody>
                       <tfoot>
-                        <tr className="border-t-2 border-slate-200 bg-slate-50 font-bold">
-                          <td className="py-3 px-3 text-xs font-bold text-slate-500 uppercase">{t('colTotal')}</td>
+                        <tr className="border-t-2 border-white/10 bg-white/5 font-bold">
+                          <td className="py-3 px-3 text-xs font-bold text-text-muted uppercase">{t('colTotal')}</td>
                           <td className="py-3 px-3 text-right">{totBk}</td>
-                          <td className="py-3 px-3 text-right text-slate-500">{fmtEUR(totGross, locale)}</td>
+                          <td className="py-3 px-3 text-right text-text-muted">{fmtEUR(totGross, locale)}</td>
                           <td className="py-3 px-3 text-right text-red-400">{totFees > 0 ? `−${fmtEUR(totFees, locale)}` : '—'}</td>
-                          <td className="py-3 px-3 text-right text-[#8b1a1a]">{fmtEUR(totNet, locale)}</td>
+                          <td className="py-3 px-3 text-right text-primary">{fmtEUR(totNet, locale)}</td>
                           <td colSpan={2} />
                         </tr>
                       </tfoot>
                     </table>
-                    <p className="text-[11px] text-slate-400 mt-3 px-1">{t('feesNote')}</p>
+                    <p className="text-[11px] text-text-muted mt-3 px-1">{t('feesNote')}</p>
                   </div>
                 )
               })()}
@@ -913,36 +913,36 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
             {/* Cancellation by channel */}
             <SectionCard title={t('cancelChannelTitle')}>
               {loading ? <SkeletonRow /> : data.cancellationByChannel.length === 0 ? (
-                <p className="text-sm text-slate-400 italic">{t('noSource')}</p>
+                <p className="text-sm text-text-muted italic">{t('noSource')}</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100">
-                        <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colChannel')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colTotalReservations')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colCancelled')}</th>
-                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRate')}</th>
-                        <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colAssessment')}</th>
+                      <tr className="border-b border-white/10">
+                        <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colChannel')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colTotalReservations')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colCancelled')}</th>
+                        <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRate')}</th>
+                        <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colAssessment')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.cancellationByChannel.map((row) => {
                         const rate = row.cancellationRate
-                        const rateCls = rate < 5 ? 'bg-emerald-50 text-emerald-700' : rate <= 15 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
+                        const rateCls = rate < 5 ? 'bg-emerald-500/10 text-emerald-400' : rate <= 15 ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400'
                         return (
-                          <tr key={row.source} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                            <td className="py-3 px-3 font-semibold text-[#1a1a2e]">
+                          <tr key={row.source} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                            <td className="py-3 px-3 font-semibold text-text-main">
                               {SOURCE_KEY[row.source] ? t(`source.${SOURCE_KEY[row.source]}`) : row.source}
                             </td>
                             <td className="py-3 px-3 text-right">{row.totalBookings}</td>
-                            <td className="py-3 px-3 text-right text-red-500">{row.cancelled}</td>
+                            <td className="py-3 px-3 text-right text-red-400">{row.cancelled}</td>
                             <td className="py-3 px-3 text-right">
                               <span className={`text-xs font-bold px-2 py-1 rounded-full ${rateCls}`}>
                                 {rate.toFixed(1)}%
                               </span>
                             </td>
-                            <td className="py-3 px-3 text-xs text-slate-500">{t(`insights.${row.recommendation}`)}</td>
+                            <td className="py-3 px-3 text-xs text-text-muted">{t(`insights.${row.recommendation}`)}</td>
                           </tr>
                         )
                       })}
@@ -956,75 +956,75 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
 
         {/* ── D — LOOK-TO-BOOK ──────────────────────────────────────────────── */}
         <div>
-          <h3 className="text-lg font-bold text-[#1a1a2e] mb-4 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#8b1a1a]">manage_search</span>
+          <h3 className="text-lg font-bold text-text-main mb-4 flex items-center gap-2">
+            <span className="material-symbols-outlined text-primary">manage_search</span>
             {t('ltbTitle')}
           </h3>
           <div className="grid grid-cols-1 gap-6">
             <SectionCard title={t('ltbConversionTitle')}>
               {data.lookToBook.totalSearches === 0 ? (
                 <div className="h-32 flex flex-col items-center justify-center gap-2">
-                  <span className="material-symbols-outlined text-3xl text-slate-300">manage_search</span>
-                  <p className="text-sm text-slate-400 italic">{t('ltbNoData')}</p>
+                  <span className="material-symbols-outlined text-3xl text-text-muted">manage_search</span>
+                  <p className="text-sm text-text-muted italic">{t('ltbNoData')}</p>
                 </div>
               ) : (
                 <div className="space-y-6">
                   {/* KPI row */}
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-slate-50 rounded-lg p-4 text-center">
-                      <p className="text-2xl font-extrabold text-[#1a1a2e]">{data.lookToBook.totalSearches}</p>
-                      <p className="text-xs text-slate-500 mt-1">{t('ltbTotalSearches')}</p>
+                    <div className="bg-white/5 rounded-lg p-4 text-center">
+                      <p className="text-2xl font-extrabold text-text-main">{data.lookToBook.totalSearches}</p>
+                      <p className="text-xs text-text-muted mt-1">{t('ltbTotalSearches')}</p>
                     </div>
-                    <div className="bg-slate-50 rounded-lg p-4 text-center">
-                      <p className="text-2xl font-extrabold text-emerald-600">{data.lookToBook.totalConversions}</p>
-                      <p className="text-xs text-slate-500 mt-1">{t('ltbConverted')}</p>
+                    <div className="bg-white/5 rounded-lg p-4 text-center">
+                      <p className="text-2xl font-extrabold text-emerald-400">{data.lookToBook.totalConversions}</p>
+                      <p className="text-xs text-text-muted mt-1">{t('ltbConverted')}</p>
                     </div>
-                    <div className={`rounded-lg p-4 text-center ${data.lookToBook.conversionRate >= 20 ? 'bg-emerald-50' : data.lookToBook.conversionRate >= 10 ? 'bg-amber-50' : 'bg-red-50'}`}>
-                      <p className={`text-2xl font-extrabold ${data.lookToBook.conversionRate >= 20 ? 'text-emerald-700' : data.lookToBook.conversionRate >= 10 ? 'text-amber-700' : 'text-red-700'}`}>
+                    <div className={`rounded-lg p-4 text-center ${data.lookToBook.conversionRate >= 20 ? 'bg-emerald-500/10' : data.lookToBook.conversionRate >= 10 ? 'bg-amber-500/10' : 'bg-red-500/10'}`}>
+                      <p className={`text-2xl font-extrabold ${data.lookToBook.conversionRate >= 20 ? 'text-emerald-400' : data.lookToBook.conversionRate >= 10 ? 'text-amber-400' : 'text-red-400'}`}>
                         {data.lookToBook.conversionRate.toFixed(1)}%
                       </p>
-                      <p className="text-xs text-slate-500 mt-1">{t('ltbConversionRate')}</p>
+                      <p className="text-xs text-text-muted mt-1">{t('ltbConversionRate')}</p>
                     </div>
                   </div>
                   {/* Insight */}
-                  <p className="text-sm text-slate-600 italic">{t(`insights.${data.lookToBook.insight}`)}</p>
+                  <p className="text-sm text-text-main italic">{t(`insights.${data.lookToBook.insight}`)}</p>
                   {/* Monthly trend */}
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">{t('ltbMonthlyTrend', { year })}</p>
+                    <p className="text-xs font-bold uppercase tracking-widest text-text-muted mb-3">{t('ltbMonthlyTrend', { year })}</p>
                     <ResponsiveContainer width="100%" height={200}>
                       <LineChart data={localizedLtbByMonth} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                         <Tooltip formatter={(v, name) => [typeof v === 'number' ? (name === 'rate' ? `${v.toFixed(1)}%` : v) : v, name === 'searches' ? t('ltbSearches') : name === 'conversions' ? t('ltbConversions') : t('ltbRatePct')]} />
                         <Legend formatter={(v) => v === 'searches' ? t('ltbSearches') : v === 'conversions' ? t('ltbConversions') : t('ltbRatePct')} />
-                        <Line type="monotone" dataKey="searches" stroke="#e8c4c4" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="conversions" stroke="#8b1a1a" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="searches" stroke="color-mix(in oklab, #d0703a 35%, #131209)" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="conversions" stroke="var(--color-primary)" strokeWidth={2} dot={false} />
                       </LineChart>
                     </ResponsiveContainer>
                   </div>
                   {/* By property */}
                   {data.lookToBook.byProperty.length > 0 && (
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">{t('ltbByProperty')}</p>
+                      <p className="text-xs font-bold uppercase tracking-widest text-text-muted mb-3">{t('ltbByProperty')}</p>
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-slate-100">
-                              <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colProperty')}</th>
-                              <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colSearches')}</th>
-                              <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colConversions')}</th>
-                              <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('colRate')}</th>
+                            <tr className="border-b border-white/10">
+                              <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colProperty')}</th>
+                              <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colSearches')}</th>
+                              <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colConversions')}</th>
+                              <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRate')}</th>
                             </tr>
                           </thead>
                           <tbody>
                             {data.lookToBook.byProperty.map((row) => {
-                              const rateCls = row.rate >= 20 ? 'bg-emerald-50 text-emerald-700' : row.rate >= 10 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
+                              const rateCls = row.rate >= 20 ? 'bg-emerald-500/10 text-emerald-400' : row.rate >= 10 ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400'
                               return (
-                                <tr key={row.propertyId} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-                                  <td className="py-3 px-3 font-semibold text-[#1a1a2e]">{row.title === 'ltbUnknownProperty' ? t('ltbUnknownProperty') : row.title}</td>
+                                <tr key={row.propertyId} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                                  <td className="py-3 px-3 font-semibold text-text-main">{row.title === 'ltbUnknownProperty' ? t('ltbUnknownProperty') : row.title}</td>
                                   <td className="py-3 px-3 text-right">{row.searches}</td>
-                                  <td className="py-3 px-3 text-right text-emerald-600">{row.conversions}</td>
+                                  <td className="py-3 px-3 text-right text-emerald-400">{row.conversions}</td>
                                   <td className="py-3 px-3 text-right">
                                     <span className={`text-xs font-bold px-2 py-1 rounded-full ${rateCls}`}>
                                       {row.rate.toFixed(1)}%

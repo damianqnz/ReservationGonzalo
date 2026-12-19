@@ -14,17 +14,17 @@ const COUNTRY_FLAGS: Record<string, string> = {
 }
 
 const PAYMENT_STATUS_CONFIG: Record<string, { key: 'unpaid' | 'partial' | 'paid' | 'refunded'; cls: string }> = {
-  UNPAID:   { key: 'unpaid',   cls: 'bg-red-50 text-red-700'          },
-  PARTIAL:  { key: 'partial',  cls: 'bg-amber-50 text-amber-700'      },
-  PAID:     { key: 'paid',     cls: 'bg-emerald-50 text-emerald-700'  },
-  REFUNDED: { key: 'refunded', cls: 'bg-slate-100 text-slate-600'     },
+  UNPAID:   { key: 'unpaid',   cls: 'bg-red-500/10 text-red-400'          },
+  PARTIAL:  { key: 'partial',  cls: 'bg-amber-500/10 text-amber-400'      },
+  PAID:     { key: 'paid',     cls: 'bg-emerald-500/10 text-emerald-400'  },
+  REFUNDED: { key: 'refunded', cls: 'bg-white/5 text-text-main'     },
 }
 
 const SOURCE_CONFIG: Record<string, { key: 'direct' | 'airbnb' | 'booking' | 'manual'; cls: string }> = {
-  DIRECT:  { key: 'direct',  cls: 'bg-emerald-50 text-emerald-700' },
-  AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-50 text-orange-700'  },
-  BOOKING: { key: 'booking', cls: 'bg-blue-50 text-blue-700'      },
-  MANUAL:  { key: 'manual',  cls: 'bg-slate-100 text-slate-500'   },
+  DIRECT:  { key: 'direct',  cls: 'bg-emerald-500/10 text-emerald-400' },
+  AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-500/10 text-orange-400'  },
+  BOOKING: { key: 'booking', cls: 'bg-blue-500/10 text-blue-400'      },
+  MANUAL:  { key: 'manual',  cls: 'bg-white/5 text-text-muted'   },
 }
 
 const ROOM_TYPE_KEY: Record<string, 'entirePlace' | 'double' | 'single' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'> = {
@@ -94,11 +94,11 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
   const paymentCfgRaw = PAYMENT_STATUS_CONFIG[b.paymentStatus]
   const paymentCfg = paymentCfgRaw
     ? { label: t(`detail.paymentStatus.${paymentCfgRaw.key}`), cls: paymentCfgRaw.cls }
-    : { label: b.paymentStatus, cls: 'bg-slate-100 text-slate-600' }
+    : { label: b.paymentStatus, cls: 'bg-white/5 text-text-main' }
   const sourceCfgRaw = SOURCE_CONFIG[b.source]
   const sourceCfg = sourceCfgRaw
     ? { label: t(`detail.sources.${sourceCfgRaw.key}`), cls: sourceCfgRaw.cls }
-    : { label: b.source, cls: 'bg-slate-100 text-slate-600' }
+    : { label: b.source, cls: 'bg-white/5 text-text-main' }
 
   const unitType = b.room ? b.room.type : b.property.type
   const unitLabel = ROOM_TYPE_KEY[unitType]
@@ -110,19 +110,19 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[480px] max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[480px] max-h-[90vh] overflow-y-auto">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{t('detail.labelReservation')}</p>
-            <h2 className="text-lg font-extrabold text-[#1a1a2e] tracking-tight font-mono">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('detail.labelReservation')}</p>
+            <h2 className="text-lg font-extrabold text-text-main tracking-tight font-mono">
               #{b.confirmationCode}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -152,8 +152,8 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
             <Row label={t('detail.property')} value={b.property.title} />
             {b.room && <Row label={t('detail.type')} value={b.room.name} />}
             <div className="flex items-start gap-3 py-1.5">
-              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{t('detail.category')}</span>
-              <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600`}>
+              <span className="text-xs text-text-muted font-medium w-28 shrink-0 pt-0.5">{t('detail.category')}</span>
+              <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/5 text-text-main`}>
                 {unitLabel}
               </span>
             </div>
@@ -163,13 +163,13 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
           <Section title={t('detail.payment')}>
             <Row label={t('detail.total')} value={fmtCurrency(b.totalPrice, locale)} bold />
             <div className="flex items-start gap-3 py-1.5">
-              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{t('detail.status')}</span>
+              <span className="text-xs text-text-muted font-medium w-28 shrink-0 pt-0.5">{t('detail.status')}</span>
               <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${paymentCfg.cls}`}>
                 {paymentCfg.label}
               </span>
             </div>
             <div className="flex items-start gap-3 py-1.5">
-              <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{t('detail.channel')}</span>
+              <span className="text-xs text-text-muted font-medium w-28 shrink-0 pt-0.5">{t('detail.channel')}</span>
               <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${sourceCfg.cls}`}>
                 {sourceCfg.label}
               </span>
@@ -180,7 +180,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
           {/* ── Mensagem ── */}
           {b.guestMessage && (
             <Section title={t('detail.guestMessage')}>
-              <p className="text-sm text-slate-600 italic leading-relaxed">
+              <p className="text-sm text-text-main italic leading-relaxed">
                 &ldquo;{b.guestMessage}&rdquo;
               </p>
             </Section>
@@ -188,10 +188,10 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-100 flex justify-end">
+        <div className="px-6 py-4 border-t border-white/10 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-[#1a1a2e] text-white text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
+            className="px-6 py-2 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
           >
             {tCommon('close')}
           </button>
@@ -206,8 +206,8 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">{title}</p>
-      <div className="bg-slate-50 rounded-xl px-4 py-1 divide-y divide-slate-100">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted mb-2">{title}</p>
+      <div className="bg-white/5 rounded-xl px-4 py-1 divide-y divide-white/10">
         {children}
       </div>
     </div>
@@ -217,8 +217,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return (
     <div className="flex items-start gap-3 py-1.5">
-      <span className="text-xs text-slate-400 font-medium w-28 shrink-0 pt-0.5">{label}</span>
-      <span className={`text-sm text-[#1a1a2e] break-all ${bold ? 'font-bold' : ''}`}>{value}</span>
+      <span className="text-xs text-text-muted font-medium w-28 shrink-0 pt-0.5">{label}</span>
+      <span className={`text-sm text-text-main break-all ${bold ? 'font-bold' : ''}`}>{value}</span>
     </div>
   )
 }

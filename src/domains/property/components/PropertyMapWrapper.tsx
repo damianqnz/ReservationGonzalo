@@ -7,8 +7,8 @@ import type { PropertyMapProps } from "./PropertyMap";
 function MapLoading() {
   const t = useTranslations("Property.map");
   return (
-    <div className="h-[250px] sm:h-[400px] bg-gray-100 rounded-xl animate-pulse flex items-center justify-center">
-      <span className="text-gray-400 text-sm">{t("loading")}</span>
+    <div className="h-[250px] sm:h-[400px] bg-white/5 rounded-xl animate-pulse flex items-center justify-center">
+      <span className="text-text-muted text-sm">{t("loading")}</span>
     </div>
   );
 }

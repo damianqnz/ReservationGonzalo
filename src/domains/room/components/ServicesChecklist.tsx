@@ -82,7 +82,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
     <div className="space-y-3">
       {/* Search */}
       <div className="relative">
-        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">
+        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">
           search
         </span>
         <input
@@ -90,12 +90,12 @@ export default function ServicesChecklist({ value, onChange }: Props) {
           placeholder={t('searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#8b1a1a]/30 focus:border-[#8b1a1a]"
+          className="w-full pl-9 pr-3 py-2.5 border border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
         />
       </div>
 
       {/* Accordion */}
-      <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+      <div className="border border-white/10 rounded-xl overflow-hidden divide-y divide-white/10">
         {SERVICE_CATEGORIES.map((cat) => {
           const filtered = query
             ? cat.services.filter((s) => s.toLowerCase().includes(query) || String(t(`serviceLabels.${s}`)).toLowerCase().includes(query))
@@ -112,18 +112,18 @@ export default function ServicesChecklist({ value, onChange }: Props) {
               <button
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 transition-colors text-left"
+                className="w-full flex items-center justify-between px-4 py-3 bg-white/5 hover:bg-white/5 transition-colors text-left"
               >
-                <span className="text-sm font-semibold text-[#1a1a2e]">{t(`categories.${cat.id}`)}</span>
+                <span className="text-sm font-semibold text-text-main">{t(`categories.${cat.id}`)}</span>
                 <div className="flex items-center gap-2">
                   {selectedInCat > 0 && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-[#8b1a1a] text-white rounded-full">
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-primary text-background rounded-full">
                       {selectedInCat}/{filtered.length}
                     </span>
                   )}
                   {!query && (
                     <span
-                      className="material-symbols-outlined text-slate-400 text-base transition-transform duration-200"
+                      className="material-symbols-outlined text-text-muted text-base transition-transform duration-200"
                       style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
                     >
                       expand_more
@@ -134,7 +134,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
 
               {/* Services list */}
               {isOpen && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 px-4 py-3 bg-white">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 px-4 py-3 bg-surface">
                   {filtered.map((svc) => (
                     <label
                       key={svc}
@@ -144,9 +144,9 @@ export default function ServicesChecklist({ value, onChange }: Props) {
                         type="checkbox"
                         checked={value.includes(svc)}
                         onChange={() => toggleService(svc)}
-                        className="w-4 h-4 rounded border-slate-300 text-[#8b1a1a] focus:ring-[#8b1a1a]/30 cursor-pointer"
+                        className="w-4 h-4 rounded border-white/20 text-primary focus:ring-primary/30 cursor-pointer"
                       />
-                      <span className="text-sm text-slate-600 group-hover:text-[#1a1a2e] transition-colors leading-tight">
+                      <span className="text-sm text-text-main group-hover:text-text-main transition-colors leading-tight">
                         {t(`serviceLabels.${svc}`)}
                       </span>
                     </label>
@@ -160,11 +160,11 @@ export default function ServicesChecklist({ value, onChange }: Props) {
 
       {/* Selected summary */}
       {value.length > 0 && (
-        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-          <p className="text-xs font-bold text-slate-500 mb-1">
+        <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-3">
+          <p className="text-xs font-bold text-text-muted mb-1">
             {t('selected', { count: value.length })}
           </p>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-text-main leading-relaxed">
             {value.map((svc) => t(`serviceLabels.${svc}`)).join(', ')}
           </p>
         </div>

@@ -110,7 +110,7 @@ export default function LoginScreen() {
     guestSubTab === 'code' ? code.trim().length > 0 : email.trim().length > 3
 
   return (
-    <div className="bg-white text-text-main antialiased min-h-screen">
+    <div className="bg-background text-text-main antialiased min-h-screen">
       <main className="min-h-screen flex flex-col md:flex-row">
         {/* Left: Benefits Panel */}
         <section className="hidden md:flex md:w-1/2 lg:w-3/5 relative overflow-hidden bg-surface p-12 items-center justify-center">
@@ -123,7 +123,7 @@ export default function LoginScreen() {
             <div className="absolute inset-0 bg-black/20" />
           </div>
           <div className="relative z-10 max-w-lg">
-            <div className="bg-white/80 backdrop-blur-xl p-8 rounded-xl shadow-2xl">
+            <div className="bg-surface/80 backdrop-blur-xl p-8 rounded-xl shadow-2xl">
               <h2 className="font-display text-3xl font-bold mb-6">
                 {t('heroTitle')}
               </h2>
@@ -171,13 +171,13 @@ export default function LoginScreen() {
             </p>
 
             {/* Main tabs */}
-            <div className="flex border-b border-gray-200 mb-8">
+            <div className="flex border-b border-white/10 mb-8">
               <button
                 onClick={() => setActiveTab('owner')}
                 className={`flex-1 pb-3 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === 'owner'
-                    ? 'border-[#8b1a1a] text-[#8b1a1a] font-semibold'
-                    : 'border-transparent text-stone-400 hover:text-text-main'
+                    ? 'border-primary text-primary font-semibold'
+                    : 'border-transparent text-text-muted hover:text-text-main'
                 }`}
               >
                 {t('tabLogin')}
@@ -189,8 +189,8 @@ export default function LoginScreen() {
                 }}
                 className={`flex-1 pb-3 text-sm font-medium border-b-2 transition-colors ${
                   activeTab === 'guest'
-                    ? 'border-[#8b1a1a] text-[#8b1a1a] font-semibold'
-                    : 'border-transparent text-stone-400 hover:text-text-main'
+                    ? 'border-primary text-primary font-semibold'
+                    : 'border-transparent text-text-muted hover:text-text-main'
                 }`}
               >
                 {t('tabBookingCode')}
@@ -209,7 +209,7 @@ export default function LoginScreen() {
                       {t('emailLabel')}
                     </label>
                     <input
-                      className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
+                      className="w-full px-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
                       id="login-email"
                       placeholder={t('emailPlaceholder')}
                       type="email"
@@ -226,7 +226,7 @@ export default function LoginScreen() {
                       {t('passwordLabel')}
                     </label>
                     <input
-                      className="w-full px-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
+                      className="w-full px-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary focus:border-primary transition-all outline-none"
                       id="login-password"
                       placeholder="••••••••"
                       type="password"
@@ -236,13 +236,13 @@ export default function LoginScreen() {
                     />
                   </div>
                   {ownerError && (
-                    <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2.5">
+                    <div className="flex items-center gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2.5">
                       <AlertCircle size={15} className="shrink-0" />
                       <span>{ownerError}</span>
                     </div>
                   )}
                   <button
-                    className="w-full bg-primary text-white font-semibold py-3.5 rounded-lg hover:bg-primary/80 transition-colors shadow-lg mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full bg-primary text-background font-semibold py-3.5 rounded-lg hover:bg-primary/80 transition-colors shadow-lg mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
                     type="submit"
                     disabled={ownerLoading}
                   >
@@ -251,18 +251,18 @@ export default function LoginScreen() {
                 </form>
 
                 <div className="mt-8 flex items-center gap-4">
-                  <div className="flex-1 h-px bg-gray-200" />
+                  <div className="flex-1 h-px bg-white/10" />
                   <span className="text-xs text-text-muted uppercase tracking-widest">
                     {t('or')}
                   </span>
-                  <div className="flex-1 h-px bg-gray-200" />
+                  <div className="flex-1 h-px bg-white/10" />
                 </div>
 
                 <div className="mt-6">
                   <button
                     onClick={handleGoogleSignIn}
                     disabled={googleLoading}
-                    className="w-full flex items-center justify-center gap-3 border border-gray-300 bg-white py-3 rounded-lg text-sm font-medium text-text-main hover:bg-gray-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+                    className="w-full flex items-center justify-center gap-3 border border-white/20 bg-surface py-3 rounded-lg text-sm font-medium text-text-main hover:bg-white/5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
                   >
                     <svg
                       width="18"
@@ -298,7 +298,7 @@ export default function LoginScreen() {
             {activeTab === 'guest' && (
               <>
                 <div className="mb-6">
-                  <h2 className="font-display text-xl font-semibold text-stone-800 mb-1">
+                  <h2 className="font-display text-xl font-semibold text-text-main mb-1">
                     {t('guestTitle')}
                   </h2>
                   <p className="text-text-muted text-sm">
@@ -307,13 +307,13 @@ export default function LoginScreen() {
                 </div>
 
                 {/* Guest sub-tabs */}
-                <div className="flex bg-stone-100 rounded-lg p-1 mb-6">
+                <div className="flex bg-white/5 rounded-lg p-1 mb-6">
                   <button
                     onClick={() => switchGuestSubTab('code')}
                     className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-sm font-medium rounded-md transition-all ${
                       guestSubTab === 'code'
-                        ? 'bg-white text-stone-800 shadow-sm font-semibold'
-                        : 'text-stone-400 hover:text-stone-600'
+                        ? 'bg-surface text-text-main shadow-sm font-semibold'
+                        : 'text-text-muted hover:text-text-main'
                     }`}
                   >
                     <Ticket size={14} />
@@ -323,8 +323,8 @@ export default function LoginScreen() {
                     onClick={() => switchGuestSubTab('email')}
                     className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-sm font-medium rounded-md transition-all ${
                       guestSubTab === 'email'
-                        ? 'bg-white text-stone-800 shadow-sm font-semibold'
-                        : 'text-stone-400 hover:text-stone-600'
+                        ? 'bg-surface text-text-main shadow-sm font-semibold'
+                        : 'text-text-muted hover:text-text-main'
                     }`}
                   >
                     <Mail size={14} />
@@ -343,7 +343,7 @@ export default function LoginScreen() {
                       </label>
                       <div className="relative">
                         <Ticket
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
                           size={16}
                         />
                         <input
@@ -356,7 +356,7 @@ export default function LoginScreen() {
                             setCode(e.target.value.toUpperCase())
                           }}
                           placeholder={t('codePlaceholder')}
-                          className="w-full pl-9 pr-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-[#8b1a1a]/20 focus:border-[#8b1a1a] transition-all outline-none placeholder:text-stone-300 uppercase"
+                          className="w-full pl-9 pr-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-text-muted uppercase"
                         />
                       </div>
                       <p className="mt-1.5 text-[11px] text-text-muted px-1">
@@ -373,7 +373,7 @@ export default function LoginScreen() {
                       </label>
                       <div className="relative">
                         <Mail
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
+                          className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
                           size={16}
                         />
                         <input
@@ -386,7 +386,7 @@ export default function LoginScreen() {
                             setEmail(e.target.value)
                           }}
                           placeholder={t('guestEmailPlaceholder')}
-                          className="w-full pl-9 pr-4 py-3 rounded-lg border border-gray-200 focus:ring-2 focus:ring-[#8b1a1a]/20 focus:border-[#8b1a1a] transition-all outline-none placeholder:text-stone-300"
+                          className="w-full pl-9 pr-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-text-muted"
                         />
                       </div>
                       <p className="mt-1.5 text-[11px] text-text-muted px-1">
@@ -396,7 +396,7 @@ export default function LoginScreen() {
                   )}
 
                   {guestError && (
-                    <div className="flex items-start gap-2 text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2.5">
+                    <div className="flex items-start gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2.5">
                       <AlertCircle size={15} className="mt-0.5 shrink-0" />
                       <span>{guestError}</span>
                     </div>
@@ -405,7 +405,7 @@ export default function LoginScreen() {
                   <button
                     type="submit"
                     disabled={guestLoading || !guestInputReady}
-                    className="w-full flex items-center justify-center gap-2 bg-[#8b1a1a] hover:bg-[#6d1414] text-white font-semibold py-3.5 rounded-lg transition-colors shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-background font-semibold py-3.5 rounded-lg transition-colors shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <span>{guestLoading ? t('searching') : t('continue')}</span>
                     {!guestLoading && <ArrowRight size={15} />}
@@ -413,21 +413,21 @@ export default function LoginScreen() {
                 </form>
 
                 {/* Help links */}
-                <div className="mt-10 pt-8 border-t border-stone-100 flex flex-col items-center gap-3">
+                <div className="mt-10 pt-8 border-t border-white/10 flex flex-col items-center gap-3">
                   <p className="text-xs text-text-muted">
                     {t('helpTitle')}
                   </p>
                   <div className="flex gap-6">
                     <a
                       href="/faq"
-                      className="text-xs font-semibold text-stone-700 hover:text-[#8b1a1a] transition-colors"
+                      className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
                     >
                       {t('helpCenter')}
                     </a>
-                    <span className="text-stone-200">|</span>
+                    <span className="text-text-muted">|</span>
                     <a
                       href="mailto:reservas@reservationgonzalo.pt"
-                      className="text-xs font-semibold text-stone-700 hover:text-[#8b1a1a] transition-colors"
+                      className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
                     >
                       {t('contactSupport')}
                     </a>
@@ -440,7 +440,7 @@ export default function LoginScreen() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-surface border-t border-gray-200 py-8 px-4 md:px-8">
+      <footer className="bg-surface border-t border-white/10 py-8 px-4 md:px-8">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <p className="text-sm text-text-muted">
             {t('copyright')}

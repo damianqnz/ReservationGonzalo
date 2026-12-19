@@ -11,10 +11,10 @@ const PAGE_SIZE = 20
 
 
 const SOURCE_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
-  DIRECT:  { label: 'Website',  bg: 'bg-emerald-50', text: 'text-emerald-700' },
-  AIRBNB:  { label: 'Airbnb',   bg: 'bg-orange-50',  text: 'text-orange-700'  },
-  BOOKING: { label: 'Booking',  bg: 'bg-blue-50',    text: 'text-blue-700'    },
-  MANUAL:  { label: 'Manual',   bg: 'bg-slate-100',  text: 'text-slate-600'   },
+  DIRECT:  { label: 'Website',  bg: 'bg-emerald-500/10', text: 'text-emerald-400' },
+  AIRBNB:  { label: 'Airbnb',   bg: 'bg-orange-500/10',  text: 'text-orange-400'  },
+  BOOKING: { label: 'Booking',  bg: 'bg-blue-500/10',    text: 'text-blue-400'    },
+  MANUAL:  { label: 'Manual',   bg: 'bg-white/5',  text: 'text-text-main'   },
 }
 
 const COUNTRY_FLAGS: Record<string, string> = {
@@ -175,15 +175,15 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       {/* Header */}
       <div className="flex items-end justify-between">
         <div>
-          <h2 className="text-3xl font-extrabold text-[#1a1a2e] tracking-tight">{t('title')}</h2>
-          <p className="text-slate-500 mt-1">
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+          <p className="text-text-muted mt-1">
             {t('totalCount', { count: total })}
           </p>
         </div>
         <a
           href={exportUrl()}
           download
-          className="flex items-center gap-2 bg-[#1a1a2e] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity active:scale-95"
+          className="flex items-center gap-2 bg-primary text-background px-4 py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity active:scale-95"
         >
           <span className="material-symbols-outlined text-base">download</span>
           {t('exportCsv')}
@@ -199,11 +199,11 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+      <div className="bg-surface border border-white/10 rounded-2xl p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {/* Search */}
           <div className="relative xl:col-span-2">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">
               search
             </span>
             <input
@@ -214,7 +214,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
                 prepareForFilterChange()
                 setSearch(e.target.value)
               }}
-              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              className="w-full pl-9 pr-3 py-2 border border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-white/10"
             />
           </div>
 
@@ -225,7 +225,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
               prepareForFilterChange()
               setCountry(e.target.value)
             }}
-            className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+            className="border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-white/10"
           >
             <option value="">{t('allCountries')}</option>
             {allCountries.map((c) => (
@@ -242,7 +242,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
               prepareForFilterChange()
               setPeriod(e.target.value as typeof period)
             }}
-            className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+            className="border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-white/10"
           >
             <option value="all">{t('allPeriods')}</option>
             <option value="30d">{t('last30')}</option>
@@ -258,7 +258,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
                 prepareForFilterChange()
                 setPropertyId(e.target.value)
               }}
-              className="border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#1a1a2e]"
+              className="border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-white/10"
             >
               <option value="">{t('allProperties')}</option>
               {properties.map((p) => (
@@ -280,22 +280,22 @@ export default function ClientsClient({ initialClients, properties }: Props) {
                 setMarketingOn((v) => !v)
               }}
               className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${
-                marketingOn ? 'bg-[#1a1a2e]' : 'bg-slate-200'
+                marketingOn ? 'bg-primary' : 'bg-white/10'
               }`}
             >
               <span
-                className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${
+                className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-surface shadow transition-transform duration-200 ${
                   marketingOn ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </button>
-            <span className="text-sm text-slate-600 font-medium">{t('onlyMarketing')}</span>
+            <span className="text-sm text-text-main font-medium">{t('onlyMarketing')}</span>
           </label>
 
           {hasFilters && (
             <button
               onClick={clearFilters}
-              className="text-sm text-slate-500 hover:text-[#8b1a1a] flex items-center gap-1"
+              className="text-sm text-text-muted hover:text-primary flex items-center gap-1"
             >
               <span className="material-symbols-outlined text-base">close</span>
               {t('clearFilters')}
@@ -305,9 +305,9 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div className="bg-surface border border-white/10 rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="py-20 text-center text-slate-400 text-sm">{t('loading')}</div>
+          <div className="py-20 text-center text-text-muted text-sm">{t('loading')}</div>
         ) : pageClients.length === 0 ? (
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (
@@ -315,7 +315,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50">
+                  <tr className="border-b border-white/10 bg-white/5">
                     <Th>{t('thClient')}</Th>
                     <Th>{t('thCountry')}</Th>
                     <Th>{t('thPhone')}</Th>
@@ -327,7 +327,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
                     <Th>{t('thActions')}</Th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-white/10">
                   {pageClients.map((c) => (
                     <ClientRow key={c.guestEmail} client={c} />
                   ))}
@@ -337,8 +337,8 @@ export default function ClientsClient({ initialClients, properties }: Props) {
 
             {/* Pagination */}
             {total > PAGE_SIZE && (
-              <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100">
-                <p className="text-xs text-slate-500">
+              <div className="flex items-center justify-between px-6 py-4 border-t border-white/10">
+                <p className="text-xs text-text-muted">
                   {t('pagination', { from: fromIdx, to: toIdx, total })}
                 </p>
                 <div className="flex items-center gap-2">
@@ -347,7 +347,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
                     disabled={page === 1}
                     icon="chevron_left"
                   />
-                  <span className="text-xs text-slate-600 font-medium">
+                  <span className="text-xs text-text-main font-medium">
                     {page} / {totalPages}
                   </span>
                   <PaginationBtn
@@ -369,16 +369,16 @@ export default function ClientsClient({ initialClients, properties }: Props) {
 
 function StatCard({ label, value, small }: { label: string; value: string; small?: boolean }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-5">
-      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{label}</p>
-      <p className={`font-bold text-[#1a1a2e] ${small ? 'text-base' : 'text-2xl'}`}>{value}</p>
+    <div className="bg-surface border border-white/10 rounded-2xl p-5">
+      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">{label}</p>
+      <p className={`font-bold text-text-main ${small ? 'text-base' : 'text-2xl'}`}>{value}</p>
     </div>
   )
 }
 
 function Th({ children }: { children: React.ReactNode }) {
   return (
-    <th className="text-left px-6 py-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+    <th className="text-left px-6 py-3 text-[10px] font-bold text-text-muted uppercase tracking-wider whitespace-nowrap">
       {children}
     </th>
   )
@@ -388,24 +388,24 @@ function ClientRow({ client: c }: { client: ClientRow }) {
   const t = useTranslations('Dashboard.clients')
   const locale = useLocale()
   return (
-    <tr className="hover:bg-slate-50 transition-colors">
+    <tr className="hover:bg-white/5 transition-colors">
       {/* Cliente */}
       <td className="px-6 py-4">
-        <p className="font-semibold text-[#1a1a2e]">{c.guestName}</p>
-        <p className="text-xs text-slate-400 mt-0.5">{c.guestEmail}</p>
+        <p className="font-semibold text-text-main">{c.guestName}</p>
+        <p className="text-xs text-text-muted mt-0.5">{c.guestEmail}</p>
       </td>
 
       {/* País */}
-      <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
+      <td className="px-6 py-4 text-sm text-text-main whitespace-nowrap">
         {c.guestCountry
           ? `${COUNTRY_FLAGS[c.guestCountry.toUpperCase()] ?? '🌍'} ${countryName(c.guestCountry.toUpperCase(), locale)}`
-          : <span className="text-slate-300">—</span>
+          : <span className="text-text-muted">—</span>
         }
       </td>
 
       {/* Telefone */}
-      <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
-        {c.guestPhone ?? <span className="text-slate-300">—</span>}
+      <td className="px-6 py-4 text-sm text-text-main whitespace-nowrap">
+        {c.guestPhone ?? <span className="text-text-muted">—</span>}
       </td>
 
       {/* Canal */}
@@ -418,7 +418,7 @@ function ClientRow({ client: c }: { client: ClientRow }) {
                 {cfg.label}
               </span>
               {c.sourceCount > 1 && (
-                <span className="text-[10px] font-semibold text-slate-400">
+                <span className="text-[10px] font-semibold text-text-muted">
                   +{c.sourceCount - 1}
                 </span>
               )}
@@ -429,18 +429,18 @@ function ClientRow({ client: c }: { client: ClientRow }) {
 
       {/* Reservas */}
       <td className="px-6 py-4">
-        <span className="inline-flex items-center justify-center min-w-[1.75rem] h-7 px-2 bg-slate-100 text-[#1a1a2e] text-xs font-bold rounded-full">
+        <span className="inline-flex items-center justify-center min-w-[1.75rem] h-7 px-2 bg-white/5 text-text-main text-xs font-bold rounded-full">
           {c.totalBookings}
         </span>
       </td>
 
       {/* Total Gasto */}
       <td className="px-6 py-4">
-        <span className="font-bold text-[#1a1a2e]">{fmtCurrency(c.totalSpent, locale)}</span>
+        <span className="font-bold text-text-main">{fmtCurrency(c.totalSpent, locale)}</span>
       </td>
 
       {/* Última Reserva */}
-      <td className="px-6 py-4 text-sm text-slate-600 whitespace-nowrap">
+      <td className="px-6 py-4 text-sm text-text-main whitespace-nowrap">
         {fmtDate(c.lastBooking, locale)}
       </td>
 
@@ -453,7 +453,7 @@ function ClientRow({ client: c }: { client: ClientRow }) {
       <td className="px-6 py-4">
         <Link
           href={`/dashboard/reservations?search=${encodeURIComponent(c.guestEmail)}`}
-          className="text-xs font-semibold text-[#8b1a1a] border border-[#8b1a1a]/30 rounded-lg px-3 py-1.5 hover:bg-[#8b1a1a]/5 transition-colors whitespace-nowrap"
+          className="text-xs font-semibold text-primary border border-primary/30 rounded-lg px-3 py-1.5 hover:bg-primary/5 transition-colors whitespace-nowrap"
         >
           {t('viewBookings')}
         </Link>
@@ -469,7 +469,7 @@ function PaginationBtn({
     <button
       onClick={onClick}
       disabled={disabled}
-      className="w-8 h-8 flex items-center justify-center border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed"
+      className="w-8 h-8 flex items-center justify-center border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed"
     >
       <span className="material-symbols-outlined text-base">{icon}</span>
     </button>
@@ -480,14 +480,14 @@ function EmptyState({ hasFilters, onClear }: { hasFilters: boolean; onClear: () 
   const t = useTranslations('Dashboard.clients')
   return (
     <div className="py-20 text-center">
-      <span className="material-symbols-outlined text-4xl text-slate-300">group_off</span>
-      <p className="text-slate-400 mt-3 font-medium">
+      <span className="material-symbols-outlined text-4xl text-text-muted">group_off</span>
+      <p className="text-text-muted mt-3 font-medium">
         {hasFilters ? t('emptyFiltered') : t('empty')}
       </p>
       {hasFilters && (
         <button
           onClick={onClear}
-          className="mt-3 text-sm text-[#8b1a1a] hover:underline"
+          className="mt-3 text-sm text-primary hover:underline"
         >
           {t('clearFilters')}
         </button>

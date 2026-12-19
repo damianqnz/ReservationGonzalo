@@ -19,24 +19,24 @@ export default async function CookiesPage() {
   const t = await getTranslations('Legal.cookies')
 
   return (
-    <div className="bg-white min-h-screen flex flex-col">
+    <div className="bg-background min-h-screen flex flex-col">
       <Navbar />
 
       <main className="flex-1 py-12 container-main px-0">
         <article className="max-w-3xl mx-auto">
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-[#8b1a1a] mb-8 transition-colors"
+            className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary mb-8 transition-colors"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
             {t('back')}
           </Link>
 
           <header className="mb-10">
-            <h1 className="text-4xl font-extrabold text-[#1a1a2e] tracking-tight mb-3">
+            <h1 className="text-4xl font-extrabold text-text-main tracking-tight mb-3">
               {t('title')}
             </h1>
-            <p className="text-sm text-slate-400">{t('updated')}</p>
+            <p className="text-sm text-text-muted">{t('updated')}</p>
           </header>
 
           <div className="prose-legal">

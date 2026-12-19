@@ -16,7 +16,17 @@
       "about": "Sobre nosotros",
       "myBookings": "Mis reservas",
       "signIn": "Iniciar sesión",
-      "userAvatar": "Usuario"
+      "userAvatar": "Usuario",
+      "skip": "Saltar al contenido",
+      "mainNav": "Navegación principal",
+      "menuOpen": "Abrir menú",
+      "menuClose": "Cerrar menú",
+      "navWalk": "Recorrido",
+      "navRooms": "Habitaciones",
+      "navBook": "Reservar",
+      "navReviews": "Opiniones",
+      "navFaq": "FAQ",
+      "navAvailability": "Disponibilidad"
     },
     "Footer": {
       "description": "Redefiniendo el lujo y la comodidad en el alquiler vacacional de alta gama.",
@@ -2678,5 +2688,81 @@
       "instructionsTitle": "📋 Instrucciones de llegada",
       "footerStay": "¡Buena estancia! 😊"
     }
+  },
+  "ScrollWorld": {
+    "railLabel": "Paradas del recorrido",
+    "hint": "Desliza para recorrer la casa",
+    "stops": {
+      "chegada": {
+        "eyebrow": "A 400 m de la playa",
+        "title": "Casa M&O, tu casa cerca del mar",
+        "body": "Un terreno de 10 × 40 m con patio delantero, parrilla y pileta. Dos perros te reciben: Olaf y Mel."
+      },
+      "sala": {
+        "eyebrow": "Planta baja",
+        "title": "Una sala para quedarse",
+        "body": "Sala compartida en la planta baja, pensada para el reencuentro después de la playa."
+      },
+      "cozinha": {
+        "eyebrow": "Cocina",
+        "title": "Cocina completa, parrilla y lavadero",
+        "body": "Todo lo que hace falta para cocinar en casa durante la estadía: cocina compartida, parrilla y lavadero."
+      },
+      "quarto1": {
+        "eyebrow": "Recámara 1",
+        "title": "Cama matrimonial",
+        "body": "La única habitación de la casa con cama doble."
+      },
+      "quarto2": {
+        "eyebrow": "Recámara 2",
+        "title": "Dos camas individuales",
+        "body": "Un cuarto con dos camas individuales, ideal para amigos o chicos."
+      },
+      "quarto3": {
+        "eyebrow": "Recámara 3",
+        "title": "Dos camas individuales",
+        "body": "Otro cuarto con dos camas individuales. En total, la casa recibe hasta 10 personas."
+      },
+      "banheiro": {
+        "eyebrow": "Baño compartido",
+        "title": "Dos baños en la casa",
+        "body": "La casa tiene dos baños; este es el compartido, con el mismo cuidado y la misma limpieza de siempre."
+      },
+      "varanda": {
+        "eyebrow": "Balcón",
+        "title": "Una pausa antes de la playa",
+        "body": "El balcón de la casa: aire, sombra y una pausa antes de bajar a la playa."
+      },
+      "praia": {
+        "eyebrow": "A 400 metros",
+        "title": "La playa, a 400 metros",
+        "body": "Casa M&O está a 400 m de la playa: el mar queda a un paseo corto desde la puerta."
+      }
+    }
+  },
+  "Rooms": {
+    "eyebrow": "La casa",
+    "title": "La casa, cuarto a cuarto",
+    "lede": "Cuatro cuartos y la casa entera para hasta 10 personas, a 400 metros de la playa.",
+    "guests": "Hasta {count} personas",
+    "bathrooms": "{count} baños",
+    "book": "Reservar",
+    "placeholder": "Foto próximamente",
+    "faqEyebrow": "Dudas",
+    "faqTitle": "Preguntas frecuentes",
+    "names": {
+      "whole": "Casa completa",
+      "room1": "Recámara 1",
+      "room2": "Recámara 2",
+      "room3": "Recámara 3",
+      "room4": "Recámara 4"
+    },
+    "beds": {
+      "double": "1 cama matrimonial",
+      "twin": "2 camas individuales",
+      "whole": "1 cama matrimonial + 3 habitaciones con 2 camas individuales"
+    },
+    "metaTitle": "Casa M&O — casa a 400 m de la playa, Parede",
+    "metaDescription": "Casa con 4 habitaciones, 2 baños, piscina y parrilla a 400 metros de la playa, en Parede, Cascais. Hasta 10 personas."
   }
 }
