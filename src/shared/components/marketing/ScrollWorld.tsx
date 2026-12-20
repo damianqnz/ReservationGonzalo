@@ -135,12 +135,19 @@ export default function ScrollWorld() {
               <li key={stop.id}>
                 <a
                   href={`#parada-${stop.id}`}
+                  aria-label={t(`stops.${stop.key}.eyebrow`)}
                   className="group/dot flex items-center gap-3 py-1 text-white"
                 >
-                  <span className="hidden font-body text-xs uppercase tracking-widest opacity-0 transition-opacity group-hover/dot:opacity-100 group-focus-visible/dot:opacity-100 group-[.is-current]/dot:opacity-100 lg:block">
+                  <span
+                    aria-hidden="true"
+                    className="hidden font-body text-xs uppercase tracking-widest opacity-0 transition-opacity group-hover/dot:opacity-100 group-focus-visible/dot:opacity-100 group-[.is-current]/dot:opacity-100 lg:block"
+                  >
                     {t(`stops.${stop.key}.eyebrow`)}
                   </span>
-                  <span className="block size-2.5 rounded-full border border-white/80 bg-white/20 transition-all group-hover/dot:bg-white group-[.is-current]/dot:scale-125 group-[.is-current]/dot:border-primary group-[.is-current]/dot:bg-primary" />
+                  <span
+                    aria-hidden="true"
+                    className="block size-2.5 rounded-full border border-white/80 bg-white/20 transition-all group-hover/dot:bg-white group-[.is-current]/dot:scale-125 group-[.is-current]/dot:border-primary group-[.is-current]/dot:bg-primary"
+                  />
                 </a>
               </li>
             ))}

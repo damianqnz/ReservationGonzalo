@@ -112,13 +112,13 @@ export default async function AboutUs() {
   return (
     <main>
       {/* ── 1. HERO — no animation: above the fold, loads immediately ────── */}
-      <section className="bg-cream py-12 md:py-16 lg:py-20">
+      <section className="bg-background py-12 md:py-16 lg:py-20">
         <div className="container-main space-y-8">
 
           {/* Text block */}
           <div className="space-y-5 max-w-2xl">
             {/* Eyebrow */}
-            <p className="text-sm font-medium text-secondary uppercase tracking-widest">
+            <p className="text-sm font-medium text-primary uppercase tracking-widest">
               {t('hero.eyebrow')}
             </p>
 
@@ -131,22 +131,22 @@ export default async function AboutUs() {
             </div>
 
             {/* Subtitle */}
-            <p className="text-lg text-text-secondary leading-relaxed max-w-prose">
+            <p className="text-lg text-text-muted leading-relaxed max-w-prose">
               {t('hero.subtitle')}
             </p>
 
             {/* Credential pills — decorative trust anchors */}
             <div className="flex flex-wrap gap-2 pt-1">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border text-sm text-text-secondary shadow-soft">
-                <MapPin size={13} className="text-secondary shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-white/15 text-sm text-text-muted shadow-soft">
+                <MapPin size={13} className="text-primary shrink-0" aria-hidden="true" />
                 {t('hero.location')}
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-accent/30 text-sm text-primary shadow-soft">
                 <CheckCircle size={13} className="text-accent shrink-0" aria-hidden="true" />
                 {t('hero.verifiedPill')}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-light border border-primary/20 text-sm text-primary-dark shadow-soft">
-                <Shield size={13} className="text-primary-dark shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/15 border border-primary/30 text-sm text-primary shadow-soft">
+                <Shield size={13} className="text-primary shrink-0" aria-hidden="true" />
                 {t('hero.directPill')}
               </span>
             </div>
@@ -158,7 +158,7 @@ export default async function AboutUs() {
            * Formato: 16:9, mínimo 1280×720 px, WebP. Fazer upload no Cloudinary e
            * substituir o src pela URL de Cloudinary (https://res.cloudinary.com/...).
            */}
-          <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light shadow-medium">
+          <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-primary/25 to-accent/15 shadow-medium">
             <Image
               src="https://picsum.photos/seed/portugal-house-exterior/1280/720"
               alt={t('hero.imageAlt')}
@@ -174,7 +174,7 @@ export default async function AboutUs() {
       </section>
 
       {/* Wave: cream → surface */}
-      <WaveDivider fromBg="bg-cream" toColorVar="--color-surface" variant="arch" />
+      <WaveDivider fromBg="bg-background" toColorVar="--color-surface" variant="arch" />
 
       {/* ── 2. A MINHA HISTÓRIA ─────────────────────────────────────────── */}
       <section className="bg-surface py-12 md:py-16 lg:py-20">
@@ -186,20 +186,20 @@ export default async function AboutUs() {
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
                 {t('story.title')}
               </h2>
-              <div className="space-y-4 text-base text-text-secondary leading-relaxed">
+              <div className="space-y-4 text-base text-text-muted leading-relaxed">
                 <p>{t('story.p1')}</p>
                 <p>{t('story.p2')}</p>
                 <p>{t('story.p3')}</p>
               </div>
 
               {/* Host profile card */}
-              <div className="inline-flex items-center gap-4 bg-surface-warm border border-border rounded-xl px-4 py-3 shadow-soft mt-2">
+              <div className="inline-flex items-center gap-4 bg-white/5 border border-white/10 rounded-xl px-4 py-3 shadow-soft mt-2">
                 {/*
                  * IMAGEM DO ANFITRIÃO PLACEHOLDER — Substituir por foto real do Gonzalo.
                  * Formato: quadrado, mínimo 128×128 px, rosto centrado. Upload no Cloudinary.
                  * Esta imagem deve ser mantida permanentemente (não é placeholder de layout).
                  */}
-                <div className="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light ring-2 ring-primary/30 shadow-soft shrink-0">
+                <div className="relative w-14 h-14 rounded-full overflow-hidden bg-gradient-to-br from-primary/25 to-accent/15 ring-2 ring-primary/30 shadow-soft shrink-0">
                   <Image
                     src="https://picsum.photos/seed/host-portrait-male/200/200"
                     alt={t('story.hostImageAlt')}
@@ -212,14 +212,14 @@ export default async function AboutUs() {
                   <p className="font-display font-semibold text-text-main leading-tight">
                     {t('story.hostName')}
                   </p>
-                  <p className="text-sm text-text-secondary flex items-center gap-1.5 mt-0.5">
+                  <p className="text-sm text-text-muted flex items-center gap-1.5 mt-0.5">
                     <Shield size={12} className="text-accent shrink-0" aria-hidden="true" />
                     {t('story.hostVerified')}
                   </p>
                 </div>
-                <div className="ml-auto pl-4 border-l border-border shrink-0">
+                <div className="ml-auto pl-4 border-l border-white/15 shrink-0">
                   <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center shadow-soft">
-                    <Shield size={14} className="text-text-inverse" />
+                    <Shield size={14} className="text-background" />
                   </div>
                 </div>
               </div>
@@ -233,7 +233,7 @@ export default async function AboutUs() {
              * Foto recomendada: sala de estar com pavimento de madeira, luz natural,
              * terraço ou espaço com carácter português. Formato: 3:2. Upload no Cloudinary.
              */}
-            <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light shadow-medium">
+            <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden bg-gradient-to-br from-primary/25 to-accent/15 shadow-medium">
               <Image
                 src="https://picsum.photos/seed/warm-interior-living/900/600"
                 alt={t('story.interiorImageAlt')}
@@ -247,10 +247,10 @@ export default async function AboutUs() {
       </section>
 
       {/* Wave: surface → surface-warm */}
-      <WaveDivider fromBg="bg-surface" toColorVar="--color-surface-warm" variant="scurve" />
+      <WaveDivider fromBg="bg-surface" toColorVar="--color-white-warm-tint" variant="scurve" />
 
       {/* ── 3. A MINHA CASA ─────────────────────────────────────────────── */}
-      <section className="bg-surface-warm py-12 md:py-16 lg:py-20">
+      <section className="bg-white/[0.03] py-12 md:py-16 lg:py-20">
         <div className="container-main grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
 
           {/* Image first on mobile, first on desktop too */}
@@ -260,7 +260,7 @@ export default async function AboutUs() {
              * Foto recomendada: piscina exterior, jardim com buganvílias, área de lazer,
              * ou vista do terraço. Formato: 3:2. Upload no Cloudinary.
              */}
-            <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden bg-gradient-to-br from-primary-light to-secondary-light shadow-medium">
+            <div className="relative w-full aspect-[3/2] rounded-2xl overflow-hidden bg-gradient-to-br from-primary/25 to-accent/15 shadow-medium">
               <Image
                 src="https://picsum.photos/seed/mediterranean-garden-pool/900/600"
                 alt={t('house.gardenImageAlt')}
@@ -276,7 +276,7 @@ export default async function AboutUs() {
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
                 {t('house.title')}
               </h2>
-              <div className="space-y-4 text-base text-text-secondary leading-relaxed">
+              <div className="space-y-4 text-base text-text-muted leading-relaxed">
                 <p>{t('house.p1')}</p>
                 <p>{t('house.p2')}</p>
               </div>
@@ -285,7 +285,7 @@ export default async function AboutUs() {
               <ul className="grid grid-cols-2 gap-x-4 gap-y-3" role="list">
                 {houseFeatures.map((feature, i) => (
                   <AnimatedSection key={feature} delay={i * 60}>
-                    <li className="flex items-center gap-2 text-sm text-text-secondary">
+                    <li className="flex items-center gap-2 text-sm text-text-muted">
                       <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                         <CheckCircle size={12} className="text-accent" aria-hidden="true" />
                       </div>
@@ -300,7 +300,7 @@ export default async function AboutUs() {
       </section>
 
       {/* Wave: surface-warm → surface */}
-      <WaveDivider fromBg="bg-surface-warm" toColorVar="--color-surface" variant="tilt" />
+      <WaveDivider fromBg="bg-white/[0.03]" toColorVar="--color-surface" variant="tilt" />
 
       {/* ── 4. POR QUE RESERVAR DIRETAMENTE ────────────────────────────── */}
       <section className="bg-surface py-12 md:py-16 lg:py-20">
@@ -310,7 +310,7 @@ export default async function AboutUs() {
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
                 {t('direct.title')}
               </h2>
-              <p className="text-base text-text-secondary">
+              <p className="text-base text-text-muted">
                 {t('direct.subtitle')}
               </p>
             </div>
@@ -322,7 +322,7 @@ export default async function AboutUs() {
               return (
                 <AnimatedSection key={benefit.key} delay={i * 80}>
                   {/* group enables icon scale on card hover */}
-                  <div className="group bg-surface border border-border rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-3 h-full cursor-default">
+                  <div className="group bg-surface border border-white/10 rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-3 h-full cursor-default">
                     {/* Icon scales up on card hover via group */}
                     <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:scale-110 group-hover:bg-accent/20 transition-transform duration-200">
                       <Icon size={20} className="text-primary" aria-hidden="true" />
@@ -330,7 +330,7 @@ export default async function AboutUs() {
                     <h3 className="font-display font-semibold text-xl text-text-main">
                       {t(`direct.benefits.${benefit.key}.title`)}
                     </h3>
-                    <p className="text-sm text-text-secondary leading-relaxed">
+                    <p className="text-sm text-text-muted leading-relaxed">
                       {t(`direct.benefits.${benefit.key}.description`)}
                     </p>
                   </div>
@@ -342,17 +342,17 @@ export default async function AboutUs() {
       </section>
 
       {/* Wave: surface → cream */}
-      <WaveDivider fromBg="bg-surface" toColorVar="--color-cream" variant="arch" />
+      <WaveDivider fromBg="bg-surface" toColorVar="--color-text-muted" variant="arch" />
 
       {/* ── 5. O QUE DIZEM OS HÓSPEDES ──────────────────────────────────── */}
-      <section className="bg-cream py-12 md:py-16 lg:py-20">
+      <section className="bg-background py-12 md:py-16 lg:py-20">
         <div className="container-main space-y-10">
           <AnimatedSection>
             <div className="text-center max-w-xl mx-auto space-y-3">
               <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main">
                 {t('reviews.title')}
               </h2>
-              <p className="text-base text-text-secondary">
+              <p className="text-base text-text-muted">
                 {t('reviews.subtitle')}
               </p>
             </div>
@@ -362,7 +362,7 @@ export default async function AboutUs() {
             {guestReviews.map((review, i) => (
               <AnimatedSection key={review.key} delay={i * 100}>
                 {/* Review card with decorative oversized quote mark */}
-                <article className="relative bg-surface border border-border rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-4 h-full overflow-hidden">
+                <article className="relative bg-surface border border-white/10 rounded-xl p-6 shadow-soft hover:shadow-medium hover:-translate-y-1 transition-all duration-200 space-y-4 h-full overflow-hidden">
                   {/* Decorative large quote mark — purely visual */}
                   <span
                     className="absolute -top-3 -left-0.5 font-display font-bold text-[96px] leading-none text-primary/10 select-none pointer-events-none"
@@ -377,11 +377,11 @@ export default async function AboutUs() {
                       ariaLabel={t('starRatingAria', { count: review.stars })}
                     />
                     <blockquote>
-                      <p className="text-base text-text-secondary italic leading-relaxed">
+                      <p className="text-base text-text-muted italic leading-relaxed">
                         &ldquo;{t(`reviews.items.${review.key}.text`)}&rdquo;
                       </p>
                     </blockquote>
-                    <footer className="pt-2 border-t border-border-light">
+                    <footer className="pt-2 border-t border-white/10">
                       <p className="text-sm font-semibold text-text-main font-display">
                         {t(`reviews.items.${review.key}.author`)}
                       </p>
@@ -398,19 +398,19 @@ export default async function AboutUs() {
       </section>
 
       {/* Wave: cream → surface-warm */}
-      <WaveDivider fromBg="bg-cream" toColorVar="--color-surface-warm" variant="scurve" />
+      <WaveDivider fromBg="bg-background" toColorVar="--color-white-warm-tint" variant="scurve" />
 
       {/* ── 6. TRUST BADGES ─────────────────────────────────────────────── */}
-      <section className="bg-surface-warm py-10 md:py-14">
+      <section className="bg-white/[0.03] py-10 md:py-14">
         <div className="container-main">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {trustBadges.map((badge, i) => {
               const Icon = badge.icon
               return (
                 <AnimatedSection key={badge.labelKey} delay={i * 70}>
-                  <div className="group bg-surface border border-border rounded-xl p-4 md:p-5 flex flex-col items-center text-center gap-3 shadow-soft hover:shadow-medium hover:-translate-y-0.5 transition-all duration-200 h-full">
-                    <div className="w-11 h-11 rounded-full bg-primary-light flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/20 transition-transform duration-200">
-                      <Icon size={20} className="text-primary-dark" aria-hidden="true" />
+                  <div className="group bg-surface border border-white/10 rounded-xl p-4 md:p-5 flex flex-col items-center text-center gap-3 shadow-soft hover:shadow-medium hover:-translate-y-0.5 transition-all duration-200 h-full">
+                    <div className="w-11 h-11 rounded-full bg-primary/15 flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-primary/25 transition-transform duration-200">
+                      <Icon size={20} className="text-primary" aria-hidden="true" />
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-text-main">
@@ -429,7 +429,7 @@ export default async function AboutUs() {
       </section>
 
       {/* Wave: surface-warm → surface */}
-      <WaveDivider fromBg="bg-surface-warm" toColorVar="--color-surface" variant="tilt" />
+      <WaveDivider fromBg="bg-white/[0.03]" toColorVar="--color-surface" variant="tilt" />
 
       {/* ── 7. CTA FINAL ────────────────────────────────────────────────── */}
       {/* bg-surface + text-inverse: contrast 7.3:1 — WCAG AAA ✅ */}
@@ -439,7 +439,7 @@ export default async function AboutUs() {
         <div
           className="absolute inset-0 opacity-[0.06] pointer-events-none"
           style={{
-            backgroundImage: 'radial-gradient(var(--color-text-inverse) 1.5px, transparent 1.5px)',
+            backgroundImage: 'radial-gradient(var(--color-text-main) 1.5px, transparent 1.5px)',
             backgroundSize: '28px 28px',
           }}
           aria-hidden="true"
@@ -457,15 +457,15 @@ export default async function AboutUs() {
 
         <AnimatedSection>
           <div className="relative container-main flex flex-col items-center text-center gap-6">
-            <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-inverse max-w-2xl">
+            <h2 className="font-display font-bold text-[clamp(1.5rem,3.5vw,2.25rem)] leading-[1.2] text-text-main max-w-2xl">
               {t('cta.title')}
             </h2>
-            <p className="text-lg text-text-inverse/80 max-w-prose">
+            <p className="text-lg text-text-muted max-w-prose">
               {t('cta.subtitle')}
             </p>
             <Link
               href="/properties"
-              className="inline-flex items-center justify-center h-12 min-h-[44px] px-8 bg-primary text-background font-semibold rounded-lg hover:bg-primary-light transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-inverse focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
+              className="inline-flex items-center justify-center h-12 min-h-[44px] px-8 bg-primary text-background font-semibold rounded-lg hover:bg-[#c96a34] active:bg-[#c46230] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer"
             >
               {t('cta.button')}
             </Link>

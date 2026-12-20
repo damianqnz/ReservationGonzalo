@@ -140,7 +140,8 @@
     "trustBadges": {
       "bestRate": "Best rate",
       "flexibleCancellation": "Flexible cancellation",
-      "support": "24/7 support"
+      "support": "24/7 support",
+      "ariaLabel": "Trust badges list, scroll to see more"
     },
     "whyDirect": {
       "title": "Why book with me?",
@@ -1220,7 +1221,8 @@
     "reviews": {
       "title": "What guests say",
       "stayIn": "Stay in {date}",
-      "verifiedStay": "Verified stay"
+      "verifiedStay": "Verified stay",
+      "carouselAria": "Guest reviews, scroll to see more"
     }
   },
   "Dashboard": {

@@ -525,9 +525,7 @@ export default function Navbar() {
 
       <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-6 lg:justify-start lg:px-8 xl:px-20">
         <div
-          className={`pointer-events-auto flex w-max items-center gap-4 rounded-full p-2 pl-5 ring-1 ring-white/10 backdrop-blur-xl lg:gap-5 ${
-            isHome ? "bg-foreground/60" : "bg-foreground/90"
-          }`}
+          className="pointer-events-auto flex w-max items-center gap-4 rounded-full bg-[#131209]/95 p-2 pl-5 ring-1 ring-white/25 backdrop-blur-xl lg:gap-5"
         >
           <Link
             href="/"

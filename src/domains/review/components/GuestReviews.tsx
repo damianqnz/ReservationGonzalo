@@ -71,7 +71,11 @@ export default async function GuestReviews() {
       <h2 className="font-display font-bold text-[24px] text-text-main mb-6 pt-8">
         {t("title")}
       </h2>
-      <div className="flex overflow-x-auto hide-scrollbar gap-4 pb-4 snap-x">
+      <div
+        tabIndex={0}
+        aria-label={t("carouselAria")}
+        className="flex overflow-x-auto hide-scrollbar gap-4 pb-4 snap-x focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl"
+      >
         {reviews.map((review, idx) => (
           <div
             key={`${review.author}-${idx}`}

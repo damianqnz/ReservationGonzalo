@@ -11,7 +11,7 @@ export default async function TrustBadges() {
 
   return (
     <section className="mt-8 container-main">
-      <div className="flex overflow-x-auto hide-scrollbar gap-6 pb-4 snap-x pt-20">
+      <div tabIndex={0} aria-label={t("ariaLabel")} className="flex overflow-x-auto hide-scrollbar gap-6 pb-4 snap-x pt-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-xl">
         {badgeIcons.map((badge) => (
           <div
             key={badge.icon}

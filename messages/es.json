@@ -140,7 +140,8 @@
     "trustBadges": {
       "bestRate": "Mejor tarifa",
       "flexibleCancellation": "Cancelación flexible",
-      "support": "Soporte 24/7"
+      "support": "Soporte 24/7",
+      "ariaLabel": "Lista de garantías, desliza para ver más"
     },
     "whyDirect": {
       "title": "¿Por qué reservar conmigo?",
@@ -1220,7 +1221,8 @@
     "reviews": {
       "title": "Lo que dicen los huéspedes",
       "stayIn": "Estancia en {date}",
-      "verifiedStay": "Estancia verificada"
+      "verifiedStay": "Estancia verificada",
+      "carouselAria": "Opiniones de huéspedes, desliza para ver más"
     }
   },
   "Dashboard": {

@@ -15,6 +15,8 @@
   --color-text-main: #f3eadb;
   --color-text-muted: color-mix(in oklab, #f3eadb 62%, #131209);
   --color-accent: #d0703a;
+  /* soft warm tint used between sections (barely lighter than surface, ~1.2:1) */
+  --color-white-warm-tint: #221f15;
 
   /* Fonts */
   --font-display: var(--font-hina), serif;

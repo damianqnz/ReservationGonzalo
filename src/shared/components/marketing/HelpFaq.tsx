@@ -184,13 +184,13 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
   const Root = embedded ? 'div' : 'main'
 
   return (
-    <div className="bg-cream text-text-main antialiased">
+    <div className="bg-background text-text-main antialiased">
       <Root>
 
         {!embedded && (
           <>
         {/* ── HERO ──────────────────────────────────────────────────────── */}
-        <section className="bg-cream py-12 md:py-16 lg:py-20">
+        <section className="bg-background py-12 md:py-16 lg:py-20">
           <div className="container-main">
             <div className="max-w-2xl mx-auto text-center space-y-6">
               <AnimatedSection>
@@ -200,7 +200,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                 <h1 className="font-display font-extrabold text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.1] tracking-tight text-text-main mt-2">
                   {t('hero.title')}
                 </h1>
-                <p className="text-base text-text-secondary leading-relaxed mt-3 max-w-lg mx-auto">
+                <p className="text-base text-text-muted leading-relaxed mt-3 max-w-lg mx-auto">
                   {t('hero.subtitle')}
                 </p>
               </AnimatedSection>
@@ -222,14 +222,14 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
                     placeholder={t('search.placeholder')}
-                    className="w-full h-12 pl-11 pr-10 bg-surface border border-border rounded-xl text-base text-text-main placeholder:text-text-muted shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-shadow duration-150"
+                    className="w-full h-12 pl-11 pr-10 bg-surface border border-white/20 rounded-xl text-base text-text-main placeholder:text-text-muted shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-shadow duration-150"
                     autoComplete="off"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => handleSearch('')}
                       aria-label={t('search.clearAria')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-muted hover:text-text-main hover:bg-surface-warm transition-colors duration-150 cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-muted hover:text-text-main hover:bg-white/5 transition-colors duration-150 cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -240,12 +240,12 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
           </div>
         </section>
 
-        <WaveDivider fromBg="bg-cream" toColorVar="--color-surface" />
+        <WaveDivider fromBg="bg-background" toColorVar="--color-surface" />
           </>
         )}
 
         {/* ── CATEGORY PILLS ────────────────────────────────────────────── */}
-        <section className="bg-surface border-b border-border py-4">
+        <section className="bg-surface border-b border-white/10 py-4">
           <div className="container-main">
             <div
               className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
@@ -265,8 +265,8 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       whitespace-nowrap shrink-0 cursor-pointer transition-all duration-150
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
                       ${isActive
-                        ? 'bg-primary text-text-inverse shadow-soft'
-                        : 'bg-surface-warm border border-border text-text-secondary hover:border-primary/30 hover:text-primary hover:bg-primary-light/50'
+                        ? 'bg-primary text-background shadow-soft'
+                        : 'bg-surface border border-white/20 text-text-muted hover:border-primary/50 hover:text-text-main hover:bg-white/5'
                       }
                     `}
                   >
@@ -298,7 +298,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
             {/* No results state */}
             {displayed.length === 0 && (
               <AnimatedSection>
-                <div className="bg-surface border border-border rounded-2xl p-12 text-center space-y-3">
+                <div className="bg-surface border border-white/10 rounded-2xl p-12 text-center space-y-3">
                   <Search size={32} className="text-text-muted mx-auto" aria-hidden="true" />
                   <p className="font-display font-semibold text-text-main">
                     {t('search.noResultsTitle')}
@@ -307,7 +307,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                     {t('search.noResultsHint')}{' '}
                     <button
                       onClick={() => handleSearch('')}
-                      className="text-primary underline underline-offset-2 cursor-pointer hover:text-primary-dark transition-colors"
+                      className="text-primary underline underline-offset-2 cursor-pointer hover:text-primary transition-colors hover:underline"
                     >
                       {t('search.clearInline')}
                     </button>
@@ -331,7 +331,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       transition-[border-color,box-shadow] duration-200
                       ${isCatOpen
                         ? 'border-primary/30 shadow-medium'
-                        : 'border-border shadow-soft hover:border-border hover:shadow-medium'
+                        : 'border-white/10 shadow-soft hover:border-primary/40 hover:shadow-medium'
                       }
                     `}
                   >
@@ -346,8 +346,8 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                         w-full flex items-center gap-4 px-5 py-4 md:px-6 md:py-5 text-left
                         transition-colors duration-150
                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset
-                        ${isSearching ? 'cursor-default' : 'cursor-pointer hover:bg-surface-warm'}
-                        ${isCatOpen ? 'bg-primary-light/40' : 'bg-surface'}
+                        ${isSearching ? 'cursor-default' : 'cursor-pointer hover:bg-white/5'}
+                        ${isCatOpen ? 'bg-primary/10' : 'bg-surface'}
                       `}
                     >
                       {/* Category icon */}
@@ -355,7 +355,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                         className={`
                           w-10 h-10 rounded-xl flex items-center justify-center shrink-0
                           transition-colors duration-200
-                          ${isCatOpen ? 'bg-primary text-text-inverse' : 'bg-primary-light text-primary-dark'}
+                          ${isCatOpen ? 'bg-primary text-background' : 'bg-primary/15 text-primary'}
                         `}
                         aria-hidden="true"
                       >
@@ -375,7 +375,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       </div>
 
                       {/* Question count badge */}
-                      <span className="text-xs font-medium text-text-muted bg-surface-warm border border-border px-2 py-0.5 rounded-full shrink-0 hidden sm:inline">
+                      <span className="text-xs font-medium text-text-muted bg-white/5 border border-white/15 px-2 py-0.5 rounded-full shrink-0 hidden sm:inline">
                         {cat.questions.length}
                       </span>
 
@@ -401,7 +401,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <div className="border-t border-border-light divide-y divide-border-light">
+                        <div className="border-t border-white/10 divide-y divide-white/10">
                           {cat.questions.map((item, qIdx) => {
                             const questionKey = `${cat.id}-${qIdx}`
                             const isQOpen = openQuestions.has(questionKey)
@@ -415,7 +415,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                                   aria-controls={`q-region-${questionKey}`}
                                   onClick={() => toggleQuestion(questionKey)}
                                   className="w-full flex items-start gap-3 px-5 py-4 md:px-6 text-left cursor-pointer
-                                    hover:bg-primary-light/20 transition-colors duration-150
+                                    hover:bg-primary/10 transition-colors duration-150
                                     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
                                 >
                                   {/* Inner chevron */}
@@ -431,7 +431,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                                     className={`text-sm leading-snug transition-colors duration-150 ${
                                       isQOpen
                                         ? 'font-semibold text-text-main'
-                                        : 'font-medium text-text-secondary hover:text-text-main'
+                                        : 'font-medium text-text-muted hover:text-text-main'
                                     }`}
                                   >
                                     {/* i18n: faq.question.text */}
@@ -451,7 +451,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                                   <div className="overflow-hidden">
                                     <div className="px-5 md:px-6 pb-4 pl-[2.75rem] md:pl-12">
                                       <div className="bg-primary/10 border-l-2 border-accent rounded-r-lg px-4 py-3">
-                                        <p className="text-sm text-text-secondary leading-relaxed">
+                                        <p className="text-sm text-text-muted leading-relaxed">
                                           {/* i18n: faq.answer.text */}
                                           {item.a}
                                         </p>
@@ -475,25 +475,25 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
         <WaveDivider fromBg="bg-surface" toColorVar="--color-cream" />
 
         {/* ── CONTACT CTA ───────────────────────────────────────────────── */}
-        <section className="bg-cream py-12 md:py-16">
+        <section className="bg-background py-12 md:py-16">
           <div className="container-main max-w-3xl mx-auto">
             <AnimatedSection>
-              <div className="bg-surface border border-border rounded-2xl p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6 shadow-soft">
-                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center shrink-0">
-                  <MessageCircle size={22} className="text-primary-dark" aria-hidden="true" />
+              <div className="bg-surface border border-white/10 rounded-2xl p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6 shadow-soft">
+                <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+                  <MessageCircle size={22} className="text-primary" aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-display font-semibold text-text-main">
                     {t('cta.title')}
                   </p>
-                  <p className="text-sm text-text-secondary mt-1 leading-relaxed">
+                  <p className="text-sm text-text-muted mt-1 leading-relaxed">
                     {t('cta.subtitle')}
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3 shrink-0">
                   <Link
                     href="/portal"
-                    className="inline-flex items-center justify-center h-10 min-h-[44px] px-5 bg-primary text-text-inverse text-sm font-medium rounded-lg hover:bg-primary-dark transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    className="inline-flex items-center justify-center h-10 min-h-[44px] px-5 bg-primary text-background text-sm font-medium rounded-lg hover:bg-primary/85 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     {t('cta.portal')}
                   </Link>

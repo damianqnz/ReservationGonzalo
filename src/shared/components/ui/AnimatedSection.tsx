@@ -69,6 +69,7 @@ export function AnimatedSection({
   return (
     <div
       ref={ref}
+      aria-hidden={!shown}
       style={delay > 0 ? { transitionDelay: shown ? `${delay}ms` : '0ms' } : undefined}
       className={`will-change-transform transition-all duration-700 ease-out ${
         shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
