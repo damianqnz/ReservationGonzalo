@@ -223,11 +223,11 @@ function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-4 min-w-[200px] rounded-2xl bg-foreground/90 text-white ring-1 ring-white/10 backdrop-blur-xl shadow-md py-1 z-50
+          className="absolute right-0 mt-4 min-w-[200px] rounded-2xl bg-[#131209]/95 text-white ring-1 ring-white/25 backdrop-blur-xl shadow-md py-1 z-50
             animate-in fade-in slide-in-from-top-1 duration-150"
         >
           {isLoggedIn && (
-            <div className="px-4 py-2 text-[12px] text-white/60 font-medium truncate border-b border-white/10">
+            <div className="px-4 py-2 text-[12px] text-white/85 font-medium truncate border-b border-white/15">
               {userName || userEmail}
             </div>
           )}
@@ -306,7 +306,7 @@ function LanguageSelector({
       {open && (
         <ul
           role="listbox"
-          className="absolute right-0 mt-4 w-44 rounded-2xl bg-foreground/90 ring-1 ring-white/10 backdrop-blur-xl shadow-md py-1 z-50"
+          className="absolute right-0 mt-4 w-44 rounded-2xl bg-[#131209]/95 ring-1 ring-white/25 backdrop-blur-xl shadow-md py-1 z-50"
         >
           {LANGUAGES.map((lang) => (
             <li key={lang.code} role="option" aria-selected={activeLang === lang.code}>
@@ -315,13 +315,13 @@ function LanguageSelector({
                   setOpen(false);
                   onSelect(lang.code);
                 }}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-[14px] hover:bg-white/10 transition-colors ${
-                  activeLang === lang.code ? "font-bold text-white" : "text-white/70"
+                className={`w-full flex items-center gap-2 px-3 py-2 text-[14px] hover:bg-white/15 transition-colors ${
+                  activeLang === lang.code ? "font-bold text-white" : "text-white/85"
                 }`}
               >
                 <span>{lang.flag}</span>
                 <span>{lang.code}</span>
-                <span className="text-white/50 font-normal">— {lang.label}</span>
+                <span className="text-white/85 font-normal">— {lang.label}</span>
               </button>
             </li>
           ))}
@@ -344,7 +344,7 @@ function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
   return (
     <ul className="flex flex-col">
       {isLoggedIn && (
-        <li className="py-2 text-sm text-white/50 truncate">{userName || userEmail}</li>
+        <li className="py-2 text-sm text-white/85 truncate">{userName || userEmail}</li>
       )}
       <li>
         <Link href="/faq" onClick={onNavigate} className={rowClass()}>

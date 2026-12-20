@@ -1,0 +1,1194 @@
+[
+  {
+    "page": "/",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/",
+    "violations": []
+  },
+  {
+    "page": "/:colors",
+    "viewport": "desktop",
+    "colors": [
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-sm.leading-snug.transition-colors",
+        "count": 19
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.leading-relaxed",
+        "count": 19
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-[16px].text-accent",
+        "count": 10
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|span.hidden.font-body.text-xs",
+        "count": 9
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|p.mb-3.font-body.text-xs",
+        "count": 9
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9) on rgba(0, 0, 0, 0)|p.font-body.text-base.text-white/90",
+        "count": 9
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|h2.mb-4.font-display.text-4xl",
+        "count": 8
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.flex.items-center.gap-2",
+        "count": 6
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-base",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-xs.text-text-muted.mt-0.5",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on oklab(0.999994 0.0000455678 0.0000200868 / 0.05)|span.text-xs.font-medium.text-text-muted",
+        "count": 6
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.text-xl.font-bold",
+        "count": 5
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.flex.items-start.gap-2",
+        "count": 5
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.mt-auto.inline-flex.h-11",
+        "count": 5
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgb(28, 26, 17)|button.inline-flex.items-center.gap-2",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.hover:text-primary.transition-colors",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-accent.text-[20px]",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-[13px].font-medium.text-text-muted",
+        "count": 3
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-primary.text-[24px]",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.font-bold.text-[16px]",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-[14px].text-text-muted.leading-relaxed",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-bold.text-sm.uppercase",
+        "count": 3
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 2
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|p.text-sm.font-medium.uppercase",
+        "count": 2
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h2.mt-2.font-display.text-[clamp(1.75rem,4vw,2.75rem)]",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "page": "/faq",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/faq",
+    "violations": []
+  },
+  {
+    "page": "/faq:colors",
+    "viewport": "desktop",
+    "colors": [
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-sm.leading-snug.transition-colors",
+        "count": 19
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.leading-relaxed",
+        "count": 19
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-base",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-xs.text-text-muted.mt-0.5",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on oklab(0.999994 0.0000455678 0.0000200868 / 0.05)|span.text-xs.font-medium.text-text-muted",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgb(28, 26, 17)|button.inline-flex.items-center.gap-2",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.hover:text-primary.transition-colors",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-bold.text-sm.uppercase",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 3
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 2
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.fixed.top-4.left-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|button.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-12.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.h-9.rounded-full.px-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.font-medium.text-secondary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.font-display.font-extrabold.text-[clamp(1.75rem,4vw,2.75rem)]",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-base.text-text-muted.leading-relaxed",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|label.sr-only",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.inline-flex.items-center.gap-2",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-text-main",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.mt-1",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.items-center.justify-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|span.text-xl.font-bold.font-display",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-text-muted.text-sm.leading-relaxed",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/about",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/about",
+    "violations": []
+  },
+  {
+    "page": "/about:colors",
+    "viewport": "desktop",
+    "colors": [
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.font-semibold.text-text-main",
+        "count": 7
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-xs.text-text-muted.mt-0.5",
+        "count": 7
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.",
+        "count": 6
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h2.font-display.font-bold.text-[clamp(1.5rem,3.5vw,2.25rem)]",
+        "count": 5
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.hover:text-primary.transition-colors",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.font-semibold.text-xl",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.leading-relaxed",
+        "count": 4
+      },
+      {
+        "combo": "lab(57.9478 35.7029 46.5379 / 0.1) on rgba(0, 0, 0, 0)|span.absolute.-top-3.-left-0.5",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-base.text-text-muted.italic",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-bold.text-sm.uppercase",
+        "count": 3
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-base.text-text-muted",
+        "count": 2
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.fixed.top-4.left-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|button.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-12.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.h-9.rounded-full.px-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|p.text-sm.font-medium.text-primary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.font-display.font-extrabold.text-[clamp(2rem,5vw,3rem)]",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-lg.text-text-muted.leading-relaxed",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgb(28, 26, 17)|span.inline-flex.items-center.gap-1.5",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on lab(57.9478 35.7029 46.5379 / 0.1)|span.inline-flex.items-center.gap-1.5",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on lab(57.9478 35.7029 46.5379 / 0.15)|span.inline-flex.items-center.gap-1.5",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-text-main",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/properties",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/properties",
+    "violations": []
+  },
+  {
+    "page": "/properties:colors",
+    "viewport": "desktop",
+    "colors": [
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-[14px].text-accent",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|span.text-[12px].font-bold.text-text-main",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.font-bold.text-[18px]",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-[14px].text-text-muted.flex",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-[14px]",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|span.font-display.font-bold.text-text-main",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-[14px].text-text-muted",
+        "count": 4
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-primary.group-hover:translate-x-1",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.text-[24px].font-display.font-bold",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-[14px].text-text-muted.mt-1",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.text-text-main.max-w-2xl",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.underline.text-text-main.hover:text-primary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|button.px-4.py-2.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.px-5.py-2.text-sm",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/login",
+    "viewport": "desktop",
+    "url": "http://localhost:3000/login",
+    "violations": []
+  },
+  {
+    "page": "/login:colors",
+    "viewport": "desktop",
+    "colors": [
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|a.text-sm.text-text-muted.hover:text-text-main",
+        "count": 4
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-primary.mt-1",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-semibold.text-lg",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-text-muted.text-sm",
+        "count": 3
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|label.block.text-xs.font-semibold",
+        "count": 2
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.fixed.top-4.left-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|button.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-12.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.h-9.rounded-full.px-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h2.font-display.text-3xl.font-bold",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.font-display.text-2xl.font-semibold",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-text-muted.mb-8",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|button.flex-1.pb-3.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|button.flex-1.pb-3.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.w-full.bg-primary.text-background",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-xs.text-text-muted.uppercase",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.w-full.flex.items-center",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.text-text-main.max-w-2xl",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.underline.text-text-main.hover:text-primary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|button.px-4.py-2.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.px-5.py-2.text-sm",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/",
+    "violations": []
+  },
+  {
+    "page": "/:colors",
+    "viewport": "mobile",
+    "colors": [
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-sm.leading-snug.transition-colors",
+        "count": 19
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.leading-relaxed",
+        "count": 19
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-[16px].text-accent",
+        "count": 10
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|span.hidden.font-body.text-xs",
+        "count": 9
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|p.mb-3.font-body.text-xs",
+        "count": 9
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455678 0.0000200868 / 0.9) on rgba(0, 0, 0, 0)|p.font-body.text-base.text-white/90",
+        "count": 9
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|h2.mb-4.font-display.text-4xl",
+        "count": 8
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.flex.items-center.gap-2",
+        "count": 6
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-base",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-xs.text-text-muted.mt-0.5",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on oklab(0.999994 0.0000455678 0.0000200868 / 0.05)|span.text-xs.font-medium.text-text-muted",
+        "count": 6
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.text-xl.font-bold",
+        "count": 5
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.flex.items-start.gap-2",
+        "count": 5
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.mt-auto.inline-flex.h-11",
+        "count": 5
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgb(28, 26, 17)|button.inline-flex.items-center.gap-2",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.hover:text-primary.transition-colors",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-accent.text-[20px]",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-[13px].font-medium.text-text-muted",
+        "count": 3
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-primary.text-[24px]",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.font-bold.text-[16px]",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-[14px].text-text-muted.leading-relaxed",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-bold.text-sm.uppercase",
+        "count": 3
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 2
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|p.text-sm.font-medium.uppercase",
+        "count": 2
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h2.mt-2.font-display.text-[clamp(1.75rem,4vw,2.75rem)]",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "page": "/faq",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/faq",
+    "violations": []
+  },
+  {
+    "page": "/faq:colors",
+    "viewport": "mobile",
+    "colors": [
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-sm.leading-snug.transition-colors",
+        "count": 19
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.leading-relaxed",
+        "count": 19
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-base",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-xs.text-text-muted.mt-0.5",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on oklab(0.999994 0.0000455678 0.0000200868 / 0.05)|span.text-xs.font-medium.text-text-muted",
+        "count": 6
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgb(28, 26, 17)|button.inline-flex.items-center.gap-2",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.hover:text-primary.transition-colors",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-bold.text-sm.uppercase",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 3
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 2
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.fixed.top-4.left-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|button.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-12.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.h-9.rounded-full.px-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.font-medium.text-secondary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.font-display.font-extrabold.text-[clamp(1.75rem,4vw,2.75rem)]",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-base.text-text-muted.leading-relaxed",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|label.sr-only",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.inline-flex.items-center.gap-2",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-text-main",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.mt-1",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.items-center.justify-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|span.text-xl.font-bold.font-display",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-text-muted.text-sm.leading-relaxed",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/about",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/about",
+    "violations": []
+  },
+  {
+    "page": "/about:colors",
+    "viewport": "mobile",
+    "colors": [
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.font-semibold.text-text-main",
+        "count": 7
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-xs.text-text-muted.mt-0.5",
+        "count": 7
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.",
+        "count": 6
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h2.font-display.font-bold.text-[clamp(1.5rem,3.5vw,2.25rem)]",
+        "count": 5
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.hover:text-primary.transition-colors",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 4
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.font-semibold.text-xl",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted.leading-relaxed",
+        "count": 4
+      },
+      {
+        "combo": "lab(57.9478 35.7029 46.5379 / 0.1) on rgba(0, 0, 0, 0)|span.absolute.-top-3.-left-0.5",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-base.text-text-muted.italic",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-bold.text-sm.uppercase",
+        "count": 3
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-base.text-text-muted",
+        "count": 2
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.fixed.top-4.left-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|button.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-12.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.h-9.rounded-full.px-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|p.text-sm.font-medium.text-primary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.font-display.font-extrabold.text-[clamp(2rem,5vw,3rem)]",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-lg.text-text-muted.leading-relaxed",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgb(28, 26, 17)|span.inline-flex.items-center.gap-1.5",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on lab(57.9478 35.7029 46.5379 / 0.1)|span.inline-flex.items-center.gap-1.5",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on lab(57.9478 35.7029 46.5379 / 0.15)|span.inline-flex.items-center.gap-1.5",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-display.font-semibold.text-text-main",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/properties",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/properties",
+    "violations": []
+  },
+  {
+    "page": "/properties:colors",
+    "viewport": "mobile",
+    "colors": [
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-[14px].text-accent",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|span.text-[12px].font-bold.text-text-main",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h3.font-display.font-bold.text-[18px]",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-[14px].text-text-muted.flex",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-[14px]",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|span.font-display.font-bold.text-text-main",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-[14px].text-text-muted",
+        "count": 4
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-primary.group-hover:translate-x-1",
+        "count": 4
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.text-[24px].font-display.font-bold",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-[14px].text-text-muted.mt-1",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.text-text-main.max-w-2xl",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.underline.text-text-main.hover:text-primary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|button.px-4.py-2.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.px-5.py-2.text-sm",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "page": "/login",
+    "viewport": "mobile",
+    "url": "http://localhost:3000/login",
+    "violations": []
+  },
+  {
+    "page": "/login:colors",
+    "viewport": "mobile",
+    "colors": [
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.7) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.block.font-display.text-4xl",
+        "count": 5
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|script.",
+        "count": 5
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|a.flex.items-center.gap-3",
+        "count": 4
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|a.text-sm.text-text-muted.hover:text-text-main",
+        "count": 4
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|span.material-symbols-outlined.text-primary.mt-1",
+        "count": 3
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.font-semibold.text-lg",
+        "count": 3
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-text-muted.text-sm",
+        "count": 3
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on oklab(0.999994 0.0000455678 0.0000200868 / 0.1)|button.h-9.rounded-full.px-4",
+        "count": 2
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|label.block.text-xs.font-semibold",
+        "count": 2
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.fixed.top-4.left-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)|a.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "oklab(0.999994 0.0000455677 0.0000200868 / 0.8) on rgba(0, 0, 0, 0)|button.flex.h-9.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|a.inline-flex.h-12.items-center",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.h-9.rounded-full.px-4",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h2.font-display.text-3xl.font-bold",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|h1.font-display.text-2xl.font-semibold",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-text-muted.mb-8",
+        "count": 1
+      },
+      {
+        "combo": "rgb(208, 112, 58) on rgba(0, 0, 0, 0)|button.flex-1.pb-3.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|button.flex-1.pb-3.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.w-full.bg-primary.text-background",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|span.text-xs.text-text-muted.uppercase",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgb(28, 26, 17)|button.w-full.flex.items-center",
+        "count": 1
+      },
+      {
+        "combo": "lab(59.6414 0.366926 7.74224) on rgba(0, 0, 0, 0)|p.text-sm.text-text-muted",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|p.text-sm.text-text-main.max-w-2xl",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|a.underline.text-text-main.hover:text-primary",
+        "count": 1
+      },
+      {
+        "combo": "rgb(243, 234, 219) on rgba(0, 0, 0, 0)|button.px-4.py-2.text-sm",
+        "count": 1
+      },
+      {
+        "combo": "rgb(19, 18, 9) on rgb(208, 112, 58)|button.px-5.py-2.text-sm",
+        "count": 1
+      }
+    ]
+  }
+]
