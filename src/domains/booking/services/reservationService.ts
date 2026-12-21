@@ -1,5 +1,6 @@
 import { randomInt } from 'crypto'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
 import { checkAvailability, checkRoomAvailability } from '@/domains/booking/services/availabilityService'
@@ -243,11 +244,12 @@ export async function createReservation(input: CreateReservationInput) {
     }
 
     return booking
-  }).then((booking) => {
-    // Fire-and-forget: mark matching SearchEvents as converted
+  }).then(async (booking) => {
+    // Mark matching SearchEvents as converted. Analytics only: awaited so it is not lost when
+    // a serverless function freezes, but a failure is logged and never fails the booking.
     if (input.sessionId) {
-      void Promise.allSettled([
-        db.searchEvent.updateMany({
+      try {
+        await db.searchEvent.updateMany({
           where: {
             sessionId: input.sessionId,
             convertedToBooking: false,
@@ -257,8 +259,10 @@ export async function createReservation(input: CreateReservationInput) {
             convertedToBooking: true,
             bookingId: booking.id,
           },
-        }),
-      ])
+        })
+      } catch (error) {
+        logError('reservationService searchEvent conversion', error, { bookingId: booking.id })
+      }
     }
     return booking
   })

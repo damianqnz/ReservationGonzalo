@@ -1,5 +1,6 @@
 import { NotificationType, Role, type Prisma } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 import type { CreateNotificationInput } from '@/domains/notification/types'
 import {
   getNotificationPrefs,
@@ -23,8 +24,8 @@ const PREF_BY_TYPE: Record<NotificationType, Exclude<keyof NotificationPrefs, 'e
   [NotificationType.SYSTEM]: 'systemAlerts',
 }
 
-/** Whether the owner's toggles allow a notification of this type (in-app, and email when `email` is true). */
-function allows(prefs: NotificationPrefs, type: NotificationType, channel: 'inApp' | 'email'): boolean {
+/** Whether the owner's toggles allow a notification of this type on a channel (email also needs the `email` toggle). */
+export function prefsAllow(prefs: NotificationPrefs, type: NotificationType, channel: 'inApp' | 'push' | 'email'): boolean {
   if (!prefs[PREF_BY_TYPE[type]]) return false
   return channel === 'email' ? prefs.email : true
 }
@@ -45,7 +46,7 @@ export async function notifyAllOwnerAdmins(data: CreateNotificationInput) {
     })
 
     const recipients = admins.filter((u) =>
-      allows(parseNotificationPrefs(u.notificationPrefs), data.type, 'inApp'),
+      prefsAllow(parseNotificationPrefs(u.notificationPrefs), data.type, 'inApp'),
     )
     if (!recipients.length) return
 
@@ -60,7 +61,7 @@ export async function notifyAllOwnerAdmins(data: CreateNotificationInput) {
       skipDuplicates: true,
     })
   } catch (error) {
-    console.error('[NotificationService/notifyAllOwnerAdmins]', error)
+    logError('notificationService notifyAllOwnerAdmins', error)
     throw error
   }
 }
@@ -127,7 +128,7 @@ export async function createNotification(
     }
 
     const prefs = await getNotificationPrefs(ownerId, client)
-    if (!allows(prefs, data.type, 'inApp')) return null
+    if (!prefsAllow(prefs, data.type, 'inApp')) return null
 
     return await client.notification.create({
       data: {
@@ -140,7 +141,7 @@ export async function createNotification(
       select: NOTIFICATION_SELECT,
     })
   } catch (error) {
-    console.error('[NotificationService]', error)
+    logError('notificationService', error)
     throw error
   }
 }
@@ -157,7 +158,7 @@ export async function shouldEmailBookingOwner(
 ): Promise<boolean> {
   const ownerId = await resolveBookingOwnerId(bookingId, client)
   if (!ownerId) return true
-  return allows(await getNotificationPrefs(ownerId, client), type, 'email')
+  return prefsAllow(await getNotificationPrefs(ownerId, client), type, 'email')
 }
 
 /**
@@ -174,7 +175,7 @@ export async function markAsRead(id: string) {
       select: NOTIFICATION_SELECT,
     })
   } catch (error) {
-    console.error('[NotificationService]', error)
+    logError('notificationService', error)
     throw error
   }
 }
@@ -194,7 +195,7 @@ export async function markAllAsRead(userId: string): Promise<number> {
 
     return result.count
   } catch (error) {
-    console.error('[NotificationService]', error)
+    logError('notificationService', error)
     throw error
   }
 }
@@ -220,7 +221,7 @@ export async function listNotifications(userId: string, limit = 20) {
 
     return { items, unreadCount }
   } catch (error) {
-    console.error('[NotificationService]', error)
+    logError('notificationService', error)
     throw error
   }
 }
@@ -237,7 +238,7 @@ export async function getUnreadCount(userId: string): Promise<number> {
       where: { userId, isRead: false },
     })
   } catch (error) {
-    console.error('[NotificationService]', error)
+    logError('notificationService', error)
     throw error
   }
 }

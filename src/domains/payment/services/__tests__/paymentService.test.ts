@@ -10,6 +10,7 @@ import {
   sendBookingConfirmationToGuest,
   sendNewBookingNotificationToOwner,
 } from '@/domains/notification/services/emailService'
+import { sendPushToOwner } from '@/shared/lib/webPush'
 import type Stripe from 'stripe'
 
 const mockStripe = {
@@ -50,6 +51,7 @@ beforeEach(() => {
   ;(jest.requireMock('stripe') as jest.Mock).mockImplementation(() => mockStripe)
   ;(sendBookingConfirmationToGuest as jest.Mock).mockResolvedValue(undefined)
   ;(sendNewBookingNotificationToOwner as jest.Mock).mockResolvedValue(undefined)
+  ;(sendPushToOwner as jest.Mock).mockResolvedValue(undefined)
 })
 
 // ─── createCheckoutSession (S4) ───────────────────────────────────────────────
@@ -218,7 +220,12 @@ function makeWorld(booking: FakeBooking | null, seenEvents: string[] = []) {
       ),
       findFirst: jest.fn(async () =>
         world.booking
-          ? { id: world.booking.id, status: world.booking.status, confirmationCode: world.booking.confirmationCode }
+          ? {
+              id: world.booking.id,
+              status: world.booking.status,
+              confirmationCode: world.booking.confirmationCode,
+              property: { ownerId: 'owner-1' },
+            }
           : null,
       ),
       findUnique: jest.fn(async () =>
@@ -285,6 +292,34 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     await new Promise((r) => setImmediate(r))
     expect(sendBookingConfirmationToGuest).toHaveBeenCalledTimes(1)
     expect(sendNewBookingNotificationToOwner).toHaveBeenCalledTimes(1)
+  })
+
+  it('pushes only to the booking property owner, typed so their notificationPrefs apply (T5-F2)', async () => {
+    makeWorld(pendingBooking())
+    await processStripeEvent(succeeded())
+    await new Promise((r) => setImmediate(r))
+    expect(sendPushToOwner).toHaveBeenCalledTimes(1)
+    expect(sendPushToOwner).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/dashboard/reservations' }),
+      { type: 'BOOKING_CONFIRMED', ownerId: 'owner-1' },
+    )
+  })
+
+  it('logs a failed email/push (S30) without failing the already-committed confirmation', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const { world } = makeWorld(pendingBooking())
+    ;(sendBookingConfirmationToGuest as jest.Mock).mockRejectedValue(new Error('resend down'))
+    ;(sendPushToOwner as jest.Mock).mockRejectedValue(new Error('push down'))
+
+    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
+
+    expect(world.booking?.status).toBe('CONFIRMED')
+    const logged = errorSpy.mock.calls.map(([line]) => JSON.parse(line as string))
+    expect(logged).toEqual([
+      expect.objectContaining({ scope: 'paymentService confirmation effects', message: 'resend down' }),
+      expect.objectContaining({ scope: 'paymentService confirmation effects', message: 'push down' }),
+    ])
+    errorSpy.mockRestore()
   })
 
   it('is a no-op on a replayed event id: nothing updated, no notification, no emails', async () => {

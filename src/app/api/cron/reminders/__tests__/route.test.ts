@@ -1,0 +1,146 @@
+import { NextRequest } from 'next/server'
+import { NotificationType } from '@/generated/prisma/client'
+import { GET } from '../route'
+import { db } from '@/shared/lib/db'
+import { sendCheckInReminderToGuest, sendCheckInReminderToOwner } from '@/domains/notification/services/emailService'
+import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
+import { sendPushToOwner } from '@/shared/lib/webPush'
+import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
+
+jest.mock('@/shared/lib/db', () => ({
+  db: {
+    booking: { findMany: jest.fn(), count: jest.fn(), aggregate: jest.fn() },
+    $transaction: jest.fn(),
+  },
+}))
+jest.mock('@/domains/notification/services/emailService', () => ({
+  EMAIL_BOOKING_SELECT: { id: true },
+  sendCheckInReminderToGuest: jest.fn(),
+  sendCheckInReminderToOwner: jest.fn(),
+  sendCheckOutReminderToOwner: jest.fn(),
+  sendReviewInvitationToGuest: jest.fn(),
+}))
+jest.mock('@/domains/notification/services/notificationService', () => ({ notifyAllOwnerAdmins: jest.fn() }))
+jest.mock('@/shared/lib/webPush', () => ({ sendPushToOwner: jest.fn() }))
+jest.mock('@/shared/lib/rateLimiter', () => ({ cleanupExpiredRateLimits: jest.fn() }))
+
+const mockDb = db as unknown as {
+  booking: { findMany: jest.Mock; count: jest.Mock; aggregate: jest.Mock }
+  $transaction: jest.Mock
+}
+
+function call(secret: string | null = 'cron-secret') {
+  return GET(
+    new NextRequest('http://localhost/api/cron/reminders', {
+      headers: secret ? { authorization: `Bearer ${secret}` } : {},
+    }),
+  )
+}
+const loggedScopes = () =>
+  (console.error as jest.Mock).mock.calls.map(([line]) => (JSON.parse(line as string) as { scope: string }).scope)
+
+beforeEach(() => {
+  jest.resetAllMocks()
+  jest.spyOn(console, 'error').mockImplementation(() => {})
+  process.env.CRON_SECRET = 'cron-secret'
+  mockDb.booking.findMany.mockResolvedValue([])
+  mockDb.$transaction.mockImplementation((queries: Promise<unknown>[]) => Promise.all(queries))
+  ;(notifyAllOwnerAdmins as jest.Mock).mockResolvedValue(undefined)
+  ;(sendPushToOwner as jest.Mock).mockResolvedValue(undefined)
+  ;(cleanupExpiredRateLimits as jest.Mock).mockResolvedValue(0)
+})
+afterEach(() => jest.useRealTimers())
+
+describe('GET /api/cron/reminders — auth (preserved)', () => {
+  it('401 with a wrong secret, doing no work', async () => {
+    const res = await call('nope')
+    expect(res.status).toBe(401)
+    expect(mockDb.booking.findMany).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/cron/reminders — failures are logged (S30)', () => {
+  it('logs a failed reminder with its scope and counts it as an error', async () => {
+    mockDb.booking.findMany.mockResolvedValueOnce([{ id: 'b1' }])
+    ;(sendCheckInReminderToGuest as jest.Mock).mockResolvedValue({ success: false, error: 'resend down' })
+    ;(sendCheckInReminderToOwner as jest.Mock).mockResolvedValue({ success: true })
+
+    const res = await call()
+
+    expect(await res.json()).toEqual({ data: { processed: 1, errors: 1 }, error: null })
+    expect(loggedScopes()).toEqual(['cron/reminders checkIn'])
+  })
+
+  it('logs a failure of the monthly summary notification/push instead of swallowing it', async () => {
+    jest.useFakeTimers({ now: new Date('2026-03-01T10:00:00') })
+    mockDb.booking.count.mockResolvedValue(0)
+    mockDb.booking.aggregate.mockResolvedValue({ _sum: { totalPrice: 0, discountAmount: 0 } })
+    ;(notifyAllOwnerAdmins as jest.Mock).mockRejectedValue(new Error('db down'))
+    ;(sendPushToOwner as jest.Mock).mockRejectedValue(new Error('push down'))
+
+    const res = await call()
+
+    expect(res.status).toBe(200)
+    expect(loggedScopes()).toEqual(['cron/reminders summary', 'cron/reminders summary'])
+  })
+})
+
+describe('GET /api/cron/reminders — monthly summary', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2026-03-01T10:00:00') }))
+
+  it('reports revenue net of discounts (total − discount) (T4b)', async () => {
+    mockDb.booking.count.mockResolvedValue(2)
+    mockDb.booking.aggregate.mockResolvedValue({ _sum: { totalPrice: 500, discountAmount: 100 } })
+
+    await call()
+
+    expect(notifyAllOwnerAdmins).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NotificationType.SYSTEM,
+        message: expect.stringContaining('€400 de receita'),
+        data: expect.objectContaining({ totalBookings: 2, totalRevenue: 400 }),
+      }),
+    )
+  })
+
+  it('pushes the summary as a SYSTEM broadcast so each owner’s notificationPrefs apply (T5-F2)', async () => {
+    mockDb.booking.count.mockResolvedValue(1)
+    mockDb.booking.aggregate.mockResolvedValue({ _sum: { totalPrice: 100, discountAmount: null } })
+
+    await call()
+
+    expect(sendPushToOwner).toHaveBeenCalledWith(
+      expect.objectContaining({ url: '/dashboard/analytics' }),
+      { type: NotificationType.SYSTEM },
+    )
+  })
+})
+
+describe('GET /api/cron/reminders — rate limit cleanup (T6)', () => {
+  it('purges expired rate-limit buckets on every run', async () => {
+    ;(cleanupExpiredRateLimits as jest.Mock).mockResolvedValue(7)
+
+    const res = await call()
+
+    expect(cleanupExpiredRateLimits).toHaveBeenCalledTimes(1)
+    expect(res.status).toBe(200)
+  })
+
+  it('logs a cleanup failure but still runs the reminders and answers 200', async () => {
+    ;(cleanupExpiredRateLimits as jest.Mock).mockRejectedValue(new Error('db down'))
+    mockDb.booking.findMany.mockResolvedValueOnce([{ id: 'b1' }])
+    ;(sendCheckInReminderToGuest as jest.Mock).mockResolvedValue({ success: true })
+    ;(sendCheckInReminderToOwner as jest.Mock).mockResolvedValue({ success: true })
+
+    const res = await call()
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ data: { processed: 2, errors: 0 }, error: null })
+    expect(loggedScopes()).toEqual(['cron/reminders rateLimitCleanup'])
+  })
+
+  it('does not purge anything for an unauthorised caller (preserved)', async () => {
+    await call('nope')
+    expect(cleanupExpiredRateLimits).not.toHaveBeenCalled()
+  })
+})

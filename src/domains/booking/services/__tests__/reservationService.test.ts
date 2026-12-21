@@ -12,6 +12,7 @@ jest.mock('@/shared/lib/db', () => ({
     property: { findUnique: jest.fn() },
     room: { findFirst: jest.fn() },
     booking: { update: jest.fn() },
+    searchEvent: { updateMany: jest.fn() },
     $transaction: jest.fn(),
   },
 }))
@@ -263,5 +264,57 @@ describe('cancelling a whole-house reservation frees the sibling rooms', () => {
     const { deleteMany } = mockTx({ ...booking, status: 'CANCELLED' }, 'CANCELLED')
     await updateReservation('b1', { ownerNotes: 'nota' })
     expect(deleteMany).not.toHaveBeenCalled()
+  })
+})
+
+// ─── SearchEvent conversion (S30) ─────────────────────────────────────────────
+
+describe('createReservation — SearchEvent conversion', () => {
+  const searchEventUpdate = () => (mockDb.searchEvent.updateMany as jest.Mock)
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockCreateEnv('DOUBLE', {
+      booking: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'b1' }),
+      },
+      roomBlockedDate: { findFirst: jest.fn().mockResolvedValue(null) },
+    })
+  })
+
+  it('marks the session\'s searches as converted and waits for the write before returning', async () => {
+    let written = false
+    searchEventUpdate().mockImplementation(async () => {
+      await new Promise((r) => setImmediate(r))
+      written = true
+    })
+
+    const booking = await createReservation({ ...input, sessionId: 's1' })
+
+    expect(booking).toEqual({ id: 'b1' })
+    expect(written).toBe(true)
+    expect(searchEventUpdate()).toHaveBeenCalledWith({
+      where: { sessionId: 's1', convertedToBooking: false, propertyId: 'prop-1' },
+      data: { convertedToBooking: true, bookingId: 'b1' },
+    })
+  })
+
+  it('still returns the booking when the conversion fails, and logs the failure with its scope', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    searchEventUpdate().mockRejectedValue(new Error('db down'))
+
+    await expect(createReservation({ ...input, sessionId: 's1' })).resolves.toEqual({ id: 'b1' })
+
+    expect(errorSpy.mock.calls.map(([line]) => JSON.parse(line as string))).toEqual([
+      expect.objectContaining({ scope: 'reservationService searchEvent conversion', message: 'db down' }),
+    ])
+    errorSpy.mockRestore()
+  })
+
+  it('does not touch SearchEvents without a sessionId (preserved)', async () => {
+    await createReservation(input)
+    expect(searchEventUpdate()).not.toHaveBeenCalled()
   })
 })

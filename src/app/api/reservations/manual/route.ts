@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 import { createManualBooking } from '@/domains/booking/services/reservationService'
 import { createNotification } from '@/domains/notification/services/notificationService'
 import { NotificationType } from '@/generated/prisma/client'
@@ -49,16 +50,22 @@ export async function POST(req: NextRequest) {
       checkOut: new Date(data.checkOut),
     })
 
-    void createNotification({
-      type:    NotificationType.BOOKING_CONFIRMED,
-      title:   'Reserva manual criada',
-      message: `Reserva manual para ${data.guestName} em ${property.title} (${booking.confirmationCode})`,
-      data:    { bookingId: booking.id },
-    }).catch((e) => console.error('[reservations/manual/POST notify]', e))
+    // The booking already exists: a failed in-app notification must not fail the request,
+    // but it is awaited so the failure is reported instead of lost.
+    try {
+      await createNotification({
+        type:    NotificationType.BOOKING_CONFIRMED,
+        title:   'Reserva manual criada',
+        message: `Reserva manual para ${data.guestName} em ${property.title} (${booking.confirmationCode})`,
+        data:    { bookingId: booking.id },
+      })
+    } catch (notifyError) {
+      logError('reservations/manual/POST notify', notifyError, { bookingId: booking.id })
+    }
 
     return NextResponse.json({ data: booking, error: null }, { status: 201 })
   } catch (error) {
-    console.error('[reservations/manual/POST]', error)
+    logError('reservations/manual/POST', error)
 
     if (error instanceof Error) {
       const msg = error.message

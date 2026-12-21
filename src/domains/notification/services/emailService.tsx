@@ -5,6 +5,12 @@ import { cookies } from 'next/headers'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from '@/i18n/config'
 import { NotificationType } from '@/generated/prisma/client'
 import { shouldEmailBookingOwner } from '@/domains/notification/services/notificationService'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import { logError } from '@/shared/lib/logger'
+import {
+  CheckInInstructionsEmail,
+  type CheckInInstructionsData,
+} from '@/domains/notification/emails/CheckInInstructionsEmail'
 import {
   Html,
   Head,
@@ -29,9 +35,12 @@ function getFrom(): string {
   return process.env.RESEND_FROM_EMAIL
 }
 
-import type { BookingWithProperty, EmailResult } from '@/domains/notification/types'
+import type { BookingWithProperty as BaseBookingWithProperty, EmailResult } from '@/domains/notification/types'
 
-export type { BookingWithProperty, EmailResult }
+/** Email booking: the base shape plus the coupon discount, so amounts show what the guest pays (S4). */
+export type BookingWithProperty = BaseBookingWithProperty & { discountAmount?: number | null }
+
+export type { EmailResult }
 
 /** Prisma select shape that satisfies BookingWithProperty */
 export const EMAIL_BOOKING_SELECT = {
@@ -47,6 +56,7 @@ export const EMAIL_BOOKING_SELECT = {
   cleaningFee: true,
   securityDeposit: true,
   totalPrice: true,
+  discountAmount: true,
   currency: true,
   property: {
     select: {
@@ -278,7 +288,7 @@ function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
               </Text>
             )}
             <Text style={{ ...styles.textSmall, fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '8px', marginTop: '4px' }}>
-              {t('bookingConfirmation.total', { total: fmtCurrency(booking.totalPrice, locale) })}
+              {t('bookingConfirmation.total', { total: fmtCurrency(getFinalPrice(booking), locale) })}
             </Text>
 
             <Hr style={styles.hr} />
@@ -343,7 +353,7 @@ function NewBookingNotificationEmail({ booking, t, locale }: EmailTemplateProps)
             <Text style={styles.label}>{t('labels.nights')}</Text>
             <Text style={styles.value}>{booking.nights}</Text>
             <Text style={styles.label}>{t('labels.total')}</Text>
-            <Text style={styles.value}>{fmtCurrency(booking.totalPrice, locale)}</Text>
+            <Text style={styles.value}>{fmtCurrency(getFinalPrice(booking), locale)}</Text>
 
             <Hr style={styles.hr} />
 
@@ -460,7 +470,7 @@ function CheckInReminderOwnerEmail({ booking, t, locale }: EmailTemplateProps) {
             <Text style={styles.label}>{t('labels.nights')}</Text>
             <Text style={styles.value}>{booking.nights}</Text>
             <Text style={styles.label}>{t('labels.totalPaid')}</Text>
-            <Text style={styles.value}>{fmtCurrency(booking.totalPrice, locale)}</Text>
+            <Text style={styles.value}>{fmtCurrency(getFinalPrice(booking), locale)}</Text>
           </Section>
           <EmailFooter note={t('common.footerOwner')} />
         </Container>
@@ -580,12 +590,12 @@ export async function sendBookingConfirmationToGuest(
       react: <BookingConfirmationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
-      console.error('[emailService] sendBookingConfirmationToGuest', error)
+      logError('emailService sendBookingConfirmationToGuest', error)
       return { success: false, error: error.message }
     }
     return { success: true }
   } catch (err) {
-    console.error('[emailService] sendBookingConfirmationToGuest', err)
+    logError('emailService sendBookingConfirmationToGuest', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }
@@ -604,7 +614,7 @@ export async function sendNewBookingNotificationToOwner(
     }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
-      console.error('[emailService] OWNER_EMAIL is not set')
+      logError('emailService', new Error('OWNER_EMAIL is not set'))
       return { success: false, error: 'OWNER_EMAIL is not set' }
     }
     const resend = getResend()
@@ -616,12 +626,12 @@ export async function sendNewBookingNotificationToOwner(
       react: <NewBookingNotificationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
-      console.error('[emailService] sendNewBookingNotificationToOwner', error)
+      logError('emailService sendNewBookingNotificationToOwner', error)
       return { success: false, error: error.message }
     }
     return { success: true }
   } catch (err) {
-    console.error('[emailService] sendNewBookingNotificationToOwner', err)
+    logError('emailService sendNewBookingNotificationToOwner', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }
@@ -644,12 +654,12 @@ export async function sendCheckInReminderToGuest(
       react: <CheckInReminderGuestEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
-      console.error('[emailService] sendCheckInReminderToGuest', error)
+      logError('emailService sendCheckInReminderToGuest', error)
       return { success: false, error: error.message }
     }
     return { success: true }
   } catch (err) {
-    console.error('[emailService] sendCheckInReminderToGuest', err)
+    logError('emailService sendCheckInReminderToGuest', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }
@@ -667,7 +677,7 @@ export async function sendCheckInReminderToOwner(
     }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
-      console.error('[emailService] OWNER_EMAIL is not set')
+      logError('emailService', new Error('OWNER_EMAIL is not set'))
       return { success: false, error: 'OWNER_EMAIL is not set' }
     }
     const resend = getResend()
@@ -683,12 +693,12 @@ export async function sendCheckInReminderToOwner(
       react: <CheckInReminderOwnerEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
-      console.error('[emailService] sendCheckInReminderToOwner', error)
+      logError('emailService sendCheckInReminderToOwner', error)
       return { success: false, error: error.message }
     }
     return { success: true }
   } catch (err) {
-    console.error('[emailService] sendCheckInReminderToOwner', err)
+    logError('emailService sendCheckInReminderToOwner', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }
@@ -706,7 +716,7 @@ export async function sendCheckOutReminderToOwner(
     }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
-      console.error('[emailService] OWNER_EMAIL is not set')
+      logError('emailService', new Error('OWNER_EMAIL is not set'))
       return { success: false, error: 'OWNER_EMAIL is not set' }
     }
     const resend = getResend()
@@ -722,12 +732,12 @@ export async function sendCheckOutReminderToOwner(
       react: <CheckOutReminderOwnerEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
-      console.error('[emailService] sendCheckOutReminderToOwner', error)
+      logError('emailService sendCheckOutReminderToOwner', error)
       return { success: false, error: error.message }
     }
     return { success: true }
   } catch (err) {
-    console.error('[emailService] sendCheckOutReminderToOwner', err)
+    logError('emailService sendCheckOutReminderToOwner', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }
@@ -750,12 +760,45 @@ export async function sendReviewInvitationToGuest(
       react: <ReviewInvitationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
     if (error) {
-      console.error('[emailService] sendReviewInvitationToGuest', error)
+      logError('emailService sendReviewInvitationToGuest', error)
       return { success: false, error: error.message }
     }
     return { success: true }
   } catch (err) {
-    console.error('[emailService] sendReviewInvitationToGuest', err)
+    logError('emailService sendReviewInvitationToGuest', err)
+    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+  }
+}
+
+/**
+ * Sends the check-in instructions (access code, wifi, arrival notes) to the guest.
+ * Triggered by the owner from the dashboard; copy follows the per-send locale.
+ */
+export async function sendCheckInInstructionsToGuest(
+  input: { guestEmail: string; data: Omit<CheckInInstructionsData, 'checkIn' | 'checkOut'> & { checkIn: Date; checkOut: Date } },
+  locale?: Locale,
+): Promise<EmailResult> {
+  try {
+    const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const data: CheckInInstructionsData = {
+      ...input.data,
+      checkIn: fmtDate(input.data.checkIn, resolvedLocale),
+      checkOut: fmtDate(input.data.checkOut, resolvedLocale),
+    }
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to: input.guestEmail,
+      subject: t('checkin.subject', { property: data.propertyTitle }),
+      react: <CheckInInstructionsEmail data={data} t={t} locale={resolvedLocale} />,
+    })
+    if (error) {
+      logError('emailService sendCheckInInstructionsToGuest', error)
+      return { success: false, error: error.message }
+    }
+    return { success: true }
+  } catch (err) {
+    logError('emailService sendCheckInInstructionsToGuest', err)
     return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
   }
 }

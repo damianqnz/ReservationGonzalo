@@ -10,6 +10,8 @@ import {
 } from '@/domains/notification/services/emailService'
 import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
+import { logError } from '@/shared/lib/logger'
+import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
 
 // ─── GET /api/cron/reminders ──────────────────────────────────────────────────
 //
@@ -20,12 +22,14 @@ import { sendPushToOwner } from '@/shared/lib/webPush'
 //   1. checkIn tomorrow + CONFIRMED → remind guest + owner
 //   2. checkOut today   + CONFIRMED → remind owner
 //   3. checkOut yesterday + COMPLETED → invite guest to leave a review
+//   4. 1st of the month → monthly summary
+//   5. purge expired rate-limit buckets (housekeeping; a failure is only logged)
 
 export async function GET(req: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
-    console.error('[cron/reminders] CRON_SECRET is not set')
+    logError('cron/reminders', new Error('CRON_SECRET is not set'))
     return NextResponse.json({ data: null, error: 'Server misconfiguration.' }, { status: 500 })
   }
 
@@ -77,11 +81,11 @@ export async function GET(req: NextRequest) {
           processed++
         } else {
           errors++
-          if (r.status === 'rejected') {
-            console.error('[cron/reminders] checkIn reminder failed', r.reason)
-          } else if (!r.value.success) {
-            console.error('[cron/reminders] checkIn reminder failed', r.value.error)
-          }
+          logError(
+            'cron/reminders checkIn',
+            r.status === 'rejected' ? r.reason : new Error(r.value.error ?? 'reminder failed'),
+            { bookingId: booking.id },
+          )
         }
       }
     }
@@ -101,7 +105,7 @@ export async function GET(req: NextRequest) {
         processed++
       } else {
         errors++
-        console.error('[cron/reminders] checkOut reminder failed', result.error)
+        logError('cron/reminders checkOut', new Error(result.error ?? 'reminder failed'), { bookingId: booking.id })
       }
     }
 
@@ -120,7 +124,7 @@ export async function GET(req: NextRequest) {
         processed++
       } else {
         errors++
-        console.error('[cron/reminders] review invitation failed', result.error)
+        logError('cron/reminders review', new Error(result.error ?? 'invitation failed'), { bookingId: booking.id })
       }
     }
 
@@ -141,37 +145,52 @@ export async function GET(req: NextRequest) {
             status:   { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
             checkIn:  { gte: lastMonthStart, lte: lastMonthEnd },
           },
-          _sum: { totalPrice: true },
+          _sum: { totalPrice: true, discountAmount: true },
         }),
       ])
 
-      const totalRevenue = revenueAgg._sum.totalPrice ?? 0
+      // Revenue is what guests paid: total − discounts (same rule as getFinalPrice)
+      const totalRevenue = Math.max(
+        0,
+        Math.round((revenueAgg._sum.totalPrice ?? 0) * 100) -
+          Math.round((revenueAgg._sum.discountAmount ?? 0) * 100),
+      ) / 100
       const monthName    = lastMonthStart.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
       const avgValue     = totalBookings > 0 ? (totalRevenue / totalBookings).toFixed(0) : '0'
 
       const summaryTitle   = `📊 Resumo do mês de ${monthName}`
       const summaryMessage = `Tiveste ${totalBookings} reserva${totalBookings !== 1 ? 's' : ''} e €${totalRevenue.toFixed(0)} de receita em ${monthName}. Valor médio por reserva: €${avgValue}.`
 
-      await Promise.allSettled([
+      const summaryResults = await Promise.allSettled([
         notifyAllOwnerAdmins({
           type:    NotificationType.SYSTEM,
           title:   summaryTitle,
           message: summaryMessage,
           data:    { month: monthName, totalBookings, totalRevenue },
         }),
-        sendPushToOwner({
-          title: summaryTitle,
-          body:  summaryMessage,
-          url:   '/dashboard/analytics',
-        }),
+        // Broadcast: each OWNER/ADMIN's notificationPrefs (systemAlerts) decide whether they get it
+        sendPushToOwner(
+          { title: summaryTitle, body: summaryMessage, url: '/dashboard/analytics' },
+          { type: NotificationType.SYSTEM },
+        ),
       ])
+      for (const r of summaryResults) {
+        if (r.status === 'rejected') logError('cron/reminders summary', r.reason)
+      }
 
       processed++
     }
 
+    // ── 5. Housekeeping: expired rate-limit buckets ───────────────────────────
+    try {
+      await cleanupExpiredRateLimits()
+    } catch (cleanupError) {
+      logError('cron/reminders rateLimitCleanup', cleanupError)
+    }
+
     return NextResponse.json({ data: { processed, errors }, error: null })
   } catch (err) {
-    console.error('[cron/reminders]', err)
+    logError('cron/reminders', err)
     return NextResponse.json(
       { data: null, error: 'Internal server error.' },
       { status: 500 },

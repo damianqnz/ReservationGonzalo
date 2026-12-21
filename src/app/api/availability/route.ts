@@ -6,10 +6,16 @@ import {
   getUnavailableDatesForRoom,
 } from '@/domains/booking/services/availabilityService'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { getClientIp } from '@/shared/lib/clientIp'
 import {
   availabilityRangeSchema,
   unavailableDatesSchema,
 } from '@/domains/booking/validations/bookingSchema'
+
+const SEARCH_EVENT_LIMIT = 60
+const SEARCH_EVENT_WINDOW_MS = 15 * 60 * 1000
 
 /**
  * GET /api/availability
@@ -55,7 +61,7 @@ export async function GET(req: NextRequest) {
         error: null,
       })
     } catch (error) {
-      console.error('[availability/GET unavailable]', error)
+      logError('availability/GET unavailable', error)
       return NextResponse.json(
         { data: null, error: 'An unexpected error occurred.' },
         { status: 500 },
@@ -95,26 +101,34 @@ export async function GET(req: NextRequest) {
     }
 
     const sessionId = req.cookies.get('rg-session-id')?.value ?? crypto.randomUUID()
-    const ipAddress = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? req.headers.get('x-real-ip') ?? undefined
+    const clientIp = getClientIp(req)
     const response = NextResponse.json({ data: { available }, error: null })
     response.cookies.set('rg-session-id', sessionId, { httpOnly: true, maxAge: 86400, path: '/' })
 
-    void Promise.allSettled([
-      db.searchEvent.create({
-        data: {
-          propertyId: propertyId ?? null,
-          roomId: roomId ?? null,
-          checkIn: startDate,
-          checkOut: endDate,
-          sessionId,
-          ipAddress: ipAddress ?? null,
-        },
-      }),
-    ])
+    // Analytics only. The write is bounded per client IP (S25): over the limit the event is
+    // dropped but the availability answer is unaffected. It is awaited so the write is not
+    // lost when the serverless function freezes after the response, and a failure is logged,
+    // never surfaced to the guest.
+    try {
+      if (await checkRateLimit(`availability:${clientIp}`, SEARCH_EVENT_LIMIT, SEARCH_EVENT_WINDOW_MS)) {
+        await db.searchEvent.create({
+          data: {
+            propertyId: propertyId ?? null,
+            roomId: roomId ?? null,
+            checkIn: startDate,
+            checkOut: endDate,
+            sessionId,
+            ipAddress: clientIp === 'unknown' ? null : clientIp,
+          },
+        })
+      }
+    } catch (eventError) {
+      logError('availability/GET searchEvent', eventError, { propertyId, roomId })
+    }
 
     return response
   } catch (error) {
-    console.error('[availability/GET range]', error)
+    logError('availability/GET range', error)
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
       { status: 500 },

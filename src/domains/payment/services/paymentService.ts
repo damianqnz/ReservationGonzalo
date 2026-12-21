@@ -6,6 +6,7 @@ import { cancelPendingReservation } from '@/domains/booking/services/reservation
 import { createNotification } from '@/domains/notification/services/notificationService'
 import { getFinalPrice, toStripeAmount } from '@/domains/pricing/services/finalPrice'
 import { sendPushToOwner } from '@/shared/lib/webPush'
+import { logError } from '@/shared/lib/logger'
 import {
   EMAIL_BOOKING_SELECT,
   sendBookingConfirmationToGuest,
@@ -190,7 +191,7 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
         if (!(await claimStripeEvent(tx, event))) return null
         return confirmInTransaction(tx, paymentIntent.id)
       })
-      if (outcome?.newlyConfirmed) await dispatchConfirmationEffects(outcome.bookingId)
+      if (outcome?.newlyConfirmed) await dispatchConfirmationEffects(outcome)
       break
     }
 
@@ -211,7 +212,7 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
   }
 }
 
-type ConfirmOutcome = { bookingId: string; newlyConfirmed: boolean }
+type ConfirmOutcome = { bookingId: string; ownerId: string; newlyConfirmed: boolean }
 
 /**
  * Check-and-update in one statement on the caller's transaction: the booking moves
@@ -229,7 +230,7 @@ async function confirmInTransaction(
 
   const booking = await tx.booking.findFirst({
     where: { paymentIntentId },
-    select: { id: true, status: true, confirmationCode: true },
+    select: { id: true, status: true, confirmationCode: true, property: { select: { ownerId: true } } },
   })
 
   if (!booking) {
@@ -240,13 +241,13 @@ async function confirmInTransaction(
     // Already confirmed → idempotent. Any other status means money arrived for a
     // booking that is no longer PENDING (e.g. expired): surface it for manual follow-up.
     if (booking.status !== BookingStatus.CONFIRMED) {
-      console.error('[paymentService] payment succeeded for a non-PENDING booking', {
-        bookingId: booking.id,
-        status: booking.status,
-        paymentIntentId,
-      })
+      logError(
+        'paymentService confirm',
+        new Error('payment succeeded for a non-PENDING booking'),
+        { bookingId: booking.id, status: booking.status, paymentIntentId },
+      )
     }
-    return { bookingId: booking.id, newlyConfirmed: false }
+    return { bookingId: booking.id, ownerId: booking.property.ownerId, newlyConfirmed: false }
   }
 
   await createNotification(
@@ -259,26 +260,36 @@ async function confirmInTransaction(
     tx,
   )
 
-  return { bookingId: booking.id, newlyConfirmed: true }
+  return { bookingId: booking.id, ownerId: booking.property.ownerId, newlyConfirmed: true }
 }
 
-/** Fire-and-forget emails/push after a confirmation commits — failure must NOT affect it. */
-async function dispatchConfirmationEffects(bookingId: string): Promise<void> {
+/**
+ * Emails + push after a confirmation commits. Awaited (so a serverless runtime does not
+ * freeze them mid-flight) but a failure is only logged — it must NOT affect the confirmation.
+ */
+async function dispatchConfirmationEffects({ bookingId, ownerId }: ConfirmOutcome): Promise<void> {
   const fullBooking = await db.booking.findUnique({
     where: { id: bookingId },
     select: EMAIL_BOOKING_SELECT,
   })
+  if (!fullBooking) return
 
-  if (fullBooking) {
-    void Promise.allSettled([
-      sendBookingConfirmationToGuest(fullBooking),
-      sendNewBookingNotificationToOwner(fullBooking),
-      sendPushToOwner({
+  const results = await Promise.allSettled([
+    sendBookingConfirmationToGuest(fullBooking),
+    sendNewBookingNotificationToOwner(fullBooking),
+    sendPushToOwner(
+      {
         title: '🎉 Nova reserva confirmada!',
         body:  `${fullBooking.guestName} reservou ${fullBooking.nights} noite${fullBooking.nights !== 1 ? 's' : ''}.`,
         url:   '/dashboard/reservations',
-      }),
-    ])
+      },
+      { type: NotificationType.BOOKING_CONFIRMED, ownerId },
+    ),
+  ])
+  for (const result of results) {
+    if (result.status === 'rejected') {
+      logError('paymentService confirmation effects', result.reason, { bookingId })
+    }
   }
 }
 
@@ -296,7 +307,7 @@ async function dispatchConfirmationEffects(bookingId: string): Promise<void> {
  */
 export async function confirmReservation(paymentIntentId: string) {
   const outcome = await db.$transaction((tx) => confirmInTransaction(tx, paymentIntentId))
-  if (outcome.newlyConfirmed) await dispatchConfirmationEffects(outcome.bookingId)
+  if (outcome.newlyConfirmed) await dispatchConfirmationEffects(outcome)
 
   return db.booking.findUnique({
     where: { id: outcome.bookingId },
