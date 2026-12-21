@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Tag, Plus, ToggleLeft, ToggleRight, Trash2, X, Check } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
+import { assertOk, errorMessage } from '@/shared/lib/feedback'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -319,26 +321,52 @@ function CreateModal({
 
 // ─── Main Client Component ─────────────────────────────────────────────────────
 
-export default function CouponsClient({ initialCoupons }: { initialCoupons: Coupon[] }) {
+interface CouponStats {
+  total: number
+  active: number
+  totalDiscount: number
+}
+
+export default function CouponsClient({
+  initialCoupons,
+  stats,
+}: {
+  initialCoupons: Coupon[]
+  /** Counters over every coupon, not just the page shown. */
+  stats: CouponStats
+}) {
   const t = useTranslations('Dashboard.coupons')
+  const tCommon = useTranslations('Dashboard.common')
   const locale = useLocale()
+  const router = useRouter()
   const [coupons, setCoupons] = useState<Coupon[]>(initialCoupons)
+  // Re-sync when the server sends a new page (navigation or router.refresh())
+  const [prevInitial, setPrevInitial] = useState(initialCoupons)
+  if (initialCoupons !== prevInitial) {
+    setPrevInitial(initialCoupons)
+    setCoupons(initialCoupons)
+  }
   const [showModal, setShowModal] = useState(false)
   const [toggling, setToggling] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
 
-  async function handleToggle(id: string) {
+  async function handleToggle(id: string, nextActive: boolean) {
     setToggling(id)
     try {
-      const res = await fetch(`/api/coupons/${id}`, { method: 'PATCH' })
-      const json = await res.json() as { data: { coupon: Coupon } | null; error: string | null }
-      if (json.data?.coupon) {
-        setCoupons((prev) =>
-          prev.map((c) => (c.id === id ? { ...c, isActive: json.data!.coupon.isActive } : c)),
-        )
-      }
-    } catch {
-      // silently fail — UI stays consistent
+      // Explicit value: a repeated or stale click can never flip it back
+      const res = await fetch(`/api/coupons/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: nextActive }),
+      })
+      await assertOk(res, t('toggleErrorFallback'))
+      setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, isActive: nextActive } : c)))
+      router.refresh() // update the stat cards
+    } catch (err) {
+      sileo.error({
+        title: t('toggleErrorTitle'),
+        description: errorMessage(err, tCommon('error')),
+      })
     } finally {
       setToggling(null)
     }
@@ -355,6 +383,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
       }
       
       setCoupons((prev) => prev.filter((c) => c.id !== id))
+      router.refresh()
       return true
     }
 
@@ -372,13 +401,10 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
     .finally(() => setDeleting(null))
   }
 
-  function handleCreated(coupon: Coupon) {
-    setCoupons((prev) => [coupon, ...prev])
+  function handleCreated() {
     setShowModal(false)
+    router.refresh() // the new coupon, the page count and the stat cards come from the server
   }
-
-  const totalDiscountGenerated = coupons.reduce((sum, c) => sum + c.totalDiscount, 0)
-  const activeCoupons = coupons.filter((c) => c.isActive).length
 
   return (
     <div className="min-h-screen bg-white/5 p-8">
@@ -404,15 +430,15 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <div className="bg-surface rounded-xl border border-white/10 p-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statTotal')}</p>
-          <p className="text-[28px] font-bold text-text-main">{coupons.length}</p>
+          <p className="text-[28px] font-bold text-text-main">{stats.total}</p>
         </div>
         <div className="bg-surface rounded-xl border border-white/10 p-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statActive')}</p>
-          <p className="text-[28px] font-bold text-emerald-400">{activeCoupons}</p>
+          <p className="text-[28px] font-bold text-emerald-400">{stats.active}</p>
         </div>
         <div className="bg-surface rounded-xl border border-white/10 p-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statDiscount')}</p>
-          <p className="text-[28px] font-bold text-primary">{formatCurrency(totalDiscountGenerated, locale)}</p>
+          <p className="text-[28px] font-bold text-primary">{formatCurrency(stats.totalDiscount, locale)}</p>
         </div>
       </div>
 
@@ -493,7 +519,7 @@ export default function CouponsClient({ initialCoupons }: { initialCoupons: Coup
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => handleToggle(c.id)}
+                            onClick={() => handleToggle(c.id, !c.isActive)}
                             disabled={toggling === c.id}
                             className="flex items-center gap-1.5 transition-opacity disabled:opacity-50"
                             title={c.isActive ? t('deactivate') : t('activate')}

@@ -14,9 +14,9 @@ jest.mock('@/shared/lib/db', () => ({
   },
 }))
 jest.mock('@/domains/pricing/services/couponService', () => ({
-  getCoupons: jest.fn(async () => []),
+  getCouponsPage: jest.fn(async () => ({ coupons: [], total: 0, page: 1, pageSize: 20, stats: { total: 0, active: 0, totalDiscount: 0 } })),
   createCoupon: jest.fn(),
-  toggleCoupon: jest.fn(async () => ({ id: 'c1', isActive: false })),
+  setCouponActive: jest.fn(async () => ({ id: 'c1', isActive: false })),
   deleteCoupon: jest.fn(),
 }))
 
@@ -30,8 +30,8 @@ beforeEach(() => {
 
 describe('ADMIN is allowed wherever OWNER is (S18)', () => {
   it.each([
-    ['coupons list', () => listCoupons()],
-    ['coupon toggle', () => toggleCoupon(new NextRequest('http://localhost/api/coupons/c1', { method: 'PATCH' }), ctx)],
+    ['coupons list', () => listCoupons(new NextRequest('http://localhost/api/coupons'))],
+    ['coupon toggle', () => toggleCoupon(new NextRequest('http://localhost/api/coupons/c1', { method: 'PATCH', body: JSON.stringify({ isActive: false }) }), ctx)],
     ['dashboard stats', () => stats()],
   ])('%s: admin and owner pass, guest gets 403, anonymous 401', async (_name, call) => {
     mockAuth.mockResolvedValue({ user: admin })

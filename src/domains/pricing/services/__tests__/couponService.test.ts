@@ -1,17 +1,31 @@
-import { applyCoupon, validateCoupon, CouponConflictError } from '../couponService'
+import { applyCoupon, validateCoupon, CouponConflictError, getCouponsPage, setCouponActive } from '../couponService'
 import { db } from '@/shared/lib/db'
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
     booking: { findUnique: jest.fn(), findFirst: jest.fn() },
-    coupon: { findFirst: jest.fn() },
+    coupon: {
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+      update: jest.fn(),
+    },
+    couponUsage: { aggregate: jest.fn() },
     $transaction: jest.fn(),
   },
 }))
 
 const mockDb = db as unknown as {
   booking: { findUnique: jest.Mock; findFirst: jest.Mock }
-  coupon: { findFirst: jest.Mock }
+  coupon: {
+    findFirst: jest.Mock
+    findUnique: jest.Mock
+    findMany: jest.Mock
+    count: jest.Mock
+    update: jest.Mock
+  }
+  couponUsage: { aggregate: jest.Mock }
   $transaction: jest.Mock
 }
 
@@ -168,5 +182,50 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(2)
     expect(state.currentUses).toBe(2)
     expect(state.usages.size).toBe(2)
+  })
+})
+
+describe('getCouponsPage (S26)', () => {
+  it('reads one page and the whole-list stats', async () => {
+    mockDb.coupon.findMany.mockResolvedValue([{ id: 'c3' }])
+    mockDb.coupon.count.mockResolvedValueOnce(25).mockResolvedValueOnce(20)
+    mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: 99.5 } })
+
+    const res = await getCouponsPage({ page: 3, pageSize: 10 })
+
+    expect(res).toEqual({
+      coupons: [{ id: 'c3' }],
+      total: 25,
+      page: 3,
+      pageSize: 10,
+      stats: { total: 25, active: 20, totalDiscount: 99.5 },
+    })
+    expect(mockDb.coupon.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 20, take: 10, orderBy: { createdAt: 'desc' } }),
+    )
+  })
+
+  it('reports zero discount when nothing was redeemed', async () => {
+    mockDb.coupon.findMany.mockResolvedValue([])
+    mockDb.coupon.count.mockResolvedValue(0)
+    mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: null } })
+    expect((await getCouponsPage({ page: 1, pageSize: 10 })).stats.totalDiscount).toBe(0)
+  })
+})
+
+describe('setCouponActive (S22)', () => {
+  it('writes the explicit value', async () => {
+    mockDb.coupon.findUnique.mockResolvedValue({ id: 'c1' })
+    mockDb.coupon.update.mockResolvedValue({ id: 'c1', isActive: true })
+
+    await setCouponActive('c1', true)
+
+    expect(mockDb.coupon.update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { isActive: true } })
+  })
+
+  it('throws "não encontrado" and writes nothing for an unknown coupon', async () => {
+    mockDb.coupon.findUnique.mockResolvedValue(null)
+    await expect(setCouponActive('x', true)).rejects.toThrow(/não encontrado/)
+    expect(mockDb.coupon.update).not.toHaveBeenCalled()
   })
 })

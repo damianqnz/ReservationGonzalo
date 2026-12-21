@@ -221,12 +221,40 @@ export async function getCoupons() {
 }
 
 /**
- * Toggles the isActive flag of a coupon.
+ * One page of coupons (same shape as `getCoupons` rows) plus stats over the
+ * whole list, so the stat cards never depend on the page being shown.
  */
-export async function toggleCoupon(id: string) {
-  const coupon = await db.coupon.findUnique({ where: { id }, select: { isActive: true } })
+export async function getCouponsPage({ page, pageSize }: { page: number; pageSize: number }) {
+  const [coupons, total, active, usage] = await Promise.all([
+    db.coupon.findMany({
+      include: {
+        usages: { select: { discount: true } },
+        _count: { select: { usages: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    db.coupon.count(),
+    db.coupon.count({ where: { isActive: true } }),
+    db.couponUsage.aggregate({ _sum: { discount: true } }),
+  ])
+  return {
+    coupons,
+    total,
+    page,
+    pageSize,
+    stats: { total, active, totalDiscount: usage._sum.discount ?? 0 },
+  }
+}
+
+/**
+ * Sets the isActive flag of a coupon to an explicit value (idempotent).
+ */
+export async function setCouponActive(id: string, isActive: boolean) {
+  const coupon = await db.coupon.findUnique({ where: { id }, select: { id: true } })
   if (!coupon) throw new Error('Cupão não encontrado.')
-  return db.coupon.update({ where: { id }, data: { isActive: !coupon.isActive } })
+  return db.coupon.update({ where: { id }, data: { isActive } })
 }
 
 /**

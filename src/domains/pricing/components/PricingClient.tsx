@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
+import { assertOk, errorMessage } from '@/shared/lib/feedback'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -196,11 +198,14 @@ export default function PricingClient({
       const res = await fetch(`/api/properties/${propertyId}/pricing/${id}?kind=seasonal`, {
         method: 'DELETE',
       })
-      if (res.ok) {
-        setSeasonalPrices((prev) => prev.filter((s) => s.id !== id))
-      }
-    } catch {
-      // silent
+      await assertOk(res, t('errors.deleteSeason'))
+      setSeasonalPrices((prev) => prev.filter((s) => s.id !== id))
+    } catch (err) {
+      // No optimistic removal: the season stays listed when the server refused
+      sileo.error({
+        title: t('errors.deleteSeason'),
+        description: errorMessage(err, t('errors.connection')),
+      })
     }
   }
 
@@ -224,11 +229,16 @@ export default function PricingClient({
         const res = await fetch(`/api/properties/${propertyId}/pricing/${rule.id}?kind=rule`, {
           method: 'DELETE',
         })
-        if (res.ok) {
-          setPricingRules((prev) => prev.filter((r) => r.type !== type))
-          setRuleValues((prev) => { const n = { ...prev }; delete n[type]; return n })
-        }
-      } catch { /* silent */ }
+        await assertOk(res, t('errors.deleteRule'))
+        setPricingRules((prev) => prev.filter((r) => r.type !== type))
+        setRuleValues((prev) => { const n = { ...prev }; delete n[type]; return n })
+      } catch (err) {
+        // The rule stays active when the server refused
+        sileo.error({
+          title: t('errors.deleteRule'),
+          description: errorMessage(err, t('errors.connection')),
+        })
+      }
       setRuleLoading(null)
     } else {
       // Activate with default values

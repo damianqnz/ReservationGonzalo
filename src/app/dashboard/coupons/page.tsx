@@ -1,20 +1,32 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
-import { getCoupons } from '@/domains/pricing/services/couponService'
+import { getCouponsPage } from '@/domains/pricing/services/couponService'
 import CouponsClient from '@/domains/pricing/components/CouponsClient'
 import { getTranslations } from 'next-intl/server'
+import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
+import PaginationLinks from '@/app/dashboard/reviews/PaginationLinks'
+
+const PAGE_SIZE = 20
 
 export async function generateMetadata() {
   const t = await getTranslations('Dashboard.coupons')
   return { title: t('metadataTitle') }
 }
 
-export default async function CouponsPage() {
+interface PageProps {
+  searchParams: Promise<{ page?: string }>
+}
+
+export default async function CouponsPage({ searchParams }: PageProps) {
   const session = await auth()
   if (!session?.user) redirect('/login')
   if (session.user.role !== 'OWNER') redirect('/dashboard')
 
-  const coupons = await getCoupons()
+  const { page } = parsePagination(
+    { page: (await searchParams).page },
+    { defaultSize: PAGE_SIZE, maxSize: PAGE_SIZE },
+  )
+  const { coupons, total, stats } = await getCouponsPage({ page, pageSize: PAGE_SIZE })
 
   // Serialize for client (Dates → ISO strings, Decimal → number)
   const serialized = coupons.map((c) => ({
@@ -33,5 +45,12 @@ export default async function CouponsPage() {
     totalDiscount: c.usages.reduce((sum, u) => sum + Number(u.discount), 0),
   }))
 
-  return <CouponsClient initialCoupons={serialized} />
+  return (
+    <>
+      <CouponsClient initialCoupons={serialized} stats={stats} />
+      <div className="px-8">
+        <PaginationLinks page={page} totalPages={pageCount(total, PAGE_SIZE)} total={total} />
+      </div>
+    </>
+  )
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { getClientIp } from '@/shared/lib/clientIp'
 import {
   validateCoupon,
   applyCoupon,
@@ -18,8 +19,7 @@ import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
  * if one already exists. A duplicate or over-limit redemption answers 409.
  */
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'unknown'
-  if (!checkRateLimit(`coupons-apply:${ip}`, 5, 10 * 60 * 1000)) {
+  if (!(await checkRateLimit(`coupons-apply:${getClientIp(req)}`, 5, 10 * 60 * 1000))) {
     return NextResponse.json(
       { data: null, error: 'Too many requests. Please try again later.' },
       { status: 429 },

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { assertOk, errorMessage } from '@/shared/lib/feedback'
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -61,11 +62,13 @@ function matchesFilter(type: string, tab: FilterTab): boolean {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 interface Props {
-  initialItems:  NotificationItem[]
-  initialUnread: number
+  initialItems:   NotificationItem[]
+  initialUnread:  number
+  initialHasMore: boolean
+  pageSize:       number
 }
 
-export default function NotificationsClient({ initialItems, initialUnread }: Props) {
+export default function NotificationsClient({ initialItems, initialUnread, initialHasMore, pageSize }: Props) {
   const t = useTranslations('Dashboard.notifications')
   const locale = useLocale()
   const router = useRouter()
@@ -74,12 +77,42 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
   const [tab,       setTab]       = useState<FilterTab>('all')
   const [markingAll, setMarkingAll] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [pageNo,      setPageNo]      = useState(1)
+  const [hasMore,     setHasMore]     = useState(initialHasMore)
+  const [loadingMore, setLoadingMore] = useState(false)
 
   const filtered = items.filter((n) => matchesFilter(n.type, tab))
 
   function timeAgo(dateStr: string): string {
     const parts = timeAgoParts(dateStr)
     return parts.count === undefined ? t(parts.key) : t(parts.key, { count: parts.count })
+  }
+
+  async function handleLoadMore() {
+    setLoadingMore(true)
+    setError(null)
+    try {
+      const nextPage = pageNo + 1
+      const res = await fetch(`/api/notifications?page=${nextPage}&pageSize=${pageSize}`)
+      const json = (await assertOk(res, t('list.loadMoreError'))) as {
+        data?: { items?: NotificationItem[]; unreadCount?: number; hasMore?: boolean }
+      } | null
+      const data = json?.data
+      if (!data || !Array.isArray(data.items)) throw new Error(t('list.loadMoreError'))
+      const fresh = data.items
+      // Skip rows already shown (new notifications shift the pages)
+      setItems((prev) => {
+        const seen = new Set(prev.map((n) => n.id))
+        return [...prev, ...fresh.filter((n) => !seen.has(n.id))]
+      })
+      setPageNo(nextPage)
+      setHasMore(data.hasMore === true)
+    } catch (err) {
+      console.error('[NotificationsClient] loadMore', err)
+      setError(errorMessage(err, t('list.loadMoreError')))
+    } finally {
+      setLoadingMore(false)
+    }
   }
 
   async function handleMarkAll() {
@@ -200,6 +233,18 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
           })
         )}
       </div>
+
+      {hasMore && (
+        <div className="mt-4 flex justify-center">
+          <button
+            onClick={handleLoadMore}
+            disabled={loadingMore}
+            className="px-4 py-2 text-sm font-medium border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-50"
+          >
+            {loadingMore ? t('list.loadingMore') : t('list.loadMore')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

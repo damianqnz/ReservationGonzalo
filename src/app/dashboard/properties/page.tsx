@@ -7,6 +7,8 @@ import PropertyManageButton from '@/domains/property/components/PropertyManageBu
 import DeletePropertyButton from '@/domains/property/components/DeletePropertyButton'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { resolveLocale, type Locale } from '@/i18n/config'
+import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
+import PaginationLinks from '@/app/dashboard/reviews/PaginationLinks'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -23,7 +25,13 @@ const STATUS_BADGE: Record<string, { key: 'active' | 'draft' | 'inactive' | 'arc
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function PropertiesPage() {
+const PAGE_SIZE = 12
+
+interface PageProps {
+  searchParams: Promise<{ page?: string }>
+}
+
+export default async function PropertiesPage({ searchParams }: PageProps) {
   const t = await getTranslations('Dashboard.properties')
   const tCommon = await getTranslations('Dashboard.common')
   const locale = resolveLocale(await getLocale())
@@ -31,40 +39,52 @@ export default async function PropertiesPage() {
   if (!session?.user) redirect('/login')
 
   const isAdmin = session.user.role === 'ADMIN'
+  const { page, skip } = parsePagination(
+    { page: (await searchParams).page },
+    { defaultSize: PAGE_SIZE, maxSize: PAGE_SIZE },
+  )
 
-  const properties = await db.property.findMany({
-    where: {
-      status: { not: PropertyStatus.ARCHIVED },
-      // ADMIN sees all properties; OWNER sees only their own
-      ...(isAdmin ? {} : { ownerId: session.user.id }),
-    },
-    select: {
-      id: true,
-      title: true,
-      slug: true,
-      type: true,
-      status: true,
-      pricePerNight: true,
-      maxGuests: true,
-      bedrooms: true,
-      bathrooms: true,
-      city: true,
-      images: {
-        where: { isCover: true },
-        select: { url: true, alt: true },
-        take: 1,
+  const where = {
+    status: { not: PropertyStatus.ARCHIVED },
+    // ADMIN sees all properties; OWNER sees only their own
+    ...(isAdmin ? {} : { ownerId: session.user.id }),
+  }
+
+  const [properties, total] = await Promise.all([
+    db.property.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        type: true,
+        status: true,
+        pricePerNight: true,
+        maxGuests: true,
+        bedrooms: true,
+        bathrooms: true,
+        city: true,
+        images: {
+          where: { isCover: true },
+          select: { url: true, alt: true },
+          take: 1,
+        },
+        bookings: {
+          where: { status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
+          select: { id: true },
+        },
+        reviews: {
+          where: { isPublished: true },
+          select: { rating: true },
+        },
       },
-      bookings: {
-        where: { status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
-        select: { id: true },
-      },
-      reviews: {
-        where: { isPublished: true },
-        select: { rating: true },
-      },
-    },
-    orderBy: { createdAt: 'asc' },
-  })
+      orderBy: { createdAt: 'asc' },
+      skip,
+      take: PAGE_SIZE,
+    }),
+    db.property.count({ where }),
+  ])
+  const totalPages = pageCount(total, PAGE_SIZE)
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -73,7 +93,7 @@ export default async function PropertiesPage() {
         <div>
           <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('listTitle')}</h2>
           <p className="text-text-muted mt-1">
-            {t('listCount', { count: properties.length })}
+            {t('listCount', { count: total })}
           </p>
         </div>
         <Link
@@ -196,6 +216,8 @@ export default async function PropertiesPage() {
           })}
         </div>
       )}
+
+      <PaginationLinks page={page} totalPages={totalPages} total={total} />
     </div>
   )
 }

@@ -1,17 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/shared/lib/authz'
-import { getCoupons, createCoupon } from '@/domains/pricing/services/couponService'
+import { getCouponsPage, createCoupon } from '@/domains/pricing/services/couponService'
+import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
 import { createCouponSchema } from '@/domains/pricing/validations/couponSchema'
 
 // ─── GET /api/coupons — owner only ───────────────────────────────────────────
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const guard = await requireRole('OWNER')
   if (!guard.ok) return guard.response
 
+  const { searchParams } = req.nextUrl
+  const { page, pageSize } = parsePagination(
+    { page: searchParams.get('page'), pageSize: searchParams.get('pageSize') },
+    { defaultSize: 20, maxSize: 100 },
+  )
+
   try {
-    const coupons = await getCoupons()
-    return NextResponse.json({ data: { coupons }, error: null })
+    const data = await getCouponsPage({ page, pageSize })
+    return NextResponse.json({ data, error: null })
   } catch (error) {
     console.error('[coupons/GET]', error)
     return NextResponse.json(

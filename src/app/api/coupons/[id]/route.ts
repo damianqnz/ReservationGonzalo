@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { requireRole } from '@/shared/lib/authz'
-import { toggleCoupon, deleteCoupon } from '@/domains/pricing/services/couponService'
+import { setCouponActive, deleteCoupon } from '@/domains/pricing/services/couponService'
 
-// ─── PATCH /api/coupons/[id] — toggle active/inactive ────────────────────────
+const setActiveSchema = z.object({ isActive: z.boolean() })
+
+// ─── PATCH /api/coupons/[id] — set active/inactive explicitly ────────────────
 
 export async function PATCH(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const guard = await requireRole('OWNER')
@@ -13,8 +16,19 @@ export async function PATCH(
 
   const { id } = await params
 
+  let body: unknown
   try {
-    const coupon = await toggleCoupon(id)
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ data: null, error: 'Invalid JSON body.' }, { status: 400 })
+  }
+  const parsed = setActiveSchema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json({ data: null, error: 'isActive must be a boolean.' }, { status: 400 })
+  }
+
+  try {
+    const coupon = await setCouponActive(id, parsed.data.isActive)
     return NextResponse.json({ data: { coupon }, error: null })
   } catch (error) {
     console.error('[coupons/[id]/PATCH]', error)

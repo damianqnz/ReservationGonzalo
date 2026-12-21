@@ -8,6 +8,8 @@ import SparklineSection from '@/domains/analytics/components/SparklineSection'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import { bookingStatusBadge } from '@/domains/booking/lib/statusBadge'
+import { netRevenue } from '@/domains/analytics/lib/revenue'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -73,7 +75,7 @@ export default async function DashboardPage() {
         status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
         checkIn: { gte: monthStart, lte: monthEnd },
       },
-      _sum: { totalPrice: true },
+      _sum: { totalPrice: true, discountAmount: true },
     }),
     // 3. Check-ins today — CONFIRMED with checkIn = today
     db.booking.count({
@@ -85,7 +87,7 @@ export default async function DashboardPage() {
     }),
   ])
 
-  const monthRevenue = monthRevenueAgg._sum.totalPrice ?? 0
+  const monthRevenue = netRevenue(monthRevenueAgg._sum)
 
   // ── Occupancy rate for current month ──────────────────────────────────────
   const propertyWhere = isAdmin ? {} : { ownerId }
@@ -123,6 +125,7 @@ export default async function DashboardPage() {
     checkOut:         true,
     status:           true,
     totalPrice:       true,
+    discountAmount:   true,
     nights:           true,
     property: { select: { title: true } },
   } as const
@@ -287,7 +290,7 @@ export default async function DashboardPage() {
                       </p>
                     </div>
                     <span className="text-xs font-bold text-text-main bg-white/5 px-2 py-1 rounded-full">
-                      {fmtCurrency(b.totalPrice, locale)}
+                      {fmtCurrency(getFinalPrice(b), locale)}
                     </span>
                   </li>
                 ))}
@@ -364,7 +367,7 @@ export default async function DashboardPage() {
                           {s.label}
                         </span>
                       </td>
-                      <td className="px-8 py-4 text-sm font-bold">{fmtCurrency(res.totalPrice, locale)}</td>
+                      <td className="px-8 py-4 text-sm font-bold">{fmtCurrency(getFinalPrice(res), locale)}</td>
                       <td className="px-8 py-4">
                         <Link
                           href={`/dashboard/reservations?search=${res.confirmationCode}`}

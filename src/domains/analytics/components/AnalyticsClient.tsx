@@ -20,7 +20,7 @@ import {
 import type { AnalyticsData } from '@/domains/analytics/types'
 import { useLocale, useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
-import { fetchAnalytics } from '@/domains/analytics/lib/dashboardApi'
+import { fetchAnalytics, fetchAnalyticsExport } from '@/domains/analytics/lib/dashboardApi'
 import { errorMessage } from '@/shared/lib/feedback'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -188,6 +188,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
   const [propertyId, setPropertyId] = useState('')
   const [loading, setLoading]     = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
   const isFirst = useRef(true)
 
   const fetchData = useCallback(async () => {
@@ -210,6 +211,27 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
     if (isFirst.current) { isFirst.current = false; return }
     fetchData()
   }, [fetchData])
+
+  async function handleExport() {
+    setExporting(true)
+    try {
+      const params = new URLSearchParams({ year: year.toString() })
+      if (propertyId) params.set('propertyId', propertyId)
+      const { blob, filename } = await fetchAnalyticsExport(params, t('exportError'))
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      sileo.error({ title: t('exportError'), description: errorMessage(err, tCommon('error')) })
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const yearOptions = [initialYear - 2, initialYear - 1, initialYear]
   const totalBookings = data.yearTotals.bookings
@@ -291,14 +313,15 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         <div className="flex items-center gap-3 flex-wrap">
           {selectors}
 
-          {/* Export button — future feature */}
+          {/* Export the current view (year + property) as CSV */}
           <button
-            disabled
-            title={t('comingSoon')}
-            className="px-4 py-2 text-sm font-semibold text-text-muted border border-white/10 rounded-lg cursor-not-allowed flex items-center gap-2"
+            type="button"
+            onClick={handleExport}
+            disabled={exporting}
+            className="px-4 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-50 flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-base">download</span>
-            {t('exportReport')}
+            {exporting ? t('exporting') : t('exportReport')}
           </button>
         </div>
       </div>

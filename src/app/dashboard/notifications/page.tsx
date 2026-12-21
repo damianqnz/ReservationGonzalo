@@ -6,6 +6,8 @@ import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
+const PAGE_SIZE = 20
+
 export default async function NotificationsPage() {
   const t = await getTranslations('Dashboard.notifications')
   const session = await auth()
@@ -14,8 +16,9 @@ export default async function NotificationsPage() {
     redirect('/dashboard')
   }
 
-  // Load first page server-side for fast initial render
-  const { items, unreadCount } = await listNotifications(session.user.id, 20)
+  // Load first page server-side for fast initial render (+1 row to know if more exist)
+  const { items: fetched, unreadCount } = await listNotifications(session.user.id, PAGE_SIZE + 1)
+  const items = fetched.slice(0, PAGE_SIZE)
 
   const serialized = items.map((n) => ({
     ...n,
@@ -33,7 +36,12 @@ export default async function NotificationsPage() {
         </p>
       </div>
 
-      <NotificationsClient initialItems={serialized} initialUnread={unreadCount} />
+      <NotificationsClient
+        initialItems={serialized}
+        initialUnread={unreadCount}
+        initialHasMore={fetched.length > PAGE_SIZE}
+        pageSize={PAGE_SIZE}
+      />
     </div>
   )
 }

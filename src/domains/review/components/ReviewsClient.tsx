@@ -20,12 +20,18 @@ import type { ReviewWithDetails } from '@/domains/review/types'
 import { Property } from '@/generated/prisma/client'
 import { sileo } from 'sileo'
 import ImportReviewModal from '@/domains/review/components/ImportReviewModal'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+
+type StatusFilter = 'pending' | 'approved' | 'rejected' | 'all'
 
 interface ReviewsClientProps {
   initialReviews: ReviewWithDetails[]
   properties: Pick<Property, 'id' | 'title'>[]
+  /** Counters over the whole scope, not just the page shown. */
+  stats: { total: number; pending: number; approved: number; rejected: number }
+  /** Current server-side filters (mirrors the URL). */
+  filters: { status: StatusFilter; propertyId: string; source: string }
 }
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -42,15 +48,14 @@ const SOURCE_KEY: Record<string, 'website' | 'airbnb' | 'booking' | 'manual'> = 
   MANUAL: 'manual',
 }
 
-export default function ReviewsClient({ initialReviews, properties }: ReviewsClientProps) {
+export default function ReviewsClient({ initialReviews, properties, stats, filters }: ReviewsClientProps) {
   const t = useTranslations('Dashboard.reviews')
   const tCommon = useTranslations('Dashboard.common')
   const locale = useLocale()
   const router = useRouter()
+  const pathname = usePathname()
   const [reviews, setReviews] = useState<ReviewWithDetails[]>(initialReviews)
-  const [filterStatus, setFilterStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('all')
-  const [filterProperty, setFilterProperty] = useState<string>('all')
-  const [filterSource, setFilterSource] = useState<string>('all')
+  const { status: filterStatus, propertyId: filterProperty, source: filterSource } = filters
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [replyingTo, setReplyingTo] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
@@ -71,34 +76,23 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
     setReviews(initialReviews)
   }
 
-  // Stats calculation
-  const stats = useMemo(() => ({
-    total: reviews.length,
-    pending: reviews.filter(r => !r.isPublished && !r.isRejected).length,
-    approved: reviews.filter(r => r.isPublished).length,
-    rejected: reviews.filter(r => r.isRejected).length,
-  }), [reviews])
-
-  // Filter logic
-  const filteredReviews = useMemo(() => {
-    return reviews.filter(r => {
-      const matchStatus = 
-        filterStatus === 'all' || 
-        (filterStatus === 'pending' && !r.isPublished && !r.isRejected) ||
-        (filterStatus === 'approved' && r.isPublished) ||
-        (filterStatus === 'rejected' && r.isRejected)
-      const matchProperty = filterProperty === 'all' || r.propertyId === filterProperty
-      const matchSource = filterSource === 'all' || r.source === filterSource
-      return matchStatus && matchProperty && matchSource
-    })
-  }, [reviews, filterStatus, filterProperty, filterSource])
+  // Filters are applied by the server (URL params); changing one goes back to page 1
+  function applyFilter(next: Partial<typeof filters>) {
+    const merged = { ...filters, ...next }
+    const sp = new URLSearchParams()
+    if (merged.status !== 'all') sp.set('status', merged.status)
+    if (merged.propertyId !== 'all') sp.set('propertyId', merged.propertyId)
+    if (merged.source !== 'all') sp.set('source', merged.source)
+    const qs = sp.toString()
+    router.push(qs ? `${pathname}?${qs}` : pathname)
+  }
 
   // Group by property
   const groupedReviews = useMemo(() => {
     const groups: Record<string, { title: string, reviews: ReviewWithDetails[], id: string }> = {}
     
     // Ensure all properties are represented if needed or just properties with reviews
-    filteredReviews.forEach(r => {
+    reviews.forEach(r => {
       if (!groups[r.propertyId]) {
         groups[r.propertyId] = { title: r.property.title, reviews: [], id: r.propertyId }
       }
@@ -106,7 +100,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
     })
     
     return Object.values(groups).sort((a, b) => a.title.localeCompare(b.title))
-  }, [filteredReviews])
+  }, [reviews])
 
   // Auto-expand properties with pending reviews
   const [prevGroupedReviews, setPrevGroupedReviews] = useState(groupedReviews)
@@ -141,6 +135,8 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
       // Update local state
       setReviews(prev => prev.map(r => r.id === id ? { ...r, ...result.data } : r))
       
+      router.refresh() // re-read the page and the stat cards
+
       if (action === 'reply') {
         setReplyingTo(null)
         setReplyText('')
@@ -206,7 +202,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
           {(['all', 'pending', 'approved', 'rejected'] as const).map((s) => (
             <button
               key={s}
-              onClick={() => setFilterStatus(s)}
+              onClick={() => applyFilter({ status: s })}
               className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
                 filterStatus === s 
                 ? 'bg-primary text-background' 
@@ -222,7 +218,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
           <div className="w-full sm:w-auto">
             <select 
               value={filterProperty}
-              onChange={(e) => setFilterProperty(e.target.value)}
+              onChange={(e) => applyFilter({ propertyId: e.target.value })}
               className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">{t('allProperties')}</option>
@@ -234,7 +230,7 @@ export default function ReviewsClient({ initialReviews, properties }: ReviewsCli
           <div className="w-full sm:w-auto">
             <select 
               value={filterSource}
-              onChange={(e) => setFilterSource(e.target.value)}
+              onChange={(e) => applyFilter({ source: e.target.value })}
               className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">{t('allSources')}</option>

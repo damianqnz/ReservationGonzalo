@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
 import NotificationPanel from '@/domains/notification/components/NotificationPanel'
 import { fetchNotifications } from '@/domains/notification/lib/notificationClient'
+import { reservationsSearchHref } from '@/app/dashboard/reservations/searchHref'
 
 const POLL_INTERVAL_MS = 30_000
 
@@ -25,6 +26,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
   const [signingOut,   setSigningOut]   = useState(false)
   const [bellOpen,     setBellOpen]     = useState(false)
   const [unread,       setUnread]       = useState(initialCount)
+  const [searchText,   setSearchText]   = useState('')
   const prevUnreadRef = useRef(initialCount)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const bellRef     = useRef<HTMLDivElement>(null)
@@ -101,6 +103,12 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
     prevUnreadRef.current = count
   }, [])
 
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault()
+    const href = reservationsSearchHref(searchText)
+    if (href) router.push(href)
+  }
+
   async function handleSignOut() {
     setSigningOut(true)
     setDropdownOpen(false)
@@ -112,16 +120,23 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
   return (
     <header className={`fixed top-0 right-0 h-16 border-b border-white/10 bg-surface/80 backdrop-blur-md flex justify-between items-center px-8 z-20 transition-all duration-300 ${collapsed ? 'left-16' : 'left-64'}`}>
       <div className="flex items-center gap-4 flex-1">
-        <div className="relative w-full max-w-md focus-within:ring-2 focus-within:ring-white/10/20 rounded-lg transition-all">
+        <form
+          role="search"
+          onSubmit={handleSearch}
+          className="relative w-full max-w-md focus-within:ring-2 focus-within:ring-white/10/20 rounded-lg transition-all"
+        >
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xl">
             search
           </span>
           <input
             className="w-full bg-white/5 border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-0"
             placeholder={t('searchPlaceholder')}
-            type="text"
+            aria-label={t('searchPlaceholder')}
+            type="search"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
           />
-        </div>
+        </form>
       </div>
 
       <div className="flex items-center gap-6">

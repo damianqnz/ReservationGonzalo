@@ -6,6 +6,7 @@
 
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import type { InventorySegment, AnalyticsData } from '@/domains/analytics/types'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -51,8 +52,8 @@ function calcAvg(arr: number[]): number {
   return Math.round((arr.reduce((s, v) => s + v, 0) / arr.length) * 10) / 10
 }
 
-function calcSegment(bookings: { totalPrice: number }[]): InventorySegment {
-  const revenue = Math.round(bookings.reduce((s, b) => s + b.totalPrice, 0))
+function calcSegment(bookings: { price: number }[]): InventorySegment {
+  const revenue = Math.round(bookings.reduce((s, b) => s + b.price, 0))
   return {
     bookings: bookings.length,
     revenue,
@@ -100,6 +101,7 @@ export async function computeAnalytics(
         checkIn:      true,
         nights:       true,
         totalPrice:   true,
+        discountAmount: true,
         status:       true,
         source:       true,
         guestCountry: true,
@@ -131,7 +133,10 @@ export async function computeAnalytics(
     }),
   ])
 
-  const revenueBookings = allBookings.filter((b) => REVENUE_STATUSES.includes(b.status))
+  // Revenue is what guests actually paid: total − coupon discount (S4)
+  const revenueBookings = allBookings
+    .filter((b) => REVENUE_STATUSES.includes(b.status))
+    .map((b) => ({ ...b, price: getFinalPrice(b) }))
 
   // ── bookingsByMonth (selected year) ────────────────────────────────────────
   const bookingsByMonth = MONTHS.map((month, i) => {
@@ -141,7 +146,7 @@ export async function computeAnalytics(
     return {
       month,
       bookings: inMonth.length,
-      revenue:  Math.round(inMonth.reduce((s, b) => s + b.totalPrice, 0)),
+      revenue:  Math.round(inMonth.reduce((s, b) => s + b.price, 0)),
     }
   })
 
@@ -152,7 +157,7 @@ export async function computeAnalytics(
     return {
       year:     y,
       bookings: inYear.length,
-      revenue:  Math.round(inYear.reduce((s, b) => s + b.totalPrice, 0)),
+      revenue:  Math.round(inYear.reduce((s, b) => s + b.price, 0)),
     }
   })
 
@@ -161,7 +166,7 @@ export async function computeAnalytics(
   for (const b of revenueBookings) {
     const m = b.checkIn.getMonth()
     monthAcc[m].bookings++
-    monthAcc[m].totalRevenue += b.totalPrice
+    monthAcc[m].totalRevenue += b.price
   }
   const topMonths = monthAcc
     .map((m, i) => ({
@@ -194,7 +199,7 @@ export async function computeAnalytics(
       title: b.property?.title ?? b.propertyId, bookings: 0, revenue: 0, nights: 0,
     }
     e.bookings++
-    e.revenue += b.totalPrice
+    e.revenue += b.price
     e.nights  += b.nights ?? 0
     propMap.set(b.propertyId, e)
   }
@@ -212,7 +217,7 @@ export async function computeAnalytics(
     const t = b.room?.type ?? 'ENTIRE_PLACE'
     const e = roomTypeMap.get(t) ?? { bookings: 0, revenue: 0 }
     e.bookings++
-    e.revenue += b.totalPrice
+    e.revenue += b.price
     roomTypeMap.set(t, e)
   }
   const byRoomType = [...roomTypeMap.entries()].map(([type, v]) => ({
@@ -237,7 +242,7 @@ export async function computeAnalytics(
     ? Math.round((revenueBookings.reduce((s, b) => s + (b.nights ?? 1), 0) / revenueBookings.length) * 10) / 10
     : 0
   const avgBookingValue = revenueBookings.length > 0
-    ? Math.round(revenueBookings.reduce((s, b) => s + b.totalPrice, 0) / revenueBookings.length)
+    ? Math.round(revenueBookings.reduce((s, b) => s + b.price, 0) / revenueBookings.length)
     : 0
   const cancellations    = allBookings.filter((b) => b.status === BookingStatus.CANCELLED).length
   const cancellationRate = allBookings.length > 0
@@ -249,10 +254,10 @@ export async function computeAnalytics(
   const revenueComparison = MONTHS.map((month, i) => {
     const curr = revenueBookings
       .filter((b) => b.checkIn.getFullYear() === year && b.checkIn.getMonth() === i)
-      .reduce((s, b) => s + b.totalPrice, 0)
+      .reduce((s, b) => s + b.price, 0)
     const prev = revenueBookings
       .filter((b) => b.checkIn.getFullYear() === prevYear && b.checkIn.getMonth() === i)
-      .reduce((s, b) => s + b.totalPrice, 0)
+      .reduce((s, b) => s + b.price, 0)
     return { month, currentYear: Math.round(curr), previousYear: Math.round(prev) }
   })
 
@@ -261,9 +266,9 @@ export async function computeAnalytics(
   const prevYrBk = revenueBookings.filter((b) => b.checkIn.getFullYear() === prevYear)
   const yearTotals = {
     bookings:     yearBk.length,
-    revenue:      Math.round(yearBk.reduce((s, b) => s + b.totalPrice, 0)),
+    revenue:      Math.round(yearBk.reduce((s, b) => s + b.price, 0)),
     prevBookings: prevYrBk.length,
-    prevRevenue:  Math.round(prevYrBk.reduce((s, b) => s + b.totalPrice, 0)),
+    prevRevenue:  Math.round(prevYrBk.reduce((s, b) => s + b.price, 0)),
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -363,7 +368,7 @@ export async function computeAnalytics(
     const propRoomBk = revenueBookings.filter(
       (b) => b.propertyId === prop.id && b.room !== null,
     )
-    const totalRevenue = propRoomBk.reduce((s, b) => s + b.totalPrice, 0)
+    const totalRevenue = propRoomBk.reduce((s, b) => s + b.price, 0)
     const totalNights  = propRoomBk.reduce((s, b) => s + (b.nights ?? 0), 0)
     const revpar = roomCount > 0
       ? Math.round((totalRevenue / (roomCount * 365)) * 100) / 100
@@ -387,7 +392,7 @@ export async function computeAnalytics(
     const s = b.source ?? 'WEBSITE'
     const e = channelMap.get(s) ?? { bookings: 0, grossRevenue: 0, totalNights: 0 }
     e.bookings++
-    e.grossRevenue += b.totalPrice
+    e.grossRevenue += b.price
     e.totalNights  += b.nights ?? 0
     channelMap.set(s, e)
   }

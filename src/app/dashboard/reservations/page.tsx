@@ -7,6 +7,7 @@ import SearchFilters from '@/domains/booking/components/SearchFilters'
 import ReservationsTable from '@/domains/booking/components/ReservationsTable'
 import AddBookingButton from '@/domains/booking/components/AddBookingButton'
 import { getTranslations } from 'next-intl/server'
+import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
 
 const PAGE_SIZE = 20
 
@@ -74,8 +75,10 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
   const search       = params.search?.trim() ?? ''
   const propertyId   = params.propertyId ?? ''
   const dateRange    = params.dateRange ?? ''
-  const page         = Math.max(1, parseInt(params.page ?? '1', 10))
-  const skip         = (page - 1) * PAGE_SIZE
+  const { page, skip } = parsePagination(
+    { page: params.page },
+    { defaultSize: PAGE_SIZE, maxSize: PAGE_SIZE },
+  )
 
   // ── Date range filter ─────────────────────────────────────────────────────
   const now = new Date()
@@ -230,7 +233,9 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
 
       <div className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
         <Suspense fallback={null}>
+          {/* key: re-mount when the topbar search changes ?search= while on this page */}
           <SearchFilters
+            key={search}
             currentStatus={statusFilter ?? ''}
             currentSearch={search}
             currentPropertyId={propertyId}

@@ -1,33 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validateCoupon } from '@/domains/pricing/services/couponService'
 import { db } from '@/shared/lib/db'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { getClientIp } from '@/shared/lib/clientIp'
 import { validateCouponSchema } from '@/domains/pricing/validations/couponSchema'
-
-// ─── Rate limiter (5 req / IP / 10 min) ──────────────────────────────────────
-
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>()
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now()
-  const WINDOW = 10 * 60 * 1000
-  const entry = rateLimitMap.get(ip)
-
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + WINDOW })
-    return false
-  }
-  if (entry.count >= 5) return true
-  entry.count++
-  return false
-}
-
-function getIp(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    req.headers.get('x-real-ip') ??
-    '127.0.0.1'
-  )
-}
 
 // ─── POST /api/coupons/validate — public ─────────────────────────────────────
 
@@ -36,7 +12,7 @@ function getIp(req: NextRequest): string {
  * Looks up the guest email from the booking (never trusted from client).
  */
 export async function POST(req: NextRequest) {
-  if (isRateLimited(getIp(req))) {
+  if (!(await checkRateLimit(`coupons-validate:${getClientIp(req)}`, 5, 10 * 60 * 1000))) {
     return NextResponse.json(
       { data: null, error: 'Demasiados pedidos. Tente novamente mais tarde.' },
       { status: 429 },

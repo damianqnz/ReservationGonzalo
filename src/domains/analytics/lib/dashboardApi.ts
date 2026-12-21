@@ -30,3 +30,18 @@ export async function fetchAnalytics(params: URLSearchParams, fallback: string):
   if (!json?.data || typeof json.data !== 'object') throw new Error(fallback)
   return json.data as AnalyticsData
 }
+
+/** GET /api/dashboard/analytics/export?<params>; resolves with the CSV blob and its filename. */
+export async function fetchAnalyticsExport(
+  params: URLSearchParams,
+  fallback: string,
+): Promise<{ blob: Blob; filename: string }> {
+  const res = await fetch(`/api/dashboard/analytics/export?${params}`)
+  if (!res.ok) {
+    await assertOk(res, fallback) // throws with the server message
+    throw new Error(fallback)
+  }
+  const disposition = res.headers.get('Content-Disposition') ?? ''
+  const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'analytics.csv'
+  return { blob: await res.blob(), filename }
+}

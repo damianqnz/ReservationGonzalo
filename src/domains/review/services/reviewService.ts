@@ -1,9 +1,38 @@
 import { db } from '@/shared/lib/db'
 import { Role, Review, Property, Booking } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
-import type { ListReviewsQuery, ReviewWithDetails } from '@/domains/review/types'
+import type { ListReviewsQuery, PaginatedReviews, ReviewWithDetails } from '@/domains/review/types'
 
-export type { ListReviewsQuery, ReviewWithDetails }
+export type { ListReviewsQuery, PaginatedReviews, ReviewWithDetails }
+
+const REVIEW_INCLUDE = {
+  property: { select: { id: true, title: true } },
+  booking: { select: { guestName: true, checkIn: true, checkOut: true } },
+} satisfies Prisma.ReviewInclude
+
+/** Owner scope + property/source filters, shared by the list and the counters. */
+function scopeWhere(query: ListReviewsQuery): Prisma.ReviewWhereInput {
+  const where: Prisma.ReviewWhereInput = {}
+
+  // Filter by owner's properties if role is OWNER
+  if (query.role === Role.OWNER) {
+    where.property = { ownerId: query.userId }
+  }
+  if (query.propertyId) {
+    where.propertyId = query.propertyId
+  }
+  if (query.source && query.source !== 'all') {
+    where.source = query.source
+  }
+  return where
+}
+
+function statusWhere(status: ListReviewsQuery['status']): Prisma.ReviewWhereInput {
+  if (status === 'pending') return { isPublished: false, isRejected: false }
+  if (status === 'approved') return { isPublished: true }
+  if (status === 'rejected') return { isRejected: true }
+  return {}
+}
 
 /**
  * Lists reviews based on filters and user role.
@@ -13,53 +42,55 @@ export type { ListReviewsQuery, ReviewWithDetails }
  */
 export async function listReviews(query: ListReviewsQuery): Promise<ReviewWithDetails[]> {
   try {
-    const where: Prisma.ReviewWhereInput = {}
-
-    // Filter by owner's properties if role is OWNER
-    if (query.role === Role.OWNER) {
-      where.property = { ownerId: query.userId }
-    }
-
-    if (query.propertyId) {
-      where.propertyId = query.propertyId
-    }
-
-    if (query.status && query.status !== 'all') {
-      if (query.status === 'pending') {
-        where.isPublished = false
-        where.isRejected = false
-      } else if (query.status === 'approved') {
-        where.isPublished = true
-      } else if (query.status === 'rejected') {
-        where.isRejected = true
-      }
-    }
-
-    if (query.source && query.source !== 'all') {
-      where.source = query.source
-    }
-
     return db.review.findMany({
-      where,
-      include: {
-        property: {
-          select: {
-            id: true,
-            title: true,
-          },
-        },
-        booking: {
-          select: {
-            guestName: true,
-            checkIn: true,
-            checkOut: true,
-          },
-        },
-      },
+      where: { ...scopeWhere(query), ...statusWhere(query.status) },
+      include: REVIEW_INCLUDE,
       orderBy: { createdAt: 'desc' },
     }) as unknown as Promise<ReviewWithDetails[]>
   } catch (error) {
     console.error('[ReviewService/listReviews]', error)
+    throw error
+  }
+}
+
+/**
+ * One page of reviews plus counters over the whole scope (owner, property and
+ * source filters, but not the status filter) so the stat cards never depend on
+ * the page being shown.
+ */
+export async function listReviewsPaginated(
+  query: ListReviewsQuery & { page: number; pageSize: number },
+): Promise<PaginatedReviews> {
+  try {
+    const scope = scopeWhere(query)
+    const [reviews, total, pending, approved, rejected] = await Promise.all([
+      db.review.findMany({
+        where: { ...scope, ...statusWhere(query.status) },
+        include: REVIEW_INCLUDE,
+        orderBy: { createdAt: 'desc' },
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }) as unknown as Promise<ReviewWithDetails[]>,
+      db.review.count({ where: scope }),
+      db.review.count({ where: { ...scope, ...statusWhere('pending') } }),
+      db.review.count({ where: { ...scope, ...statusWhere('approved') } }),
+      db.review.count({ where: { ...scope, ...statusWhere('rejected') } }),
+    ])
+
+    const filteredTotal =
+      query.status && query.status !== 'all'
+        ? { pending, approved, rejected }[query.status]
+        : total
+
+    return {
+      reviews,
+      total: filteredTotal,
+      page: query.page,
+      pageSize: query.pageSize,
+      stats: { total, pending, approved, rejected },
+    }
+  } catch (error) {
+    console.error('[ReviewService/listReviewsPaginated]', error)
     throw error
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { isAdmin, requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
+import { netRevenue } from '@/domains/analytics/lib/revenue'
 
 const DAY_MS = 86_400_000
 
@@ -28,7 +29,7 @@ export async function GET() {
         db.booking.count({ where: { property: ownerFilter, status: BookingStatus.CONFIRMED } }),
         db.booking.aggregate({
           where: { property: ownerFilter, paymentStatus: PaymentStatus.PAID },
-          _sum: { totalPrice: true },
+          _sum: { totalPrice: true, discountAmount: true },
         }),
         db.property.findMany({ where: ownerFilter, select: { id: true } }),
       ])
@@ -65,7 +66,7 @@ export async function GET() {
         totalBookings,
         pendingBookings,
         confirmedBookings,
-        totalRevenue: revenueAgg._sum.totalPrice ?? 0,
+        totalRevenue: netRevenue(revenueAgg._sum),
         occupancyRate,
         upcomingCheckIns,
         propertyCount: properties.length,
