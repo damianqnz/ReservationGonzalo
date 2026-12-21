@@ -31,9 +31,16 @@ const mockDb = db as unknown as {
 
 function makeTx(overrides: Record<string, jest.Mock> = {}) {
   const tx = {
-    couponUsage: { create: jest.fn().mockResolvedValue({ id: 'usage-1' }) },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    couponUsage: {
+      create: jest.fn().mockResolvedValue({ id: 'usage-1' }),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     coupon: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
-    booking: { update: jest.fn().mockResolvedValue({}) },
+    booking: {
+      update: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
     ...overrides,
   }
   mockDb.$transaction.mockImplementation((fn: (t: unknown) => unknown) => fn(tx))
@@ -182,6 +189,117 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(2)
     expect(state.currentUses).toBe(2)
     expect(state.usages.size).toBe(2)
+  })
+})
+
+describe('applyCoupon — FIRST_BOOKING eligibility inside the transaction (S5 follow-up)', () => {
+  const FIRST_MESSAGE = 'Este cupão é apenas para a primeira reserva.'
+
+  beforeEach(() => {
+    jest.useFakeTimers().setSystemTime(new Date('2026-12-21T10:00:00.000Z'))
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: null, type: 'FIRST_BOOKING' })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('takes the per-email advisory lock as the first statement of the transaction, before any read or write', async () => {
+    const tx = makeTx()
+    const order: string[] = []
+    tx.$executeRaw.mockImplementation(async (_s: TemplateStringsArray, ...v: unknown[]) => {
+      order.push(`lock:${v[0]}`)
+      return 1
+    })
+    tx.booking.findFirst.mockImplementation(async () => (order.push('booking-check'), null))
+    tx.couponUsage.findFirst.mockImplementation(async () => (order.push('usage-check'), null))
+    tx.couponUsage.create.mockImplementation(async () => (order.push('insert'), { id: 'u' }))
+
+    await applyCoupon('FIRST', 'b1', 'Ana@Example.COM', 20)
+
+    expect(order[0]).toBe('lock:coupon-first-booking:ana@example.com')
+    expect(tx.$executeRaw.mock.calls[0][0].join('?')).toMatch(
+      /pg_advisory_xact_lock\(hashtext\(\?\)\)/,
+    )
+    expect(order.indexOf('insert')).toBeGreaterThan(order.indexOf('booking-check'))
+    expect(order.indexOf('insert')).toBeGreaterThan(order.indexOf('usage-check'))
+  })
+
+  it('applies the coupon when the guest has no confirmed booking and no other first-booking usage', async () => {
+    const tx = makeTx()
+
+    await expect(applyCoupon('FIRST', 'b1', 'ana@example.com', 20)).resolves.toEqual({ id: 'usage-1' })
+
+    expect(tx.booking.findFirst).toHaveBeenCalledWith({
+      where: {
+        guestEmail: { equals: 'ana@example.com', mode: 'insensitive' },
+        status: { in: ['CONFIRMED', 'COMPLETED'] },
+      },
+      select: { id: true },
+    })
+    expect(tx.couponUsage.findFirst).toHaveBeenCalledWith({
+      where: {
+        bookingId: { not: 'b1' },
+        guestEmail: { equals: 'ana@example.com', mode: 'insensitive' },
+        coupon: { type: 'FIRST_BOOKING' },
+        booking: {
+          OR: [
+            { status: { in: ['CONFIRMED', 'COMPLETED'] } },
+            { status: 'PENDING', expiresAt: { gt: new Date('2026-12-21T10:00:00.000Z') } },
+          ],
+        },
+      },
+      select: { id: true },
+    })
+    expect(tx.booking.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects with 409 and the first-booking message when the email already has a CONFIRMED/COMPLETED booking', async () => {
+    const tx = makeTx()
+    tx.booking.findFirst.mockResolvedValue({ id: 'old' })
+
+    const err = await applyCoupon('FIRST', 'b1', 'ana@example.com', 20).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(CouponConflictError)
+    expect((err as CouponConflictError).status).toBe(409)
+    expect((err as CouponConflictError).message).toBe(FIRST_MESSAGE)
+    expect(tx.couponUsage.create).not.toHaveBeenCalled()
+    expect(tx.coupon.updateMany).not.toHaveBeenCalled()
+    expect(tx.booking.update).not.toHaveBeenCalled()
+  })
+
+  it('rejects with 409 and the first-booking message when the email already redeemed a first-booking coupon on another booking', async () => {
+    const tx = makeTx()
+    tx.couponUsage.findFirst.mockResolvedValue({ id: 'usage-other' })
+
+    const err = await applyCoupon('FIRST', 'b2', 'ana@example.com', 20).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(CouponConflictError)
+    expect((err as CouponConflictError).status).toBe(409)
+    expect((err as CouponConflictError).message).toBe(FIRST_MESSAGE)
+    expect(tx.couponUsage.create).not.toHaveBeenCalled()
+    expect(tx.coupon.updateMany).not.toHaveBeenCalled()
+    expect(tx.booking.update).not.toHaveBeenCalled()
+  })
+
+  it('does not lock or run the first-booking checks for other coupon types', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: null, type: 'PERCENTAGE' })
+    const tx = makeTx()
+
+    await applyCoupon('SAVE10', 'b1', 'ana@example.com', 20)
+
+    expect(tx.$executeRaw).not.toHaveBeenCalled()
+    expect(tx.booking.findFirst).not.toHaveBeenCalled()
+    expect(tx.couponUsage.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('still maps a duplicate use of the same booking (P2002) to 409 "Coupon already applied"', async () => {
+    const tx = makeTx()
+    tx.couponUsage.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }))
+
+    const err = await applyCoupon('FIRST', 'b1', 'ana@example.com', 20).catch((e: unknown) => e)
+
+    expect((err as CouponConflictError).message).toBe('Coupon already applied')
   })
 })
 

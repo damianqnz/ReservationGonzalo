@@ -39,6 +39,8 @@ function buildDescription(type: CouponType, discountValue: number, custom?: stri
   return `Desconto de ${discountValue}%`
 }
 
+const FIRST_BOOKING_ONLY_MESSAGE = 'Este cupão é apenas para a primeira reserva.'
+
 // ─── Service functions ────────────────────────────────────────────────────────
 
 /**
@@ -89,6 +91,7 @@ export async function validateCoupon(
     }
 
   // FIRST_BOOKING: guest must have no prior confirmed/completed bookings
+  // (pre-check only; applyCoupon re-checks it atomically under a per-email lock)
   if (coupon.type === CouponType.FIRST_BOOKING) {
     const prior = await db.booking.findFirst({
       where: {
@@ -97,7 +100,7 @@ export async function validateCoupon(
       },
       select: { id: true },
     })
-    if (prior) return { valid: false, error: 'Este cupão é apenas para a primeira reserva.' }
+    if (prior) return { valid: false, error: FIRST_BOOKING_ONLY_MESSAGE }
   }
 
   const discount = calculateDiscount(coupon.type, coupon.discountValue, booking.totalPrice)
@@ -129,8 +132,11 @@ function isUniqueViolation(error: unknown): boolean {
  * Atomically applies a coupon to a booking in one transaction:
  * inserts the CouponUsage (unique per booking), claims one redemption with a
  * conditional update (`currentUses < maxUses`) and sets discountAmount on Booking.
+ * FIRST_BOOKING coupons first take a per-email advisory lock and re-check eligibility,
+ * so two simultaneous redemptions for the same guest cannot both succeed.
  *
- * @throws {CouponConflictError} 409 — booking already has a coupon, or the coupon hit its limit.
+ * @throws {CouponConflictError} 409 — booking already has a coupon, the coupon hit its
+ *   limit, or (FIRST_BOOKING) the guest already holds or used a first-booking coupon.
  */
 export async function applyCoupon(
   code: string,
@@ -140,12 +146,44 @@ export async function applyCoupon(
 ) {
   const coupon = await db.coupon.findFirst({
     where: { code: { equals: code, mode: 'insensitive' } },
-    select: { id: true, maxUses: true },
+    select: { id: true, maxUses: true, type: true },
   })
   if (!coupon) throw new Error('Cupão não encontrado.')
 
   try {
     return await db.$transaction(async (tx) => {
+      if (coupon.type === CouponType.FIRST_BOOKING) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon-first-booking:${guestEmail.toLowerCase()}`}))`
+
+        const emailFilter = { equals: guestEmail, mode: 'insensitive' as const }
+        const priorBooking = await tx.booking.findFirst({
+          where: {
+            guestEmail: emailFilter,
+            status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
+          },
+          select: { id: true },
+        })
+        const priorRedemption = await tx.couponUsage.findFirst({
+          where: {
+            bookingId: { not: bookingId },
+            guestEmail: emailFilter,
+            coupon: { type: CouponType.FIRST_BOOKING },
+            // Only a booking that still holds the coupon blocks: confirmed/completed, or
+            // pending inside its payment hold. Expired holds and cancellations release it.
+            booking: {
+              OR: [
+                { status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] } },
+                { status: BookingStatus.PENDING, expiresAt: { gt: new Date() } },
+              ],
+            },
+          },
+          select: { id: true },
+        })
+        if (priorBooking || priorRedemption) {
+          throw new CouponConflictError(FIRST_BOOKING_ONLY_MESSAGE)
+        }
+      }
+
       const usage = await tx.couponUsage.create({
         data: { couponId: coupon.id, bookingId, guestEmail, discount },
       })
