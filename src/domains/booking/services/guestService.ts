@@ -1,5 +1,4 @@
 import { db } from '@/shared/lib/db'
-import { BookingStatus } from '@/generated/prisma/client'
 import type { GuestBooking } from '@/domains/booking/types'
 
 /** Fields exposed to guests — never includes ownerId, owner data, paymentIntentId, ownerNotes */
@@ -59,20 +58,21 @@ export async function findGuestBookingByCode(
 }
 
 /**
- * Finds all bookings for a guest email.
- * Excludes CANCELLED bookings.
+ * Finds a booking by confirmation code, only when it belongs to the given email
+ * (case-insensitive). The guest portal lookup needs both, so an email alone never
+ * lists bookings.
  */
-export async function findGuestBookingsByEmail(
-  email: string
-): Promise<GuestBooking[]> {
-  return db.booking.findMany({
+export async function findGuestBookingByEmailAndCode(
+  email: string,
+  code: string
+): Promise<GuestBooking | null> {
+  return db.booking.findFirst({
     where: {
+      confirmationCode: code,
       guestEmail: { equals: email, mode: 'insensitive' },
-      status: { notIn: [BookingStatus.CANCELLED] },
     },
     select: guestBookingSelect,
-    orderBy: { checkIn: 'desc' },
-  }) as Promise<GuestBooking[]>
+  }) as Promise<GuestBooking | null>
 }
 
 /**

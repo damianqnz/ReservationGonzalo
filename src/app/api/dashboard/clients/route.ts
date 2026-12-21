@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole, resolvePropertyFilter } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
 import { listClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
@@ -39,13 +39,9 @@ function toYMD(date: Date): string {
 // ─── GET /api/dashboard/clients ───────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const sp = Object.fromEntries(new URL(req.url).searchParams.entries())
   const parsed = listClientsQuerySchema.safeParse(sp)
@@ -57,21 +53,12 @@ export async function GET(req: NextRequest) {
   }
 
   const { search, country, marketing, propertyId, period } = parsed.data
-  const isAdmin = session.user.role === 'ADMIN'
 
   try {
-    // ── Resolve property scope ──────────────────────────────────────────────
-    let propertyIds: string[] | undefined
-
-    if (!isAdmin) {
-      const props = await db.property.findMany({
-        where: { ownerId: session.user.id },
-        select: { id: true },
-      })
-      propertyIds = props.map((p) => p.id)
-      if (propertyIds.length === 0) {
-        return NextResponse.json({ data: [], total: 0, error: null })
-      }
+    // ── Resolve property scope (a requested propertyId can only narrow it) ──
+    const propertyFilter = await resolvePropertyFilter(user, propertyId)
+    if (!propertyFilter) {
+      return NextResponse.json({ data: [], total: 0, error: null })
     }
 
     // ── Build WHERE clause ──────────────────────────────────────────────────
@@ -79,8 +66,7 @@ export async function GET(req: NextRequest) {
 
     const where = {
       status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
-      ...(propertyIds ? { propertyId: { in: propertyIds } } : {}),
-      ...(propertyId  ? { propertyId } : {}),
+      ...propertyFilter,
       ...(country     ? { guestCountry: country } : {}),
       ...(marketing !== undefined
         ? { acceptedMarketing: marketing === 'true' }

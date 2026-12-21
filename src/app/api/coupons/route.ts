@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { getCoupons, createCoupon } from '@/domains/pricing/services/couponService'
 import { createCouponSchema } from '@/domains/pricing/validations/couponSchema'
 
 // ─── GET /api/coupons — owner only ───────────────────────────────────────────
 
 export async function GET() {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
 
   try {
     const coupons = await getCoupons()
@@ -29,13 +24,8 @@ export async function GET() {
 // ─── POST /api/coupons — owner only ──────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
 
   let body: unknown
   try {

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { auth } from '@/shared/lib/auth'
+import { requireRole, requireSession } from '@/shared/lib/authz'
 import { listRoomImages, createRoomImage } from '@/domains/room/services/roomService'
 import { createRoomImageSchema } from '@/domains/room/validations/roomSchema'
 
@@ -9,13 +9,9 @@ export async function POST(
   { params }: { params: Promise<{ roomId: string }> }
 ) {
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
+    const { user } = guard
 
     const { roomId } = await params
     const body = await req.json()
@@ -24,8 +20,8 @@ export async function POST(
     const result = await createRoomImage(
       roomId,
       validated,
-      session.user.id,
-      session.user.role
+      user.id,
+      user.role
     )
     if (result.error) {
       return NextResponse.json({ data: null, error: result.error }, { status: result.status })
@@ -48,10 +44,8 @@ export async function GET(
   { params }: { params: Promise<{ roomId: string }> }
 ) {
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Unauthorized' }, { status: 401 })
-    }
+    const guard = await requireSession()
+    if (!guard.ok) return guard.response
 
     const { roomId } = await params
     const result = await listRoomImages(roomId)

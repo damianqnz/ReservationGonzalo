@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import {
-  findGuestBookingByCode,
-  findGuestBookingsByEmail,
+  findGuestBookingByEmailAndCode,
   logGuestAccess,
 } from '@/domains/booking/services/guestService'
 import { guestLookupSchema } from '@/domains/booking/validations/bookingSchema'
@@ -32,39 +31,29 @@ export async function GET(req: NextRequest) {
 
   const { email, code } = parsed.data
 
+  // The email alone (or the code alone) must never reveal bookings
+  if (!email || !code) {
+    return NextResponse.json(
+      { data: null, error: 'email and code are required.' },
+      { status: 400 }
+    )
+  }
+
   try {
-    if (code) {
-      const booking = await findGuestBookingByCode(code)
+    const booking = await findGuestBookingByEmailAndCode(email, code)
 
-      if (!booking) {
-        return NextResponse.json({ data: [], error: null })
-      }
-
-      await logGuestAccess({
-        email: booking.guestEmail,
-        confirmationCode: code,
-        bookingId: booking.id,
-        ipAddress: ip,
-      })
-
-      return NextResponse.json({ data: [booking], error: null })
+    if (!booking) {
+      return NextResponse.json({ data: [], error: null })
     }
 
-    const bookings = await findGuestBookingsByEmail(email!)
+    await logGuestAccess({
+      email: booking.guestEmail,
+      confirmationCode: code,
+      bookingId: booking.id,
+      ipAddress: ip,
+    })
 
-    if (bookings.length > 0) {
-      await Promise.allSettled(
-        bookings.map((b) =>
-          logGuestAccess({
-            email: email!,
-            bookingId: b.id,
-            ipAddress: ip,
-          })
-        )
-      )
-    }
-
-    return NextResponse.json({ data: bookings, error: null })
+    return NextResponse.json({ data: [booking], error: null })
   } catch (error) {
     console.error('[GET /api/guest/bookings]', error)
     return NextResponse.json(

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole, resolvePropertyFilter } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
 import { format } from 'date-fns'
+import { CSV_BOM, csvRow } from '@/app/api/dashboard/_lib/csv'
 import { exportClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
 
 // ─── Country names (PT locale) ────────────────────────────────────────────────
@@ -35,31 +36,29 @@ function toYMD(date: Date): string {
   return date.toISOString().split('T')[0]
 }
 
-// ─── CSV helpers ──────────────────────────────────────────────────────────────
+// ─── CSV ──────────────────────────────────────────────────────────────────────
 
-function csvCell(value: string | number | null | undefined): string {
-  const str = String(value ?? '')
-  // Escape double quotes, wrap in quotes if contains comma/quote/newline
-  if (str.includes('"') || str.includes(',') || str.includes('\n')) {
-    return `"${str.replace(/"/g, '""')}"`
-  }
-  return str
-}
+const CSV_HEADERS = ['Nome', 'Email', 'Telefone', 'País', 'Canal', 'Reservas',
+                     'Total Gasto (EUR)', 'Primeira Reserva', 'Última Reserva', 'Aceitou Marketing']
 
-function csvRow(cells: (string | number | null | undefined)[]): string {
-  return cells.map(csvCell).join(',')
+function csvResponse(dataRows: string[]): NextResponse {
+  const csv = CSV_BOM + [CSV_HEADERS.join(','), ...dataRows].join('\r\n') + '\r\n'
+  const filename = `clientes-${format(new Date(), 'yyyy-MM-dd')}.csv`
+  return new NextResponse(csv, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+    },
+  })
 }
 
 // ─── GET /api/dashboard/clients/export ────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const sp = Object.fromEntries(new URL(req.url).searchParams.entries())
   const parsed = exportClientsQuerySchema.safeParse(sp)
@@ -71,35 +70,18 @@ export async function GET(req: NextRequest) {
   }
 
   const { search, country, marketing, propertyId, period } = parsed.data
-  const isAdmin = session.user.role === 'ADMIN'
 
   try {
-    // ── Resolve property scope ──────────────────────────────────────────────
-    let propertyIds: string[] | undefined
-
-    if (!isAdmin) {
-      const props = await db.property.findMany({
-        where: { ownerId: session.user.id },
-        select: { id: true },
-      })
-      propertyIds = props.map((p) => p.id)
-      if (propertyIds.length === 0) {
-        return new NextResponse('Nome,Email,Telefone,País,Canal,Reservas,Total Gasto (EUR),Primeira Reserva,Última Reserva,Aceitou Marketing\r\n', {
-          headers: {
-            'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': `attachment; filename="clientes-${format(new Date(), 'yyyy-MM-dd')}.csv"`,
-          },
-        })
-      }
-    }
+    // ── Resolve property scope (a requested propertyId can only narrow it) ──
+    const propertyFilter = await resolvePropertyFilter(user, propertyId)
+    if (!propertyFilter) return csvResponse([])
 
     // ── Build WHERE clause ──────────────────────────────────────────────────
     const cutoff = periodStart(period)
 
     const where = {
       status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
-      ...(propertyIds ? { propertyId: { in: propertyIds } } : {}),
-      ...(propertyId  ? { propertyId } : {}),
+      ...propertyFilter,
       ...(country     ? { guestCountry: country } : {}),
       ...(marketing !== undefined
         ? { acceptedMarketing: marketing === 'true' }
@@ -192,13 +174,8 @@ export async function GET(req: NextRequest) {
         return { ...rest, primarySource }
       })
 
-    // ── Build CSV ───────────────────────────────────────────────────────────
-    const headers = ['Nome', 'Email', 'Telefone', 'País', 'Canal', 'Reservas',
-                     'Total Gasto (EUR)', 'Primeira Reserva', 'Última Reserva', 'Aceitou Marketing']
-
-    const rows = [
-      headers.join(','),
-      ...clients.map((c) =>
+    return csvResponse(
+      clients.map((c) =>
         csvRow([
           c.guestName,
           c.guestEmail,
@@ -212,18 +189,7 @@ export async function GET(req: NextRequest) {
           c.acceptedMarketing ? 'Sim' : 'Não',
         ]),
       ),
-    ]
-
-    const csv = rows.join('\r\n') + '\r\n'
-    const filename = `clientes-${format(new Date(), 'yyyy-MM-dd')}.csv`
-
-    return new NextResponse(csv, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/csv; charset=utf-8',
-        'Content-Disposition': `attachment; filename="${filename}"`,
-      },
-    })
+    )
   } catch (error) {
     console.error('[dashboard/clients/export/GET]', error)
     return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })

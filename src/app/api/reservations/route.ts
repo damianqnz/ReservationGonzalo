@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { auth } from '@/shared/lib/auth'
+import { isAdmin, requireRole } from '@/shared/lib/authz'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import {
   createReservation,
@@ -14,19 +14,15 @@ import {
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   try {
     const { searchParams } = new URL(req.url)
     const filters = listReservationsQuerySchema.parse(Object.fromEntries(searchParams))
 
-    const reservations = await listReservations(filters)
+    const reservations = await listReservations(filters, isAdmin(user) ? null : user.id)
 
     return NextResponse.json({
       data: reservations,

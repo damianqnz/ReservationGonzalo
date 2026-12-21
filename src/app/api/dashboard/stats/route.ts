@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { isAdmin, requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 
@@ -8,15 +8,11 @@ const DAY_MS = 86_400_000
 // ─── GET /api/dashboard/stats ─────────────────────────────────────────────────
 
 export async function GET() {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
 
-  const ownerId = session.user.id
+  // ADMIN sees every property; an owner only their own
+  const ownerFilter = isAdmin(guard.user) ? {} : { ownerId: guard.user.id }
 
   try {
     const now = new Date()
@@ -27,19 +23,19 @@ export async function GET() {
 
     const [totalBookings, pendingBookings, confirmedBookings, revenueAgg, properties] =
       await db.$transaction([
-        db.booking.count({ where: { property: { ownerId } } }),
-        db.booking.count({ where: { property: { ownerId }, status: BookingStatus.PENDING } }),
-        db.booking.count({ where: { property: { ownerId }, status: BookingStatus.CONFIRMED } }),
+        db.booking.count({ where: { property: ownerFilter } }),
+        db.booking.count({ where: { property: ownerFilter, status: BookingStatus.PENDING } }),
+        db.booking.count({ where: { property: ownerFilter, status: BookingStatus.CONFIRMED } }),
         db.booking.aggregate({
-          where: { property: { ownerId }, paymentStatus: PaymentStatus.PAID },
+          where: { property: ownerFilter, paymentStatus: PaymentStatus.PAID },
           _sum: { totalPrice: true },
         }),
-        db.property.findMany({ where: { ownerId }, select: { id: true } }),
+        db.property.findMany({ where: ownerFilter, select: { id: true } }),
       ])
 
     const occupancyBookings = await db.booking.findMany({
       where: {
-        property: { ownerId },
+        property: ownerFilter,
         status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
         checkIn: { lt: monthEnd },
         checkOut: { gt: monthStart },
@@ -58,7 +54,7 @@ export async function GET() {
 
     const upcomingCheckIns = await db.booking.count({
       where: {
-        property: { ownerId },
+        property: ownerFilter,
         status: BookingStatus.CONFIRMED,
         checkIn: { gte: now, lte: weekFromNow },
       },

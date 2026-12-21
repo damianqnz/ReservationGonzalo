@@ -250,11 +250,16 @@ export async function createReservation(input: CreateReservationInput) {
 }
 
 /**
- * Lists reservations with optional filters.
+ * Lists reservations with optional filters, always scoped to the caller:
+ * `ownerId` restricts to that owner's properties, `null` means unscoped (ADMIN).
  */
-export async function listReservations(filters: { propertyId?: string; guestEmail?: string; status?: BookingStatus }) {
+export async function listReservations(
+  filters: { propertyId?: string; guestEmail?: string; status?: BookingStatus },
+  ownerId: string | null,
+) {
   return db.booking.findMany({
     where: {
+      ...(ownerId && { property: { ownerId } }),
       ...(filters.propertyId && { propertyId: filters.propertyId }),
       ...(filters.guestEmail && { guestEmail: filters.guestEmail }),
       ...(filters.status && { status: filters.status }),
@@ -266,10 +271,11 @@ export async function listReservations(filters: { propertyId?: string; guestEmai
 
 /**
  * Retrieves a reservation by ID with its details.
+ * With `ownerId`, only a booking of that owner's properties is returned (otherwise null).
  */
-export async function getReservation(id: string) {
-  return db.booking.findUnique({
-    where: { id },
+export async function getReservation(id: string, ownerId?: string) {
+  return db.booking.findFirst({
+    where: { id, ...(ownerId && { property: { ownerId } }) },
     select: BOOKING_SELECT,
   })
 }

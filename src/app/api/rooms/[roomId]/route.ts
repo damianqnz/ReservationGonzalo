@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { updateRoom, deleteRoom } from '@/domains/room/services/roomService'
 import { updateRoomSchema } from '@/domains/room/validations/roomSchema'
 
@@ -9,13 +9,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ roomId: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { roomId } = await params
 
@@ -34,7 +30,7 @@ export async function PATCH(
     )
   }
 
-  const result = await updateRoom(roomId, parsed.data, session.user.id, session.user.role)
+  const result = await updateRoom(roomId, parsed.data, user.id, user.role)
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
   }
@@ -47,17 +43,13 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ roomId: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { roomId } = await params
 
-  const result = await deleteRoom(roomId, session.user.id, session.user.role)
+  const result = await deleteRoom(roomId, user.id, user.role)
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
   }

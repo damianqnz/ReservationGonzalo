@@ -25,6 +25,9 @@ function getRoleForEmail(email: string): Role {
   return Role.GUEST
 }
 
+/** The role in the JWT is re-read from the DB at most this often (bounded staleness). */
+const ROLE_REFRESH_MS = 5 * 60 * 1000
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
   session: { strategy: 'jwt' },
@@ -101,12 +104,35 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
      * Persists id, role, and email into the JWT on first sign-in.
      * For Credentials: user comes from authorize() with DB role.
      * For Google OAuth: user comes from PrismaAdapter with DB role.
+     *
+     * On later calls the role is re-read from the DB once ROLE_REFRESH_MS has passed,
+     * so a demotion or deletion takes effect without waiting for the token to expire.
+     * Returning null ends the session (user deleted).
      */
     async jwt({ token, user }) {
+      const now = Date.now()
       if (user) {
         token.id = user.id
         token.role = (user as { role?: string }).role
         token.email = user.email
+        token.roleCheckedAt = now
+        return token
+      }
+
+      const checkedAt = typeof token.roleCheckedAt === 'number' ? token.roleCheckedAt : 0
+      if (token.id && now - checkedAt >= ROLE_REFRESH_MS) {
+        try {
+          const current = await db.user.findUnique({
+            where: { id: token.id as string },
+            select: { role: true },
+          })
+          if (!current) return null
+          token.role = current.role
+          token.roleCheckedAt = now
+        } catch (error) {
+          // Keep the current role and retry on the next call
+          console.error('[auth/jwt role refresh]', error)
+        }
       }
       return token
     },

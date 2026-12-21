@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { assertBlockedDateAccess, requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 
 /** DELETE /api/calendar/block/[id]?type=property|room */
@@ -7,16 +7,14 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
 
   const { id } = await params
-  const type = new URL(req.url).searchParams.get('type') ?? 'property'
+  const type = new URL(req.url).searchParams.get('type') === 'room' ? 'room' : 'property'
+
+  const access = await assertBlockedDateAccess(guard.user, id, type)
+  if (!access.ok) return access.response
 
   try {
     if (type === 'room') {

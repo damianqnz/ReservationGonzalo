@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { createManualBooking } from '@/domains/booking/services/reservationService'
 import { createNotification } from '@/domains/notification/services/notificationService'
@@ -9,13 +9,9 @@ import { createManualBookingSchema } from '@/domains/booking/validations/booking
 // ─── POST /api/reservations/manual ───────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   let body: unknown
   try {
@@ -43,7 +39,7 @@ export async function POST(req: NextRequest) {
     if (!property) {
       return NextResponse.json({ data: null, error: 'Property not found.' }, { status: 404 })
     }
-    if (session.user.role === 'OWNER' && property.ownerId !== session.user.id) {
+    if (user.role === 'OWNER' && property.ownerId !== user.id) {
       return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
     }
 

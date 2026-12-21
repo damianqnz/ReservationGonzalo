@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { assertPropertyAccess, assertRoomAccess, requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { blockDatesSchema } from '@/domains/calendar/validations/calendarSchema'
 
@@ -20,13 +20,9 @@ function eachDateInRange(startStr: string, endStr: string): Date[] {
 // ─── POST /api/calendar/block — block a date range for a property or room ─────
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   let body: unknown
   try { body = await req.json() } catch {
@@ -47,15 +43,15 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const property = await db.property.findUnique({
-    where:  { id: propertyId },
-    select: { ownerId: true },
-  })
-  if (!property) {
-    return NextResponse.json({ data: null, error: 'Property not found.' }, { status: 404 })
-  }
-  if (property.ownerId !== session.user.id && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
+  const propertyAccess = await assertPropertyAccess(user, propertyId)
+  if (!propertyAccess.ok) return propertyAccess.response
+
+  if (roomId) {
+    const roomAccess = await assertRoomAccess(user, roomId)
+    // The room must also belong to the property named in the request
+    if (!roomAccess.ok || roomAccess.room.propertyId !== propertyId) {
+      return NextResponse.json({ data: null, error: 'Room not found.' }, { status: 404 })
+    }
   }
 
   try {

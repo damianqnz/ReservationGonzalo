@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { BookingStatus } from '@/generated/prisma/client'
-import { auth } from '@/shared/lib/auth'
+import { assertBookingAccess, isAdmin, requireRole } from '@/shared/lib/authz'
 import {
   getReservation,
   updateReservation,
@@ -13,10 +13,15 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
+
   const { id } = await params
 
   try {
-    const booking = await getReservation(id)
+    // Scoped lookup: a booking of someone else's property is indistinguishable from a missing one
+    const booking = await getReservation(id, isAdmin(user) ? undefined : user.id)
 
     if (!booking) {
       return NextResponse.json({ data: null, error: 'Reservation not found.' }, { status: 404 })
@@ -38,15 +43,13 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
 
   const { id } = await params
+
+  const access = await assertBookingAccess(guard.user, id)
+  if (!access.ok) return access.response
 
   let body: unknown
   try {

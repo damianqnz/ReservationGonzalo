@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { auth } from '@/shared/lib/auth'
+import { assertImagePublicIdAccess, requireRole } from '@/shared/lib/authz'
 import { deleteImage } from '@/shared/lib/cloudinary-server'
 
 const bodySchema = z.object({
@@ -9,16 +9,14 @@ const bodySchema = z.object({
 
 export async function DELETE(req: Request) {
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
 
     const body = await req.json()
     const { publicId } = bodySchema.parse(body)
+
+    const access = await assertImagePublicIdAccess(guard.user, publicId)
+    if (!access.ok) return access.response
 
     await deleteImage(publicId)
 

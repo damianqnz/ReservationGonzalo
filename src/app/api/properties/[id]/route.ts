@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import {
   getPropertyById,
   updateProperty,
@@ -29,13 +29,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { id } = await params
 
@@ -54,7 +50,7 @@ export async function PATCH(
     )
   }
 
-  const result = await updateProperty(id, parsed.data, session.user.id, session.user.role)
+  const result = await updateProperty(id, parsed.data, user.id, user.role)
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
   }
@@ -67,17 +63,13 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { id } = await params
 
-  const result = await deleteProperty(id, session.user.id, session.user.role)
+  const result = await deleteProperty(id, user.id, user.role)
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
   }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { assertUploadFolderAccess, requireRole } from '@/shared/lib/authz'
 import { uploadImage } from '@/shared/lib/cloudinary-server'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
@@ -7,13 +7,8 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
 
 export async function POST(req: Request) {
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Unauthorized' }, { status: 401 })
-    }
-    if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
 
     const formData = await req.formData()
     const file = formData.get('file')
@@ -38,6 +33,9 @@ export async function POST(req: Request) {
         { status: 400 }
       )
     }
+
+    const folderAccess = await assertUploadFolderAccess(guard.user, folder.trim())
+    if (!folderAccess.ok) return folderAccess.response
 
     const buffer = Buffer.from(await file.arrayBuffer())
     const result = await uploadImage(buffer, folder.trim())

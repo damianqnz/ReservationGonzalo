@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { listProperties, createProperty } from '@/domains/property/services/propertyService'
 import { createPropertySchema } from '@/domains/property/validations/propertySchema'
 
@@ -21,13 +21,9 @@ export async function GET(req: NextRequest) {
 // ─── POST /api/properties — owner auth required ───────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   let body: unknown
   try {
@@ -44,7 +40,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const result = await createProperty(parsed.data, session.user.id)
+  const result = await createProperty(parsed.data, user.id)
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
   }

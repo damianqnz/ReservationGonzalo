@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { isAdmin, requireRole } from '@/shared/lib/authz'
 import { computeAnalytics } from '@/domains/analytics/services/analyticsService'
 import { analyticsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Não autorizado' }, { status: 401 })
-    }
-    const role = session.user.role
-    if (role !== 'OWNER' && role !== 'ADMIN') {
-      return NextResponse.json({ data: null, error: 'Acesso negado' }, { status: 403 })
-    }
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
+    const { user } = guard
 
     const parsed = analyticsQuerySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams))
     if (!parsed.success) {
@@ -21,10 +16,9 @@ export async function GET(req: NextRequest) {
 
     const { year, propertyId } = parsed.data
     const currentYear = new Date().getFullYear()
-    const isAdmin = role === 'ADMIN'
 
     const data = await computeAnalytics(
-      isAdmin ? null : session.user.id,
+      isAdmin(user) ? null : user.id,
       year ?? currentYear,
       propertyId,
     )

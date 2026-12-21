@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import {
   updatePricingEntry,
   deletePricingEntry,
@@ -14,13 +14,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string; ruleId: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { id, ruleId } = await params
 
@@ -43,8 +39,8 @@ export async function PATCH(
     ruleId,
     parsed.data,
     id,
-    session.user.id,
-    session.user.role
+    user.id,
+    user.role
   )
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
@@ -58,13 +54,9 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string; ruleId: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { id, ruleId } = await params
   const { searchParams } = new URL(req.url)
@@ -74,8 +66,8 @@ export async function DELETE(
     ruleId,
     kind,
     id,
-    session.user.id,
-    session.user.role
+    user.id,
+    user.role
   )
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
