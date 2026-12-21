@@ -22,6 +22,7 @@ model User {
   properties         Property[]
   sessions           Session[]
   pushSubscriptions  PushSubscription[]
+  notificationPrefs  Json?
 
   @@map("users")
 }
@@ -141,6 +142,7 @@ model Property {
   icalSyncs          ICalSync[]
   searchEvents       SearchEvent[]
 
+  @@index([ownerId])
   @@map("properties")
 }
 
@@ -212,7 +214,7 @@ model Booking {
   currency         String        @default("EUR")
   status           BookingStatus @default(PENDING)
   paymentStatus    PaymentStatus @default(UNPAID)
-  paymentIntentId  String?
+  paymentIntentId  String?       @unique
   guestMessage     String?
   ownerNotes       String?
   source           BookingSource @default(WEBSITE)
@@ -235,6 +237,11 @@ model Booking {
   discountAmount   Float?        @default(0)
   searchEvents     SearchEvent[]
 
+  @@index([propertyId])
+  @@index([roomId])
+  @@index([guestEmail])
+  @@index([status, checkIn])
+  @@index([checkIn, checkOut])
   @@map("bookings")
 }
 
@@ -262,6 +269,7 @@ model Review {
   source      String   @default("WEBSITE")
   sourceUrl   String?
   stayDate    DateTime?
+  @@index([propertyId])
   @@map("reviews")
   createdAt   DateTime @default(now())
   booking     Booking?  @relation(fields: [bookingId], references: [id])
@@ -280,6 +288,7 @@ model Notification {
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, isRead])
   @@map("notifications")
 }
 
@@ -403,6 +412,7 @@ model CouponUsage {
   coupon     Coupon   @relation(fields: [couponId], references: [id])
   booking    Booking  @relation(fields: [bookingId], references: [id])
 
+  @@index([couponId])
   @@map("coupon_usages")
 }
 
@@ -443,6 +453,7 @@ model Room {
   blockedDates RoomBlockedDate[]
   searchEvents SearchEvent[]
 
+  @@index([propertyId])
   @@map("rooms")
 }
 
@@ -548,6 +559,7 @@ model ICalSync {
   property     Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   room         Room?     @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
+  @@index([propertyId])
   @@map("ical_syncs")
 }
 
@@ -586,5 +598,38 @@ model PushSubscription {
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("push_subscriptions")
+}
+
+// ─── STRIPE WEBHOOK IDEMPOTENCY ──────────────────────────────────────────────
+
+model ProcessedStripeEvent {
+  id          String   @id // Stripe event id (evt_...)
+  type        String
+  processedAt DateTime @default(now())
+
+  @@map("processed_stripe_events")
+}
+
+// ─── SITE SETTINGS (maintenance mode, etc.) ──────────────────────────────────
+
+model SiteSetting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+
+  @@map("site_settings")
+}
+
+// ─── RATE LIMITING (DB-backed fixed window) ──────────────────────────────────
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limit_buckets")
 }
