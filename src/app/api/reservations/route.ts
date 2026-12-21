@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { isAdmin, requireRole } from '@/shared/lib/authz'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { getClientIp } from '@/shared/lib/clientIp'
 import {
   createReservation,
   listReservations,
 } from '@/domains/booking/services/reservationService'
+import {
+  assertBookingsOpen,
+  MaintenanceModeError,
+} from '@/domains/settings/services/settingsService'
 import {
   createReservationSchema,
   listReservationsQuerySchema,
@@ -38,11 +43,23 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'unknown'
-  if (!checkRateLimit(`reservations:${ip}`, 10, 15 * 60 * 1000)) {
+  if (!(await checkRateLimit(`reservations:${getClientIp(req)}`, 10, 15 * 60 * 1000))) {
     return NextResponse.json(
       { data: null, error: 'Too many requests. Please try again later.' },
       { status: 429 }
+    )
+  }
+
+  try {
+    await assertBookingsOpen()
+  } catch (error) {
+    if (error instanceof MaintenanceModeError) {
+      return NextResponse.json({ data: null, error: error.message }, { status: 503 })
+    }
+    console.error('[RESERVATIONS_POST_ERROR] maintenance check', error)
+    return NextResponse.json(
+      { data: null, error: 'An unexpected error occurred.' },
+      { status: 500 }
     )
   }
 

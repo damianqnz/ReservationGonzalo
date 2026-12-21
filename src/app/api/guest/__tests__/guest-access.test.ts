@@ -5,9 +5,10 @@ import { GET as pdf } from '@/app/api/guest/bookings/[id]/pdf/route'
 import { createGuestAccessToken, guestAccessCookieName } from '@/domains/booking/services/guestService'
 import { seedTwoOwners } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
 
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
-jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(() => true) }))
+jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
 
 const base = 'http://localhost/api/guest/bookings'
 
@@ -40,6 +41,48 @@ beforeEach(() => {
     guestCount: 2,
   }
   jest.clearAllMocks()
+  ;(checkRateLimit as jest.Mock).mockResolvedValue(true)
+})
+
+describe('guest detail and pdf rate limits (S16)', () => {
+  const spoofed = { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' }
+
+  it('detail: 10 / 15 min keyed by the last x-forwarded-for hop', async () => {
+    await detail(
+      new NextRequest(`${base}/b1?code=RG-AAAAAA`, { headers: spoofed }),
+      ctx('b1'),
+    )
+    expect(checkRateLimit).toHaveBeenCalledWith(
+      'guest-booking-detail:203.0.113.7',
+      10,
+      15 * 60 * 1000,
+    )
+  })
+
+  it('detail: 429 when limited, without reading the booking', async () => {
+    ;(checkRateLimit as jest.Mock).mockResolvedValue(false)
+    const res = await detail(req(`${base}/b1?code=RG-AAAAAA`), ctx('b1'))
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({ data: null, error: 'Too many requests' })
+    expect(db.booking.findFirst).not.toHaveBeenCalled()
+    expect(db.booking.findUnique).not.toHaveBeenCalled()
+    expect(db.guestAccess.create).not.toHaveBeenCalled()
+  })
+
+  it('pdf: 5 / 15 min keyed by the last x-forwarded-for hop', async () => {
+    await pdf(new NextRequest(`${base}/b1/pdf?code=RG-AAAAAA`, { headers: spoofed }), ctx('b1'))
+    expect(checkRateLimit).toHaveBeenCalledWith('guest-pdf:203.0.113.7', 5, 15 * 60 * 1000)
+  })
+
+  it('pdf: 429 when limited, without reading the booking', async () => {
+    ;(checkRateLimit as jest.Mock).mockResolvedValue(false)
+    const res = await pdf(req(`${base}/b1/pdf?code=RG-AAAAAA`), ctx('b1'))
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({ data: null, error: 'Too many requests' })
+    expect(db.booking.findFirst).not.toHaveBeenCalled()
+    expect(db.booking.findUnique).not.toHaveBeenCalled()
+    expect(db.guestAccess.create).not.toHaveBeenCalled()
+  })
 })
 
 describe('GET /api/guest/bookings sets the access proof', () => {

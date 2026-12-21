@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { getClientIp } from '@/shared/lib/clientIp'
 import { findCheckoutBooking } from '@/domains/booking/services/guestService'
 
 // ─── GET /api/checkout/booking/[id] ───────────────────────────────────────────
@@ -10,9 +11,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const ip = req.headers.get('x-forwarded-for') ?? 'unknown'
-
-  if (!checkRateLimit(`checkout-booking:${ip}`, 30, 15 * 60 * 1000)) {
+  if (!(await checkRateLimit(`checkout-booking:${getClientIp(req)}`, 30, 15 * 60 * 1000))) {
     return NextResponse.json({ data: null, error: 'Too many requests' }, { status: 429 })
   }
 

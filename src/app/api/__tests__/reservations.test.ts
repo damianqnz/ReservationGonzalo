@@ -1,15 +1,32 @@
 import { NextRequest } from 'next/server'
 import { auth } from '@/shared/lib/auth'
-import { GET as list } from '@/app/api/reservations/route'
+import { GET as list, POST as create } from '@/app/api/reservations/route'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { createReservation } from '@/domains/booking/services/reservationService'
+import {
+  assertBookingsOpen,
+  MaintenanceModeError,
+} from '@/domains/settings/services/settingsService'
 import { GET as getOne, PATCH } from '@/app/api/reservations/[id]/route'
 import { seedTwoOwners, owner1, owner2, admin, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
-jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(() => true) }))
+jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
+jest.mock('@/domains/booking/services/reservationService', () => ({
+  ...jest.requireActual('@/domains/booking/services/reservationService'),
+  createReservation: jest.fn(),
+}))
+jest.mock('@/domains/settings/services/settingsService', () => ({
+  ...jest.requireActual('@/domains/settings/services/settingsService'),
+  assertBookingsOpen: jest.fn(),
+}))
 
 const mockAuth = auth as unknown as jest.Mock
+const mockLimit = checkRateLimit as jest.Mock
+const mockCreate = createReservation as jest.Mock
+const mockOpen = assertBookingsOpen as jest.Mock
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) })
 const req = (url: string, init?: ConstructorParameters<typeof NextRequest>[1]) =>
   new NextRequest(`http://localhost${url}`, init)
@@ -22,6 +39,8 @@ beforeEach(() => {
   seedTwoOwners()
   mockAuth.mockReset()
   jest.clearAllMocks()
+  mockLimit.mockResolvedValue(true)
+  mockOpen.mockResolvedValue(undefined)
 })
 
 describe('GET /api/reservations (S2)', () => {
@@ -114,5 +133,80 @@ describe('PATCH /api/reservations/[id] (S1)', () => {
   it('an admin can update any booking', async () => {
     mockAuth.mockResolvedValue({ user: admin })
     expect((await patch('b2', { ownerNotes: 'ok' })).status).toBe(200)
+  })
+})
+
+describe('POST /api/reservations (S16 rate limit, F4 maintenance)', () => {
+  const validBody = {
+    propertyId: 'p1',
+    checkIn: '2026-06-01',
+    checkOut: '2026-06-03',
+    guestName: 'Ana A',
+    guestEmail: 'ana@a.com',
+    guestCount: 2,
+    guestCountry: 'PT',
+    acceptedTerms: true,
+    acceptedPrivacy: true,
+  }
+  const post = (headers: Record<string, string> = {}) =>
+    create(
+      req('/api/reservations', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(validBody),
+      }),
+    )
+
+  it('creates the reservation (201) when the limiter and maintenance mode allow it', async () => {
+    mockCreate.mockResolvedValue({ id: 'new' })
+    const res = await post()
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ data: { id: 'new' }, error: null })
+  })
+
+  it('limits 10 requests / 15 min keyed by the last x-forwarded-for hop, not the spoofable first', async () => {
+    mockCreate.mockResolvedValue({ id: 'new' })
+    await post({ 'x-forwarded-for': '6.6.6.6, 203.0.113.7' })
+    expect(mockLimit).toHaveBeenCalledWith('reservations:203.0.113.7', 10, 15 * 60 * 1000)
+  })
+
+  it('answers 429 when the limit is exceeded, without checking maintenance or creating anything', async () => {
+    mockLimit.mockResolvedValue(false)
+    const res = await post()
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'Too many requests. Please try again later.',
+    })
+    expect(mockOpen).not.toHaveBeenCalled()
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('answers 503 with the maintenance message and creates nothing while maintenance mode is on', async () => {
+    mockOpen.mockRejectedValue(new MaintenanceModeError())
+    const res = await post()
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'The site is under maintenance. New bookings are temporarily unavailable.',
+    })
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('answers 500 (not 503) when the maintenance check itself fails', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    mockOpen.mockRejectedValue(new Error('db down'))
+    const res = await post()
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ data: null, error: 'An unexpected error occurred.' })
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('still rejects an invalid body with 400 and creates nothing', async () => {
+    const res = await create(
+      req('/api/reservations', { method: 'POST', body: JSON.stringify({ propertyId: 'p1' }) }),
+    )
+    expect(res.status).toBe(400)
+    expect(mockCreate).not.toHaveBeenCalled()
   })
 })

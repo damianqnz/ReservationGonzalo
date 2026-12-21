@@ -2,15 +2,39 @@ import { NextRequest } from 'next/server'
 import { GET } from '@/app/api/guest/bookings/route'
 import { seedTwoOwners } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db } from '@/shared/lib/__tests__/helpers/fakeDb'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
 
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
-jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(() => true) }))
+jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
 
 const get = (qs: string) => GET(new NextRequest(`http://localhost/api/guest/bookings?${qs}`))
+
+const mockLimit = checkRateLimit as jest.Mock
 
 beforeEach(() => {
   seedTwoOwners()
   jest.clearAllMocks()
+  mockLimit.mockResolvedValue(true)
+})
+
+describe('GET /api/guest/bookings rate limit (S16)', () => {
+  it('limits 5 lookups / 15 min keyed by the last x-forwarded-for hop, not the spoofable first', async () => {
+    await GET(
+      new NextRequest('http://localhost/api/guest/bookings?email=ana@a.com&code=RG-AAAAAA', {
+        headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' },
+      }),
+    )
+    expect(mockLimit).toHaveBeenCalledWith('guest-bookings:203.0.113.7', 5, 15 * 60 * 1000)
+  })
+
+  it('answers 429 when the limit is exceeded and reads no bookings', async () => {
+    mockLimit.mockResolvedValue(false)
+    const res = await get('email=ana@a.com&code=RG-AAAAAA')
+    expect(res.status).toBe(429)
+    expect(await res.json()).toEqual({ data: null, error: 'Too many requests' })
+    expect(db.booking.findMany).not.toHaveBeenCalled()
+    expect(db.guestAccess.create).not.toHaveBeenCalled()
+  })
 })
 
 describe('GET /api/guest/bookings (S17 lookup)', () => {

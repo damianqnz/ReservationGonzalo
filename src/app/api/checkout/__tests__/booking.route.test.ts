@@ -5,7 +5,7 @@ import { db } from '@/shared/lib/db'
 jest.mock('@/shared/lib/db', () => ({
   db: { booking: { findUnique: jest.fn() } },
 }))
-jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(() => true) }))
+jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
 
 const mockFind = (db as unknown as { booking: { findUnique: jest.Mock } }).booking.findUnique
 
@@ -50,7 +50,7 @@ const get = (id = ID) =>
 beforeEach(() => {
   jest.resetAllMocks()
   jest.spyOn(console, 'error').mockImplementation(() => {})
-  ;(jest.requireMock('@/shared/lib/rateLimiter') as { checkRateLimit: jest.Mock }).checkRateLimit.mockReturnValue(true)
+  ;(jest.requireMock('@/shared/lib/rateLimiter') as { checkRateLimit: jest.Mock }).checkRateLimit.mockResolvedValue(true)
   mockFind.mockImplementation(async ({ where }: { where: { id: string } }) => (where.id === ID ? row() : null))
 })
 
@@ -106,9 +106,20 @@ describe('GET /api/checkout/booking/[id]', () => {
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error' })
   })
 
+  it('limits 30 requests / 15 min keyed by the last x-forwarded-for hop, not the spoofable first', async () => {
+    const { checkRateLimit } = jest.requireMock('@/shared/lib/rateLimiter') as { checkRateLimit: jest.Mock }
+    await GET(
+      new NextRequest(`http://localhost/api/checkout/booking/${ID}`, {
+        headers: { 'x-forwarded-for': '6.6.6.6, 203.0.113.7' },
+      }),
+      { params: Promise.resolve({ id: ID }) },
+    )
+    expect(checkRateLimit).toHaveBeenCalledWith('checkout-booking:203.0.113.7', 30, 15 * 60 * 1000)
+  })
+
   it('answers 429 when the rate limit is exceeded, without querying', async () => {
     const { checkRateLimit } = jest.requireMock('@/shared/lib/rateLimiter') as { checkRateLimit: jest.Mock }
-    checkRateLimit.mockReturnValueOnce(false)
+    checkRateLimit.mockResolvedValueOnce(false)
     const res = await get()
     expect(res.status).toBe(429)
     expect(mockFind).not.toHaveBeenCalled()

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { requireRole } from '@/shared/lib/authz'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
 
 const schema = z.object({
   address: z.string().optional(),
@@ -16,11 +18,23 @@ interface NominatimResult {
 /**
  * GET /api/geocode
  * Geocode an address using Nominatim (OpenStreetMap, no API key required).
+ * OWNER/ADMIN only (used by the dashboard property form); 1 request / second / user
+ * to respect Nominatim's usage policy.
  *
  * Query params: address?, city, country?
  * Returns: { data: { lat, lng, displayName } | null, error: string | null }
  */
 export async function GET(req: NextRequest) {
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+
+  if (!(await checkRateLimit(`geocode:${guard.user.id}`, 1, 1000))) {
+    return NextResponse.json(
+      { data: null, error: 'Too many requests. Please try again later.' },
+      { status: 429 },
+    )
+  }
+
   const params = Object.fromEntries(req.nextUrl.searchParams)
   const result = schema.safeParse(params)
 
@@ -38,7 +52,7 @@ export async function GET(req: NextRequest) {
     const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`
 
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'ReservationGonzalo/1.0 (contact@reservationgonzalo.pt)' },
+      headers: { 'User-Agent': 'ReservationGonzalo/1.0 (reservas@reservationgonzalo.pt)' },
       // Cache geocoding results for 24 h — addresses don't change often
       next: { revalidate: 86_400 },
     })

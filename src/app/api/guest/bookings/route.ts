@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { getClientIp } from '@/shared/lib/clientIp'
 import {
   createGuestAccessToken,
   findGuestBookingByEmailAndCode,
@@ -10,9 +11,9 @@ import {
 import { guestLookupSchema } from '@/domains/booking/validations/bookingSchema'
 
 export async function GET(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? 'unknown'
+  const ip = getClientIp(req)
 
-  if (!checkRateLimit(`guest-bookings:${ip}`, 5, 15 * 60 * 1000)) {
+  if (!(await checkRateLimit(`guest-bookings:${ip}`, 5, 15 * 60 * 1000))) {
     return NextResponse.json(
       { data: null, error: 'Too many requests' },
       { status: 429 }
