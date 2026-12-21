@@ -4,6 +4,7 @@ import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
 import ClientsClient from './ClientsClient'
 import type { ClientRow } from '@/app/api/dashboard/clients/route'
+import { computeClientStats } from '@/domains/analytics/lib/clientStats'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -29,6 +30,7 @@ export default async function ClientsPage() {
     return (
       <ClientsClient
         initialClients={[]}
+        initialStats={computeClientStats([])}
         properties={[]}
       />
     )
@@ -113,6 +115,7 @@ export default async function ClientsPage() {
   return (
     <ClientsClient
       initialClients={initialClients}
+      initialStats={computeClientStats(initialClients)}
       properties={properties}
     />
   )

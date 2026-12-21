@@ -7,6 +7,7 @@ import Link from 'next/link'
 import SparklineSection from '@/domains/analytics/components/SparklineSection'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { resolveLocale, type Locale } from '@/i18n/config'
+import { bookingStatusBadge } from '@/domains/booking/lib/statusBadge'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -29,22 +30,6 @@ function initials(name: string): string {
     .join('')
     .slice(0, 2)
     .toUpperCase()
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING:   'amber',
-  CONFIRMED: 'emerald',
-  CANCELLED: 'red',
-  COMPLETED: 'blue',
-  NO_SHOW:   'slate',
-}
-
-const STATUS_KEYS: Record<string, 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'noShow'> = {
-  PENDING:   'pending',
-  CONFIRMED: 'confirmed',
-  CANCELLED: 'cancelled',
-  COMPLETED: 'completed',
-  NO_SHOW:   'noShow',
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -355,11 +340,10 @@ export default async function DashboardPage() {
               </thead>
               <tbody className="divide-y divide-white/10">
                 {recentBookings.map((res) => {
-                  const statusColor = STATUS_COLORS[res.status] ?? 'slate'
-                  const statusKey = STATUS_KEYS[res.status]
+                  const badge = bookingStatusBadge(res.status)
                   const s = {
-                    label: statusKey ? tCommon(`bookingStatus.${statusKey}`) : res.status,
-                    color: statusColor,
+                    label: badge.labelKey ? tCommon(`bookingStatus.${badge.labelKey}`) : res.status,
+                    cls: badge.cls,
                   }
                   return (
                     <tr key={res.id} className="hover:bg-white/5 transition-colors">
@@ -376,7 +360,7 @@ export default async function DashboardPage() {
                       </td>
                       <td className="px-8 py-4 text-sm text-text-muted">{fmtDate(res.checkIn, locale)}</td>
                       <td className="px-8 py-4">
-                        <span className={`px-3 py-1 bg-${s.color}-50 text-${s.color}-700 text-xs font-bold rounded-full`}>
+                        <span className={`px-3 py-1 text-xs font-bold rounded-full ${s.cls}`}>
                           {s.label}
                         </span>
                       </td>

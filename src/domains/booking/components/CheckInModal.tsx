@@ -3,6 +3,9 @@
 import { useState } from 'react'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
+import { errorMessage } from '@/shared/lib/feedback'
+import { patchReservation } from '@/domains/booking/lib/reservationsApi'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -64,15 +67,14 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
     if (!confirmed) return
     setIsSubmitting(true)
     try {
-      const res = await fetch(`/api/reservations/${booking.id}`, {
-        method:  'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ action: 'checkin' }),
+      await patchReservation(booking.id, { action: 'checkin' }, tCommon('error'))
+      onConfirm(booking.id)
+      onClose()
+    } catch (err) {
+      sileo.error({
+        title:       t('checkIn.confirmError'),
+        description: errorMessage(err, tCommon('error')),
       })
-      if (res.ok) {
-        onConfirm(booking.id)
-        onClose()
-      }
     } finally {
       setIsSubmitting(false)
     }

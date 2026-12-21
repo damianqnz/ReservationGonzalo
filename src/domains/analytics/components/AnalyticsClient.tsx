@@ -19,6 +19,9 @@ import {
 } from 'recharts'
 import type { AnalyticsData } from '@/domains/analytics/types'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
+import { fetchAnalytics } from '@/domains/analytics/lib/dashboardApi'
+import { errorMessage } from '@/shared/lib/feedback'
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -184,6 +187,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
   const [year, setYear]           = useState(initialYear)
   const [propertyId, setPropertyId] = useState('')
   const [loading, setLoading]     = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const isFirst = useRef(true)
 
   const fetchData = useCallback(async () => {
@@ -191,13 +195,16 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
     try {
       const params = new URLSearchParams({ year: year.toString() })
       if (propertyId) params.set('propertyId', propertyId)
-      const res  = await fetch(`/api/dashboard/analytics?${params}`)
-      const json = await res.json()
-      if (json.data) setData(json.data)
+      setData(await fetchAnalytics(params, t('loadError')))
+      setLoadError(null)
+    } catch (err) {
+      const message = errorMessage(err, tCommon('error'))
+      setLoadError(message)
+      sileo.error({ title: t('loadError'), description: message })
     } finally {
       setLoading(false)
     }
-  }, [year, propertyId])
+  }, [year, propertyId, t, tCommon])
 
   useEffect(() => {
     if (isFirst.current) { isFirst.current = false; return }
@@ -214,11 +221,51 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
   const localizedLtbByMonth = data.lookToBook.byMonth.map((m) => ({ ...m, month: formatMonth(m.month, locale) }))
   const hasBookings   = data.byStatus.reduce((s, x) => s + x.count, 0) > 0
 
+  const selectors = (
+    <>
+        {/* Year selector */}
+        <select
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+        >
+          {yearOptions.map((y) => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+
+        {/* Property filter */}
+        {properties.length > 1 && (
+          <select
+            value={propertyId}
+            onChange={(e) => setPropertyId(e.target.value)}
+            className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+          >
+            <option value="">{t('allProperties')}</option>
+            {properties.map((p) => (
+              <option key={p.id} value={p.id}>{p.title}</option>
+            ))}
+          </select>
+        )}
+    </>
+  )
+
+  const errorBanner = loadError && (
+    <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+      <p className="font-medium">{t('loadError')}</p>
+      {loadError !== t('loadError') && <p className="mt-0.5 text-xs">{loadError}</p>}
+    </div>
+  )
+
   // ── Empty state ─────────────────────────────────────────────────────────────
   if (!hasBookings) {
     return (
       <div className="space-y-6">
-        <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+          <div className="flex items-center gap-3 flex-wrap">{selectors}</div>
+        </div>
+        {errorBanner}
         <div className="bg-surface rounded-xl border border-white/10 p-16 text-center">
           <span className="material-symbols-outlined text-5xl text-text-muted">bar_chart</span>
           <p className="text-text-muted mt-4 font-medium">{t('emptyTitle')}</p>
@@ -242,30 +289,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <p className="text-text-muted mt-1 text-sm">{t('subtitle')}</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          {/* Year selector */}
-          <select
-            value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
-            className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
-          >
-            {yearOptions.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-
-          {/* Property filter */}
-          {properties.length > 1 && (
-            <select
-              value={propertyId}
-              onChange={(e) => setPropertyId(e.target.value)}
-              className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
-            >
-              <option value="">{t('allProperties')}</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>{p.title}</option>
-              ))}
-            </select>
-          )}
+          {selectors}
 
           {/* Export button — future feature */}
           <button
@@ -278,6 +302,8 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           </button>
         </div>
       </div>
+
+      {errorBanner}
 
       {loading && (
         <div className="flex items-center gap-2 text-sm text-text-muted">

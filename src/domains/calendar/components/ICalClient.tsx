@@ -1,9 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ICalSyncRow } from '@/app/dashboard/properties/[id]/ical/page'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
+import { assertOk, copyText, errorMessage } from '@/shared/lib/feedback'
 
 interface Room {
   id: string
@@ -52,10 +54,15 @@ export default function ICalClient({
   const [syncingId, setSyncingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  async function copyToClipboard(url: string) {
-    await navigator.clipboard.writeText(url)
+  /** Copies the URL; returns false (after telling the user) when the clipboard refuses. */
+  async function copyToClipboard(url: string): Promise<boolean> {
+    if (!(await copyText(url))) {
+      sileo.error({ title: t('ical.copyError'), description: t('ical.copyErrorHint') })
+      return false
+    }
     setCopiedUrl(url)
     setTimeout(() => setCopiedUrl(null), 2000)
+    return true
   }
 
   async function handleImport(e: React.FormEvent) {
@@ -107,10 +114,10 @@ export default function ICalClient({
           icalUrl: sync.icalUrl,
         }),
       })
-      const json = await res.json()
-      if (res.ok && !json.error) {
-        router.refresh()
-      }
+      await assertOk(res, t('ical.importErrorFallback'))
+      router.refresh()
+    } catch (err) {
+      sileo.error({ title: t('ical.syncError'), description: errorMessage(err, t('ical.networkError')) })
     } finally {
       setSyncingId(null)
     }
@@ -121,9 +128,10 @@ export default function ICalClient({
     setDeletingId(syncId)
     try {
       const res = await fetch(`/api/ical/import?syncId=${syncId}`, { method: 'DELETE' })
-      if (res.ok) {
-        setSyncs((prev) => prev.filter((s) => s.id !== syncId))
-      }
+      await assertOk(res, t('ical.removeErrorFallback'))
+      setSyncs((prev) => prev.filter((s) => s.id !== syncId))
+    } catch (err) {
+      sileo.error({ title: t('ical.removeError'), description: errorMessage(err, t('ical.networkError')) })
     } finally {
       setDeletingId(null)
     }
@@ -299,20 +307,28 @@ function ExportRow({
   label: string
   url: string
   copied: boolean
-  onCopy: () => void
+  onCopy: () => Promise<boolean>
 }) {
   const t = useTranslations('Dashboard.calendar')
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // When the clipboard refuses, select the URL so the user can copy it by hand.
+  async function handleCopy() {
+    if (!(await onCopy())) inputRef.current?.select()
+  }
+
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2">
       <span className="text-sm font-medium text-text-main w-40 shrink-0">{label}</span>
       <div className="flex flex-1 items-center gap-2 min-w-0">
         <input
+          ref={inputRef}
           readOnly
           value={url}
           className="flex-1 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-text-main bg-white/5 truncate"
         />
         <button
-          onClick={onCopy}
+          onClick={handleCopy}
           className="shrink-0 text-xs px-3 py-1.5 border border-white/20 rounded-lg hover:bg-white/5"
         >
           {copied ? t('ical.copied') : t('ical.copy')}

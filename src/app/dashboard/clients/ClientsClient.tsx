@@ -3,7 +3,11 @@
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
 import type { ClientRow } from '@/app/api/dashboard/clients/route'
+import type { ClientStats } from '@/domains/analytics/lib/clientStats'
+import { fetchClients } from '@/domains/analytics/lib/dashboardApi'
+import { errorMessage } from '@/shared/lib/feedback'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -60,13 +64,15 @@ interface Property {
 
 interface Props {
   initialClients: ClientRow[]
+  initialStats: ClientStats
   properties: Property[]
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function ClientsClient({ initialClients, properties }: Props) {
+export default function ClientsClient({ initialClients, initialStats, properties }: Props) {
   const t = useTranslations('Dashboard.clients')
+  const tCommon = useTranslations('Dashboard.common')
   const locale = useLocale()
 
   // ── Filters ──────────────────────────────────────────────────────────────
@@ -79,8 +85,10 @@ export default function ClientsClient({ initialClients, properties }: Props) {
 
   // ── Data (fetched from API when filters change) ───────────────────────────
   const [clients,  setClients]  = useState<ClientRow[]>(initialClients)
+  const [stats,    setStats]    = useState<ClientStats>(initialStats)
   const [total,    setTotal]    = useState(initialClients.length)
   const [loading,  setLoading]  = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const hasFilters = !!(search || country || period !== 'all' || marketingOn || propertyId)
 
@@ -99,17 +107,26 @@ export default function ClientsClient({ initialClients, properties }: Props) {
     if (marketingOn) params.set('marketing',  'true')
     if (propertyId)  params.set('propertyId', propertyId)
 
-    fetch(`/api/dashboard/clients?${params.toString()}`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.data) {
-          setClients(json.data)
-          setTotal(json.total ?? json.data.length)
-        }
+    let cancelled = false
+    fetchClients(params.toString(), t('loadError'))
+      .then((res) => {
+        if (cancelled) return
+        setClients(res.clients)
+        setTotal(res.total)
+        setStats(res.stats)
+        setLoadError(null)
       })
-      .catch(() => {/* silent */})
-      .finally(() => setLoading(false))
-  }, [search, country, period, marketingOn, propertyId])
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const message = errorMessage(err, tCommon('error'))
+        setLoadError(message)
+        sileo.error({ title: t('loadError'), description: message })
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [search, country, period, marketingOn, propertyId, t, tCommon])
 
   // ── Pagination ────────────────────────────────────────────────────────────
   const totalPages  = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -131,31 +148,8 @@ export default function ClientsClient({ initialClients, properties }: Props) {
     setPropertyId('')
   }
 
-  // ── Stats ─────────────────────────────────────────────────────────────────
-  const stats = useMemo(() => {
-    const marketingCount = clients.filter((c) => c.acceptedMarketing).length
-    const countryCounts  = new Map<string, number>()
-    for (const c of clients) {
-      if (c.guestCountry) {
-        countryCounts.set(c.guestCountry, (countryCounts.get(c.guestCountry) ?? 0) + 1)
-      }
-    }
-    let topCountry = ''
-    let topCount   = 0
-    for (const [code, count] of countryCounts) {
-      if (count > topCount) { topCount = count; topCountry = code }
-    }
-    const avgSpent = clients.length > 0
-      ? clients.reduce((s, c) => s + c.totalSpent, 0) / clients.length
-      : 0
-
-    return {
-      total:    total,
-      marketing: marketingCount,
-      topCountry: topCountry ? countryDisplay(topCountry, locale) : '—',
-      avgSpent,
-    }
-  }, [clients, total, locale])
+  // ── Stats (server-computed over the whole filtered set, never the page) ───
+  const topCountry = stats.topCountry ? countryDisplay(stats.topCountry, locale) : '—'
 
   // ── Export URL (mirrors current filters) ─────────────────────────────────
   function exportUrl(): string {
@@ -194,7 +188,7 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard label={t('statTotal')}         value={String(stats.total)} />
         <StatCard label={t('statMarketing')}    value={String(stats.marketing)} />
-        <StatCard label={t('statTopCountry')}    value={stats.topCountry} small />
+        <StatCard label={t('statTopCountry')}    value={topCountry} small />
         <StatCard label={t('statAvgSpent')}  value={fmtCurrency(stats.avgSpent, locale)} />
       </div>
 
@@ -308,6 +302,11 @@ export default function ClientsClient({ initialClients, properties }: Props) {
       <div className="bg-surface border border-white/10 rounded-2xl overflow-hidden">
         {loading ? (
           <div className="py-20 text-center text-text-muted text-sm">{t('loading')}</div>
+        ) : loadError ? (
+          <div role="alert" className="py-20 text-center text-sm text-red-400">
+            <p className="font-medium">{t('loadError')}</p>
+            {loadError !== t('loadError') && <p className="mt-1 text-xs text-text-muted">{loadError}</p>}
+          </div>
         ) : pageClients.length === 0 ? (
           <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
         ) : (

@@ -34,7 +34,33 @@ describe('GET /api/dashboard/clients (S3)', () => {
     mockAuth.mockResolvedValue({ user: owner1 })
     const res = await listClients(req('/api/dashboard/clients?propertyId=p2'))
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ data: [], total: 0, error: null })
+    expect(await res.json()).toEqual({
+      data: [],
+      total: 0,
+      stats: { total: 0, marketing: 0, topCountry: null, avgSpent: 0 },
+      error: null,
+    })
+  })
+
+  it('returns stats for the whole filtered set, not just a page (S24)', async () => {
+    const base = tables.booking[0]
+    // 45 distinct clients (more than two 20-row pages) on the owner's property
+    tables.booking = Array.from({ length: 45 }, (_, i) => ({
+      ...base,
+      id: `s${i}`,
+      guestEmail: `s${i}@x.com`,
+      guestName: `Guest ${i}`,
+      guestCountry: i < 30 ? 'FR' : 'PT',
+      acceptedMarketing: i % 3 === 0,
+      totalPrice: 100,
+    }))
+    mockAuth.mockResolvedValue({ user: owner1 })
+    const body = await (await listClients(req('/api/dashboard/clients'))).json()
+    expect(body.total).toBe(45)
+    expect(body.stats).toEqual({ total: 45, marketing: 15, topCountry: 'FR', avgSpent: 100 })
+
+    const narrowed = await (await listClients(req('/api/dashboard/clients?country=PT'))).json()
+    expect(narrowed.stats).toEqual({ total: 15, marketing: 5, topCountry: 'PT', avgSpent: 100 })
   })
 
   it('an own propertyId still filters', async () => {

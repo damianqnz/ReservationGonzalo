@@ -7,16 +7,12 @@ import CheckInModal from '@/domains/booking/components/CheckInModal'
 import BookingDetailModal from '@/domains/booking/components/BookingDetailModal'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
+import { errorMessage } from '@/shared/lib/feedback'
+import { patchReservation } from '@/domains/booking/lib/reservationsApi'
+import { bookingStatusBadge, CHECKED_IN_STATUS } from '@/domains/booking/lib/statusBadge'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-
-const STATUS_CONFIG: Record<string, { key: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'noShow'; cls: string }> = {
-  PENDING:   { key: 'pending',   cls: 'bg-amber-500/10 text-amber-400'    },
-  CONFIRMED: { key: 'confirmed', cls: 'bg-emerald-500/10 text-emerald-400' },
-  CANCELLED: { key: 'cancelled', cls: 'bg-red-500/10 text-red-400'        },
-  COMPLETED: { key: 'completed', cls: 'bg-white/5 text-text-main'   },
-  NO_SHOW:   { key: 'noShow',    cls: 'bg-white/5 text-text-main'   },
-}
 
 const SOURCE_CONFIG: Record<string, { key: 'direct' | 'airbnb' | 'booking' | 'manual'; cls: string }> = {
   DIRECT:  { key: 'direct',  cls: 'bg-emerald-500/10 text-emerald-400' },
@@ -145,33 +141,38 @@ export default function ReservationsTable({
     return `?${sp.toString()}`
   }
 
+  async function updateReservation(
+    booking: BookingRow,
+    body: Parameters<typeof patchReservation>[1],
+    nextStatus: string,
+  ): Promise<boolean> {
+    try {
+      await patchReservation(booking.id, body, tCommon('error'))
+    } catch (err) {
+      sileo.error({
+        title:       t('table.updateError'),
+        description: errorMessage(err, tCommon('error')),
+      })
+      return false
+    }
+    setLocalStatuses((prev) => ({ ...prev, [booking.id]: nextStatus }))
+    return true
+  }
+
   async function handleCancel(booking: BookingRow) {
     if (!window.confirm(t('table.cancelConfirm', { name: booking.guestName }))) return
-    const res = await fetch(`/api/reservations/${booking.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: 'CANCELLED' }),
-    })
-    if (res.ok) {
-      setLocalStatuses((prev) => ({ ...prev, [booking.id]: 'CANCELLED' }))
-    }
+    await updateReservation(booking, { status: 'CANCELLED' }, 'CANCELLED')
   }
 
   async function handleCheckOut(booking: BookingRow) {
     if (!window.confirm(t('table.checkoutConfirm', { name: booking.guestName }))) return
-    const res = await fetch(`/api/reservations/${booking.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'checkout' }),
-    })
-    if (res.ok) {
-      setLocalStatuses((prev) => ({ ...prev, [booking.id]: 'COMPLETED' }))
+    if (await updateReservation(booking, { action: 'checkout' }, 'COMPLETED')) {
       startTransition(() => router.refresh())
     }
   }
 
   function handleCheckInConfirm(bookingId: string) {
-    setLocalStatuses((prev) => ({ ...prev, [bookingId]: 'checked_in' }))
+    setLocalStatuses((prev) => ({ ...prev, [bookingId]: CHECKED_IN_STATUS }))
     startTransition(() => router.refresh())
   }
 
@@ -227,10 +228,11 @@ export default function ReservationsTable({
             <tbody className="divide-y divide-white/10">
               {bookings.map((res) => {
                 const effectiveStatus = localStatuses[res.id] ?? res.status
-                const statusRaw = STATUS_CONFIG[effectiveStatus]
-                const statusCfg = statusRaw
-                  ? { label: tCommon(`bookingStatus.${statusRaw.key}`), cls: statusRaw.cls }
-                  : { label: effectiveStatus, cls: 'bg-white/5 text-text-main' }
+                const badge = bookingStatusBadge(effectiveStatus)
+                const statusCfg = {
+                  label: badge.labelKey ? tCommon(`bookingStatus.${badge.labelKey}`) : effectiveStatus,
+                  cls:   badge.cls,
+                }
                 const sourceRaw = SOURCE_CONFIG[res.source]
                 const sourceCfg = sourceRaw
                   ? { label: sourceRaw.key === 'direct' ? t('table.sourceDirect') : tCommon(`source.${sourceRaw.key}`), cls: sourceRaw.cls }

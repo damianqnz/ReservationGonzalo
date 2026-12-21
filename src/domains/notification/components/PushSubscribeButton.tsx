@@ -3,6 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Bell, BellOff, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
+import { assertOk, errorMessage } from '@/shared/lib/feedback'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -76,17 +78,23 @@ export default function PushSubscribeButton() {
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
       })
 
-      const res = await fetch('/api/push/subscribe', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ subscription: sub.toJSON() }),
-      })
-
-      if (!res.ok) throw new Error('Failed to save subscription')
+      try {
+        const res = await fetch('/api/push/subscribe', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ subscription: sub.toJSON() }),
+        })
+        await assertOk(res, t('push.subscribeErrorFallback'))
+      } catch (err) {
+        // Don't keep a browser subscription the server doesn't know about.
+        await sub.unsubscribe().catch(() => false)
+        throw err
+      }
 
       setStatus('subscribed')
     } catch (err) {
       console.error('[PushSubscribeButton]', err)
+      sileo.error({ title: t('push.subscribeError'), description: errorMessage(err, t('push.subscribeErrorFallback')) })
       setStatus('idle')
     }
   }
@@ -97,15 +105,19 @@ export default function PushSubscribeButton() {
       const reg = await navigator.serviceWorker.ready
       const sub = await reg.pushManager.getSubscription()
       if (sub) {
-        await fetch('/api/push/subscribe', {
+        // Server first: if it keeps the endpoint, stay subscribed and tell the user.
+        const res = await fetch('/api/push/subscribe', {
           method:  'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body:    JSON.stringify({ endpoint: sub.endpoint }),
         })
+        await assertOk(res, t('push.unsubscribeErrorFallback'))
         await sub.unsubscribe()
       }
       setStatus('idle')
-    } catch {
+    } catch (err) {
+      console.error('[PushSubscribeButton]', err)
+      sileo.error({ title: t('push.unsubscribeError'), description: errorMessage(err, t('push.unsubscribeErrorFallback')) })
       setStatus('subscribed')
     }
   }

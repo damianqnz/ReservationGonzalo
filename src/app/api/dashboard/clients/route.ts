@@ -3,6 +3,7 @@ import { requireRole, resolvePropertyFilter } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
 import { listClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
+import { computeClientStats } from '@/domains/analytics/lib/clientStats'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ export async function GET(req: NextRequest) {
     // ── Resolve property scope (a requested propertyId can only narrow it) ──
     const propertyFilter = await resolvePropertyFilter(user, propertyId)
     if (!propertyFilter) {
-      return NextResponse.json({ data: [], total: 0, error: null })
+      return NextResponse.json({ data: [], total: 0, stats: computeClientStats([]), error: null })
     }
 
     // ── Build WHERE clause ──────────────────────────────────────────────────
@@ -157,7 +158,13 @@ export async function GET(req: NextRequest) {
         return { ...rest, primarySource, sourceCount: Object.keys(_srcCounts).length }
       })
 
-    return NextResponse.json({ data: clients, total: clients.length, error: null })
+    // Stats cover the whole filtered set, so the UI never derives them from a page.
+    return NextResponse.json({
+      data: clients,
+      total: clients.length,
+      stats: computeClientStats(clients),
+      error: null,
+    })
   } catch (error) {
     console.error('[dashboard/clients/GET]', error)
     return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
