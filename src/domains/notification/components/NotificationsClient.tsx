@@ -3,17 +3,13 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import {
+  markAllNotificationsRead,
+  markNotificationRead,
+  type NotificationItem,
+} from '@/domains/notification/lib/notificationClient'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface NotificationItem {
-  id:        string
-  type:      string
-  title:     string
-  message:   string
-  isRead:    boolean
-  createdAt: string
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -77,6 +73,7 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
   const [unread,    setUnread]    = useState(initialUnread)
   const [tab,       setTab]       = useState<FilterTab>('all')
   const [markingAll, setMarkingAll] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const filtered = items.filter((n) => matchesFilter(n.type, tab))
 
@@ -87,22 +84,33 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
 
   async function handleMarkAll() {
     setMarkingAll(true)
+    setError(null)
     try {
-      await fetch('/api/notifications/read-all', { method: 'PATCH' })
+      await markAllNotificationsRead()
       setItems((prev) => prev.map((n) => ({ ...n, isRead: true })))
       setUnread(0)
       router.refresh()
+    } catch (err) {
+      console.error('[NotificationsClient] markAll', err)
+      setError(t('list.markReadError'))
     } finally {
       setMarkingAll(false)
     }
   }
 
   async function handleItemClick(item: NotificationItem) {
-    if (!item.isRead) {
-      await fetch(`/api/notifications/${item.id}/read`, { method: 'PATCH' })
-      setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)))
-      setUnread((c) => Math.max(0, c - 1))
+    if (item.isRead) return
+    setError(null)
+    try {
+      await markNotificationRead(item.id)
+    } catch (err) {
+      // No optimistic update: the item stays unread when the server refused.
+      console.error('[NotificationsClient] markRead', err)
+      setError(t('list.markReadError'))
+      return
     }
+    setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)))
+    setUnread((c) => Math.max(0, c - 1))
   }
 
   return (
@@ -137,6 +145,10 @@ export default function NotificationsClient({ initialItems, initialUnread }: Pro
           </button>
         )}
       </div>
+
+      {error && (
+        <p role="alert" className="mb-3 text-sm font-medium text-primary">{error}</p>
+      )}
 
       {/* List */}
       <div className="bg-surface rounded-xl border border-white/10 divide-y divide-white/10 overflow-hidden">

@@ -7,25 +7,24 @@ import { useTranslations } from 'next-intl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface Prefs {
-  newBookings:    boolean
-  payments:       boolean
-  cancellations:  boolean
-  checkInReminders: boolean
-  newReviews:     boolean
-  systemAlerts:   boolean
-}
+type PrefKey =
+  | 'newBookings'
+  | 'payments'
+  | 'cancellations'
+  | 'checkInReminders'
+  | 'newReviews'
+  | 'systemAlerts'
 
-const DEFAULT_PREFS: Prefs = {
-  newBookings:      true,
-  payments:         true,
-  cancellations:    true,
-  checkInReminders: true,
-  newReviews:       true,
-  systemAlerts:     true,
-}
+type Prefs = Record<PrefKey, boolean>
 
-const PREF_KEY = 'rg-notification-prefs'
+const PREF_KEYS: PrefKey[] = [
+  'newBookings',
+  'payments',
+  'cancellations',
+  'checkInReminders',
+  'newReviews',
+  'systemAlerts',
+]
 
 // ─── Toggle row ───────────────────────────────────────────────────────────────
 
@@ -33,10 +32,12 @@ function Toggle({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   label: string
   checked: boolean
   onChange: (v: boolean) => void
+  disabled: boolean
 }) {
   return (
     <label className="flex items-center justify-between py-2.5 cursor-pointer select-none">
@@ -44,8 +45,10 @@ function Toggle({
       <button
         role="switch"
         aria-checked={checked}
+        aria-label={label}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none ${
+        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
           checked ? 'bg-primary' : 'bg-white/10'
         }`}
       >
@@ -67,28 +70,57 @@ interface Props {
 
 export default function NotificationPreferences({ onClose }: Props) {
   const t = useTranslations('Dashboard.notifications')
-  const [prefs, setPrefs] = useState<Prefs>(() => {
-    try {
-      const saved = localStorage.getItem(PREF_KEY)
-      if (saved) return { ...DEFAULT_PREFS, ...(JSON.parse(saved) as Partial<Prefs>) }
-    } catch {/* ignore */}
-    return DEFAULT_PREFS
-  })
+  const [prefs, setPrefs] = useState<Prefs | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const overlayRef = useRef<HTMLDivElement>(null)
+
+  // Load the user's saved preferences from the server
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const res = await fetch('/api/settings/notifications')
+        const json = (await res.json().catch(() => null)) as { data?: Prefs | null } | null
+        if (!res.ok || !json?.data) throw new Error(`Request failed (${res.status})`)
+        if (!cancelled) setPrefs(json.data)
+      } catch (err) {
+        console.error('[NotificationPreferences] load', err)
+        if (!cancelled) setError(t('prefs.loadError'))
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [t])
 
   // Close on Escape
   useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+    function onKey(ev: KeyboardEvent) {
+      if (ev.key === 'Escape') onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  function update(key: keyof Prefs, value: boolean) {
-    const next = { ...prefs, [key]: value }
-    setPrefs(next)
-    localStorage.setItem(PREF_KEY, JSON.stringify(next))
+  // Persist first; the UI only changes once the server confirmed.
+  async function update(key: PrefKey, value: boolean) {
+    setSaving(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/settings/notifications', {
+        method:  'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ [key]: value }),
+      })
+      const json = (await res.json().catch(() => null)) as { data?: Prefs | null } | null
+      if (!res.ok || !json?.data) throw new Error(`Request failed (${res.status})`)
+      setPrefs(json.data)
+    } catch (err) {
+      console.error('[NotificationPreferences] save', err)
+      setError(t('prefs.saveError'))
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -108,6 +140,7 @@ export default function NotificationPreferences({ onClose }: Props) {
           </div>
           <button
             onClick={onClose}
+            aria-label={t('prefs.close')}
             className="p-1 text-text-muted hover:text-text-main transition-colors rounded-lg hover:bg-white/5"
           >
             <X size={18} />
@@ -115,13 +148,19 @@ export default function NotificationPreferences({ onClose }: Props) {
         </div>
 
         {/* Toggles */}
+        {error && (
+          <p role="alert" className="mb-3 text-xs font-medium text-primary">{error}</p>
+        )}
         <div className="divide-y divide-white/10">
-          <Toggle label={t('prefs.newBookings')}         checked={prefs.newBookings}      onChange={(v) => update('newBookings', v)} />
-          <Toggle label={t('prefs.payments')}   checked={prefs.payments}         onChange={(v) => update('payments', v)} />
-          <Toggle label={t('prefs.cancellations')}          checked={prefs.cancellations}    onChange={(v) => update('cancellations', v)} />
-          <Toggle label={t('prefs.checkInReminders')}  checked={prefs.checkInReminders} onChange={(v) => update('checkInReminders', v)} />
-          <Toggle label={t('prefs.newReviews')}       checked={prefs.newReviews}       onChange={(v) => update('newReviews', v)} />
-          <Toggle label={t('prefs.systemAlerts')} checked={prefs.systemAlerts}    onChange={(v) => update('systemAlerts', v)} />
+          {PREF_KEYS.map((key) => (
+            <Toggle
+              key={key}
+              label={t(`prefs.${key}`)}
+              checked={prefs?.[key] ?? true}
+              disabled={prefs === null || saving}
+              onChange={(v) => { void update(key, v) }}
+            />
+          ))}
         </div>
 
         {/* Push notifications */}

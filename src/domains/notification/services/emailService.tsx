@@ -3,6 +3,8 @@ import { Resend } from 'resend'
 import { createTranslator } from 'next-intl'
 import { cookies } from 'next/headers'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from '@/i18n/config'
+import { NotificationType } from '@/generated/prisma/client'
+import { shouldEmailBookingOwner } from '@/domains/notification/services/notificationService'
 import {
   Html,
   Head,
@@ -597,6 +599,9 @@ export async function sendNewBookingNotificationToOwner(
   locale?: Locale,
 ): Promise<EmailResult> {
   try {
+    if (!(await shouldEmailBookingOwner(booking.id, NotificationType.NEW_BOOKING))) {
+      return { success: true, skipped: true }
+    }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
       console.error('[emailService] OWNER_EMAIL is not set')
@@ -657,6 +662,9 @@ export async function sendCheckInReminderToOwner(
   locale?: Locale,
 ): Promise<EmailResult> {
   try {
+    if (!(await shouldEmailBookingOwner(booking.id, NotificationType.CHECK_IN_REMINDER))) {
+      return { success: true, skipped: true }
+    }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
       console.error('[emailService] OWNER_EMAIL is not set')
@@ -693,6 +701,9 @@ export async function sendCheckOutReminderToOwner(
   locale?: Locale,
 ): Promise<EmailResult> {
   try {
+    if (!(await shouldEmailBookingOwner(booking.id, NotificationType.CHECK_OUT_REMINDER))) {
+      return { success: true, skipped: true }
+    }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
       console.error('[emailService] OWNER_EMAIL is not set')

@@ -6,17 +6,15 @@ import { useRouter } from 'next/navigation'
 import { Settings, ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import NotificationPreferences from './NotificationPreferences'
+import {
+  fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  notifUrl,
+  type NotificationItem,
+} from '@/domains/notification/lib/notificationClient'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface NotificationItem {
-  id:        string
-  type:      string
-  title:     string
-  message:   string
-  isRead:    boolean
-  createdAt: string
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -43,22 +41,6 @@ function notifIcon(type: string): { emoji: string; color: string } {
     case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-500/10' }
     case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-500/10' }
     default:                   return { emoji: 'ℹ️', color: 'bg-white/5' }
-  }
-}
-
-function notifUrl(type: string): string {
-  switch (type) {
-    case 'NEW_BOOKING':
-    case 'BOOKING_CONFIRMED':
-    case 'BOOKING_CANCELLED':
-    case 'PAYMENT_RECEIVED':
-    case 'NEW_REVIEW':
-      return '/dashboard/reservations'
-    case 'CHECK_IN_REMINDER':
-    case 'CHECK_OUT_REMINDER':
-      return '/dashboard/calendar'
-    default:
-      return '/dashboard/notifications'
   }
 }
 
@@ -91,22 +73,24 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
   const [items,   setItems]   = useState<NotificationItem[]>([])
   const [loading, setLoading] = useState(true)
   const [prefOpen, setPrefOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   // Fetch notifications on mount
   useEffect(() => {
     async function load() {
       try {
-        const res  = await fetch('/api/notifications?limit=20')
-        const json = await res.json()
-        if (json.data?.items) {
-          setItems(json.data.items as NotificationItem[])
-          onUnreadChange?.(json.data.unreadCount as number)
-        }
-      } catch {/* ignore */}
-      finally { setLoading(false) }
+        const { items: loaded, unreadCount } = await fetchNotifications(20)
+        setItems(loaded)
+        onUnreadChange?.(unreadCount)
+      } catch (err) {
+        console.error('[NotificationPanel] load', err)
+        setError(t('panel.loadError'))
+      } finally {
+        setLoading(false)
+      }
     }
     void load()
-  }, [onUnreadChange])
+  }, [onUnreadChange, t])
 
   // Close on click-outside
   useEffect(() => {
@@ -129,14 +113,29 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
   }, [onClose])
 
   async function markAllRead() {
-    await fetch('/api/notifications/read-all', { method: 'PATCH' })
+    setError(null)
+    try {
+      await markAllNotificationsRead()
+    } catch (err) {
+      console.error('[NotificationPanel] markAllRead', err)
+      setError(t('panel.markReadError'))
+      return
+    }
     setItems((prev) => prev.map((n) => ({ ...n, isRead: true })))
     onUnreadChange?.(0)
   }
 
   async function handleItemClick(item: NotificationItem) {
     if (!item.isRead) {
-      await fetch(`/api/notifications/${item.id}/read`, { method: 'PATCH' })
+      setError(null)
+      try {
+        await markNotificationRead(item.id)
+      } catch (err) {
+        // Keep the item unread and stay on the panel so the failure is visible.
+        console.error('[NotificationPanel] markRead', err)
+        setError(t('panel.markReadError'))
+        return
+      }
       setItems((prev) =>
         prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)),
       )
@@ -184,11 +183,18 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
               onClick={() => setPrefOpen(true)}
               className="p-1 text-text-muted hover:text-text-main transition-colors rounded hover:bg-white/5"
               title={t('panel.preferences')}
+              aria-label={t('panel.preferences')}
             >
               <Settings size={15} />
             </button>
           </div>
         </div>
+
+        {error && (
+          <p role="alert" className="px-4 py-2 text-xs font-medium text-primary border-b border-white/10">
+            {error}
+          </p>
+        )}
 
         {/* Body */}
         <div className="overflow-y-auto flex-1">

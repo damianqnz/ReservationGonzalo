@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/shared/lib/db'
 import { createCheckoutSession } from '@/domains/payment/services/paymentService'
 import { createCheckoutSchema } from '@/domains/booking/validations/bookingSchema'
+import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/services/settingsService'
 
 // ─── Rate limiter (3 req / IP / 10 min) ──────────────────────────────────────
 
@@ -43,6 +44,16 @@ export async function POST(req: NextRequest) {
       { data: null, error: 'Too many requests. Please try again later.' },
       { status: 429 },
     )
+  }
+
+  try {
+    await assertBookingsOpen()
+  } catch (error) {
+    if (error instanceof MaintenanceModeError) {
+      return NextResponse.json({ data: null, error: error.message }, { status: 503 })
+    }
+    console.error('[POST /api/checkout] maintenance check', error)
+    return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
   }
 
   let body: unknown

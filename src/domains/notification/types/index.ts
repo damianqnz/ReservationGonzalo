@@ -7,6 +7,11 @@ export interface CreateNotificationInput {
   title: string
   message: string
   data?: Record<string, unknown>
+  /**
+   * Property whose owner receives the notification. When omitted the owner is
+   * resolved from `data.bookingId`.
+   */
+  propertyId?: string
 }
 
 // ─── emailService types ───────────────────────────────────────────────────────
@@ -35,4 +40,5 @@ export type BookingWithProperty = {
   } | null
 }
 
-export type EmailResult = { success: boolean; error?: string }
+/** `skipped` is set when the recipient opted out of this email via notificationPrefs. */
+export type EmailResult = { success: boolean; error?: string; skipped?: boolean }

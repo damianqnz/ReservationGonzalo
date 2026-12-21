@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 
 interface SettingsClientProps {
@@ -10,56 +10,51 @@ interface SettingsClientProps {
     image:     string | null
     createdAt: Date
   }
+  initialEmailNotifications: boolean
+  initialMaintenance:        boolean
 }
 
-// ─── localStorage-backed flags ───────────────────────────────────────────────
+type Status = { kind: 'success' | 'error'; text: string } | null
 
-function createStoredFlag(key: string) {
-  const listeners = new Set<() => void>()
-  return {
-    subscribe(listener: () => void) {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
-    getSnapshot() {
-      try {
-        return localStorage.getItem(key) === 'true'
-      } catch {
-        return false
-      }
-    },
-    getServerSnapshot() {
-      return false
-    },
-    set(value: boolean) {
-      localStorage.setItem(key, String(value))
-      for (const listener of listeners) listener()
-    },
+interface ApiResult {
+  error?: unknown
+}
+
+/** PATCH/POST a JSON body and throw unless the response is ok. */
+async function send(url: string, method: 'PATCH' | 'POST', body: unknown): Promise<void> {
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const json = (await res.json().catch(() => null)) as ApiResult | null
+    throw new Error(typeof json?.error === 'string' ? json.error : `Request failed (${res.status})`)
   }
 }
-
-const darkModeFlag = createStoredFlag('rg-dark-mode')
-const maintenanceFlag = createStoredFlag('rg-maintenance')
 
 // ─── Toggle ───────────────────────────────────────────────────────────────────
 
 function Toggle({
   checked,
   onChange,
+  label,
   disabled = false,
 }: {
   checked:   boolean
   onChange:  () => void
+  label:     string
   disabled?: boolean
 }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       onClick={disabled ? undefined : onChange}
       disabled={disabled}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
         disabled
           ? 'cursor-not-allowed opacity-40'
           : 'cursor-pointer'
@@ -76,19 +71,73 @@ function Toggle({
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function SettingsClient({ user }: SettingsClientProps) {
+export default function SettingsClient({
+  user,
+  initialEmailNotifications,
+  initialMaintenance,
+}: SettingsClientProps) {
   const t = useTranslations('Dashboard.settings')
   const locale = useLocale()
-  const [emailNotifications, setEmailNotifications] = useState(true)
-  const [smsAlerts,          setSmsAlerts]          = useState(false)
 
-  // Preferências — visual-only toggles (localStorage)
-  const darkMode  = useSyncExternalStore(darkModeFlag.subscribe, darkModeFlag.getSnapshot, darkModeFlag.getServerSnapshot)
-  const [pushNotif, setPushNotif] = useState(false)
+  // Last values known to be persisted on the server — Discard resets to these.
+  const [saved, setSaved] = useState({
+    name:               user.name ?? '',
+    emailNotifications: initialEmailNotifications,
+  })
+  const [name,               setName]               = useState(saved.name)
+  const [emailNotifications, setEmailNotifications] = useState(saved.emailNotifications)
+  const [saving,             setSaving]             = useState(false)
+  const [status,             setStatus]             = useState<Status>(null)
 
-  // Maintenance mode — functional
-  const maintenance = useSyncExternalStore(maintenanceFlag.subscribe, maintenanceFlag.getSnapshot, maintenanceFlag.getServerSnapshot)
+  // Maintenance mode saves immediately (it affects the public site), from server state.
+  const [maintenance,        setMaintenance]        = useState(initialMaintenance)
   const [maintenanceLoading, setMaintenanceLoading] = useState(false)
+
+  const dirty = name.trim() !== saved.name || emailNotifications !== saved.emailNotifications
+
+  async function handleSave() {
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setStatus({ kind: 'error', text: t('nameRequired') })
+      return
+    }
+
+    setSaving(true)
+    setStatus(null)
+    const next = { ...saved }
+    let failed = false
+
+    if (trimmed !== saved.name) {
+      try {
+        await send('/api/settings/profile', 'PATCH', { name: trimmed })
+        next.name = trimmed
+        setName(trimmed)
+      } catch (error) {
+        console.error('[SettingsClient] profile', error)
+        failed = true
+      }
+    }
+
+    if (emailNotifications !== saved.emailNotifications) {
+      try {
+        await send('/api/settings/notifications', 'PATCH', { email: emailNotifications })
+        next.emailNotifications = emailNotifications
+      } catch (error) {
+        console.error('[SettingsClient] notifications', error)
+        failed = true
+      }
+    }
+
+    setSaved(next)
+    setStatus(failed ? { kind: 'error', text: t('saveError') } : { kind: 'success', text: t('saved') })
+    setSaving(false)
+  }
+
+  function handleDiscard() {
+    setName(saved.name)
+    setEmailNotifications(saved.emailNotifications)
+    setStatus(null)
+  }
 
   async function handleMaintenance(enable: boolean) {
     if (enable) {
@@ -97,17 +146,13 @@ export default function SettingsClient({ user }: SettingsClientProps) {
     }
 
     setMaintenanceLoading(true)
+    setStatus(null)
     try {
-      const res = await fetch('/api/settings/maintenance', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ enabled: enable }),
-      })
-      if (res.ok) {
-        maintenanceFlag.set(enable)
-      }
-    } catch {
-      // silent — keep current state
+      await send('/api/settings/maintenance', 'POST', { enabled: enable })
+      setMaintenance(enable)
+    } catch (error) {
+      console.error('[SettingsClient] maintenance', error)
+      setStatus({ kind: 'error', text: t('maintenanceError') })
     } finally {
       setMaintenanceLoading(false)
     }
@@ -143,33 +188,37 @@ export default function SettingsClient({ user }: SettingsClientProps) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={user.image}
-                    alt={user.name ?? t('avatarAlt')}
+                    alt={saved.name || t('avatarAlt')}
                     className="w-16 h-16 rounded-full object-cover border-2 border-white/10"
                   />
                 ) : (
                   <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">
-                    {(user.name ?? user.email).slice(0, 1).toUpperCase()}
+                    {(saved.name || user.email).slice(0, 1).toUpperCase()}
                   </div>
                 )}
                 <div>
-                  <p className="font-bold text-text-main">{user.name ?? '—'}</p>
+                  <p className="font-bold text-text-main">{saved.name || '—'}</p>
                   <p className="text-sm text-text-muted">{user.email}</p>
                   <p className="text-xs text-text-muted mt-0.5">{t('memberSince', { date: memberSince })}</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('nameLabel')}</label>
+                  <label htmlFor="settings-name" className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('nameLabel')}</label>
                   <input
+                    id="settings-name"
                     className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all"
                     type="text"
-                    defaultValue={user.name ?? ''}
+                    value={name}
+                    maxLength={100}
+                    onChange={(e) => setName(e.target.value)}
                     placeholder={t('namePlaceholder')}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('emailLabel')}</label>
+                  <label htmlFor="settings-email" className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('emailLabel')}</label>
                   <input
+                    id="settings-email"
                     className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all"
                     type="email"
                     defaultValue={user.email}
@@ -188,52 +237,17 @@ export default function SettingsClient({ user }: SettingsClientProps) {
                 {t('notifTitle')}
               </h3>
             </div>
-            <div className="p-8 divide-y divide-white/10">
-              <div className="flex items-center justify-between py-4 first:pt-0">
+            <div className="p-8">
+              <div className="flex items-center justify-between">
                 <div>
                   <p className="font-bold text-text-main text-sm">{t('emailNotifTitle')}</p>
                   <p className="text-xs text-text-muted">{t('emailNotifDesc')}</p>
                 </div>
-                <Toggle checked={emailNotifications} onChange={() => setEmailNotifications(!emailNotifications)} />
-              </div>
-              <div className="flex items-center justify-between py-4 last:pb-0">
-                <div>
-                  <p className="font-bold text-text-main text-sm">{t('smsTitle')}</p>
-                  <p className="text-xs text-text-muted">{t('smsDesc')}</p>
-                </div>
-                <Toggle checked={smsAlerts} onChange={() => setSmsAlerts(!smsAlerts)} />
-              </div>
-            </div>
-          </section>
-
-          {/* ── Segurança ────────────────────────────────────────────────── */}
-          <section className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
-            <div className="px-8 py-5 border-b border-white/10 bg-white/5">
-              <h3 className="font-bold text-text-main flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary">security</span>
-                {t('securityTitle')}
-              </h3>
-            </div>
-            <div className="p-8 space-y-8">
-              <div className="flex items-start gap-4 p-5 bg-white/5 rounded-lg border border-white/10">
-                <div className="p-2 bg-red-500/10 rounded-lg text-primary">
-                  <span className="material-symbols-outlined">verified_user</span>
-                </div>
-                <div>
-                  <p className="font-bold text-text-main text-sm">{t('twoFaTitle')}</p>
-                  <p className="text-xs text-text-muted mt-1">{t('twoFaDesc')}</p>
-                  <button className="mt-3 text-xs font-bold text-primary hover:underline flex items-center gap-1">
-                    {t('twoFaAction')} <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                  </button>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('sessionTitle')}</label>
-                <select className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all">
-                  <option>{t('session30')}</option>
-                  <option>{t('session1h')}</option>
-                  <option>{t('sessionNever')}</option>
-                </select>
+                <Toggle
+                  label={t('emailNotifTitle')}
+                  checked={emailNotifications}
+                  onChange={() => setEmailNotifications(!emailNotifications)}
+                />
               </div>
             </div>
           </section>
@@ -246,45 +260,9 @@ export default function SettingsClient({ user }: SettingsClientProps) {
                 {t('prefsTitle')}
               </h3>
             </div>
-            <div className="p-8 divide-y divide-white/10">
-
-              {/* Dark Mode */}
-              <div className="flex items-start justify-between py-4 first:pt-0 gap-4">
-                <div>
-                  <p className="font-bold text-text-main text-sm">{t('darkModeTitle')}</p>
-                  <p className="text-xs text-text-muted">{t('darkModeDesc')}</p>
-                  <p className="text-[10px] text-amber-400 font-medium mt-1">
-                    {t('comingSoon')}
-                  </p>
-                </div>
-                <div className="shrink-0 pt-0.5">
-                  <Toggle
-                    checked={darkMode}
-                    onChange={() => {
-                      const next = !darkMode
-                      darkModeFlag.set(next)
-                    }}
-                    disabled
-                  />
-                </div>
-              </div>
-
-              {/* Push Notifications */}
-              <div className="flex items-start justify-between py-4 gap-4">
-                <div>
-                  <p className="font-bold text-text-main text-sm">{t('pushTitle')}</p>
-                  <p className="text-xs text-text-muted">{t('pushDesc')}</p>
-                  <p className="text-[10px] text-amber-400 font-medium mt-1">
-                    {t('comingSoon')}
-                  </p>
-                </div>
-                <div className="shrink-0 pt-0.5">
-                  <Toggle checked={pushNotif} onChange={() => setPushNotif(!pushNotif)} disabled />
-                </div>
-              </div>
-
+            <div className="p-8">
               {/* Maintenance Mode */}
-              <div className="flex items-start justify-between py-4 last:pb-0 gap-4">
+              <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="font-bold text-text-main text-sm">{t('maintenanceTitle')}</p>
                   <p className="text-xs text-text-muted">
@@ -302,13 +280,13 @@ export default function SettingsClient({ user }: SettingsClientProps) {
                     <span className="text-xs text-text-muted">...</span>
                   ) : (
                     <Toggle
+                      label={t('maintenanceTitle')}
                       checked={maintenance}
                       onChange={() => handleMaintenance(!maintenance)}
                     />
                   )}
                 </div>
               </div>
-
             </div>
           </section>
 
@@ -338,11 +316,27 @@ export default function SettingsClient({ user }: SettingsClientProps) {
 
       {/* ── Sticky save bar ──────────────────────────────────────────────────── */}
       <div className="fixed bottom-0 right-0 left-64 bg-surface/80 backdrop-blur-md border-t border-white/10 px-8 py-4 flex items-center justify-end gap-4 z-20">
-        <button className="px-6 py-2.5 rounded-lg border border-white/10 text-text-muted font-bold text-sm hover:bg-white/5 transition-all active:scale-95">
+        <p
+          role={status?.kind === 'error' ? 'alert' : 'status'}
+          className={`mr-auto text-sm font-medium ${status?.kind === 'error' ? 'text-primary' : 'text-text-muted'}`}
+        >
+          {status?.text}
+        </p>
+        <button
+          type="button"
+          onClick={handleDiscard}
+          disabled={!dirty || saving}
+          className="px-6 py-2.5 rounded-lg border border-white/10 text-text-muted font-bold text-sm hover:bg-white/5 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
           {t('discardChanges')}
         </button>
-        <button className="px-8 py-2.5 rounded-lg bg-primary text-background font-bold text-sm shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95">
-          {t('saveSettings')}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={!dirty || saving}
+          className="px-8 py-2.5 rounded-lg bg-primary text-background font-bold text-sm shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {saving ? t('saving') : t('saveSettings')}
         </button>
       </div>
 

@@ -8,6 +8,9 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
 import NotificationPanel from '@/domains/notification/components/NotificationPanel'
+import { fetchNotifications } from '@/domains/notification/lib/notificationClient'
+
+const POLL_INTERVAL_MS = 30_000
 
 interface DashboardTopbarProps {
   unreadCount?: number
@@ -42,40 +45,55 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Poll unread count every 30 s
+  // Read the unread count right away on mount, then every 30 s
   useEffect(() => {
+    let cancelled = false
+    let firstPoll = true
+    let failing = false
+
     async function poll() {
       try {
-        // Fetch full list to get the latest notification details
-        const res  = await fetch('/api/notifications?limit=5')
-        const json = await res.json()
-        
-        if (json.data && Array.isArray(json.data)) {
-          const notifications = json.data as { read: boolean; title?: string }[]
-          const newUnread = notifications.filter((n) => !n.read).length
-          
-          if (newUnread > prevUnreadRef.current) {
-            const latest = notifications.find(n => !n.read) || notifications[0]
-            if (latest) {
-              sileo.info({
-                title: t('notificationTitle'),
-                description: latest.title || t('notificationFallback'),
-                button: {
-                  title: t('view'),
-                  onClick: () => router.push('/dashboard/notifications')
-                }
-              })
-            }
+        const { items, unreadCount } = await fetchNotifications(5)
+        if (cancelled) return
+        failing = false
+
+        // Toast only for notifications that arrived after the page was loaded
+        if (!firstPoll && unreadCount > prevUnreadRef.current) {
+          const latest = items.find((n) => !n.isRead) ?? items[0]
+          if (latest) {
+            sileo.info({
+              title: t('notificationTitle'),
+              description: latest.title || t('notificationFallback'),
+              button: {
+                title: t('view'),
+                onClick: () => router.push('/dashboard/notifications'),
+              },
+            })
           }
-          
-          setUnread(newUnread)
-          prevUnreadRef.current = newUnread
         }
-      } catch {/* ignore */}
+        firstPoll = false
+
+        setUnread(unreadCount)
+        prevUnreadRef.current = unreadCount
+      } catch (error) {
+        console.error('[DashboardTopbar] unread poll failed', error)
+        // One toast per outage, not one every 30 s
+        if (!failing && !cancelled) {
+          failing = true
+          sileo.error({
+            title: t('unreadErrorTitle'),
+            description: t('unreadErrorDescription'),
+          })
+        }
+      }
     }
 
-    const id = setInterval(() => { void poll() }, 30_000)
-    return () => clearInterval(id)
+    void poll()
+    const id = setInterval(() => { void poll() }, POLL_INTERVAL_MS)
+    return () => {
+      cancelled = true
+      clearInterval(id)
+    }
   }, [router, t])
 
   const handleUnreadChange = useCallback((count: number) => {

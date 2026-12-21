@@ -1,12 +1,39 @@
-import { NotificationType, Role } from '@/generated/prisma/client'
+import { NotificationType, Role, type Prisma } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { CreateNotificationInput } from '@/domains/notification/types'
+import {
+  getNotificationPrefs,
+  parseNotificationPrefs,
+  type NotificationPrefs,
+} from '@/domains/settings/services/settingsService'
+
+/** Prisma client or an interactive-transaction client (`$transaction(async (tx) => ...)`). */
+export type NotificationDb = Prisma.TransactionClient
+
+// ─── Preference mapping ──────────────────────────────────────────────────────
+
+const PREF_BY_TYPE: Record<NotificationType, Exclude<keyof NotificationPrefs, 'email'>> = {
+  [NotificationType.NEW_BOOKING]: 'newBookings',
+  [NotificationType.BOOKING_CONFIRMED]: 'newBookings',
+  [NotificationType.BOOKING_CANCELLED]: 'cancellations',
+  [NotificationType.PAYMENT_RECEIVED]: 'payments',
+  [NotificationType.CHECK_IN_REMINDER]: 'checkInReminders',
+  [NotificationType.CHECK_OUT_REMINDER]: 'checkInReminders',
+  [NotificationType.NEW_REVIEW]: 'newReviews',
+  [NotificationType.SYSTEM]: 'systemAlerts',
+}
+
+/** Whether the owner's toggles allow a notification of this type (in-app, and email when `email` is true). */
+function allows(prefs: NotificationPrefs, type: NotificationType, channel: 'inApp' | 'email'): boolean {
+  if (!prefs[PREF_BY_TYPE[type]]) return false
+  return channel === 'email' ? prefs.email : true
+}
 
 // ─── Notify all OWNER + ADMIN users ──────────────────────────────────────────
 
 /**
- * Creates a notification for every user with role OWNER or ADMIN.
- * Useful for system-wide alerts and monthly summaries.
+ * Creates a notification for every OWNER/ADMIN user who has not turned that
+ * notification type off. Useful for system-wide alerts and monthly summaries.
  *
  * @param data - Notification payload.
  */
@@ -14,13 +41,16 @@ export async function notifyAllOwnerAdmins(data: CreateNotificationInput) {
   try {
     const admins = await db.user.findMany({
       where: { role: { in: [Role.OWNER, Role.ADMIN] } },
-      select: { id: true },
+      select: { id: true, notificationPrefs: true },
     })
 
-    if (!admins.length) return
+    const recipients = admins.filter((u) =>
+      allows(parseNotificationPrefs(u.notificationPrefs), data.type, 'inApp'),
+    )
+    if (!recipients.length) return
 
     await db.notification.createMany({
-      data: admins.map((u) => ({
+      data: recipients.map((u) => ({
         userId:  u.id,
         type:    data.type,
         title:   data.title,
@@ -51,27 +81,57 @@ const NOTIFICATION_SELECT = {
 
 // ─── Service functions ───────────────────────────────────────────────────────
 
-/**
- * Creates a notification for the owner user.
- * Automatically resolves the first user with role OWNER — no userId needed.
- *
- * @param data - Notification payload (type, title, message, optional data).
- * @throws {Error} If no user with role OWNER exists.
- */
-export async function createNotification(data: CreateNotificationInput) {
-  try {
-    const owner = await db.user.findFirst({
-      where: { role: Role.OWNER },
-      select: { id: true },
+/** Owner of the property the notification is about, or null when it cannot be resolved. */
+async function resolveOwnerId(
+  data: CreateNotificationInput,
+  client: NotificationDb,
+): Promise<string | null> {
+  if (data.propertyId) {
+    const property = await client.property.findUnique({
+      where: { id: data.propertyId },
+      select: { ownerId: true },
     })
+    return property?.ownerId ?? null
+  }
+  const bookingId = data.data?.bookingId
+  if (typeof bookingId === 'string') return resolveBookingOwnerId(bookingId, client)
+  return null
+}
 
-    if (!owner) {
-      throw new Error('No owner user found')
+async function resolveBookingOwnerId(bookingId: string, client: NotificationDb): Promise<string | null> {
+  const booking = await client.booking.findUnique({
+    where: { id: bookingId },
+    select: { property: { select: { ownerId: true } } },
+  })
+  return booking?.property.ownerId ?? null
+}
+
+/**
+ * Creates an in-app notification for the owner of the related property
+ * (`data.propertyId`, or the property of `data.data.bookingId`).
+ * Honours the owner's notificationPrefs: a disabled type creates nothing.
+ *
+ * @param data   - Notification payload (type, title, message, optional data/propertyId).
+ * @param client - Pass the `tx` of a surrounding `$transaction` so the write joins it.
+ * @returns The created notification, or null when the owner opted out of this type.
+ * @throws {Error} If the recipient cannot be resolved.
+ */
+export async function createNotification(
+  data: CreateNotificationInput,
+  client: NotificationDb = db,
+) {
+  try {
+    const ownerId = await resolveOwnerId(data, client)
+    if (!ownerId) {
+      throw new Error('Cannot resolve notification recipient: no property owner found')
     }
 
-    return db.notification.create({
+    const prefs = await getNotificationPrefs(ownerId, client)
+    if (!allows(prefs, data.type, 'inApp')) return null
+
+    return await client.notification.create({
       data: {
-        userId: owner.id,
+        userId: ownerId,
         type: data.type,
         title: data.title,
         message: data.message,
@@ -83,6 +143,21 @@ export async function createNotification(data: CreateNotificationInput) {
     console.error('[NotificationService]', error)
     throw error
   }
+}
+
+/**
+ * Whether the owner of a booking's property wants an email for this notification type
+ * (email toggle on AND the type toggle on). When no owner can be resolved there is
+ * nobody who could have opted out, so the email is allowed.
+ */
+export async function shouldEmailBookingOwner(
+  bookingId: string,
+  type: NotificationType,
+  client: NotificationDb = db,
+): Promise<boolean> {
+  const ownerId = await resolveBookingOwnerId(bookingId, client)
+  if (!ownerId) return true
+  return allows(await getNotificationPrefs(ownerId, client), type, 'email')
 }
 
 /**

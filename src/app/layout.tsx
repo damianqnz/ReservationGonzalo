@@ -7,6 +7,8 @@ import { TIME_ZONE } from '@/i18n/config'
 import CookieBanner from '@/shared/components/ui/CookieBanner'
 import { Toaster } from 'sileo'
 import TawkChat from '@/shared/components/ui/TawkChat'
+import MaintenanceBanner from '@/shared/components/ui/MaintenanceBanner'
+import { getMaintenanceMode } from '@/domains/settings/services/settingsService'
 
 const hinaMincho = Hina_Mincho({
   weight: '400',
@@ -42,6 +44,18 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
+/** Notice text while maintenance mode is on, otherwise null. A failed read must never break the site. */
+async function getMaintenanceMessage(): Promise<string | null> {
+  try {
+    if (!(await getMaintenanceMode())) return null
+    const t = await getTranslations('Layout.Maintenance')
+    return t('banner')
+  } catch (error) {
+    console.error('[RootLayout] maintenance check failed', error)
+    return null
+  }
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -49,6 +63,7 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale()
   const messages = await getMessages()
+  const maintenanceMessage = await getMaintenanceMessage()
 
   return (
     <html lang={locale} className={`${hinaMincho.variable} ${zenKaku.variable}`}>
@@ -60,6 +75,7 @@ export default async function RootLayout({
       </head>
       <body className="font-body text-text-main antialiased">
         <Providers locale={locale} messages={messages} timeZone={TIME_ZONE}>
+          {maintenanceMessage && <MaintenanceBanner message={maintenanceMessage} />}
           {children}
           <CookieBanner />
           <Toaster position="top-right" />
