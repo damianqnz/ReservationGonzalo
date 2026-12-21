@@ -4,6 +4,7 @@ import {
   processStripeEvent,
   confirmReservation,
 } from '../paymentService'
+import { PaymentInProgressError, BelowMinimumAmountError } from '../../errors'
 import { db } from '@/shared/lib/db'
 import { createNotification } from '@/domains/notification/services/notificationService'
 import {
@@ -14,7 +15,7 @@ import { sendPushToOwner } from '@/shared/lib/webPush'
 import type Stripe from 'stripe'
 
 const mockStripe = {
-  paymentIntents: { create: jest.fn(), retrieve: jest.fn(), update: jest.fn() },
+  paymentIntents: { create: jest.fn(), retrieve: jest.fn(), update: jest.fn(), cancel: jest.fn() },
 }
 jest.mock('stripe', () => jest.fn())
 
@@ -121,25 +122,38 @@ describe('createCheckoutSession — charges total − discount (S4)', () => {
 
     expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
     expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
-    expect(out.paymentIntentId).toBe('pi_old')
+    expect(out).toMatchObject({ paymentIntentId: 'pi_old' })
   })
 
-  it.each(['succeeded', 'canceled', 'processing'])(
-    'creates a new PaymentIntent when the stored one is %s (not updatable)',
+  it('creates a new PaymentIntent when the stored one was canceled (not updatable, nothing charged)', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...pending, paymentIntentId: 'pi_old' })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'canceled', amount: 10000, client_secret: 'x' })
+    mockStripe.paymentIntents.create.mockResolvedValue({ id: 'pi_new', client_secret: 'cs_new' })
+
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+
+    expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 8000 }))
+    expect(out).toEqual({ clientSecret: 'cs_new', paymentIntentId: 'pi_new' })
+    expect(mockDb.booking.update).toHaveBeenCalledWith({
+      where: { id: 'b1' },
+      data: { paymentIntentId: 'pi_new' },
+    })
+  })
+
+  it.each(['succeeded', 'processing', 'requires_capture'])(
+    'never replaces a %s PaymentIntent: rejects with 409-style error, no new PI, booking untouched',
     async (status) => {
       mockDb.booking.findUnique.mockResolvedValue({ ...pending, paymentIntentId: 'pi_old' })
-      mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status, amount: 10000, client_secret: 'x' })
-      mockStripe.paymentIntents.create.mockResolvedValue({ id: 'pi_new', client_secret: 'cs_new' })
+      mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status, amount: 8000, client_secret: 'x' })
 
-      const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+      const err = await createCheckoutSession('b1', 'http://ok', 'http://cancel').catch((e: unknown) => e)
 
+      expect(err).toBeInstanceOf(PaymentInProgressError)
+      expect((err as Error).message).toBe('Payment already in progress or completed')
+      expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
       expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
-      expect(mockStripe.paymentIntents.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 8000 }))
-      expect(out.paymentIntentId).toBe('pi_new')
-      expect(mockDb.booking.update).toHaveBeenCalledWith({
-        where: { id: 'b1' },
-        data: { paymentIntentId: 'pi_new' },
-      })
+      expect(mockDb.booking.update).not.toHaveBeenCalled()
     },
   )
 
@@ -151,7 +165,7 @@ describe('createCheckoutSession — charges total − discount (S4)', () => {
     mockStripe.paymentIntents.create.mockResolvedValue({ id: 'pi_new', client_secret: 'cs_new' })
 
     const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
-    expect(out.paymentIntentId).toBe('pi_new')
+    expect(out).toMatchObject({ paymentIntentId: 'pi_new' })
   })
 
   it('surfaces other Stripe errors instead of silently creating a second PaymentIntent', async () => {
@@ -173,17 +187,112 @@ describe('createCheckoutSession — charges total − discount (S4)', () => {
   })
 })
 
+describe('createCheckoutSession — zero and sub-minimum final price', () => {
+  const base = {
+    id: 'b1',
+    confirmationCode: 'RG-ABC123',
+    totalPrice: 100,
+    discountAmount: 100 as number | null,
+    status: 'PENDING',
+    paymentIntentId: null as string | null,
+  }
+
+  it('final price 0: confirms the booking as PAID through the confirm transaction, never calls Stripe', async () => {
+    const { world, tx } = makeWorld({ ...pendingBooking(), paymentIntentId: null })
+    mockDb.booking.findUnique.mockResolvedValue(base) // after makeWorld, which stubs findUnique for the email lookup
+
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+
+    expect(out).toEqual({ confirmedWithoutPayment: true, bookingId: 'b1', confirmationCode: 'RG-ABC123' })
+    expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING' },
+      data: { status: 'CONFIRMED', paymentStatus: 'PAID' },
+    })
+    expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+    expect(mockNotify).toHaveBeenCalledTimes(1)
+    expect(mockNotify.mock.calls[0][1]).toBe(tx)
+    await new Promise((r) => setImmediate(r))
+    expect(sendBookingConfirmationToGuest).toHaveBeenCalledTimes(1)
+  })
+
+  it('a re-POST for an already confirmed free booking is refused (not PENDING), nothing changes', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, status: 'CONFIRMED' })
+    await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel')).rejects.toThrow(
+      'Cannot create payment for a booking with status CONFIRMED',
+    )
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('final price 0 with a leftover updatable PaymentIntent: cancels it first so it can never be paid', async () => {
+    makeWorld({ ...pendingBooking(), paymentIntentId: 'pi_old' })
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'requires_payment_method' })
+
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+
+    expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_old')
+    expect(out).toMatchObject({ confirmedWithoutPayment: true })
+  })
+
+  it('final price 0 with a PaymentIntent already processing/succeeded: 409-style error, not confirmed for free', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'processing' })
+
+    await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel')).rejects.toBeInstanceOf(PaymentInProgressError)
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+
+  it.each([0.01, 0.49])('final price €%s is below Stripe\'s €0.50 minimum: rejected, Stripe and booking untouched', async (final) => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, discountAmount: 100 - final })
+
+    const err = await createCheckoutSession('b1', 'http://ok', 'http://cancel').catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(BelowMinimumAmountError)
+    expect((err as Error).message).toMatch(/0\.50/)
+    expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+    expect(mockDb.booking.update).not.toHaveBeenCalled()
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('€0.50 exactly is still charged through Stripe (PRESERVE)', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, discountAmount: 99.5 })
+    mockStripe.paymentIntents.create.mockResolvedValue({ id: 'pi_new', client_secret: 'cs_new' })
+
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+
+    expect(mockStripe.paymentIntents.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 50 }))
+    expect(out).toEqual({ clientSecret: 'cs_new', paymentIntentId: 'pi_new' })
+  })
+})
+
 describe('updatePaymentIntentAmount (used by /api/coupons/apply)', () => {
   it('sets the Stripe amount in cents from the final price', async () => {
     mockStripe.paymentIntents.update.mockResolvedValue({})
     await updatePaymentIntentAmount('pi_1', 80)
     expect(mockStripe.paymentIntents.update).toHaveBeenCalledWith('pi_1', { amount: 8000 })
   })
+
+  it('final price 0: cancels the PaymentIntent instead of asking Stripe for an amount it rejects', async () => {
+    mockStripe.paymentIntents.cancel.mockResolvedValue({})
+    await updatePaymentIntentAmount('pi_1', 0)
+    expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_1')
+    expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+  })
+
+  it('a sub-minimum final price is rejected without touching Stripe', async () => {
+    await expect(updatePaymentIntentAmount('pi_1', 0.3)).rejects.toBeInstanceOf(BelowMinimumAmountError)
+    expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+  })
 })
 
 // ─── processStripeEvent (S6) ──────────────────────────────────────────────────
 
-type FakeBooking = { id: string; status: string; paymentStatus: string; paymentIntentId: string; confirmationCode: string }
+type FakeBooking = { id: string; status: string; paymentStatus: string; paymentIntentId: string | null; confirmationCode: string }
 
 /** In-memory fake of the tables the webhook touches, with an ordered call log. */
 function makeWorld(booking: FakeBooking | null, seenEvents: string[] = []) {
@@ -218,16 +327,19 @@ function makeWorld(booking: FakeBooking | null, seenEvents: string[] = []) {
           return { count: 1 }
         },
       ),
-      findFirst: jest.fn(async () =>
-        world.booking
-          ? {
-              id: world.booking.id,
-              status: world.booking.status,
-              confirmationCode: world.booking.confirmationCode,
-              property: { ownerId: 'owner-1' },
-            }
-          : null,
-      ),
+      findFirst: jest.fn(async ({ where }: { where: { id?: string; paymentIntentId?: string } }) => {
+        const b = world.booking
+        if (!b) return null
+        if (where.paymentIntentId !== undefined && b.paymentIntentId !== where.paymentIntentId) return null
+        if (where.id !== undefined && b.id !== where.id) return null
+        return {
+          id: b.id,
+          status: b.status,
+          paymentIntentId: b.paymentIntentId,
+          confirmationCode: b.confirmationCode,
+          property: { ownerId: 'owner-1' },
+        }
+      }),
       findUnique: jest.fn(async () =>
         world.booking
           ? {
@@ -355,6 +467,52 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     makeWorld(pendingBooking())
     mockNotify.mockRejectedValue(new Error('notify failed'))
     await expect(processStripeEvent(succeeded())).rejects.toThrow('notify failed')
+  })
+})
+
+describe('processStripeEvent — payment_intent.succeeded falls back to metadata.bookingId', () => {
+  it('confirms the booking named in the metadata when it has no PaymentIntent stored yet, and stores it', async () => {
+    const { world, tx } = makeWorld({ ...pendingBooking(), paymentIntentId: null })
+
+    await processStripeEvent(succeeded())
+
+    expect(tx.booking.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'b1', paymentIntentId: null, status: 'PENDING' },
+      data: { status: 'CONFIRMED', paymentStatus: 'PAID', paymentIntentId: 'pi_1' },
+    })
+    expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID', paymentIntentId: 'pi_1' })
+    expect(mockNotify).toHaveBeenCalledTimes(1)
+  })
+
+  it('does NOT confirm a booking whose stored PaymentIntent is a different one: logs it and acknowledges (no throw)', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const { world } = makeWorld({ ...pendingBooking(), paymentIntentId: 'pi_other' })
+
+    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
+    await new Promise((r) => setImmediate(r))
+
+    expect(world.booking).toMatchObject({ status: 'PENDING', paymentStatus: 'PENDING', paymentIntentId: 'pi_other' })
+    expect(mockNotify).not.toHaveBeenCalled()
+    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    const logged = errorSpy.mock.calls.map(([line]) => JSON.parse(line as string))
+    expect(logged).toEqual([
+      expect.objectContaining({
+        scope: 'paymentService confirm',
+        context: expect.objectContaining({ bookingId: 'b1', paymentIntentId: 'pi_1', storedPaymentIntentId: 'pi_other' }),
+      }),
+    ])
+    errorSpy.mockRestore()
+  })
+
+  it('still throws (so Stripe retries) when neither the PaymentIntent nor the metadata booking exists', async () => {
+    makeWorld(null)
+    await expect(processStripeEvent(succeeded())).rejects.toThrow('Booking not found for paymentIntentId: pi_1')
+  })
+
+  it('still throws when the event has no bookingId metadata and no booking has the PaymentIntent', async () => {
+    makeWorld({ ...pendingBooking(), paymentIntentId: null })
+    const evt = { id: 'evt_5', type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', metadata: {} } } } as unknown as Stripe.Event
+    await expect(processStripeEvent(evt)).rejects.toThrow('Booking not found for paymentIntentId: pi_1')
   })
 })
 

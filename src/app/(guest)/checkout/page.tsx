@@ -94,6 +94,20 @@ function formatCountdown(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+/** POST /api/checkout answers: a PaymentIntent to pay, or a booking confirmed because nothing is owed. */
+type CheckoutResponse = {
+  data:
+    | { clientSecret: string }
+    | { confirmedWithoutPayment: true; bookingId: string; confirmationCode: string }
+    | null
+  error: string | null
+}
+
+/** The signed guest-access cookie set by /api/checkout is the proof for the confirmation page. */
+function freeConfirmationUrl(data: { bookingId: string; confirmationCode: string }): string {
+  return `/confirmacion?bookingId=${encodeURIComponent(data.bookingId)}&code=${encodeURIComponent(data.confirmationCode)}`
+}
+
 // ─── Countdown Banner ─────────────────────────────────────────────────────────
 
 function CountdownBanner({
@@ -267,7 +281,7 @@ function PaymentForm({
   }
 
   async function handlePay() {
-    if (!stripe || !elements || !cardComplete || !termsAccepted || expired) return
+    if (!stripe || !elements || !(cardComplete || finalTotal === 0) || !termsAccepted || expired) return
 
     setPaying(true)
     setPayError(null)
@@ -291,6 +305,32 @@ function PaymentForm({
         setPaying(false)
         return
       }
+    }
+
+    if (finalTotal === 0) {
+      // Nothing left to pay (100% coupon): the server confirms the booking without Stripe
+      try {
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookingId,
+            successUrl: `${window.location.origin}/confirmacion?bookingId=${bookingId}`,
+            cancelUrl: `${window.location.origin}/checkout?bookingId=${bookingId}`,
+          }),
+        })
+        const json = (await res.json()) as CheckoutResponse
+        if (!res.ok || json.error || !json.data || !('confirmedWithoutPayment' in json.data)) {
+          setPayError(typeof json.error === 'string' ? json.error : t('paymentProcessError'))
+          setPaying(false)
+          return
+        }
+        router.push(freeConfirmationUrl(json.data))
+      } catch {
+        setPayError(t('connectionRetry'))
+        setPaying(false)
+      }
+      return
     }
 
     const cardElement = elements.getElement(CardElement)
@@ -318,7 +358,7 @@ function PaymentForm({
     )
   }
 
-  const canPay = !!(stripe && cardComplete && termsAccepted && !paying && !expired)
+  const canPay = !!(stripe && (cardComplete || finalTotal === 0) && termsAccepted && !paying && !expired)
 
   return (
     <div className="space-y-5">
@@ -739,18 +779,23 @@ function CheckoutInner() {
       }),
     })
       .then((r) => r.json())
-      .then((json: { data: { clientSecret: string } | null; error: string | null }) => {
+      .then((json: CheckoutResponse) => {
         if (json.error || !json.data) {
           setPaymentError(
             typeof json.error === 'string' ? json.error : t('paymentInitFallback'),
           )
           return
         }
+        if ('confirmedWithoutPayment' in json.data) {
+          // Nothing to pay (100% coupon already applied): the booking is confirmed
+          router.replace(freeConfirmationUrl(json.data))
+          return
+        }
         setClientSecret(json.data.clientSecret)
       })
       .catch(() => setPaymentError(t('connectionRetry')))
       .finally(() => setLoadingPayment(false))
-  }, [booking, bookingId, clientSecret, t])
+  }, [booking, bookingId, clientSecret, router, t])
 
   // ── Retry payment init ───────────────────────────────────────────────────
   function retryPaymentInit() {

@@ -8,6 +8,7 @@ import {
   maskEmail,
   verifyGuestAccessToken,
 } from '@/domains/booking/services/guestService'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { guestBookingPdfSchema } from '@/domains/booking/validations/bookingSchema'
 
 function formatDatePT(date: Date): string {
@@ -245,7 +246,7 @@ export async function GET(
     doc.setFontSize(12)
     doc.text('Total pago', margin, y)
     doc.text(
-      `${formatEUR(booking.totalPrice)} ${booking.currency}`,
+      `${formatEUR(getFinalPrice(booking))} ${booking.currency}`,
       W - margin,
       y,
       { align: 'right' }

@@ -3,6 +3,8 @@ import { POST } from '../route'
 import { db } from '@/shared/lib/db'
 import { createCheckoutSession } from '@/domains/payment/services/paymentService'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { PaymentInProgressError, BelowMinimumAmountError } from '@/domains/payment/errors'
+import { guestAccessCookieName, verifyGuestAccessToken } from '@/domains/booking/services/guestService'
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -78,7 +80,8 @@ describe('POST /api/checkout during maintenance (S11)', () => {
     const res = await post()
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ data: { clientSecret: 'cs', paymentIntentId: 'pi_1' }, error: null })
-    expect(mockDb.booking.update).toHaveBeenCalledWith({ where: { id: BOOKING_ID }, data: { paymentIntentId: 'pi_1' } })
+    // the payment service already persists the PaymentIntent id: the route must not write it again
+    expect(mockDb.booking.update).not.toHaveBeenCalled()
   })
 
   it('fails with 500 (not silently open) if the setting cannot be read', async () => {
@@ -86,5 +89,57 @@ describe('POST /api/checkout during maintenance (S11)', () => {
     const res = await post()
     expect(res.status).toBe(500)
     expect(mockSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/checkout payment-state outcomes', () => {
+  beforeEach(() => {
+    mockDb.siteSetting.findUnique.mockResolvedValue(null)
+  })
+
+  it('answers 409 {data:null,error} when a PaymentIntent already succeeded or is processing, without writing', async () => {
+    mockSession.mockRejectedValue(new PaymentInProgressError())
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({ data: null, error: 'Payment already in progress or completed' })
+    expect(mockDb.booking.update).not.toHaveBeenCalled()
+  })
+
+  it('answers 400 with the minimum-amount message when the final price is below €0.50', async () => {
+    mockSession.mockRejectedValue(new BelowMinimumAmountError())
+    const res = await post()
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body.data).toBeNull()
+    expect(body.error).toMatch(/0\.50/)
+  })
+
+  it('a free booking answers 200 confirmedWithoutPayment and sets the signed guest-access cookie for its code', async () => {
+    process.env.AUTH_SECRET = 'test-secret-for-guest-access'
+    mockSession.mockResolvedValue({ confirmedWithoutPayment: true, bookingId: BOOKING_ID, confirmationCode: 'RG-ABC123' })
+
+    const res = await post()
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({
+      data: { confirmedWithoutPayment: true, bookingId: BOOKING_ID, confirmationCode: 'RG-ABC123' },
+      error: null,
+    })
+    const cookie = res.cookies.get(guestAccessCookieName('RG-ABC123'))
+    expect(cookie?.httpOnly).toBe(true)
+    expect(verifyGuestAccessToken('RG-ABC123', cookie?.value)).toBe(true)
+    expect(verifyGuestAccessToken('RG-OTHER1', cookie?.value)).toBe(false)
+  })
+
+  it('keeps answering 400 for an unknown or non-PENDING booking (preserved)', async () => {
+    mockSession.mockRejectedValue(new Error('Booking not found'))
+    expect((await post()).status).toBe(400)
+  })
+
+  it('keeps answering 500 for an unexpected failure (preserved)', async () => {
+    mockSession.mockRejectedValue(new Error('stripe down'))
+    const res = await post()
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ data: null, error: 'Failed to create payment session.' })
   })
 })

@@ -4,6 +4,7 @@ import {
   guestAccessCookieName,
   findGuestBookingWithAccess,
   findGuestBookingByPaymentProof,
+  findGuestBookingByAccessProof,
   findGuestBookingByEmailAndCode,
   confirmationCodesMatch,
   GUEST_ACCESS_MAX_AGE,
@@ -132,6 +133,26 @@ describe('findGuestBookingByPaymentProof', () => {
     expect(await findGuestBookingByPaymentProof('b1', { paymentIntent: '', clientSecret: '' })).toBeNull()
     expect(await findGuestBookingByPaymentProof('b1', { clientSecret: '_secret_abc' })).toBeNull()
     expect(mockDb.booking.findFirst).not.toHaveBeenCalled()
+  })
+})
+
+// ─── Confirmation page proof for a booking confirmed without payment (100% coupon) ───
+
+describe('findGuestBookingByAccessProof', () => {
+  it('returns the booking when the signed token is for its code and the id matches', async () => {
+    const token = createGuestAccessToken('RG-AAAAAA')
+    expect(await findGuestBookingByAccessProof('b1', 'RG-AAAAAA', token)).toEqual(BOOKING)
+  })
+
+  it('returns null for a token issued for another code, a missing token, or a bare id', async () => {
+    expect(await findGuestBookingByAccessProof('b1', 'RG-AAAAAA', createGuestAccessToken('RG-BBBBBB'))).toBeNull()
+    expect(await findGuestBookingByAccessProof('b1', 'RG-AAAAAA', undefined)).toBeNull()
+    expect(await findGuestBookingByAccessProof('b1', undefined, createGuestAccessToken('RG-AAAAAA'))).toBeNull()
+  })
+
+  it('returns null when the booking behind the code is a different id (no cross-booking read)', async () => {
+    const token = createGuestAccessToken('RG-AAAAAA')
+    expect(await findGuestBookingByAccessProof('b2', 'RG-AAAAAA', token)).toBeNull()
   })
 })
 

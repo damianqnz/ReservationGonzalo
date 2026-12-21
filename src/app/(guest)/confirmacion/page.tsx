@@ -1,7 +1,13 @@
 import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { findGuestBookingByPaymentProof } from '@/domains/booking/services/guestService'
+import {
+  findGuestBookingByAccessProof,
+  findGuestBookingByPaymentProof,
+  guestAccessCookieName,
+} from '@/domains/booking/services/guestService'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import type { GuestBooking } from '@/domains/booking/types'
 import { BookingStatus } from '@/generated/prisma/client'
 import { resolveLocale, type Locale } from '@/i18n/config'
@@ -12,6 +18,7 @@ import PendingPolling from '@/domains/booking/components/PendingPolling'
 interface PageProps {
   searchParams: Promise<{
     bookingId?: string
+    code?: string
     error?: string
     payment_intent?: string
     payment_intent_client_secret?: string
@@ -146,7 +153,7 @@ async function ConfirmedCard({ booking }: { booking: GuestBooking }) {
           />
           <div className="flex justify-between border-t border-white/10 pt-3 font-bold">
             <span>{t('totalPaid')}</span>
-            <span>{formatCurrency(booking.totalPrice, locale)}</span>
+            <span>{formatCurrency(getFinalPrice(booking), locale)}</span>
           </div>
         </div>
 
@@ -179,6 +186,7 @@ function SummaryRow({ icon, label, value }: { icon: string; label: string; value
 export default async function ConfirmacaoPage({ searchParams }: PageProps) {
   const {
     bookingId,
+    code,
     error,
     payment_intent: paymentIntent,
     payment_intent_client_secret: clientSecret,
@@ -192,8 +200,17 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
     redirect('/')
   }
 
-  // Guest details are only shown to whoever holds the Stripe payment_intent of this booking
-  const booking = await findGuestBookingByPaymentProof(bookingId, { paymentIntent, clientSecret })
+  // Guest details are only shown to whoever holds the Stripe payment_intent of this booking,
+  // or (nothing was paid: 100% coupon) the signed access cookie issued by /api/checkout
+  const booking =
+    (await findGuestBookingByPaymentProof(bookingId, { paymentIntent, clientSecret })) ??
+    (code
+      ? await findGuestBookingByAccessProof(
+          bookingId,
+          code,
+          (await cookies()).get(guestAccessCookieName(code))?.value,
+        )
+      : null)
 
   if (!booking) {
     return <GenericConfirmationCard />

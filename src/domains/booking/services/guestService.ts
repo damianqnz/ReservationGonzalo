@@ -128,6 +128,21 @@ export async function findGuestBookingByPaymentProof(
 }
 
 /**
+ * Finds the booking behind a post-checkout redirect when nothing was paid (100% coupon,
+ * so there is no Stripe payment_intent): only when `token` is the signed access token for
+ * `code` and that code belongs to `bookingId`.
+ */
+export async function findGuestBookingByAccessProof(
+  bookingId: string,
+  code: string | undefined,
+  token: string | undefined
+): Promise<GuestBooking | null> {
+  if (!code) return null
+  const booking = await findGuestBookingWithAccess(code, token)
+  return booking && booking.id === bookingId ? booking : null
+}
+
+/**
  * Finds a booking by confirmation code, only when it belongs to the given email
  * (case-insensitive). The guest portal lookup needs both, so an email alone never
  * lists bookings.
