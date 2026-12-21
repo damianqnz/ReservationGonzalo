@@ -3,6 +3,7 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { syncExternalCalendar } from '@/domains/calendar/services/icalService'
 import { importICalSchema } from '@/domains/calendar/validations/calendarSchema'
+import { SafeFetchError, assertPublicHttpsUrl } from '@/domains/calendar/lib/safeFetch'
 
 /**
  * POST /api/ical/import
@@ -40,6 +41,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
   }
 
+  // The room must belong to the property the caller owns
+  if (roomId) {
+    const room = await db.room.findFirst({
+      where: { id: roomId, propertyId },
+      select: { id: true },
+    })
+    if (!room) {
+      return NextResponse.json({ data: null, error: 'Room not found.' }, { status: 404 })
+    }
+  }
+
+  // SSRF guard: https only, public hosts only (re-checked on every redirect hop)
+  try {
+    await assertPublicHttpsUrl(icalUrl)
+  } catch (error) {
+    if (error instanceof SafeFetchError) {
+      return NextResponse.json({ data: null, error: error.message }, { status: 400 })
+    }
+    throw error
+  }
+
+  let syncId: string | null = null
   try {
     const sync = await db.iCalSync.create({
       data: {
@@ -49,6 +72,8 @@ export async function POST(req: NextRequest) {
         icalUrl,
       },
     })
+
+    syncId = sync.id
 
     const result = await syncExternalCalendar(
       propertyId,
@@ -63,6 +88,11 @@ export async function POST(req: NextRequest) {
       error: null,
     }, { status: 201 })
   } catch (error) {
+    if (error instanceof SafeFetchError) {
+      // A redirect hop was rejected: do not keep a sync that can never run
+      if (syncId) await db.iCalSync.delete({ where: { id: syncId } }).catch((e: unknown) => console.error('[ical/import/POST] cleanup', e))
+      return NextResponse.json({ data: null, error: error.message }, { status: 400 })
+    }
     console.error('[ical/import/POST]', error)
     return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
   }

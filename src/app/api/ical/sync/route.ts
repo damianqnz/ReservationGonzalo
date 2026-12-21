@@ -3,7 +3,8 @@ import { syncAllCalendars } from '@/domains/calendar/services/icalService'
 
 /**
  * GET /api/ical/sync
- * Cron endpoint — called by Vercel Cron every 6 hours.
+ * Cron endpoint — called by Vercel Cron once a day (06:00 UTC, see vercel.json;
+ * the Hobby plan only allows daily crons).
  * Protected by CRON_SECRET header.
  */
 export async function GET(req: NextRequest) {

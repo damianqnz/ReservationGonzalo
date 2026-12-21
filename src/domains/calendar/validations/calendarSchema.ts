@@ -16,5 +16,9 @@ export const importICalSchema = z.object({
   propertyId: z.string().min(1),
   roomId: z.string().optional().nullable(),
   source: z.string().min(1).max(100),
-  icalUrl: z.string().url(),
+  icalUrl: z
+    .string()
+    .max(2048)
+    .url()
+    .refine((u) => u.toLowerCase().startsWith('https://'), 'icalUrl must use https'),
 })

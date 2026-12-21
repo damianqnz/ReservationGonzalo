@@ -1,8 +1,11 @@
 // ─── iCal generation and parsing utilities ────────────────────────────────────
 
+/**
+ * The public feed must not expose guest PII or confirmation codes (S25), so
+ * the booking shape deliberately carries neither.
+ */
 export interface BookingForICal {
-  confirmationCode: string
-  guestName: string
+  id: string
   checkIn: Date
   checkOut: Date
   status: string
@@ -10,7 +13,6 @@ export interface BookingForICal {
 
 export interface BlockedDateForICal {
   date: Date
-  reason?: string | null
 }
 
 export interface ICalEvent {
@@ -69,6 +71,7 @@ function foldLine(line: string): string {
 /**
  * Generates a valid RFC 5545 iCalendar (.ics) string from bookings and
  * blocked dates. Suitable for Airbnb / Booking.com calendar sync.
+ * Events are anonymous: "Reserved" / "Blocked" only.
  */
 export function generateICalFeed(
   bookings: BookingForICal[],
@@ -91,11 +94,11 @@ export function generateICalFeed(
     const status = booking.status === 'CONFIRMED' ? 'CONFIRMED' : 'TENTATIVE'
 
     lines.push('BEGIN:VEVENT')
-    lines.push(foldLine(`UID:${booking.confirmationCode}@reservationgonzalo.pt`))
+    lines.push(foldLine(`UID:booking-${booking.id}@reservationgonzalo.pt`))
     lines.push(`DTSTAMP:${dtstamp}`)
     lines.push(`DTSTART;VALUE=DATE:${toICalDate(booking.checkIn)}`)
     lines.push(`DTEND;VALUE=DATE:${toICalDate(booking.checkOut)}`)
-    lines.push(foldLine(`SUMMARY:Reservado - ${escapeText(booking.guestName)}`))
+    lines.push(foldLine(`SUMMARY:Reserved`))
     lines.push(`STATUS:${status}`)
     lines.push('END:VEVENT')
   }
@@ -112,7 +115,7 @@ export function generateICalFeed(
     lines.push(`DTSTAMP:${dtstamp}`)
     lines.push(`DTSTART;VALUE=DATE:${toICalDate(blocked.date)}`)
     lines.push(`DTEND;VALUE=DATE:${toICalDate(endDate)}`)
-    lines.push(`SUMMARY:${escapeText(blocked.reason ?? 'Bloqueado')}`)
+    lines.push('SUMMARY:Blocked')
     lines.push('STATUS:CONFIRMED')
     lines.push('END:VEVENT')
   }
@@ -121,6 +124,46 @@ export function generateICalFeed(
 
   // RFC 5545 requires CRLF line endings
   return lines.join('\r\n') + '\r\n'
+}
+
+// ─── expandEventsToDates ──────────────────────────────────────────────────────
+
+/** Max nights expanded from a single imported event. */
+export const MAX_EVENT_DAYS = 730
+/** Events ending further ahead than this are ignored. */
+export const MAX_HORIZON_DAYS = 730
+
+/**
+ * Expands parsed events into the unique list of blocked nights (UTC dates).
+ * Each event contributes at most MAX_EVENT_DAYS nights, and events ending more
+ * than MAX_HORIZON_DAYS from `now` are skipped, so a hostile or broken feed
+ * cannot make the importer loop over millions of days.
+ */
+export function expandEventsToDates(events: ICalEvent[], now: Date = new Date()): Date[] {
+  const horizon = now.getTime() + MAX_HORIZON_DAYS * 86_400_000
+  const seen = new Set<number>()
+  const dates: Date[] = []
+
+  for (const event of events) {
+    if (event.endDate.getTime() > horizon) continue
+
+    const startDay = Date.UTC(
+      event.startDate.getUTCFullYear(),
+      event.startDate.getUTCMonth(),
+      event.startDate.getUTCDate(),
+    )
+    const totalDays = Math.ceil((event.endDate.getTime() - startDay) / 86_400_000)
+    const days = Math.min(totalDays, MAX_EVENT_DAYS)
+
+    for (let i = 0; i < days; i++) {
+      const t = startDay + i * 86_400_000
+      if (seen.has(t)) continue
+      seen.add(t)
+      dates.push(new Date(t))
+    }
+  }
+
+  return dates
 }
 
 // ─── parseICalFeed ────────────────────────────────────────────────────────────

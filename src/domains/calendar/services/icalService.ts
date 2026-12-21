@@ -1,8 +1,9 @@
 import { db } from '@/shared/lib/db'
-import { parseICalFeed, generateICalFeed } from '@/domains/calendar/lib/ical'
+import { parseICalFeed, generateICalFeed, expandEventsToDates } from '@/domains/calendar/lib/ical'
 import type { BookingForICal, BlockedDateForICal } from '@/domains/calendar/lib/ical'
 import { BookingStatus } from '@/generated/prisma/client'
 import type { SyncResult } from '@/domains/calendar/types'
+import { safeFetchText } from '@/domains/calendar/lib/safeFetch'
 
 const BASE_URL = process.env.NEXTAUTH_URL ?? 'http://localhost:3000'
 
@@ -40,8 +41,7 @@ export async function generatePropertyICalFeed(
         status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
       },
       select: {
-        confirmationCode: true,
-        guestName: true,
+        id: true,
         checkIn: true,
         checkOut: true,
         status: true,
@@ -51,17 +51,16 @@ export async function generatePropertyICalFeed(
     roomId
       ? db.roomBlockedDate.findMany({
           where: { roomId },
-          select: { date: true, reason: true },
+          select: { date: true },
         })
       : db.blockedDate.findMany({
           where: { propertyId },
-          select: { date: true, reason: true },
+          select: { date: true },
         }),
   ])
 
   const bookings: BookingForICal[] = rawBookings.map((b) => ({
-    confirmationCode: b.confirmationCode,
-    guestName: b.guestName,
+    id: b.id,
     checkIn: b.checkIn,
     checkOut: b.checkOut,
     status: b.status,
@@ -69,7 +68,6 @@ export async function generatePropertyICalFeed(
 
   const blocked: BlockedDateForICal[] = blockedDates.map((d) => ({
     date: d.date,
-    reason: d.reason,
   }))
 
   return generateICalFeed(bookings, blocked, property?.title ?? 'Propriedade')
@@ -91,36 +89,19 @@ export async function syncExternalCalendar(
   source: string,
   syncId: string,
 ): Promise<SyncResult> {
-  // 1. Fetch the remote .ics with a timeout
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 15_000)
-
-  let icalContent: string
-  try {
-    const response = await fetch(icalUrl, { signal: controller.signal })
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} fetching ${icalUrl}`)
-    }
-    icalContent = await response.text()
-  } finally {
-    clearTimeout(timeout)
+  // 1. Fetch the remote .ics (https + public hosts only, redirects re-validated,
+  //    size capped, timeout) — throws SafeFetchError on policy violations
+  const response = await safeFetchText(icalUrl)
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`HTTP ${response.status} fetching ${icalUrl}`)
   }
 
   // 2. Parse events
-  const events = parseICalFeed(icalContent)
+  const events = parseICalFeed(response.body)
 
-  // 3. Build blocked date list from parsed events (one entry per day)
+  // 3. Expand to one entry per blocked night (bounded per event and by horizon)
   const reasonPrefix = `Sync: ${source}`
-  const datesToBlock: Date[] = []
-
-  for (const event of events) {
-    const current = new Date(event.startDate)
-    // Iterate from startDate up to (but not including) endDate
-    while (current < event.endDate) {
-      datesToBlock.push(new Date(current))
-      current.setUTCDate(current.getUTCDate() + 1)
-    }
-  }
+  const datesToBlock = expandEventsToDates(events)
 
   // 4. Replace old sync-imported dates in a transaction
   const syncedDates = await db.$transaction(async (tx) => {
