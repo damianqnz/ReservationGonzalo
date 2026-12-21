@@ -1,7 +1,12 @@
 import { generateConfirmationCode, createReservation, cancelReservation, updateReservation } from '../reservationService'
 import { db } from '@/shared/lib/db'
 import { checkRoomAvailability } from '../availabilityService'
+import { randomInt } from 'crypto'
 
+jest.mock('crypto', () => {
+  const actual = jest.requireActual<typeof import('crypto')>('crypto')
+  return { ...actual, randomInt: jest.fn(actual.randomInt) }
+})
 jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },
@@ -48,6 +53,61 @@ describe('generateConfirmationCode', () => {
   })
 })
 
+describe('generateConfirmationCode — CSPRNG (S17)', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('draws every character from crypto.randomInt over the 36-char alphabet, never Math.random', () => {
+    const mathRandom = jest.spyOn(Math, 'random')
+    ;(randomInt as jest.Mock).mockClear()
+
+    generateConfirmationCode()
+
+    expect(randomInt).toHaveBeenCalledTimes(6)
+    expect((randomInt as jest.Mock).mock.calls.every(([max]) => max === 36)).toBe(true)
+    expect(mathRandom).not.toHaveBeenCalled()
+  })
+
+  it('maps the drawn indexes onto A-Z0-9 keeping the RG- prefix', () => {
+    ;[0, 1, 25, 26, 35, 10].forEach((n) => (randomInt as jest.Mock).mockReturnValueOnce(n))
+    expect(generateConfirmationCode()).toBe('RG-ABZ09K')
+  })
+})
+
+describe('createReservation — confirmation code collisions (S17)', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  function envWithCodes(existing: (code: string) => boolean) {
+    const create = jest.fn().mockResolvedValue({ id: 'b1' })
+    const findUnique = jest.fn(async ({ where }: { where: { confirmationCode: string } }) =>
+      existing(where.confirmationCode) ? { id: 'taken' } : null,
+    )
+    mockCreateEnv('DOUBLE', {
+      $executeRaw: jest.fn(),
+      booking: { findFirst: jest.fn().mockResolvedValue(null), findUnique, create },
+      roomBlockedDate: { findFirst: jest.fn().mockResolvedValue(null) },
+    })
+    return { create, findUnique }
+  }
+
+  it('retries with a new code when the first ones are already taken', async () => {
+    ;[0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2].forEach((n) =>
+      (randomInt as jest.Mock).mockReturnValueOnce(n),
+    )
+    const { create } = envWithCodes((code) => code === 'RG-AAAAAA' || code === 'RG-BBBBBB')
+
+    await createReservation(input)
+
+    expect(create.mock.calls[0][0].data.confirmationCode).toBe('RG-CCCCCC')
+  })
+
+  it('fails without inserting when every attempt collides', async () => {
+    const { create } = envWithCodes(() => true)
+
+    await expect(createReservation(input)).rejects.toThrow('Could not generate a unique confirmation code')
+    expect(create).not.toHaveBeenCalled()
+  })
+})
+
 // ─── whole house ↔ rooms (S14) ────────────────────────────────────────────────
 
 const input = {
@@ -68,7 +128,9 @@ function mockCreateEnv(roomType: 'ENTIRE_PLACE' | 'DOUBLE', tx: Record<string, u
   })
   ;(mockDb.room.findFirst as jest.Mock).mockResolvedValue({ id: 'house', maxGuests: 10, type: roomType })
   ;(checkRoomAvailability as jest.Mock).mockResolvedValue(true)
-  ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (t: unknown) => unknown) => fn(tx))
+  ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (t: unknown) => unknown) =>
+    fn({ $executeRaw: jest.fn(), ...tx }),
+  )
 }
 
 describe('createReservation — whole house vs rooms', () => {

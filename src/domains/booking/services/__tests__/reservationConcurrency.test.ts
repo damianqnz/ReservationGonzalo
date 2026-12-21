@@ -1,0 +1,209 @@
+import { createReservation, createManualBooking } from '../reservationService'
+import { db } from '@/shared/lib/db'
+
+jest.mock('@/shared/lib/db', () => ({
+  db: {
+    property: { findUnique: jest.fn() },
+    room: { findFirst: jest.fn() },
+    searchEvent: { updateMany: jest.fn() },
+    $transaction: jest.fn(),
+  },
+}))
+jest.mock('../availabilityService', () => ({
+  checkAvailability: jest.fn().mockResolvedValue(true),
+  checkRoomAvailability: jest.fn().mockResolvedValue(true),
+}))
+jest.mock('@/domains/pricing/services/pricingService', () => ({
+  calculateTotalPrice: jest.fn().mockResolvedValue({ pricePerNight: 100, totalPrice: 400 }),
+}))
+
+const mockDb = db as unknown as {
+  property: { findUnique: jest.Mock }
+  $transaction: jest.Mock
+}
+
+type StoredBooking = { propertyId: string; roomId: string | null; checkIn: Date; checkOut: Date; status: string }
+
+const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+/**
+ * In-memory Postgres stand-in. `pg_advisory_xact_lock` (taken through tx.$executeRaw)
+ * is a real per-key mutex held until the transaction ends. Every read/write yields to
+ * the event loop, so without the lock two transactions interleave between the
+ * conflict check and the insert — exactly the double-booking race.
+ */
+function makeFakeDatabase() {
+  const bookings: StoredBooking[] = []
+  const events: string[] = []
+  const lockQueues = new Map<string, Promise<void>>()
+
+  mockDb.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
+    const releases: Array<() => void> = []
+    const tx = {
+      $executeRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        events.push(`lock:${strings.join('?')}:${values.join(',')}`)
+        const key = String(values[0])
+        const previous = lockQueues.get(key) ?? Promise.resolve()
+        let release!: () => void
+        const mine = new Promise<void>((resolve) => (release = resolve))
+        lockQueues.set(key, previous.then(() => mine))
+        await previous
+        releases.push(release)
+        return 1
+      },
+      booking: {
+        findFirst: async ({ where }: { where: { propertyId?: string; checkIn: { lt: Date }; checkOut: { gt: Date } } }) => {
+          events.push('conflict-check')
+          await tick()
+          return (
+            bookings.find(
+              (b) =>
+                b.propertyId === where.propertyId &&
+                ['PENDING', 'CONFIRMED'].includes(b.status) &&
+                b.checkIn < where.checkIn.lt &&
+                b.checkOut > where.checkOut.gt,
+            ) ?? null
+          )
+        },
+        findUnique: async () => null,
+        create: async ({ data }: { data: StoredBooking & { confirmationCode: string } }) => {
+          events.push('insert')
+          await tick()
+          bookings.push({
+            propertyId: data.propertyId,
+            roomId: data.roomId ?? null,
+            checkIn: data.checkIn,
+            checkOut: data.checkOut,
+            status: data.status,
+          })
+          return { id: `b${bookings.length}`, confirmationCode: data.confirmationCode }
+        },
+      },
+      room: { findUnique: async () => null },
+      roomBlockedDate: { findFirst: async () => null },
+    }
+    try {
+      return await fn(tx)
+    } finally {
+      releases.forEach((release) => release())
+    }
+  })
+
+  return { bookings, events }
+}
+
+const dates = {
+  checkIn: new Date('2025-03-10T00:00:00.000Z'),
+  checkOut: new Date('2025-03-14T00:00:00.000Z'),
+}
+
+const reservationInput = {
+  propertyId: 'prop-1',
+  guestName: 'Ana',
+  guestEmail: 'ana@example.com',
+  guestPhone: '+351900000000',
+  guestCount: 2,
+  ...dates,
+}
+
+const manualInput = {
+  propertyId: 'prop-1',
+  guestName: 'Rui',
+  guestEmail: 'rui@example.com',
+  guestCount: 2,
+  pricePerNight: 100,
+  cleaningFee: 0,
+  securityDeposit: 0,
+  paymentStatus: 'UNPAID' as const,
+  ...dates,
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockDb.property.findUnique.mockResolvedValue({
+    status: 'ACTIVE',
+    maxGuests: 10,
+    minNights: 1,
+    maxNights: 30,
+    cleaningFee: 0,
+    securityDeposit: 0,
+    currency: 'EUR',
+  })
+})
+
+describe('createReservation — per-property serialisation (S19)', () => {
+  it('takes pg_advisory_xact_lock(hashtext(propertyId)) before the conflict check', async () => {
+    const { events } = makeFakeDatabase()
+
+    await createReservation(reservationInput)
+
+    expect(events[0]).toMatch(/^lock:.*pg_advisory_xact_lock\(hashtext\(\?\)\)[\s\S]*:prop-1$/)
+    expect(events.indexOf('conflict-check')).toBeGreaterThan(0)
+  })
+
+  it('rejects the second of two simultaneous overlapping bookings and stores only one', async () => {
+    const { bookings } = makeFakeDatabase()
+
+    const results = await Promise.allSettled([
+      createReservation({ ...reservationInput, guestName: 'Ana' }),
+      createReservation({ ...reservationInput, guestName: 'Bia' }),
+    ])
+
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0].reason.message).toBe('The selected option is not available for these dates')
+    expect(bookings).toHaveLength(1)
+  })
+
+  it('does not serialise bookings of different properties against each other', async () => {
+    const { bookings, events } = makeFakeDatabase()
+
+    const results = await Promise.allSettled([
+      createReservation({ ...reservationInput, propertyId: 'prop-1' }),
+      createReservation({ ...reservationInput, propertyId: 'prop-2' }),
+    ])
+
+    expect(results.every((r) => r.status === 'fulfilled')).toBe(true)
+    expect(bookings.map((b) => b.propertyId).sort()).toEqual(['prop-1', 'prop-2'])
+    expect(events.filter((e) => e.startsWith('lock:'))).toHaveLength(2)
+  })
+})
+
+describe('createManualBooking — per-property serialisation (S19)', () => {
+  it('takes pg_advisory_xact_lock(hashtext(propertyId)) before the conflict check', async () => {
+    const { events } = makeFakeDatabase()
+
+    await createManualBooking(manualInput)
+
+    expect(events[0]).toMatch(/^lock:.*pg_advisory_xact_lock\(hashtext\(\?\)\)[\s\S]*:prop-1$/)
+    expect(events.indexOf('conflict-check')).toBeGreaterThan(0)
+  })
+
+  it('rejects the second of two simultaneous overlapping manual bookings', async () => {
+    const { bookings } = makeFakeDatabase()
+
+    const results = await Promise.allSettled([
+      createManualBooking({ ...manualInput, guestName: 'Rui' }),
+      createManualBooking({ ...manualInput, guestName: 'Sara' }),
+    ])
+
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(rejected).toHaveLength(1)
+    expect(rejected[0].reason.message).toBe('Não há disponibilidade para as datas selecionadas.')
+    expect(bookings).toHaveLength(1)
+  })
+
+  it('a manual booking and an online reservation for the same dates also serialise', async () => {
+    const { bookings } = makeFakeDatabase()
+
+    const results = await Promise.allSettled([
+      createManualBooking(manualInput),
+      createReservation(reservationInput),
+    ])
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(bookings).toHaveLength(1)
+  })
+})

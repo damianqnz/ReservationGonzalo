@@ -1,3 +1,4 @@
+import { randomInt } from 'crypto'
 import { db } from '@/shared/lib/db'
 import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
@@ -65,13 +66,33 @@ function nightsBetween(start: Date, end: Date): number {
 
 const CONFIRMATION_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
-/** Generates a unique confirmation code in RG-XXXXXX format (6 uppercase alphanumeric chars). */
+/** Generates a confirmation code in RG-XXXXXX format (6 uppercase alphanumeric chars) using the CSPRNG. */
 export function generateConfirmationCode(): string {
   let code = 'RG-'
   for (let i = 0; i < 6; i++) {
-    code += CONFIRMATION_CHARS.charAt(Math.floor(Math.random() * CONFIRMATION_CHARS.length))
+    code += CONFIRMATION_CHARS.charAt(randomInt(CONFIRMATION_CHARS.length))
   }
   return code
+}
+
+const CONFIRMATION_CODE_ATTEMPTS = 5
+
+/** Generates a confirmation code not used by any booking, retrying on collision. */
+async function generateUniqueConfirmationCode(tx: Prisma.TransactionClient): Promise<string> {
+  for (let attempt = 0; attempt < CONFIRMATION_CODE_ATTEMPTS; attempt++) {
+    const confirmationCode = generateConfirmationCode()
+    const exists = await tx.booking.findUnique({ where: { confirmationCode }, select: { id: true } })
+    if (!exists) return confirmationCode
+  }
+  throw new Error('Could not generate a unique confirmation code')
+}
+
+/**
+ * Serialises booking creation per property: a transaction-scoped advisory lock, released
+ * on commit/rollback. Must be the first statement of the transaction, before the conflict check.
+ */
+async function lockPropertyForBooking(tx: Prisma.TransactionClient, propertyId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${propertyId}))`
 }
 
 
@@ -156,7 +177,9 @@ export async function createReservation(input: CreateReservationInput) {
   const expiresAt = new Date(Date.now() + PENDING_EXPIRY_MINUTES * 60 * 1000)
 
   return db.$transaction(async (tx) => {
-    // Hard availability re-check inside transaction 
+    await lockPropertyForBooking(tx, input.propertyId)
+
+    // Hard availability re-check inside transaction
     const conflict = await tx.booking.findFirst({
       where: {
         ...roomConflictWhere(input.propertyId, input.roomId ?? null, room?.type ?? null),
@@ -183,15 +206,7 @@ export async function createReservation(input: CreateReservationInput) {
       }
     }
 
-    // Generate a unique confirmation code (up to 5 attempts on collision)
-    let confirmationCode = generateConfirmationCode()
-    let attempts = 0
-    while (attempts < 5) {
-      const exists = await tx.booking.findUnique({ where: { confirmationCode }, select: { id: true } })
-      if (!exists) break
-      attempts++
-      confirmationCode = generateConfirmationCode()
-    }
+    const confirmationCode = await generateUniqueConfirmationCode(tx)
 
     const booking = await tx.booking.create({
       data: {
@@ -302,6 +317,26 @@ export async function cancelReservation(id: string) {
 }
 
 /**
+ * Cancels a reservation only if it is still PENDING (conditional update, so a
+ * stale payment_failed event can never cancel a CONFIRMED booking). Runs on the
+ * caller's transaction client; returns whether a booking was cancelled.
+ */
+export async function cancelPendingReservation(
+  tx: Prisma.TransactionClient,
+  id: string,
+): Promise<boolean> {
+  const { count } = await tx.booking.updateMany({
+    where: { id, status: BookingStatus.PENDING },
+    data: { status: BookingStatus.CANCELLED },
+  })
+  if (count === 0) return false
+
+  const cancelled = await tx.booking.findUnique({ where: { id }, select: BOOKING_SELECT })
+  if (cancelled) await releaseRoomsForCancelledBooking(tx, cancelled)
+  return true
+}
+
+/**
  * Updates a reservation's basic fields (status, notes, etc.)
  */
 export async function updateReservation(id: string, data: Record<string, unknown>) {
@@ -350,14 +385,9 @@ export async function createManualBooking(input: CreateManualBookingInput) {
   const totalPrice =
     input.pricePerNight * nights + input.cleaningFee + input.securityDeposit
 
-  let confirmationCode = generateConfirmationCode()
-  for (let i = 0; i < 5; i++) {
-    const exists = await db.booking.findUnique({ where: { confirmationCode }, select: { id: true } })
-    if (!exists) break
-    confirmationCode = generateConfirmationCode()
-  }
-
   return db.$transaction(async (tx) => {
+    await lockPropertyForBooking(tx, input.propertyId)
+
     // Hard re-check inside transaction (symmetric, S14)
     const roomType = input.roomId
       ? ((await tx.room.findUnique({ where: { id: input.roomId }, select: { type: true } }))?.type ?? null)
@@ -380,6 +410,8 @@ export async function createManualBooking(input: CreateManualBookingInput) {
       })
       if (blocked) throw new Error('Não há disponibilidade para as datas selecionadas.')
     }
+
+    const confirmationCode = await generateUniqueConfirmationCode(tx)
 
     const booking = await tx.booking.create({
       data: {

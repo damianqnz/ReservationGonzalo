@@ -1,6 +1,7 @@
 import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { ValidateCouponResult } from '@/domains/pricing/types'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 
 export type { ValidateCouponResult }
 
@@ -100,7 +101,7 @@ export async function validateCoupon(
   }
 
   const discount = calculateDiscount(coupon.type, coupon.discountValue, booking.totalPrice)
-  const finalPrice = Math.max(0, booking.totalPrice - discount)
+  const finalPrice = getFinalPrice({ totalPrice: booking.totalPrice, discountAmount: discount })
 
   return {
     valid: true,
@@ -111,9 +112,25 @@ export async function validateCoupon(
   }
 }
 
+/** A coupon redemption that conflicts with current state (maps to HTTP 409). */
+export class CouponConflictError extends Error {
+  readonly status = 409
+  constructor(message: string) {
+    super(message)
+    this.name = 'CouponConflictError'
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002'
+}
+
 /**
- * Atomically applies a coupon to a booking:
- * creates CouponUsage, increments currentUses, and sets discountAmount on Booking.
+ * Atomically applies a coupon to a booking in one transaction:
+ * inserts the CouponUsage (unique per booking), claims one redemption with a
+ * conditional update (`currentUses < maxUses`) and sets discountAmount on Booking.
+ *
+ * @throws {CouponConflictError} 409 — booking already has a coupon, or the coupon hit its limit.
  */
 export async function applyCoupon(
   code: string,
@@ -123,27 +140,38 @@ export async function applyCoupon(
 ) {
   const coupon = await db.coupon.findFirst({
     where: { code: { equals: code, mode: 'insensitive' } },
-    select: { id: true },
+    select: { id: true, maxUses: true },
   })
   if (!coupon) throw new Error('Cupão não encontrado.')
 
-  return db.$transaction(async (tx) => {
-    const usage = await tx.couponUsage.create({
-      data: { couponId: coupon.id, bookingId, guestEmail, discount },
-    })
+  try {
+    return await db.$transaction(async (tx) => {
+      const usage = await tx.couponUsage.create({
+        data: { couponId: coupon.id, bookingId, guestEmail, discount },
+      })
 
-    await tx.coupon.update({
-      where: { id: coupon.id },
-      data: { currentUses: { increment: 1 } },
-    })
+      const claimed = await tx.coupon.updateMany({
+        where: {
+          id: coupon.id,
+          ...(coupon.maxUses !== null && { currentUses: { lt: coupon.maxUses } }),
+        },
+        data: { currentUses: { increment: 1 } },
+      })
+      if (claimed.count === 0) {
+        throw new CouponConflictError('Este cupão já atingiu o limite de utilizações.')
+      }
 
-    await tx.booking.update({
-      where: { id: bookingId },
-      data: { discountAmount: discount },
-    })
+      await tx.booking.update({
+        where: { id: bookingId },
+        data: { discountAmount: discount },
+      })
 
-    return usage
-  })
+      return usage
+    })
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new CouponConflictError('Coupon already applied')
+    throw error
+  }
 }
 
 /**

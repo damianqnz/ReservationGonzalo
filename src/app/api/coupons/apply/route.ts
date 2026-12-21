@@ -1,16 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Stripe from 'stripe'
 import { BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
-import { validateCoupon, applyCoupon } from '@/domains/pricing/services/couponService'
+import {
+  validateCoupon,
+  applyCoupon,
+  CouponConflictError,
+} from '@/domains/pricing/services/couponService'
+import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
 import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
 
 // ─── POST /api/coupons/apply — public ────────────────────────────────────────
 
 /**
  * Applies a validated coupon to a PENDING booking.
- * Also updates the Stripe PaymentIntent amount if one already exists.
+ * Also moves the Stripe PaymentIntent amount to the final price (total − discount)
+ * if one already exists. A duplicate or over-limit redemption answers 409.
  */
 export async function POST(req: NextRequest) {
   const ip = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'unknown'
@@ -66,14 +71,16 @@ export async function POST(req: NextRequest) {
 
     await applyCoupon(code, bookingId, booking.guestEmail, validation.discount)
 
-    if (booking.paymentIntentId && process.env.STRIPE_SECRET_KEY) {
+    if (booking.paymentIntentId) {
       try {
-        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
-        await stripe.paymentIntents.update(booking.paymentIntentId, {
-          amount: Math.round(validation.finalPrice * 100),
-        })
+        await updatePaymentIntentAmount(booking.paymentIntentId, validation.finalPrice)
       } catch (stripeErr) {
+        // The guest must not pay a stale amount: fail loudly so the client stops before confirming payment.
         console.error('[coupons/apply/POST] Stripe update failed', stripeErr)
+        return NextResponse.json(
+          { data: null, error: 'Could not update the payment amount. Please reload and try again.' },
+          { status: 502 },
+        )
       }
     }
 
@@ -87,6 +94,9 @@ export async function POST(req: NextRequest) {
       error: null,
     })
   } catch (error) {
+    if (error instanceof CouponConflictError) {
+      return NextResponse.json({ data: null, error: error.message }, { status: error.status })
+    }
     console.error('[coupons/apply/POST]', error)
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
