@@ -48,7 +48,6 @@ function withLocaleCookie(request: NextRequest, response: NextResponse): NextRes
 export async function proxy(request: NextRequest) {
   const session = await auth()
   const role = session?.user?.role
-  const email = session?.user?.email
   const path = request.nextUrl.pathname
 
   // ── Protect /dashboard and its sub-routes ──────────────────────────────────
@@ -57,22 +56,14 @@ export async function proxy(request: NextRequest) {
       return withLocaleCookie(request, NextResponse.redirect(new URL('/login', request.url)))
     }
     if (role !== 'OWNER' && role !== 'ADMIN') {
-      const portalUrl = email
-        ? `/portal?email=${encodeURIComponent(email)}`
-        : '/portal'
-      return withLocaleCookie(request, NextResponse.redirect(new URL(portalUrl, request.url)))
+      return withLocaleCookie(request, NextResponse.redirect(new URL('/login?tab=guest', request.url)))
     }
   }
 
-  // ── Auto-redirect authenticated users away from /login ────────────────────
-  if (path === '/login' && session) {
-    if (role === 'OWNER' || role === 'ADMIN') {
-      return withLocaleCookie(request, NextResponse.redirect(new URL('/dashboard', request.url)))
-    }
-    const portalUrl = email
-      ? `/portal?email=${encodeURIComponent(email)}`
-      : '/portal'
-    return withLocaleCookie(request, NextResponse.redirect(new URL(portalUrl, request.url)))
+  // ── Auto-redirect owners away from /login ──────────────────────────────────
+  // Guests stay on /login: its guest tab is where the booking lookup lives.
+  if (path === '/login' && (role === 'OWNER' || role === 'ADMIN')) {
+    return withLocaleCookie(request, NextResponse.redirect(new URL('/dashboard', request.url)))
   }
 
   return withLocaleCookie(request, NextResponse.next())

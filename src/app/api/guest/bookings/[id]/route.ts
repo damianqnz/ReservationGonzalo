@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import {
+  confirmationCodesMatch,
   findGuestBookingById,
+  guestAccessCookieName,
   logGuestAccess,
+  verifyGuestAccessToken,
 } from '@/domains/booking/services/guestService'
 import { guestBookingByIdSchema } from '@/domains/booking/validations/bookingSchema'
 
@@ -32,20 +35,21 @@ export async function GET(
     )
   }
 
+  const { code } = parsed.data
+
   try {
+    // Same answer whether or not the id exists: no proof for this code, no data
+    if (!verifyGuestAccessToken(code, req.cookies.get(guestAccessCookieName(code))?.value)) {
+      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
+    }
+
     const booking = await findGuestBookingById(id)
 
-    if (!booking) {
+    // Unknown id and wrong code are indistinguishable
+    if (!booking || !confirmationCodesMatch(booking.confirmationCode, code)) {
       return NextResponse.json(
         { data: null, error: 'Not found' },
         { status: 404 }
-      )
-    }
-
-    if (booking.confirmationCode !== parsed.data.code) {
-      return NextResponse.json(
-        { data: null, error: 'Forbidden' },
-        { status: 403 }
       )
     }
 

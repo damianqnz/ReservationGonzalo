@@ -18,7 +18,6 @@ const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY 
 
 interface Booking {
   id: string
-  confirmationCode: string
   guestName: string
   guestEmail: string
   guestPhone: string | null
@@ -34,16 +33,13 @@ interface Booking {
   status: string
   paymentStatus: string
   expiresAt: string | null
-  room?: { id: string; name: string; type: string } | null
+  room?: { id: string } | null
   property: {
     id: string
     title: string
     slug: string
-    address: string
     city: string
     country: string
-    checkInTime: string
-    checkOutTime: string
     cancellationPolicy: string
     images: { url: string; alt: string | null }[]
   } | null
@@ -304,7 +300,7 @@ function PaymentForm({
       return
     }
 
-    const { error } = await stripe.confirmCardPayment(clientSecret, {
+    const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
       payment_method: { card: cardElement },
     })
 
@@ -315,7 +311,11 @@ function PaymentForm({
     }
 
     // Stripe webhook confirms — redirect to confirmation page
-    router.push(`/confirmacion?bookingId=${bookingId}`)
+    // The payment intent id is the proof the confirmation page checks before showing booking data
+    const paymentIntentId = paymentIntent?.id ?? clientSecret.split('_secret_')[0]
+    router.push(
+      `/confirmacion?bookingId=${bookingId}&payment_intent=${encodeURIComponent(paymentIntentId)}`
+    )
   }
 
   const canPay = !!(stripe && cardComplete && termsAccepted && !paying && !expired)
@@ -662,11 +662,12 @@ function CheckoutInner() {
   useEffect(() => {
     if (!bookingId) return
 
-    fetch(`/api/reservations/${bookingId}`)
-      .then((r) => r.json())
-      .then((json: { data: Booking | null; error: string | null }) => {
-        if (json.error || !json.data) {
-          setBookingError(json.error ?? t('bookingNotFound'))
+    // Guest-safe summary: only a PENDING booking with a live payment hold is returned (404 otherwise)
+    fetch(`/api/checkout/booking/${bookingId}`)
+      .then(async (r) => ({ status: r.status, json: (await r.json()) as { data: Booking | null; error: string | null } }))
+      .then(({ status, json }) => {
+        if (status === 404 || !json.data) {
+          setBookingError(status === 404 ? t('bookingNotFound') : (json.error ?? t('bookingNotFound')))
           return
         }
 

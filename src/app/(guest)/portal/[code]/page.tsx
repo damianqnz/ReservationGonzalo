@@ -1,7 +1,11 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { ArrowLeft, Calendar, MapPin, Users, Download } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { findGuestBookingByCode } from '@/domains/booking/services/guestService'
+import {
+  findGuestBookingWithAccess,
+  guestAccessCookieName,
+} from '@/domains/booking/services/guestService'
 import type { GuestBooking } from '@/domains/booking/types'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import { resolveLocale, type Locale } from '@/i18n/config'
@@ -132,7 +136,7 @@ async function NotFound() {
         {t('notFoundDesc')}
       </p>
       <Link
-        href="/login"
+        href="/login?tab=guest"
         className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
       >
         <ArrowLeft size={14} />
@@ -367,7 +371,10 @@ export default async function PortalCodePage({
   params: Promise<{ code: string }>
 }) {
   const { code } = await params
-  const booking = await findGuestBookingByCode(decodeURIComponent(code))
+  const confirmationCode = decodeURIComponent(code)
+  // A code alone never renders guest data: it needs the cookie set by a verified email + code lookup
+  const token = (await cookies()).get(guestAccessCookieName(confirmationCode))?.value
+  const booking = await findGuestBookingWithAccess(confirmationCode, token)
 
   if (!booking) return <NotFound />
   return <BookingDetail booking={booking} />

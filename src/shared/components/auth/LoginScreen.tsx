@@ -7,7 +7,6 @@ import { useTranslations } from 'next-intl'
 import { Ticket, Mail, ArrowRight, AlertCircle } from 'lucide-react'
 
 type Tab = 'owner' | 'guest'
-type GuestSubTab = 'code' | 'email'
 
 export default function LoginScreen() {
   const t = useTranslations('Auth.login')
@@ -28,7 +27,6 @@ export default function LoginScreen() {
   const [googleLoading, setGoogleLoading] = useState(false)
 
   // Tab 2 — guest booking search
-  const [guestSubTab, setGuestSubTab] = useState<GuestSubTab>('code')
   const [code, setCode] = useState('')
   const [email, setEmail] = useState('')
   const [guestLoading, setGuestLoading] = useState(false)
@@ -59,23 +57,15 @@ export default function LoginScreen() {
     setGoogleLoading(false)
   }
 
-  function switchGuestSubTab(tab: GuestSubTab) {
-    setGuestSubTab(tab)
-    setGuestError('')
-  }
-
   async function handleGuestSearch(e: React.SyntheticEvent) {
     e.preventDefault()
     setGuestError('')
     setGuestLoading(true)
 
     try {
-      const param =
-        guestSubTab === 'code'
-          ? `code=${encodeURIComponent(code.trim())}`
-          : `email=${encodeURIComponent(email.trim())}`
-
-      const res = await fetch(`/api/guest/bookings?${param}`)
+      // The API needs both: an email alone or a code alone never reveals a booking
+      const params = new URLSearchParams({ email: email.trim(), code: code.trim() })
+      const res = await fetch(`/api/guest/bookings?${params.toString()}`)
       const json = await res.json()
 
       if (!res.ok) {
@@ -90,15 +80,12 @@ export default function LoginScreen() {
       const data: { confirmationCode: string }[] = json.data ?? []
 
       if (data.length === 0) {
-        setGuestError(t('notFoundCode'))
+        setGuestError(t('notFoundData'))
         return
       }
 
-      if (data.length === 1) {
-        router.push(`/portal/${encodeURIComponent(data[0].confirmationCode)}`)
-      } else {
-        router.push(`/portal?email=${encodeURIComponent(email.trim())}`)
-      }
+      // The lookup response sets the httpOnly cookie that authorises the portal page
+      router.push(`/portal/${encodeURIComponent(data[0].confirmationCode)}`)
     } catch {
       setGuestError(t('notFoundData'))
     } finally {
@@ -106,8 +93,7 @@ export default function LoginScreen() {
     }
   }
 
-  const guestInputReady =
-    guestSubTab === 'code' ? code.trim().length > 0 : email.trim().length > 3
+  const guestInputReady = email.trim().length > 3 && code.trim().length > 0
 
   return (
     <div className="bg-background text-text-main antialiased min-h-screen">
@@ -306,94 +292,66 @@ export default function LoginScreen() {
                   </p>
                 </div>
 
-                {/* Guest sub-tabs */}
-                <div className="flex bg-white/5 rounded-lg p-1 mb-6">
-                  <button
-                    onClick={() => switchGuestSubTab('code')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-sm font-medium rounded-md transition-all ${
-                      guestSubTab === 'code'
-                        ? 'bg-surface text-text-main shadow-sm font-semibold'
-                        : 'text-text-muted hover:text-text-main'
-                    }`}
-                  >
-                    <Ticket size={14} />
-                    {t('guestCodeTab')}
-                  </button>
-                  <button
-                    onClick={() => switchGuestSubTab('email')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-sm font-medium rounded-md transition-all ${
-                      guestSubTab === 'email'
-                        ? 'bg-surface text-text-main shadow-sm font-semibold'
-                        : 'text-text-muted hover:text-text-main'
-                    }`}
-                  >
-                    <Mail size={14} />
-                    {t('guestEmailTab')}
-                  </button>
-                </div>
-
                 <form onSubmit={handleGuestSearch} className="space-y-5">
-                  {guestSubTab === 'code' ? (
-                    <div>
-                      <label
-                        className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
-                        htmlFor="confirmation-code"
-                      >
-                        {t('codeLabel')}
-                      </label>
-                      <div className="relative">
-                        <Ticket
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-                          size={16}
-                        />
-                        <input
-                          id="confirmation-code"
-                          type="text"
-                          required
-                          value={code}
-                          onChange={(e) => {
-                            setGuestError('')
-                            setCode(e.target.value.toUpperCase())
-                          }}
-                          placeholder={t('codePlaceholder')}
-                          className="w-full pl-9 pr-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-text-muted uppercase"
-                        />
-                      </div>
-                      <p className="mt-1.5 text-[11px] text-text-muted px-1">
-                        {t('codeHint')}
-                      </p>
+                  <div>
+                    <label
+                      className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
+                      htmlFor="guest-email"
+                    >
+                      {t('guestEmailLabel')}
+                    </label>
+                    <div className="relative">
+                      <Mail
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                        size={16}
+                      />
+                      <input
+                        id="guest-email"
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => {
+                          setGuestError('')
+                          setEmail(e.target.value)
+                        }}
+                        placeholder={t('guestEmailPlaceholder')}
+                        className="w-full pl-9 pr-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-text-muted"
+                      />
                     </div>
-                  ) : (
-                    <div>
-                      <label
-                        className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
-                        htmlFor="guest-email"
-                      >
-                        {t('guestEmailLabel')}
-                      </label>
-                      <div className="relative">
-                        <Mail
-                          className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-                          size={16}
-                        />
-                        <input
-                          id="guest-email"
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => {
-                            setGuestError('')
-                            setEmail(e.target.value)
-                          }}
-                          placeholder={t('guestEmailPlaceholder')}
-                          className="w-full pl-9 pr-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-text-muted"
-                        />
-                      </div>
-                      <p className="mt-1.5 text-[11px] text-text-muted px-1">
-                        {t('guestEmailHint')}
-                      </p>
+                    <p className="mt-1.5 text-[11px] text-text-muted px-1">
+                      {t('guestEmailHint')}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-xs font-semibold uppercase tracking-wider mb-1 px-1"
+                      htmlFor="confirmation-code"
+                    >
+                      {t('codeLabel')}
+                    </label>
+                    <div className="relative">
+                      <Ticket
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                        size={16}
+                      />
+                      <input
+                        id="confirmation-code"
+                        type="text"
+                        required
+                        value={code}
+                        onChange={(e) => {
+                          setGuestError('')
+                          setCode(e.target.value.toUpperCase())
+                        }}
+                        placeholder={t('codePlaceholder')}
+                        className="w-full pl-9 pr-4 py-3 rounded-lg border border-white/10 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none placeholder:text-text-muted uppercase"
+                      />
                     </div>
-                  )}
+                    <p className="mt-1.5 text-[11px] text-text-muted px-1">
+                      {t('codeHint')}
+                    </p>
+                  </div>
 
                   {guestError && (
                     <div className="flex items-start gap-2 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2.5">

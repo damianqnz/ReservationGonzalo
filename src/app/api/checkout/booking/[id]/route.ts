@@ -1,0 +1,33 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { findCheckoutBooking } from '@/domains/booking/services/guestService'
+
+// ─── GET /api/checkout/booking/[id] ───────────────────────────────────────────
+// Public on purpose: the guest has no session while paying. The booking id is the
+// credential and it only opens a PENDING booking with a live payment hold.
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const ip = req.headers.get('x-forwarded-for') ?? 'unknown'
+
+  if (!checkRateLimit(`checkout-booking:${ip}`, 30, 15 * 60 * 1000)) {
+    return NextResponse.json({ data: null, error: 'Too many requests' }, { status: 429 })
+  }
+
+  const { id } = await params
+
+  try {
+    const booking = await findCheckoutBooking(id)
+
+    if (!booking) {
+      return NextResponse.json({ data: null, error: 'Booking not found.' }, { status: 404 })
+    }
+
+    return NextResponse.json({ data: booking, error: null })
+  } catch (error) {
+    console.error('[GET /api/checkout/booking/[id]]', error)
+    return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })
+  }
+}

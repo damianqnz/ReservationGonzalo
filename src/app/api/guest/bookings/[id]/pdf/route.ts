@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
-import { findGuestBookingById } from '@/domains/booking/services/guestService'
+import {
+  confirmationCodesMatch,
+  findGuestBookingById,
+  guestAccessCookieName,
+  maskEmail,
+  verifyGuestAccessToken,
+} from '@/domains/booking/services/guestService'
 import { guestBookingPdfSchema } from '@/domains/booking/validations/bookingSchema'
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split('@')
-  if (!domain) return email
-  return `${local.slice(0, 2)}***@${domain}`
-}
 
 function formatDatePT(date: Date): string {
   return date.toLocaleDateString('pt-PT', {
@@ -65,20 +65,21 @@ export async function GET(
     )
   }
 
+  const { code } = parsed.data
+
   try {
+    // Same answer whether or not the id exists: no proof for this code, no data
+    if (!verifyGuestAccessToken(code, req.cookies.get(guestAccessCookieName(code))?.value)) {
+      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
+    }
+
     const booking = await findGuestBookingById(id)
 
-    if (!booking) {
+    // Unknown id and wrong code are indistinguishable
+    if (!booking || !confirmationCodesMatch(booking.confirmationCode, code)) {
       return NextResponse.json(
         { data: null, error: 'Not found' },
         { status: 404 }
-      )
-    }
-
-    if (booking.confirmationCode !== parsed.data.code) {
-      return NextResponse.json(
-        { data: null, error: 'Forbidden' },
-        { status: 403 }
       )
     }
 

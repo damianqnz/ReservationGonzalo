@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { getReservation } from '@/domains/booking/services/reservationService'
+import { findGuestBookingByPaymentProof } from '@/domains/booking/services/guestService'
+import type { GuestBooking } from '@/domains/booking/types'
 import { BookingStatus } from '@/generated/prisma/client'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import PendingPolling from '@/domains/booking/components/PendingPolling'
@@ -9,7 +10,12 @@ import PendingPolling from '@/domains/booking/components/PendingPolling'
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface PageProps {
-  searchParams: Promise<{ bookingId?: string; error?: string }>
+  searchParams: Promise<{
+    bookingId?: string
+    error?: string
+    payment_intent?: string
+    payment_intent_client_secret?: string
+  }>
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -58,16 +64,23 @@ async function CancelledCard() {
   )
 }
 
-async function NotFoundCard() {
+/** Shown when the redirect carries no proof of payment: no booking data at all. */
+async function GenericConfirmationCard() {
   const t = await getTranslations('Guest.confirmation')
   return (
     <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
       <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-10 text-center shadow-xl">
-        <h1 className="mb-3 text-2xl font-bold font-display">{t('notFoundTitle')}</h1>
-        <p className="mb-8 text-text-muted">{t('notFoundDesc')}</p>
+        <h1 className="mb-3 text-2xl font-bold font-display">{t('genericTitle')}</h1>
+        <p className="mb-8 text-text-muted">{t('genericDesc')}</p>
+        <Link
+          href="/login?tab=guest"
+          className="mb-3 block w-full rounded-2xl bg-primary px-6 py-3 font-semibold text-background transition hover:opacity-90"
+        >
+          {t('findBooking')}
+        </Link>
         <Link
           href="/"
-          className="inline-flex items-center gap-2 rounded-2xl bg-primary px-6 py-3 font-semibold text-background transition hover:opacity-90"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-text-muted hover:text-text-main"
         >
           <span className="material-symbols-outlined text-sm">arrow_back</span>
           {t('backHome')}
@@ -77,12 +90,7 @@ async function NotFoundCard() {
   )
 }
 
-async function ConfirmedCard({
-  booking,
-}: {
-  booking: Awaited<ReturnType<typeof getReservation>>
-}) {
-  if (!booking) return null
+async function ConfirmedCard({ booking }: { booking: GuestBooking }) {
   const t = await getTranslations('Guest.confirmation')
   const locale = resolveLocale(await getLocale())
   return (
@@ -169,7 +177,12 @@ function SummaryRow({ icon, label, value }: { icon: string; label: string; value
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function ConfirmacaoPage({ searchParams }: PageProps) {
-  const { bookingId, error } = await searchParams
+  const {
+    bookingId,
+    error,
+    payment_intent: paymentIntent,
+    payment_intent_client_secret: clientSecret,
+  } = await searchParams
 
   if (error) {
     return <CancelledCard />
@@ -179,10 +192,11 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
     redirect('/')
   }
 
-  const booking = await getReservation(bookingId)
+  // Guest details are only shown to whoever holds the Stripe payment_intent of this booking
+  const booking = await findGuestBookingByPaymentProof(bookingId, { paymentIntent, clientSecret })
 
   if (!booking) {
-    return <NotFoundCard />
+    return <GenericConfirmationCard />
   }
 
   if (booking.status === BookingStatus.CONFIRMED) {
