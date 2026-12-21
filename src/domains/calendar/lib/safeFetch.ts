@@ -44,14 +44,18 @@ const BLOCKED_V4: Array<[string, number]> = [
 ]
 for (const [net, prefix] of BLOCKED_V4) blocked.addSubnet(net, prefix, 'ipv4')
 
+// Ranges that embed an IPv4 address (NAT64, 6to4, IPv4-translated) are blocked
+// wholesale rather than by their embedded address. IPv4-mapped addresses
+// (::ffff:a.b.c.d) are judged by BlockList through their IPv4 part.
 const BLOCKED_V6: Array<[string, number]> = [
   ['::', 128], // unspecified
   ['::1', 128], // loopback
-  ['64:ff9b::', 96], // NAT64 (can embed any IPv4)
+  ['64:ff9b::', 96], // NAT64 (embeds an IPv4)
   ['100::', 64], // discard-only
   ['2001::', 32], // Teredo
   ['2001:db8::', 32], // documentation
-  ['2002::', 16], // 6to4 (embeds IPv4)
+  ['2002::', 16], // 6to4 (embeds an IPv4)
+  ['::ffff:0:0:0', 96], // IPv4-translated (SIIT, RFC 2765), embeds an IPv4
   ['fc00::', 7], // unique local
   ['fe80::', 10], // link-local
   ['fec0::', 10], // site-local (deprecated)

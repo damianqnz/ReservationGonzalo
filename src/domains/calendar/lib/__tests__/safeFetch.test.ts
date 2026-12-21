@@ -54,6 +54,9 @@ describe('isPublicAddress', () => {
     '::ffff:10.0.0.1',
     '2001:db8::1',
     '64:ff9b::7f00:1',
+    '::ffff:0:127.0.0.1',
+    '::ffff:0:7f00:1',
+    '::ffff:0:169.254.169.254',
     'not-an-ip',
   ])('rejects %s', (ip) => {
     expect(isPublicAddress(ip)).toBe(false)

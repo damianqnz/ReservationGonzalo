@@ -62,18 +62,31 @@ describe('expandEventsToDates', () => {
     expect(dates.map((d) => d.toISOString().slice(0, 10))).toEqual(['2026-03-01', '2026-03-02', '2026-03-03'])
   })
 
-  it('caps one event at 730 days', () => {
-    // 1094 days long, ends within the 2-year horizon
-    const dates = expandEventsToDates([ev('2025-01-01', '2027-12-31')], NOW)
+  it('never blocks nights before today (UTC) and never exceeds 730 nights', () => {
+    // started in 2025, ends at the 2-year horizon: only 2026-01-01 onwards is kept
+    const dates = expandEventsToDates([ev('2025-01-01', '2028-01-01')], NOW)
     expect(dates).toHaveLength(730)
-    expect(dates[0].toISOString().slice(0, 10)).toBe('2025-01-01')
+    expect(dates[0].toISOString().slice(0, 10)).toBe('2026-01-01')
   })
 
-  it('truncates (does not loop) for an event with a far-past start', () => {
-    const start = Date.now()
-    const dates = expandEventsToDates([ev('1900-01-01', '2026-06-01')], NOW)
-    expect(dates.length).toBe(730)
-    expect(Date.now() - start).toBeLessThan(1000)
+  it('clips an ancient start to today instead of expanding from the ancient date', () => {
+    const t0 = Date.now()
+    const dates = expandEventsToDates([ev('1900-01-01', '2026-01-11')], NOW)
+    expect(dates).toHaveLength(10)
+    expect(dates[0].toISOString().slice(0, 10)).toBe('2026-01-01')
+    expect(dates.every((d) => d >= NOW)).toBe(true)
+    expect(Date.now() - t0).toBeLessThan(1000)
+  })
+
+  it('ignores events that already ended', () => {
+    expect(expandEventsToDates([ev('2020-01-01', '2025-12-31')], NOW)).toEqual([])
+    expect(expandEventsToDates([ev('2025-12-30', '2026-01-01')], NOW)).toEqual([])
+  })
+
+  it('includes today when "now" is mid-day', () => {
+    const midday = new Date('2026-01-01T15:30:00.000Z')
+    const dates = expandEventsToDates([ev('2025-12-30', '2026-01-03')], midday)
+    expect(dates.map((d) => d.toISOString().slice(0, 10))).toEqual(['2026-01-01', '2026-01-02'])
   })
 
   it('skips events that end more than 2 years ahead', () => {
