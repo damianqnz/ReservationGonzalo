@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { requireRole } from '@/shared/lib/authz'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { invalid } from '@/shared/lib/apiResponse'
 
 const schema = z.object({
   address: z.string().optional(),
@@ -39,10 +40,7 @@ export async function GET(req: NextRequest) {
   const result = schema.safeParse(params)
 
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { address, city, country } = result.data

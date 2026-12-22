@@ -1699,8 +1699,6 @@
       "typeMultiple": "Multi-use",
       "expired": "Expired",
       "exhausted": "Exhausted",
-      "activate": "Activate",
-      "deactivate": "Deactivate",
       "deleteCoupon": "Delete coupon",
       "deleteConfirm": "Delete coupon \"{code}\"? This action is irreversible.",
       "createTitle": "Create coupon",

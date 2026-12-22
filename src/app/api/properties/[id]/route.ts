@@ -8,6 +8,7 @@ import {
 import {
   updatePropertySchema,
 } from '@/domains/property/validations/propertySchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/properties/[id] — public ───────────────────────────────────────
 
@@ -44,10 +45,7 @@ export async function PATCH(
 
   const parsed = updatePropertySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const result = await updateProperty(id, parsed.data, user.id, user.role)

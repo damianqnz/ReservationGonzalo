@@ -1699,8 +1699,6 @@
       "typeMultiple": "Multiuso",
       "expired": "Caducado",
       "exhausted": "Agotado",
-      "activate": "Activar",
-      "deactivate": "Desactivar",
       "deleteCoupon": "Eliminar cupón",
       "deleteConfirm": "¿Eliminar el cupón \"{code}\"? Esta acción es irreversible.",
       "createTitle": "Crear cupón",

@@ -12,7 +12,7 @@ jest.mock('next-intl/server', () => ({
   getTranslations: jest.fn(async () => (key: string) => key),
   getLocale: jest.fn(async () => 'en'),
 }))
-jest.mock('@/app/dashboard/reviews/PaginationLinks', () => ({ __esModule: true, default: () => null }))
+jest.mock('@/shared/components/ui/PaginationLinks', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/domains/property/components/PropertyManageButton', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/domains/property/components/DeletePropertyButton', () => ({ __esModule: true, default: () => null }))
 

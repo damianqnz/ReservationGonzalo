@@ -15,6 +15,7 @@ import {
   createReservationSchema,
   listReservationsQuerySchema,
 } from '@/domains/booking/validations/bookingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
@@ -83,10 +84,7 @@ export async function POST(req: NextRequest) {
     )
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { data: null, error: error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(error)
     }
 
     console.error('[RESERVATIONS_POST_ERROR]', error)

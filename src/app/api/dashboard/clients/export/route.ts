@@ -5,6 +5,7 @@ import { BookingStatus } from '@/generated/prisma/client'
 import { format } from 'date-fns'
 import { CSV_BOM, csvRow } from '@/app/api/dashboard/_lib/csv'
 import { exportClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── Country names (PT locale) ────────────────────────────────────────────────
 
@@ -63,10 +64,7 @@ export async function GET(req: NextRequest) {
   const sp = Object.fromEntries(new URL(req.url).searchParams.entries())
   const parsed = exportClientsQuerySchema.safeParse(sp)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const { search, country, marketing, propertyId, period } = parsed.data

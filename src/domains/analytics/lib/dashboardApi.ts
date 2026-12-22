@@ -5,6 +5,10 @@ import type { ClientStats } from './clientStats'
 
 interface Envelope {
   data?: unknown
+}
+
+interface ClientsPayload {
+  clients?: unknown
   total?: unknown
   stats?: unknown
 }
@@ -18,10 +22,11 @@ export interface ClientsResult {
 /** GET /api/dashboard/clients?<query>; rejects on a failed or malformed response. */
 export async function fetchClients(query: string, fallback: string): Promise<ClientsResult> {
   const json = (await assertOk(await fetch(`/api/dashboard/clients?${query}`), fallback)) as Envelope | null
-  if (!Array.isArray(json?.data) || typeof json.total !== 'number' || !json.stats) {
+  const data = json?.data as ClientsPayload | null | undefined
+  if (!data || !Array.isArray(data.clients) || typeof data.total !== 'number' || !data.stats) {
     throw new Error(fallback)
   }
-  return { clients: json.data as ClientRow[], total: json.total, stats: json.stats as ClientStats }
+  return { clients: data.clients as ClientRow[], total: data.total, stats: data.stats as ClientStats }
 }
 
 /** GET /api/dashboard/analytics?<params>; rejects on a failed or malformed response. */

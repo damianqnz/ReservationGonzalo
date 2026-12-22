@@ -1,18 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { updateOwnerProfile } from '@/domains/settings/services/settingsService'
 import { profileBodySchema } from '@/domains/settings/validations/settingsSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── PATCH /api/settings/profile ─────────────────────────────────────────────
 
 export async function PATCH(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   let body: unknown
   try {
@@ -23,14 +20,11 @@ export async function PATCH(req: NextRequest) {
 
   const parsed = profileBodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.issues[0]?.message ?? 'Invalid request.' },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   try {
-    const profile = await updateOwnerProfile(session.user.id, parsed.data)
+    const profile = await updateOwnerProfile(user.id, parsed.data)
     return NextResponse.json({ data: profile, error: null })
   } catch (error) {
     console.error('[settings/profile/PATCH]', error)

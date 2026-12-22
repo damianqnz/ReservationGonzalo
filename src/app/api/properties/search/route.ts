@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { searchProperties } from '@/domains/property/services/propertyService'
 import { searchPropertySchema } from '@/domains/property/validations/propertySchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 /**
  * GET /api/properties/search — public
@@ -16,10 +17,7 @@ export async function GET(req: NextRequest) {
 
   const parsed = searchPropertySchema.safeParse(params)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const { checkIn, checkOut, guests } = parsed.data

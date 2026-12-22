@@ -35,12 +35,9 @@ function getFrom(): string {
   return process.env.RESEND_FROM_EMAIL
 }
 
-import type { BookingWithProperty as BaseBookingWithProperty, EmailResult } from '@/domains/notification/types'
+import type { BookingWithProperty, EmailResult } from '@/domains/notification/types'
 
-/** Email booking: the base shape plus the coupon discount, so amounts show what the guest pays (S4). */
-export type BookingWithProperty = BaseBookingWithProperty & { discountAmount?: number | null }
-
-export type { EmailResult }
+export type { BookingWithProperty, EmailResult }
 
 /** Prisma select shape that satisfies BookingWithProperty */
 export const EMAIL_BOOKING_SELECT = {

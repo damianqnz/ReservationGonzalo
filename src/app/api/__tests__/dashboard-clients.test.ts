@@ -27,7 +27,7 @@ describe('GET /api/dashboard/clients (S3)', () => {
   it('an owner only sees clients of their own properties', async () => {
     mockAuth.mockResolvedValue({ user: owner1 })
     const body = await (await listClients(req('/api/dashboard/clients'))).json()
-    expect(body.data.map((c: { guestEmail: string }) => c.guestEmail)).toEqual(['ana@a.com'])
+    expect(body.data.clients.map((c: { guestEmail: string }) => c.guestEmail)).toEqual(['ana@a.com'])
   })
 
   it('a propertyId of another owner returns an empty result, never their data', async () => {
@@ -35,9 +35,7 @@ describe('GET /api/dashboard/clients (S3)', () => {
     const res = await listClients(req('/api/dashboard/clients?propertyId=p2'))
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
-      data: [],
-      total: 0,
-      stats: { total: 0, marketing: 0, topCountry: null, avgSpent: 0 },
+      data: { clients: [], total: 0, stats: { total: 0, marketing: 0, topCountry: null, avgSpent: 0 } },
       error: null,
     })
   })
@@ -56,23 +54,23 @@ describe('GET /api/dashboard/clients (S3)', () => {
     }))
     mockAuth.mockResolvedValue({ user: owner1 })
     const body = await (await listClients(req('/api/dashboard/clients'))).json()
-    expect(body.total).toBe(45)
-    expect(body.stats).toEqual({ total: 45, marketing: 15, topCountry: 'FR', avgSpent: 100 })
+    expect(body.data.total).toBe(45)
+    expect(body.data.stats).toEqual({ total: 45, marketing: 15, topCountry: 'FR', avgSpent: 100 })
 
     const narrowed = await (await listClients(req('/api/dashboard/clients?country=PT'))).json()
-    expect(narrowed.stats).toEqual({ total: 15, marketing: 5, topCountry: 'PT', avgSpent: 100 })
+    expect(narrowed.data.stats).toEqual({ total: 15, marketing: 5, topCountry: 'PT', avgSpent: 100 })
   })
 
   it('an own propertyId still filters', async () => {
     mockAuth.mockResolvedValue({ user: owner1 })
     const body = await (await listClients(req('/api/dashboard/clients?propertyId=p1'))).json()
-    expect(body.total).toBe(1)
+    expect(body.data.total).toBe(1)
   })
 
   it('an admin can filter by any property', async () => {
     mockAuth.mockResolvedValue({ user: admin })
     const body = await (await listClients(req('/api/dashboard/clients?propertyId=p2'))).json()
-    expect(body.data.map((c: { guestEmail: string }) => c.guestEmail)).toEqual(['bruno@b.com'])
+    expect(body.data.clients.map((c: { guestEmail: string }) => c.guestEmail)).toEqual(['bruno@b.com'])
   })
 })
 

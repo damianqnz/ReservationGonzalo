@@ -6,6 +6,7 @@ import {
   updateReservation,
 } from '@/domains/booking/services/reservationService'
 import { updateReservationSchema } from '@/domains/booking/validations/bookingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/reservations/[id] ───────────────────────────────────────────────
 
@@ -60,10 +61,7 @@ export async function PATCH(
 
   const result = updateReservationSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   try {

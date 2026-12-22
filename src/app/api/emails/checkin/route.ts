@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { checkinReminderSchema } from '@/domains/notification/validations/notificationSchema'
 import { sendCheckInInstructionsToGuest } from '@/domains/notification/services/emailService'
 import { logError } from '@/shared/lib/logger'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── Route ────────────────────────────────────────────────────────────────────
 
@@ -14,13 +15,9 @@ import { logError } from '@/shared/lib/logger'
  */
 export async function POST(req: NextRequest) {
   // Auth
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   // Validate body
   let body: unknown
@@ -32,10 +29,7 @@ export async function POST(req: NextRequest) {
 
   const result = checkinReminderSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   // Fetch booking with property
@@ -69,7 +63,7 @@ export async function POST(req: NextRequest) {
   }
 
   // OWNER: verify ownership
-  if (session.user.role === 'OWNER' && booking.property.ownerId !== session.user.id) {
+  if (user.role === 'OWNER' && booking.property.ownerId !== user.id) {
     return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
   }
 

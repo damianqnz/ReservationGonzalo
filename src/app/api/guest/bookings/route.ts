@@ -9,6 +9,7 @@ import {
   logGuestAccess,
 } from '@/domains/booking/services/guestService'
 import { guestLookupSchema } from '@/domains/booking/validations/bookingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req)
@@ -27,10 +28,7 @@ export async function GET(req: NextRequest) {
   })
 
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten() },
-      { status: 400 }
-    )
+    return invalid(parsed.error)
   }
 
   const { email, code } = parsed.data

@@ -4,6 +4,7 @@ import { db } from '@/shared/lib/db'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import { validateCouponSchema } from '@/domains/pricing/validations/couponSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── POST /api/coupons/validate — public ─────────────────────────────────────
 
@@ -28,10 +29,7 @@ export async function POST(req: NextRequest) {
 
   const result = validateCouponSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { code, bookingId } = result.data

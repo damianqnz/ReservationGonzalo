@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { requireRole } from '@/shared/lib/authz'
 import { updateRoomImage, deleteRoomImage } from '@/domains/room/services/roomService'
 import { updateRoomImageSchema } from '@/domains/room/validations/roomSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 type RouteContext = { params: Promise<{ roomId: string; imageId: string }> }
 
@@ -29,10 +30,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     return NextResponse.json({ data: result.data, error: null })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { data: null, error: error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(error)
     }
     console.error('[ROOM_IMAGE_PATCH]', error)
     return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })

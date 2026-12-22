@@ -13,6 +13,7 @@ import {
   availabilityRangeSchema,
   unavailableDatesSchema,
 } from '@/domains/booking/validations/bookingSchema'
+import { fail, invalid } from '@/shared/lib/apiResponse'
 
 const SEARCH_EVENT_LIMIT = 60
 const SEARCH_EVENT_WINDOW_MS = 15 * 60 * 1000
@@ -35,10 +36,7 @@ export async function GET(req: NextRequest) {
   if (!('startDate' in params) && !('endDate' in params)) {
     const result = unavailableDatesSchema.safeParse(params)
     if (!result.success) {
-      return NextResponse.json(
-        { data: null, error: result.error.flatten().fieldErrors },
-        { status: 400 },
-      )
+      return invalid(result.error)
     }
 
     const { propertyId, roomId } = result.data
@@ -72,19 +70,15 @@ export async function GET(req: NextRequest) {
   // Mode 1: range check
   const result = availabilityRangeSchema.safeParse(params)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { propertyId, roomId, startDate, endDate } = result.data
 
   if (endDate <= startDate) {
-    return NextResponse.json(
-      { data: null, error: { endDate: ['endDate must be after startDate'] } },
-      { status: 400 },
-    )
+    return fail('endDate must be after startDate', 400, {
+      details: { endDate: ['endDate must be after startDate'] },
+    })
   }
 
   try {

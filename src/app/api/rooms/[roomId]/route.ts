@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/shared/lib/authz'
 import { updateRoom, deleteRoom } from '@/domains/room/services/roomService'
 import { updateRoomSchema } from '@/domains/room/validations/roomSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── PATCH /api/rooms/[roomId] ────────────────────────────────────────────────
 
@@ -24,10 +25,7 @@ export async function PATCH(
 
   const parsed = updateRoomSchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const result = await updateRoom(roomId, parsed.data, user.id, user.role)

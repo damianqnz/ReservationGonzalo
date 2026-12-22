@@ -12,7 +12,7 @@ const stats = { total: 1, marketing: 1, topCountry: 'PT', avgSpent: 100 }
 
 describe('fetchClients (S22, S24)', () => {
   it('returns clients, total and the server-side stats', async () => {
-    reply(200, { data: [{ guestEmail: 'a@a.com' }], total: 41, stats, error: null })
+    reply(200, { data: { clients: [{ guestEmail: 'a@a.com' }], total: 41, stats }, error: null })
     const res = await fetchClients('search=a', 'fallback')
     expect(fetchMock).toHaveBeenCalledWith('/api/dashboard/clients?search=a')
     expect(res).toEqual({ clients: [{ guestEmail: 'a@a.com' }], total: 41, stats })
@@ -24,7 +24,7 @@ describe('fetchClients (S22, S24)', () => {
   })
 
   it('rejects on a malformed success payload', async () => {
-    reply(200, { data: 'nope', error: null })
+    reply(200, { data: { clients: 'nope' }, error: null })
     await expect(fetchClients('', 'fallback')).rejects.toThrow('fallback')
   })
 })

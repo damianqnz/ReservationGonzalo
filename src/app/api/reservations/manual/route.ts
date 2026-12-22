@@ -6,6 +6,7 @@ import { createManualBooking } from '@/domains/booking/services/reservationServi
 import { createNotification } from '@/domains/notification/services/notificationService'
 import { NotificationType } from '@/generated/prisma/client'
 import { createManualBookingSchema } from '@/domains/booking/validations/bookingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── POST /api/reservations/manual ───────────────────────────────────────────
 
@@ -23,10 +24,7 @@ export async function POST(req: NextRequest) {
 
   const result = createManualBookingSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const data = result.data

@@ -2,7 +2,8 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 import Stripe from 'stripe'
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
+import { fail, ok } from '@/shared/lib/apiResponse'
 import { processStripeEvent } from '@/domains/payment/services/paymentService'
 
 // ─── POST /api/webhooks/stripe ────────────────────────────────────────────────
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest) {
     )
   } catch {
     // Signature mismatch or missing secret — not a valid Stripe request
-    return NextResponse.json({ error: 'Invalid signature.' }, { status: 400 })
+    return fail('Invalid signature.', 400)
   }
 
   // Step 2: Process the verified event (at most once per event id) — errors return 500 so Stripe retries
@@ -35,8 +36,8 @@ export async function POST(request: NextRequest) {
     await processStripeEvent(event)
   } catch (error) {
     console.error('[webhooks/stripe] Processing error', { eventType: event.type, eventId: event.id, error })
-    return NextResponse.json({ received: false }, { status: 500 })
+    return fail('Webhook processing failed.', 500)
   }
 
-  return NextResponse.json({ received: true })
+  return ok({ received: true })
 }

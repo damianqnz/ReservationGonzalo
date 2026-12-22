@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { syncExternalCalendar } from '@/domains/calendar/services/icalService'
 import { importICalSchema } from '@/domains/calendar/validations/calendarSchema'
 import { SafeFetchError, assertPublicHttpsUrl } from '@/domains/calendar/lib/safeFetch'
+import { invalid } from '@/shared/lib/apiResponse'
 
 /**
  * POST /api/ical/import
@@ -11,21 +12,14 @@ import { SafeFetchError, assertPublicHttpsUrl } from '@/domains/calendar/lib/saf
  * Creates or updates an ICalSync record and runs a first sync immediately.
  */
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const body = await req.json().catch(() => null)
   const parsed = importICalSchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const { propertyId, roomId = null, source, icalUrl } = parsed.data
@@ -37,7 +31,7 @@ export async function POST(req: NextRequest) {
   if (!property) {
     return NextResponse.json({ data: null, error: 'Property not found.' }, { status: 404 })
   }
-  if (session.user.role !== 'ADMIN' && property.ownerId !== session.user.id) {
+  if (user.role !== 'ADMIN' && property.ownerId !== user.id) {
     return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
   }
 
@@ -104,13 +98,9 @@ export async function POST(req: NextRequest) {
  * Removes an ICalSync record (does NOT remove already-imported blocked dates).
  */
 export async function DELETE(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const syncId = new URL(req.url).searchParams.get('syncId')
   if (!syncId) {
@@ -125,7 +115,7 @@ export async function DELETE(req: NextRequest) {
     if (!sync) {
       return NextResponse.json({ data: null, error: 'Sync not found.' }, { status: 404 })
     }
-    if (session.user.role !== 'ADMIN' && sync.property.ownerId !== session.user.id) {
+    if (user.role !== 'ADMIN' && sync.property.ownerId !== user.id) {
       return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
     }
 

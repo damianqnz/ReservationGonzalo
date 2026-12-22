@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { requireRole, requireSession } from '@/shared/lib/authz'
 import { listRoomImages, createRoomImage } from '@/domains/room/services/roomService'
 import { createRoomImageSchema } from '@/domains/room/validations/roomSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 export async function POST(
   req: Request,
@@ -29,10 +30,7 @@ export async function POST(
     return NextResponse.json({ data: result.data, error: null }, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { data: null, error: error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(error)
     }
     console.error('[ROOM_IMAGES_POST]', error)
     return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })

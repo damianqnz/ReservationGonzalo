@@ -3,6 +3,7 @@ import { requireRole } from '@/shared/lib/authz'
 import { getCouponsPage, createCoupon } from '@/domains/pricing/services/couponService'
 import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
 import { createCouponSchema } from '@/domains/pricing/validations/couponSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/coupons — owner only ───────────────────────────────────────────
 
@@ -43,10 +44,7 @@ export async function POST(req: NextRequest) {
 
   const result = createCouponSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   try {

@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { requireRole, resolvePropertyFilter } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
 import { listClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
 import { computeClientStats } from '@/domains/analytics/lib/clientStats'
+import { fail, invalid, ok } from '@/shared/lib/apiResponse'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,10 +48,7 @@ export async function GET(req: NextRequest) {
   const sp = Object.fromEntries(new URL(req.url).searchParams.entries())
   const parsed = listClientsQuerySchema.safeParse(sp)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const { search, country, marketing, propertyId, period } = parsed.data
@@ -59,7 +57,7 @@ export async function GET(req: NextRequest) {
     // ── Resolve property scope (a requested propertyId can only narrow it) ──
     const propertyFilter = await resolvePropertyFilter(user, propertyId)
     if (!propertyFilter) {
-      return NextResponse.json({ data: [], total: 0, stats: computeClientStats([]), error: null })
+      return ok({ clients: [], total: 0, stats: computeClientStats([]) })
     }
 
     // ── Build WHERE clause ──────────────────────────────────────────────────
@@ -159,14 +157,9 @@ export async function GET(req: NextRequest) {
       })
 
     // Stats cover the whole filtered set, so the UI never derives them from a page.
-    return NextResponse.json({
-      data: clients,
-      total: clients.length,
-      stats: computeClientStats(clients),
-      error: null,
-    })
+    return ok({ clients, total: clients.length, stats: computeClientStats(clients) })
   } catch (error) {
     console.error('[dashboard/clients/GET]', error)
-    return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
+    return fail('An unexpected error occurred.', 500)
   }
 }

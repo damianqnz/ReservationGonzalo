@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import { calculatePriceQuerySchema } from '@/domains/pricing/validations/pricingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 /**
  * GET /api/pricing — calculate price breakdown for given dates.
@@ -11,10 +12,7 @@ export async function GET(req: NextRequest) {
 
   const result = calculatePriceQuerySchema.safeParse(Object.fromEntries(searchParams))
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { propertyId, roomId, checkIn, checkOut } = result.data

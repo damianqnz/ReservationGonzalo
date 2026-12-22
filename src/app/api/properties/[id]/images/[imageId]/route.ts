@@ -6,6 +6,7 @@ import {
   deletePropertyImage,
 } from '@/domains/property/services/propertyService'
 import { updatePropertyImageSchema } from '@/domains/property/validations/propertySchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 type RouteContext = { params: Promise<{ id: string; imageId: string }> }
 
@@ -32,10 +33,7 @@ export async function PATCH(req: Request, { params }: RouteContext) {
     return NextResponse.json({ data: result.data, error: null })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { data: null, error: error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(error)
     }
     console.error('[PROPERTY_IMAGE_PATCH]', error)
     return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })

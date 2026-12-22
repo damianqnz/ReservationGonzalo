@@ -8,7 +8,7 @@ import DeletePropertyButton from '@/domains/property/components/DeletePropertyBu
 import { getLocale, getTranslations } from 'next-intl/server'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
-import PaginationLinks from '@/app/dashboard/reviews/PaginationLinks'
+import PaginationLinks from '@/shared/components/ui/PaginationLinks'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

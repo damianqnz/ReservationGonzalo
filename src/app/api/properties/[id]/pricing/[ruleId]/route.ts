@@ -7,6 +7,7 @@ import {
 import {
   updatePricingEntrySchema,
 } from '@/domains/pricing/validations/pricingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── PATCH /api/properties/[id]/pricing/[ruleId] ─────────────────────────────
 
@@ -29,10 +30,7 @@ export async function PATCH(
 
   const parsed = updatePricingEntrySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const result = await updatePricingEntry(

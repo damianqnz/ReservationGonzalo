@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation'
 import { sileo } from 'sileo'
 import { useTranslations } from 'next-intl'
 
+/** DOM id of the control bound to a form field, shared by `field()` and its `Label`. */
+const fieldId = (name: string) => `property-access-${name}`
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface AccessData {
@@ -42,6 +45,7 @@ export default function AccessForm({ property: initial }: Props) {
 
   function field(name: keyof typeof form) {
     return {
+      id:       fieldId(name),
       name,
       value:    form[name],
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -92,19 +96,19 @@ export default function AccessForm({ property: initial }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Access code */}
         <div>
-          <Label>{t('codeLabel')}</Label>
+          <Label htmlFor={fieldId('accessCode')}>{t('codeLabel')}</Label>
           <Input {...field('accessCode')} placeholder={t('codePlaceholder')} />
         </div>
 
         {/* WiFi name */}
         <div>
-          <Label>{t('wifiNameLabel')}</Label>
+          <Label htmlFor={fieldId('wifiName')}>{t('wifiNameLabel')}</Label>
           <Input {...field('wifiName')} placeholder={t('wifiNamePlaceholder')} />
         </div>
 
         {/* WiFi password */}
         <div>
-          <Label>{t('wifiPasswordLabel')}</Label>
+          <Label htmlFor={fieldId('wifiPassword')}>{t('wifiPasswordLabel')}</Label>
           <div className="relative">
             <input
               {...field('wifiPassword')}
@@ -126,19 +130,19 @@ export default function AccessForm({ property: initial }: Props) {
 
         {/* Floor */}
         <div>
-          <Label>{t('floorLabel')}</Label>
+          <Label htmlFor={fieldId('floor')}>{t('floorLabel')}</Label>
           <Input {...field('floor')} placeholder={t('floorPlaceholder')} />
         </div>
 
         {/* Contact phone */}
         <div>
-          <Label>{t('contactLabel')}</Label>
+          <Label htmlFor={fieldId('contactPhone')}>{t('contactLabel')}</Label>
           <Input {...field('contactPhone')} type="tel" placeholder={t('contactPlaceholder')} />
         </div>
 
         {/* Instructions — full width */}
         <div className="md:col-span-2">
-          <Label>{t('instructionsLabel')}</Label>
+          <Label htmlFor={fieldId('accessInstructions')}>{t('instructionsLabel')}</Label>
           <textarea
             {...field('accessInstructions')}
             rows={4}
@@ -172,9 +176,9 @@ export default function AccessForm({ property: initial }: Props) {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function Label({ children }: { children: React.ReactNode }) {
+function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
   return (
-    <label className="block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5">
+    <label htmlFor={htmlFor} className="block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5">
       {children}
     </label>
   )

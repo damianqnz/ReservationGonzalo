@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { Role } from '@/generated/prisma/client'
 import { importReview } from '@/domains/review/services/reviewService'
 import { db } from '@/shared/lib/db'
 import { importReviewSchema } from '@/domains/review/validations/reviewSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 /**
  * POST /api/reviews/import
@@ -13,14 +14,9 @@ import { importReviewSchema } from '@/domains/review/validations/reviewSchema'
  */
 export async function POST(req: NextRequest) {
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (session.user.role !== Role.OWNER && session.user.role !== Role.ADMIN) {
-      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
-    }
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
+    const { user } = guard
 
     let body: unknown
     try {
@@ -31,15 +27,12 @@ export async function POST(req: NextRequest) {
 
     const result = importReviewSchema.safeParse(body)
     if (!result.success) {
-      return NextResponse.json(
-        { data: null, error: result.error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(result.error)
     }
 
     const { propertyId, stayDate, ...rest } = result.data
 
-    if (session.user.role === Role.OWNER) {
+    if (user.role === Role.OWNER) {
       const property = await db.property.findUnique({
         where: { id: propertyId },
         select: { ownerId: true }
@@ -49,7 +42,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ data: null, error: 'Property not found' }, { status: 404 })
       }
 
-      if (property.ownerId !== session.user.id) {
+      if (property.ownerId !== user.id) {
         return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
       }
     }

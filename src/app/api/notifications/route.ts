@@ -1,23 +1,20 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { NextRequest } from 'next/server'
+import { requireRole } from '@/shared/lib/authz'
+import { fail, ok } from '@/shared/lib/apiResponse'
 import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
 import { listNotifications, getUnreadCount } from '@/domains/notification/services/notificationService'
 
 // ─── GET /api/notifications ───────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { searchParams } = req.nextUrl
   const unreadOnly = searchParams.get('unreadOnly') === 'true'
   // `limit` is the legacy page size (topbar); `pageSize` wins when both are sent
-  const { page, pageSize } = parsePagination(
+  const { page, pageSize, skip } = parsePagination(
     {
       page:     searchParams.get('page'),
       pageSize: searchParams.get('pageSize') ?? searchParams.get('limit'),
@@ -27,26 +24,14 @@ export async function GET(req: NextRequest) {
 
   try {
     if (unreadOnly) {
-      const unreadCount = await getUnreadCount(session.user.id)
-      return NextResponse.json({ data: { unreadCount }, error: null }, { status: 200 })
+      const unreadCount = await getUnreadCount(user.id)
+      return ok({ unreadCount })
     }
 
-    // The service only takes a limit: read up to the end of the requested page
-    // plus one row to know whether another page exists, then slice the page.
-    const { items, unreadCount } = await listNotifications(session.user.id, page * pageSize + 1)
-    const data = {
-      items:       items.slice((page - 1) * pageSize, page * pageSize),
-      unreadCount,
-      page,
-      pageSize,
-      hasMore:     items.length > page * pageSize,
-    }
-    return NextResponse.json({ data, error: null }, { status: 200 })
+    const { items, unreadCount, total } = await listNotifications(user.id, { skip, take: pageSize })
+    return ok({ items, unreadCount, page, pageSize, hasMore: skip + items.length < total })
   } catch (error) {
     console.error('[notifications/GET]', error)
-    return NextResponse.json(
-      { data: null, error: 'An unexpected error occurred.' },
-      { status: 500 },
-    )
+    return fail('An unexpected error occurred.', 500)
   }
 }

@@ -1,5 +1,5 @@
 import { db } from '@/shared/lib/db'
-import { Role, Review, Property, Booking } from '@/generated/prisma/client'
+import { Role } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
 import type { ListReviewsQuery, PaginatedReviews, ReviewWithDetails } from '@/domains/review/types'
 
@@ -32,25 +32,6 @@ function statusWhere(status: ListReviewsQuery['status']): Prisma.ReviewWhereInpu
   if (status === 'approved') return { isPublished: true }
   if (status === 'rejected') return { isRejected: true }
   return {}
-}
-
-/**
- * Lists reviews based on filters and user role.
- * 
- * @param query - Filters and user authentication context.
- * @returns List of reviews with property and booking details.
- */
-export async function listReviews(query: ListReviewsQuery): Promise<ReviewWithDetails[]> {
-  try {
-    return db.review.findMany({
-      where: { ...scopeWhere(query), ...statusWhere(query.status) },
-      include: REVIEW_INCLUDE,
-      orderBy: { createdAt: 'desc' },
-    }) as unknown as Promise<ReviewWithDetails[]>
-  } catch (error) {
-    console.error('[ReviewService/listReviews]', error)
-    throw error
-  }
 }
 
 /**

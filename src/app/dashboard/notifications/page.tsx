@@ -16,9 +16,8 @@ export default async function NotificationsPage() {
     redirect('/dashboard')
   }
 
-  // Load first page server-side for fast initial render (+1 row to know if more exist)
-  const { items: fetched, unreadCount } = await listNotifications(session.user.id, PAGE_SIZE + 1)
-  const items = fetched.slice(0, PAGE_SIZE)
+  // Load first page server-side for fast initial render
+  const { items, unreadCount, total } = await listNotifications(session.user.id, { take: PAGE_SIZE })
 
   const serialized = items.map((n) => ({
     ...n,
@@ -39,7 +38,7 @@ export default async function NotificationsPage() {
       <NotificationsClient
         initialItems={serialized}
         initialUnread={unreadCount}
-        initialHasMore={fetched.length > PAGE_SIZE}
+        initialHasMore={total > items.length}
         pageSize={PAGE_SIZE}
       />
     </div>

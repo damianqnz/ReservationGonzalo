@@ -1,24 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireRole } from '@/shared/lib/authz'
 import { getMaintenanceMode, setMaintenanceMode } from '@/domains/settings/services/settingsService'
 import { maintenanceBodySchema } from '@/domains/settings/validations/settingsSchema'
-
-async function guard() {
-  const session = await auth()
-  if (!session?.user) {
-    return { response: NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 }) }
-  }
-  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') {
-    return { response: NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 }) }
-  }
-  return { userId: session.user.id }
-}
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/settings/maintenance ───────────────────────────────────────────
 
 export async function GET() {
-  const g = await guard()
-  if (g.response) return g.response
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
 
   try {
     const enabled = await getMaintenanceMode()
@@ -32,8 +22,9 @@ export async function GET() {
 // ─── POST /api/settings/maintenance ──────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const g = await guard()
-  if (g.response) return g.response
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   let body: unknown
   try {
@@ -44,14 +35,11 @@ export async function POST(req: NextRequest) {
 
   const parsed = maintenanceBodySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.issues[0]?.message ?? 'Invalid request.' },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   try {
-    const enabled = await setMaintenanceMode(parsed.data.enabled, g.userId)
+    const enabled = await setMaintenanceMode(parsed.data.enabled, user.id)
     return NextResponse.json({ data: { enabled }, error: null })
   } catch (error) {
     console.error('[settings/maintenance/POST]', error)

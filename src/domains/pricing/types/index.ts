@@ -1,4 +1,5 @@
 import { PricingRuleType } from '@/generated/prisma/client'
+import type { CheckoutErrorCode } from '@/domains/payment/errors'
 
 // ─── pricingService types ─────────────────────────────────────────────────────
 
@@ -32,6 +33,7 @@ export interface PriceBreakdown {
 
 // ─── couponService types ──────────────────────────────────────────────────────
 
+/** A rejection may carry a stable `code` the client translates instead of the message. */
 export type ValidateCouponResult =
   | { valid: true; couponId: string; discount: number; finalPrice: number; description: string }
-  | { valid: false; error: string }
+  | { valid: false; error: string; code?: CheckoutErrorCode }

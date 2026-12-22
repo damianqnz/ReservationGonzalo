@@ -29,6 +29,8 @@ export type BookingWithProperty = {
   cleaningFee: number
   securityDeposit: number
   totalPrice: number
+  /** Coupon discount; the amount the guest pays is totalPrice − discountAmount (S4). */
+  discountAmount?: number | null
   currency: string
   property: {
     title: string

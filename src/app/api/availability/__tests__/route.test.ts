@@ -109,3 +109,18 @@ describe('GET /api/availability — SearchEvent write limit (S25)', () => {
     expect(mockCreate).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/availability range validation (S29)', () => {
+  it('answers a string error with the field under details when endDate is not after startDate', async () => {
+    const res = await GET(new NextRequest(url.replace('endDate=2030-05-12', 'endDate=2030-05-10')))
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'endDate must be after startDate',
+      details: { endDate: ['endDate must be after startDate'] },
+    })
+    expect(mockCheck).not.toHaveBeenCalled()
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+})

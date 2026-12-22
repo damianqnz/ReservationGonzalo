@@ -4,7 +4,7 @@ import { getCouponsPage } from '@/domains/pricing/services/couponService'
 import CouponsClient from '@/domains/pricing/components/CouponsClient'
 import { getTranslations } from 'next-intl/server'
 import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
-import PaginationLinks from '@/app/dashboard/reviews/PaginationLinks'
+import PaginationLinks from '@/shared/components/ui/PaginationLinks'
 
 const PAGE_SIZE = 20
 

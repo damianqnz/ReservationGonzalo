@@ -12,6 +12,7 @@ import {
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
 import { BelowMinimumAmountError } from '@/domains/payment/errors'
 import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── POST /api/coupons/apply — public ────────────────────────────────────────
 
@@ -40,10 +41,7 @@ export async function POST(req: NextRequest) {
 
   const result = applyCouponSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { code, bookingId } = result.data
@@ -75,7 +73,7 @@ export async function POST(req: NextRequest) {
         {
           data: null,
           error: validation.error,
-          ...('code' in validation && { code: validation.code }),
+          code: validation.code,
         },
         { status: 400 },
       )

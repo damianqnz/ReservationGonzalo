@@ -1,6 +1,7 @@
 import { NotificationType } from '@/generated/prisma/client'
 import {
   createNotification,
+  listNotifications,
   notifyAllOwnerAdmins,
   shouldEmailBookingOwner,
 } from '../notificationService'
@@ -11,7 +12,8 @@ jest.mock('@/shared/lib/db', () => ({
     property: { findUnique: jest.fn() },
     booking: { findUnique: jest.fn() },
     user: { findUnique: jest.fn(), findMany: jest.fn() },
-    notification: { create: jest.fn(), createMany: jest.fn() },
+    notification: { create: jest.fn(), createMany: jest.fn(), findMany: jest.fn(), count: jest.fn() },
+    $transaction: jest.fn(),
   },
 }))
 
@@ -19,7 +21,8 @@ const mockDb = db as unknown as {
   property: { findUnique: jest.Mock }
   booking: { findUnique: jest.Mock }
   user: { findUnique: jest.Mock; findMany: jest.Mock }
-  notification: { create: jest.Mock; createMany: jest.Mock }
+  notification: { create: jest.Mock; createMany: jest.Mock; findMany: jest.Mock; count: jest.Mock }
+  $transaction: jest.Mock
 }
 
 const payload = {
@@ -150,5 +153,27 @@ describe('shouldEmailBookingOwner', () => {
   it('stays true when the booking has no resolvable owner (nothing to opt out of)', async () => {
     mockDb.booking.findUnique.mockResolvedValue(null)
     expect(await shouldEmailBookingOwner('b1', NotificationType.NEW_BOOKING)).toBe(true)
+  })
+})
+
+describe('listNotifications pagination (S26)', () => {
+  beforeEach(() => {
+    mockDb.$transaction.mockImplementation(async (queries: Promise<unknown>[]) => Promise.all(queries))
+    mockDb.notification.findMany.mockResolvedValue([{ id: 'n21' }, { id: 'n22' }])
+    mockDb.notification.count.mockResolvedValueOnce(7).mockResolvedValueOnce(50)
+  })
+
+  it('reads one page with skip/take and returns the unread and overall counts', async () => {
+    const res = await listNotifications('u1', { skip: 20, take: 2 })
+
+    expect(mockDb.notification.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 'u1' }, skip: 20, take: 2, orderBy: { createdAt: 'desc' } }),
+    )
+    expect(res).toEqual({ items: [{ id: 'n21' }, { id: 'n22' }], unreadCount: 7, total: 50 })
+  })
+
+  it('defaults to the first 20', async () => {
+    await listNotifications('u1')
+    expect(mockDb.notification.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
   })
 })

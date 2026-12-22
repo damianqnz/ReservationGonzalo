@@ -5,6 +5,7 @@ import {
   createRoom,
 } from '@/domains/property/services/propertyService'
 import { createRoomInPropertySchema } from '@/domains/property/validations/propertySchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/properties/[id]/rooms ──────────────────────────────────────────
 
@@ -45,10 +46,7 @@ export async function POST(
 
   const parsed = createRoomInPropertySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const result = await createRoom(id, parsed.data, user.id, user.role)

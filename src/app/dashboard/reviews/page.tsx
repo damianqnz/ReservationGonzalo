@@ -5,7 +5,7 @@ import { db } from '@/shared/lib/db'
 import { Role } from '@/generated/prisma/client'
 import ReviewsClient from '@/domains/review/components/ReviewsClient'
 import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
-import PaginationLinks from './PaginationLinks'
+import PaginationLinks from '@/shared/components/ui/PaginationLinks'
 
 const PAGE_SIZE = 10
 const STATUSES = ['all', 'pending', 'approved', 'rejected'] as const

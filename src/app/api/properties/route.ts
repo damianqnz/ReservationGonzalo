@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/shared/lib/authz'
 import { listProperties, createProperty } from '@/domains/property/services/propertyService'
 import { createPropertySchema } from '@/domains/property/validations/propertySchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/properties — public, returns ACTIVE properties ─────────────────
 
@@ -34,10 +35,7 @@ export async function POST(req: NextRequest) {
 
   const parsed = createPropertySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const result = await createProperty(parsed.data, user.id)

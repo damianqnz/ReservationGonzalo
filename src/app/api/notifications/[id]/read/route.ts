@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireSession } from '@/shared/lib/authz'
 import { markAsRead } from '@/domains/notification/services/notificationService'
 import { db } from '@/shared/lib/db'
 
@@ -9,10 +9,9 @@ export async function PATCH(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
+  const guard = await requireSession()
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const { id } = await params
 
@@ -25,7 +24,7 @@ export async function PATCH(
   if (!notification) {
     return NextResponse.json({ data: null, error: 'Not found.' }, { status: 404 })
   }
-  if (notification.userId !== session.user.id) {
+  if (notification.userId !== user.id) {
     return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
   }
 

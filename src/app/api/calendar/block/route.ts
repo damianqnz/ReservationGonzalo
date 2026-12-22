@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { assertPropertyAccess, assertRoomAccess, requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { blockDatesSchema } from '@/domains/calendar/validations/calendarSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
 
   const result = blockDatesSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json({ data: null, error: result.error.flatten().fieldErrors }, { status: 400 })
+    return invalid(result.error)
   }
 
   const { propertyId, startDate, endDate, reason, roomId } = result.data

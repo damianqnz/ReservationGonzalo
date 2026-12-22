@@ -33,6 +33,7 @@ describe('POST /api/webhooks/stripe', () => {
     })
     const res = await post()
     expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ data: null, error: 'Invalid signature.' })
     expect(mockProcess).not.toHaveBeenCalled()
   })
 
@@ -44,7 +45,7 @@ describe('POST /api/webhooks/stripe', () => {
     const res = await post()
 
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ received: true })
+    expect(await res.json()).toEqual({ data: { received: true }, error: null })
     expect(mockProcess).toHaveBeenCalledWith(event)
   })
 
@@ -55,6 +56,6 @@ describe('POST /api/webhooks/stripe', () => {
     const res = await post()
 
     expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ received: false })
+    expect(await res.json()).toEqual({ data: null, error: 'Webhook processing failed.' })
   })
 })

@@ -10,6 +10,7 @@ import {
 } from '@/domains/booking/services/guestService'
 import { createCheckoutSchema } from '@/domains/booking/validations/bookingSchema'
 import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/services/settingsService'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── POST /api/checkout ───────────────────────────────────────────────────────
 
@@ -40,10 +41,7 @@ export async function POST(req: NextRequest) {
 
   const result = createCheckoutSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { bookingId, successUrl, cancelUrl } = result.data

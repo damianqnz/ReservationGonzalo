@@ -1,26 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { NextRequest } from 'next/server'
+import { requireRole } from '@/shared/lib/authz'
+import { fail, invalid, ok } from '@/shared/lib/apiResponse'
 import { Role } from '@/generated/prisma/client'
-import { listReviews } from '@/domains/review/services/reviewService'
+import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
+import { listReviewsPaginated } from '@/domains/review/services/reviewService'
 import { listReviewsQuerySchema } from '@/domains/review/validations/reviewSchema'
 
 /**
- * GET /api/reviews
- * Lists reviews for owner's properties or all properties for admins.
+ * GET /api/reviews?page=&pageSize=&status=&source=&propertyId=
+ * One page of reviews for the owner's properties (all properties for admins),
+ * with the whole-scope counters: `{ reviews, total, page, pageSize, stats }`.
  *
  * Auth: OWNER or ADMIN
  */
 export async function GET(req: NextRequest) {
+  const guard = await requireRole('OWNER')
+  if (!guard.ok) return guard.response
+  const { user } = guard
+
   try {
-    const session = await auth()
-    if (!session?.user) {
-      return NextResponse.json({ data: null, error: 'Unauthorized' }, { status: 401 })
-    }
-
-    if (session.user.role !== Role.OWNER && session.user.role !== Role.ADMIN) {
-      return NextResponse.json({ data: null, error: 'Forbidden' }, { status: 403 })
-    }
-
     const { searchParams } = new URL(req.url)
     const rawParams = {
       propertyId: searchParams.get('propertyId') || undefined,
@@ -29,25 +27,24 @@ export async function GET(req: NextRequest) {
     }
 
     const result = listReviewsQuerySchema.safeParse(rawParams)
-    if (!result.success) {
-      return NextResponse.json(
-        { data: null, error: result.error.flatten().fieldErrors },
-        { status: 400 }
-      )
-    }
+    if (!result.success) return invalid(result.error)
 
-    const reviews = await listReviews({
+    const { page, pageSize } = parsePagination(
+      { page: searchParams.get('page'), pageSize: searchParams.get('pageSize') },
+      { defaultSize: 20, maxSize: 100 },
+    )
+
+    const data = await listReviewsPaginated({
       ...result.data,
-      userId: session.user.id,
-      role: session.user.role as Role,
+      userId: user.id,
+      role: user.role as Role,
+      page,
+      pageSize,
     })
 
-    return NextResponse.json({ data: reviews, error: null })
+    return ok(data)
   } catch (error) {
     console.error('[API/reviews/GET]', error)
-    return NextResponse.json(
-      { data: null, error: 'Internal Server Error' },
-      { status: 500 }
-    )
+    return fail('Internal Server Error', 500)
   }
 }

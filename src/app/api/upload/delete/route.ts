@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { assertImagePublicIdAccess, requireRole } from '@/shared/lib/authz'
 import { deleteImage } from '@/shared/lib/cloudinary-server'
+import { invalid } from '@/shared/lib/apiResponse'
 
 const bodySchema = z.object({
   publicId: z.string().min(1),
@@ -23,10 +24,7 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ data: { success: true }, error: null })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { data: null, error: error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(error)
     }
     console.error('[UPLOAD_DELETE]', error)
     return NextResponse.json(

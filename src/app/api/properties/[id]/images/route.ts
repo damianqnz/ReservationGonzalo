@@ -6,6 +6,7 @@ import {
   createPropertyImage,
 } from '@/domains/property/services/propertyService'
 import { createPropertyImageSchema } from '@/domains/property/validations/propertySchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 export async function POST(
   req: Request,
@@ -32,10 +33,7 @@ export async function POST(
     return NextResponse.json({ data: result.data, error: null }, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { data: null, error: error.flatten().fieldErrors },
-        { status: 400 }
-      )
+      return invalid(error)
     }
     console.error('[PROPERTY_IMAGES_POST]', error)
     return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })

@@ -7,6 +7,7 @@ import {
 import {
   createPricingEntrySchema,
 } from '@/domains/pricing/validations/pricingSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── GET /api/properties/[id]/pricing ────────────────────────────────────────
 
@@ -47,10 +48,7 @@ export async function POST(
 
   const parsed = createPricingEntrySchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { data: null, error: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(parsed.error)
   }
 
   const result = await createPricingEntry(id, parsed.data, user.id, user.role)

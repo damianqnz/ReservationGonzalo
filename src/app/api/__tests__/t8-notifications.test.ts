@@ -1,17 +1,19 @@
 import { NextRequest } from 'next/server'
 import { auth } from '@/shared/lib/auth'
 import { GET } from '@/app/api/notifications/route'
+import { listNotifications } from '@/domains/notification/services/notificationService'
 import { owner1, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 
-// 50 notifications, newest first; the fake honours `limit` like the real service
+// 50 notifications, newest first; the fake honours `skip`/`take` like the real service
 jest.mock('@/domains/notification/services/notificationService', () => {
   const all = Array.from({ length: 50 }, (_, i) => ({ id: `n${i}` }))
   return {
-    listNotifications: jest.fn(async (_userId: string, limit: number) => ({
-      items: all.slice(0, limit),
+    listNotifications: jest.fn(async (_userId: string, { skip = 0, take = 20 }: { skip?: number; take?: number }) => ({
+      items: all.slice(skip, skip + take),
       unreadCount: 7,
+      total: all.length,
     })),
     getUnreadCount: jest.fn(async () => 7),
   }
@@ -43,6 +45,11 @@ describe('GET /api/notifications pagination (S26)', () => {
     const body = await (await GET(req('?page=3&pageSize=20'))).json()
     expect(ids(body)).toHaveLength(10)
     expect(body.data.hasMore).toBe(false)
+  })
+
+  it('asks the service for exactly one page (skip/take), never for the rows before it', async () => {
+    await GET(req('?page=3&pageSize=20'))
+    expect(listNotifications).toHaveBeenLastCalledWith('o1', { skip: 40, take: 20 })
   })
 
   it('keeps the legacy ?limit= contract used by the topbar', async () => {

@@ -10,11 +10,6 @@ import {
 
 export type { ValidateCouponResult }
 
-/** A validation outcome; a rejection may carry a stable `code` the client translates. */
-export type CouponValidation =
-  | ValidateCouponResult
-  | { valid: false; error: string; code: CheckoutErrorCode }
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /**
@@ -62,7 +57,7 @@ export async function validateCoupon(
   code: string,
   bookingId: string,
   guestEmail: string,
-): Promise<CouponValidation> {
+): Promise<ValidateCouponResult> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
     select: {

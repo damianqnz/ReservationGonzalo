@@ -16,6 +16,9 @@ const PropertyMapWrapper = dynamic(() => import('@/domains/property/components/P
   ),
 })
 
+/** DOM id of the control bound to a form field, shared by `field()` and its `Label`. */
+const fieldId = (name: string) => `property-edit-${name}`
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface PropertyData {
@@ -89,6 +92,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
   function field(name: keyof PropertyData) {
     return {
+      id:       fieldId(name),
       name,
       value:    (form[name] ?? '') as string,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -210,11 +214,11 @@ export default function PropertyEditForm({ property: initial }: Props) {
         <h2 className="text-lg font-bold text-text-main mb-4">{t('generalTitle')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="md:col-span-2">
-            <Label>{t('titleLabel')}</Label>
+            <Label htmlFor={fieldId('title')}>{t('titleLabel')}</Label>
             <Input {...field('title')} required />
           </div>
           <div className="md:col-span-2">
-            <Label>{t('descriptionLabel')}</Label>
+            <Label htmlFor={fieldId('description')}>{t('descriptionLabel')}</Label>
             <textarea
               {...field('description')}
               rows={4}
@@ -223,37 +227,37 @@ export default function PropertyEditForm({ property: initial }: Props) {
             />
           </div>
           <div>
-            <Label>{t('addressLabel')}</Label>
+            <Label htmlFor={fieldId('address')}>{t('addressLabel')}</Label>
             <Input {...field('address')} required />
           </div>
           <div>
-            <Label>{t('cityLabel')}</Label>
+            <Label htmlFor={fieldId('city')}>{t('cityLabel')}</Label>
             <Input {...field('city')} required />
           </div>
           <div>
-            <Label>{t('zipLabel')}</Label>
+            <Label htmlFor={fieldId('zipCode')}>{t('zipLabel')}</Label>
             <Input {...field('zipCode')} />
           </div>
           <div>
-            <Label>{t('priceLabel')}</Label>
+            <Label htmlFor={fieldId('pricePerNight')}>{t('priceLabel')}</Label>
             <Input {...field('pricePerNight')} type="number" min="0" step="0.01" required />
           </div>
           <div>
-            <Label>{t('cleaningLabel')}</Label>
+            <Label htmlFor={fieldId('cleaningFee')}>{t('cleaningLabel')}</Label>
             <Input {...field('cleaningFee')} type="number" min="0" step="0.01" />
           </div>
         </div>
         <div className="grid grid-cols-3 gap-4 mt-4">
           <div>
-            <Label>{t('maxGuestsLabel')}</Label>
+            <Label htmlFor={fieldId('maxGuests')}>{t('maxGuestsLabel')}</Label>
             <Input {...field('maxGuests')} type="number" min="1" required />
           </div>
           <div>
-            <Label>{t('bedroomsLabel')}</Label>
+            <Label htmlFor={fieldId('bedrooms')}>{t('bedroomsLabel')}</Label>
             <Input {...field('bedrooms')} type="number" min="0" required />
           </div>
           <div>
-            <Label>{t('bathroomsLabel')}</Label>
+            <Label htmlFor={fieldId('bathrooms')}>{t('bathroomsLabel')}</Label>
             <Input {...field('bathrooms')} type="number" min="0" required />
           </div>
         </div>
@@ -264,8 +268,8 @@ export default function PropertyEditForm({ property: initial }: Props) {
         <h2 className="text-lg font-bold text-text-main">{t('spaceDetailsTitle')}</h2>
         
         <div className="space-y-4">
-          <Label>{t('arrivalTypeLabel')}</Label>
-          <div className="flex flex-wrap gap-4">
+          <Label id={fieldId('arrivalType-label')}>{t('arrivalTypeLabel')}</Label>
+          <div role="radiogroup" aria-labelledby={fieldId('arrivalType-label')} className="flex flex-wrap gap-4">
             <label className="flex-1 min-w-[200px] cursor-pointer group">
               <input
                 type="radio"
@@ -305,7 +309,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div>
-            <Label>{t('floorsLabel')}</Label>
+            <Label htmlFor={fieldId('floors')}>{t('floorsLabel')}</Label>
             <input
               {...field('floors')}
               type="number"
@@ -360,7 +364,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
         
         <div className="space-y-4">
           <div>
-            <Label>{t('spaceDescriptionLabel')}</Label>
+            <Label htmlFor={fieldId('spaceDescription')}>{t('spaceDescriptionLabel')}</Label>
             <textarea
               {...field('spaceDescription')}
               rows={4}
@@ -371,7 +375,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div>
-            <Label>{t('accessInfoLabel')}</Label>
+            <Label htmlFor={fieldId('accessInfo')}>{t('accessInfoLabel')}</Label>
             <textarea
               {...field('accessInfo')}
               rows={3}
@@ -382,7 +386,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div>
-            <Label>{t('interactionLabel')}</Label>
+            <Label htmlFor={fieldId('interactionInfo')}>{t('interactionLabel')}</Label>
             <textarea
               {...field('interactionInfo')}
               rows={3}
@@ -393,7 +397,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div>
-            <Label>{t('additionalLabel')}</Label>
+            <Label htmlFor={fieldId('additionalInfo')}>{t('additionalLabel')}</Label>
             <textarea
               {...field('additionalInfo')}
               rows={3}
@@ -411,7 +415,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
         
         <div className="space-y-4">
           <div>
-            <Label>{t('parkingLabel')}</Label>
+            <Label htmlFor={fieldId('parkingInfo')}>{t('parkingLabel')}</Label>
             <textarea
               {...field('parkingInfo')}
               rows={2}
@@ -421,7 +425,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div>
-            <Label>{t('extraServicesLabel')}</Label>
+            <Label htmlFor={fieldId('extraServices')}>{t('extraServicesLabel')}</Label>
             <textarea
               {...field('extraServices')}
               rows={2}
@@ -431,7 +435,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div>
-            <Label>{t('houseRulesLabel')}</Label>
+            <Label htmlFor={fieldId('houseRules')}>{t('houseRulesLabel')}</Label>
             <textarea
               {...field('houseRules')}
               rows={3}
@@ -441,7 +445,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div className="max-w-[300px]">
-            <Label>{t('cancellationDaysLabel')}</Label>
+            <Label htmlFor={fieldId('cancellationDays')}>{t('cancellationDaysLabel')}</Label>
             <input
               {...field('cancellationDays')}
               type="number"
@@ -461,7 +465,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
         
         <div className="space-y-4">
           <div>
-            <Label>{t('licenseLabel')}</Label>
+            <Label htmlFor={fieldId('licenseNumber')}>{t('licenseLabel')}</Label>
             <input
               {...field('licenseNumber')}
               type="text"
@@ -472,7 +476,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
           
           <div>
-            <Label>{t('hostDescriptionLabel')}</Label>
+            <Label htmlFor={fieldId('hostDescription')}>{t('hostDescriptionLabel')}</Label>
             <textarea
               {...field('hostDescription')}
               rows={4}
@@ -498,8 +502,9 @@ export default function PropertyEditForm({ property: initial }: Props) {
         ) : (
           <div className="space-y-6">
             <div>
-              <Label>{t('bathroomTypeLabel')}</Label>
+              <Label htmlFor={fieldId('bathroomType')}>{t('bathroomTypeLabel')}</Label>
               <select
+                id={fieldId('bathroomType')}
                 value={bathroomType}
                 onChange={(e) => setBathroomType(e.target.value)}
                 className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none bg-surface"
@@ -511,13 +516,17 @@ export default function PropertyEditForm({ property: initial }: Props) {
             </div>
 
             <div>
-              <Label>{t('bedsLabel')}</Label>
-              <BedPicker value={bedsList} onChange={setBedsList} />
+              <Label id={fieldId('beds-label')}>{t('bedsLabel')}</Label>
+              <div role="group" aria-labelledby={fieldId('beds-label')}>
+                <BedPicker value={bedsList} onChange={setBedsList} />
+              </div>
             </div>
 
             <div>
-              <Label>{t('servicesLabel')}</Label>
-              <ServicesChecklist value={services} onChange={setServices} />
+              <Label id={fieldId('services-label')}>{t('servicesLabel')}</Label>
+              <div role="group" aria-labelledby={fieldId('services-label')}>
+                <ServicesChecklist value={services} onChange={setServices} />
+              </div>
             </div>
           </div>
         )}
@@ -534,15 +543,15 @@ export default function PropertyEditForm({ property: initial }: Props) {
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label>{tAccess('codeLabel')}</Label>
+            <Label htmlFor={fieldId('accessCode')}>{tAccess('codeLabel')}</Label>
             <Input {...field('accessCode')} placeholder={tAccess('codePlaceholder')} />
           </div>
           <div>
-            <Label>{tAccess('wifiNameLabel')}</Label>
+            <Label htmlFor={fieldId('wifiName')}>{tAccess('wifiNameLabel')}</Label>
             <Input {...field('wifiName')} placeholder={tAccess('wifiNamePlaceholder')} />
           </div>
           <div>
-            <Label>{tAccess('wifiPasswordLabel')}</Label>
+            <Label htmlFor={fieldId('wifiPassword')}>{tAccess('wifiPasswordLabel')}</Label>
             <div className="relative">
               <input
                 {...field('wifiPassword')}
@@ -562,15 +571,15 @@ export default function PropertyEditForm({ property: initial }: Props) {
             </div>
           </div>
           <div>
-            <Label>{tAccess('floorLabel')}</Label>
+            <Label htmlFor={fieldId('floor')}>{tAccess('floorLabel')}</Label>
             <Input {...field('floor')} placeholder={tAccess('floorPlaceholder')} />
           </div>
           <div>
-            <Label>{tAccess('contactLabel')}</Label>
+            <Label htmlFor={fieldId('contactPhone')}>{tAccess('contactLabel')}</Label>
             <Input {...field('contactPhone')} type="tel" placeholder={tAccess('contactPlaceholder')} />
           </div>
           <div className="md:col-span-2">
-            <Label>{tAccess('instructionsLabel')}</Label>
+            <Label htmlFor={fieldId('accessInstructions')}>{tAccess('instructionsLabel')}</Label>
             <textarea
               {...field('accessInstructions')}
               rows={4}
@@ -592,8 +601,9 @@ export default function PropertyEditForm({ property: initial }: Props) {
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <Label>{t('latitudeLabel')}</Label>
+            <Label htmlFor={fieldId('latitude')}>{t('latitudeLabel')}</Label>
             <input
+              id={fieldId('latitude')}
               type="number"
               step="any"
               readOnly
@@ -603,8 +613,9 @@ export default function PropertyEditForm({ property: initial }: Props) {
             />
           </div>
           <div>
-            <Label>{t('longitudeLabel')}</Label>
+            <Label htmlFor={fieldId('longitude')}>{t('longitudeLabel')}</Label>
             <input
+              id={fieldId('longitude')}
               type="number"
               step="any"
               readOnly
@@ -657,12 +668,17 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <label className="block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5">
-      {children}
-    </label>
-  )
+const LABEL_CLASS = 'block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5'
+
+/**
+ * A `<label>` bound to its control through `htmlFor`. A caption for a group of controls
+ * (no single control to bind) is rendered as text with an `id` for `aria-labelledby`.
+ */
+function Label({ children, htmlFor, id }: { children: React.ReactNode; htmlFor?: string; id?: string }) {
+  if (htmlFor) {
+    return <label id={id} htmlFor={htmlFor} className={LABEL_CLASS}>{children}</label>
+  }
+  return <p id={id} className={LABEL_CLASS}>{children}</p>
 }
 
 function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {

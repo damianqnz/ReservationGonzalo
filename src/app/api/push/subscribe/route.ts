@@ -1,26 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/shared/lib/auth'
+import { requireSession } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import {
   pushSubscribeSchema,
   pushUnsubscribeSchema,
 } from '@/domains/notification/validations/notificationSchema'
+import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── POST /api/push/subscribe ─────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
+  const guard = await requireSession()
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const body = await req.json()
   const result = pushSubscribeSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   const { endpoint, keys } = result.data.subscription
@@ -30,7 +27,7 @@ export async function POST(req: NextRequest) {
       where:  { endpoint },
       update: { p256dh: keys.p256dh, auth: keys.auth },
       create: {
-        userId:   session.user.id,
+        userId:   user.id,
         endpoint,
         p256dh:   keys.p256dh,
         auth:     keys.auth,
@@ -50,23 +47,19 @@ export async function POST(req: NextRequest) {
 // ─── DELETE /api/push/subscribe ───────────────────────────────────────────────
 
 export async function DELETE(req: NextRequest) {
-  const session = await auth()
-  if (!session?.user) {
-    return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
-  }
+  const guard = await requireSession()
+  if (!guard.ok) return guard.response
+  const { user } = guard
 
   const body = await req.json()
   const result = pushUnsubscribeSchema.safeParse(body)
   if (!result.success) {
-    return NextResponse.json(
-      { data: null, error: result.error.flatten().fieldErrors },
-      { status: 400 },
-    )
+    return invalid(result.error)
   }
 
   try {
     await db.pushSubscription.deleteMany({
-      where: { endpoint: result.data.endpoint, userId: session.user.id },
+      where: { endpoint: result.data.endpoint, userId: user.id },
     })
 
     return NextResponse.json({ data: { unsubscribed: true }, error: null }, { status: 200 })

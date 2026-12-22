@@ -201,25 +201,30 @@ export async function markAllAsRead(userId: string): Promise<number> {
 }
 
 /**
- * Returns the latest notifications for a user together with the total
- * unread count, using a single Prisma transaction.
+ * Returns one page of a user's notifications (newest first) together with the
+ * unread count and the overall count, in a single Prisma transaction.
  *
  * @param userId - The user's ID.
- * @param limit - Max notifications to return (default 20).
+ * @param page   - `skip` rows to jump over and `take` rows to return (default: first 20).
  */
-export async function listNotifications(userId: string, limit = 20) {
+export async function listNotifications(
+  userId: string,
+  { skip = 0, take = 20 }: { skip?: number; take?: number } = {},
+) {
   try {
-    const [items, unreadCount] = await db.$transaction([
+    const [items, unreadCount, total] = await db.$transaction([
       db.notification.findMany({
         where: { userId },
         select: NOTIFICATION_SELECT,
         orderBy: { createdAt: 'desc' },
-        take: limit,
+        skip,
+        take,
       }),
       db.notification.count({ where: { userId, isRead: false } }),
+      db.notification.count({ where: { userId } }),
     ])
 
-    return { items, unreadCount }
+    return { items, unreadCount, total }
   } catch (error) {
     logError('notificationService', error)
     throw error
