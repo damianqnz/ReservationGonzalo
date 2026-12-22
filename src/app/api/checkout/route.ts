@@ -6,6 +6,7 @@ import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payme
 import { createCheckoutSchema } from '@/domains/booking/validations/bookingSchema'
 import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/services/settingsService'
 import { invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 
 // ─── POST /api/checkout ───────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof MaintenanceModeError) {
       return NextResponse.json({ data: null, error: error.message }, { status: 503 })
     }
-    console.error('[POST /api/checkout] maintenance check', error)
+    logError('checkout POST maintenance check', error)
     return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
   }
 
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 400 })
     }
 
-    console.error('[POST /api/checkout]', error)
+    logError('checkout POST', error, { bookingId })
 
     const message = error instanceof Error ? error.message : 'Unknown error'
 

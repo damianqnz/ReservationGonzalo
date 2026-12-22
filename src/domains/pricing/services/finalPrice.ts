@@ -13,6 +13,19 @@ export function getFinalPrice(booking: {
   return Math.max(0, cents) / 100
 }
 
+/** Stripe's minimum chargeable amount for EUR, in integer cents. */
+export const MIN_CHARGE_CENTS = 50
+
+/**
+ * True when the price is above zero but under Stripe's €0.50 minimum, so Stripe
+ * cannot charge it. Compared in integer cents — never a float comparison, which
+ * misrounds near the boundary (L14 R3-001).
+ */
+export function isBelowStripeMinimum(price: number): boolean {
+  const cents = toStripeAmount(price)
+  return cents > 0 && cents < MIN_CHARGE_CENTS
+}
+
 /** Converts a euro amount to the integer cents Stripe expects. */
 export function toStripeAmount(price: number): number {
   return Math.round(price * 100)

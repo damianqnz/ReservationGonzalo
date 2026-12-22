@@ -247,6 +247,21 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
     expect(tx.booking.update).not.toHaveBeenCalled()
   })
 
+  it('does NOT map a P2002 from another statement (booking update) to "Coupon already applied" (L13 R4-005)', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: 5 })
+    makeTx({
+      booking: {
+        update: jest.fn().mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' })),
+        findFirst: jest.fn().mockResolvedValue(null),
+      } as never,
+    })
+
+    const err = await applyCoupon('SAVE10', 'b1', 'ana@example.com', 20).catch((e: unknown) => e)
+
+    expect(err).not.toBeInstanceOf(CouponConflictError)
+    expect((err as { code?: string }).code).toBe('P2002')
+  })
+
   it('lets unexpected errors through unchanged', async () => {
     mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: 5 })
     makeTx({ couponUsage: { create: jest.fn().mockRejectedValue(new Error('db down')) } as never })

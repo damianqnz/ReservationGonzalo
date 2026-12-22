@@ -6,7 +6,7 @@ import {
 } from '../paymentService'
 import { PaymentInProgressError, BelowMinimumAmountError } from '../../errors'
 import { db } from '@/shared/lib/db'
-import { createNotification } from '@/domains/notification/services/notificationService'
+import { createNotification, notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
 import {
   sendBookingConfirmationToGuest,
   sendNewBookingNotificationToOwner,
@@ -27,6 +27,7 @@ jest.mock('@/shared/lib/db', () => ({
 }))
 jest.mock('@/domains/notification/services/notificationService', () => ({
   createNotification: jest.fn(),
+  notifyAllOwnerAdmins: jest.fn(),
 }))
 jest.mock('@/domains/notification/services/emailService', () => ({
   EMAIL_BOOKING_SELECT: { id: true },
@@ -45,6 +46,7 @@ const mockDb = db as unknown as {
   $transaction: jest.Mock
 }
 const mockNotify = createNotification as jest.Mock
+const mockNotifyOwners = notifyAllOwnerAdmins as jest.Mock
 
 beforeEach(() => {
   jest.resetAllMocks()
@@ -53,7 +55,13 @@ beforeEach(() => {
   ;(sendBookingConfirmationToGuest as jest.Mock).mockResolvedValue(undefined)
   ;(sendNewBookingNotificationToOwner as jest.Mock).mockResolvedValue(undefined)
   ;(sendPushToOwner as jest.Mock).mockResolvedValue(undefined)
+  mockNotifyOwners.mockResolvedValue(undefined)
 })
+
+/** Parses the structured logError lines written through console.error. */
+function loggedEntries(spy: jest.SpyInstance): Array<Record<string, unknown>> {
+  return spy.mock.calls.map(([line]) => JSON.parse(line as string) as Record<string, unknown>)
+}
 
 // ─── createCheckoutSession (S4) ───────────────────────────────────────────────
 
@@ -245,6 +253,34 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     expect(mockDb.$transaction).not.toHaveBeenCalled()
   })
 
+  it('post-commit effects failing never turns the confirmed free booking into an error (L14 R3-003/R4-002)', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    makeWorld({ ...pendingBooking(), paymentIntentId: null })
+    mockDb.booking.findUnique
+      .mockResolvedValueOnce({ ...base, paymentIntentId: null })
+      .mockRejectedValueOnce(new Error('effects read failed'))
+
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+
+    expect(out).toEqual({ confirmedWithoutPayment: true, bookingId: 'b1', confirmationCode: 'RG-ABC123' })
+    await new Promise((r) => setImmediate(r))
+    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(loggedEntries(errorSpy)).toEqual([
+      expect.objectContaining({ scope: 'paymentService confirmation effects', message: 'effects read failed' }),
+    ])
+    errorSpy.mockRestore()
+  })
+
+  it('compares the €0.50 minimum in integer cents, through the shared helper (L14 R3-001)', async () => {
+    // €0.494 rounds to 49 cents: below the minimum, rejected before anything is touched
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, discountAmount: 100 - 0.494 })
+
+    const err = await createCheckoutSession('b1', 'http://ok', 'http://cancel').catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(BelowMinimumAmountError)
+    expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
+  })
+
   it.each([0.01, 0.49])('final price €%s is below Stripe\'s €0.50 minimum: rejected, Stripe and booking untouched', async (final) => {
     mockDb.booking.findUnique.mockResolvedValue({ ...base, discountAmount: 100 - final })
 
@@ -271,12 +307,14 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
 
 describe('updatePaymentIntentAmount (used by /api/coupons/apply)', () => {
   it('sets the Stripe amount in cents from the final price', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'requires_payment_method', amount: 10000 })
     mockStripe.paymentIntents.update.mockResolvedValue({})
     await updatePaymentIntentAmount('pi_1', 80)
     expect(mockStripe.paymentIntents.update).toHaveBeenCalledWith('pi_1', { amount: 8000 })
   })
 
   it('final price 0: cancels the PaymentIntent instead of asking Stripe for an amount it rejects', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'requires_payment_method', amount: 10000 })
     mockStripe.paymentIntents.cancel.mockResolvedValue({})
     await updatePaymentIntentAmount('pi_1', 0)
     expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_1')
@@ -288,9 +326,49 @@ describe('updatePaymentIntentAmount (used by /api/coupons/apply)', () => {
     expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
   })
+
+  it.each(['succeeded', 'processing', 'requires_capture'] as const)(
+    'checks the PaymentIntent status first: a %s one is never updated or freed, it answers 409 PAYMENT_IN_PROGRESS (L13 R3-004, L14 R4-003)',
+    async (status) => {
+      mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status, amount: 8000 })
+
+      const err = await updatePaymentIntentAmount('pi_1', 0).catch((e: unknown) => e)
+
+      expect(err).toBeInstanceOf(PaymentInProgressError)
+      expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+      expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+    },
+  )
+
+  it('a settled (canceled) PaymentIntent needs no free: final price 0 returns without cancelling or updating', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'canceled', amount: 8000 })
+
+    await expect(updatePaymentIntentAmount('pi_1', 0)).resolves.toBeUndefined()
+
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
+  })
+
+  it('an updatable PaymentIntent is cancelled for a zero final price after the status check', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'requires_payment_method', amount: 8000 })
+    mockStripe.paymentIntents.cancel.mockResolvedValue({})
+
+    await updatePaymentIntentAmount('pi_1', 0)
+
+    expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_1')
+  })
+
+  it('moves the amount of an updatable PaymentIntent after the status check (PRESERVE)', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_1', status: 'requires_payment_method', amount: 10000 })
+    mockStripe.paymentIntents.update.mockResolvedValue({})
+
+    await updatePaymentIntentAmount('pi_1', 80)
+
+    expect(mockStripe.paymentIntents.update).toHaveBeenCalledWith('pi_1', { amount: 8000 })
+  })
 })
 
-// ─── processStripeEvent (S6) ──────────────────────────────────────────────────
+// ─── processStripeEvent (S6) ──────────────────────────────────────────────
 
 type FakeBooking = { id: string; status: string; paymentStatus: string; paymentIntentId: string | null; confirmationCode: string }
 
@@ -458,9 +536,64 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
   })
 
-  it('throws (rolling the event claim back) when no booking has that PaymentIntent', async () => {
+  it('acknowledges a succeeded payment that matches no booking: logged + persisted owner signal, never a 500 retry storm (L13 R4-003, L14 R4-004)', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     makeWorld(null)
-    await expect(processStripeEvent(succeeded())).rejects.toThrow('Booking not found for paymentIntentId: pi_1')
+
+    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
+
+    expect(loggedEntries(errorSpy)).toEqual([
+      expect.objectContaining({
+        scope: 'paymentService webhook',
+        message: 'payment succeeded for a PaymentIntent that matches no booking',
+        context: expect.objectContaining({ paymentIntentId: 'pi_1' }),
+      }),
+    ])
+    // persisted reconciliation signal: every OWNER/ADMIN gets an in-app notification
+    expect(mockNotifyOwners).toHaveBeenCalledTimes(1)
+    expect(mockNotifyOwners.mock.calls[0][0]).toMatchObject({
+      type: 'PAYMENT_RECEIVED',
+      data: { paymentIntentId: 'pi_1' },
+    })
+    errorSpy.mockRestore()
+  })
+
+  it('a failing reconciliation signal is only logged: the event stays acknowledged', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    makeWorld(null)
+    mockNotifyOwners.mockRejectedValue(new Error('notify down'))
+
+    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
+
+    expect(loggedEntries(errorSpy)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ scope: 'paymentService webhook' }),
+        expect.objectContaining({ scope: 'paymentService webhook reconciliation', message: 'notify down' }),
+      ]),
+    )
+    errorSpy.mockRestore()
+  })
+
+  it('keeps throwing for a transient failure so Stripe retries (L13 R4-003)', async () => {
+    makeWorld(pendingBooking())
+    mockDb.$transaction.mockRejectedValue(new Error('db down'))
+    await expect(processStripeEvent(succeeded())).rejects.toThrow('db down')
+  })
+
+  it('a failing post-commit booking read is only logged: the committed confirmation is never a 500 (L13 R3-002/R4-004)', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const { world } = makeWorld(pendingBooking())
+    mockDb.booking.findUnique.mockRejectedValue(new Error('read failed'))
+
+    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
+    await new Promise((r) => setImmediate(r))
+
+    expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(loggedEntries(errorSpy)).toEqual([
+      expect.objectContaining({ scope: 'paymentService confirmation effects', message: 'read failed' }),
+    ])
+    errorSpy.mockRestore()
   })
 
   it('propagates a notification failure so the transaction (and the claim) roll back', async () => {
@@ -504,15 +637,28 @@ describe('processStripeEvent — payment_intent.succeeded falls back to metadata
     errorSpy.mockRestore()
   })
 
-  it('still throws (so Stripe retries) when neither the PaymentIntent nor the metadata booking exists', async () => {
+  it('acknowledges instead of throwing when neither the PaymentIntent nor the metadata booking exists (L13 R4-003)', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     makeWorld(null)
-    await expect(processStripeEvent(succeeded())).rejects.toThrow('Booking not found for paymentIntentId: pi_1')
+
+    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
+
+    expect(mockNotifyOwners).toHaveBeenCalledTimes(1)
+    expect(loggedEntries(errorSpy)).toEqual([
+      expect.objectContaining({ scope: 'paymentService webhook' }),
+    ])
+    errorSpy.mockRestore()
   })
 
-  it('still throws when the event has no bookingId metadata and no booking has the PaymentIntent', async () => {
+  it('acknowledges when the event has no bookingId metadata and no booking has the PaymentIntent', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     makeWorld({ ...pendingBooking(), paymentIntentId: null })
     const evt = { id: 'evt_5', type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', metadata: {} } } } as unknown as Stripe.Event
-    await expect(processStripeEvent(evt)).rejects.toThrow('Booking not found for paymentIntentId: pi_1')
+
+    await expect(processStripeEvent(evt)).resolves.toBeUndefined()
+
+    expect(mockNotifyOwners).toHaveBeenCalledTimes(1)
+    errorSpy.mockRestore()
   })
 })
 

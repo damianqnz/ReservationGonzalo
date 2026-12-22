@@ -5,6 +5,7 @@ import {
   findGuestBookingWithAccess,
   findGuestBookingByPaymentProof,
   findGuestBookingByAccessProof,
+  findGuestBookingByConfirmationProof,
   findGuestBookingByEmailAndCode,
   confirmationCodesMatch,
   GUEST_ACCESS_MAX_AGE,
@@ -153,6 +154,69 @@ describe('findGuestBookingByAccessProof', () => {
   it('returns null when the booking behind the code is a different id (no cross-booking read)', async () => {
     const token = createGuestAccessToken('RG-AAAAAA')
     expect(await findGuestBookingByAccessProof('b2', 'RG-AAAAAA', token)).toBeNull()
+  })
+})
+
+// ─── Confirmation page proof precedence (L14 R3-007) ─────────────────────
+
+describe('findGuestBookingByConfirmationProof — /confirmacion precedence', () => {
+  it('returns the booking when the Stripe payment proof matches, without consulting the access proof', async () => {
+    const token = createGuestAccessToken('RG-AAAAAA')
+
+    expect(
+      await findGuestBookingByConfirmationProof('b1', {
+        paymentIntent: 'pi_123',
+        code: 'RG-AAAAAA',
+        accessToken: token,
+      })
+    ).toEqual(BOOKING)
+    // the signed-cookie lookup never ran: the payment proof already decided
+    expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('derives the payment intent from payment_intent_client_secret before any code fallback', async () => {
+    expect(
+      await findGuestBookingByConfirmationProof('b1', { clientSecret: 'pi_123_secret_abc', code: 'RG-AAAAAA' })
+    ).toEqual(BOOKING)
+    expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the code + signed access token when no payment proof matches', async () => {
+    const token = createGuestAccessToken('RG-AAAAAA')
+
+    expect(
+      await findGuestBookingByConfirmationProof('b1', { paymentIntent: 'pi_other', code: 'RG-AAAAAA', accessToken: token })
+    ).toEqual(BOOKING)
+  })
+
+  it('falls back to the access proof when no payment proof is present at all', async () => {
+    const token = createGuestAccessToken('RG-AAAAAA')
+
+    expect(
+      await findGuestBookingByConfirmationProof('b1', { code: 'RG-AAAAAA', accessToken: token })
+    ).toEqual(BOOKING)
+  })
+
+  it('returns null when the code is absent, even with an unusable token, and never queries the database', async () => {
+    expect(await findGuestBookingByConfirmationProof('b1', { accessToken: createGuestAccessToken('RG-AAAAAA') })).toBeNull()
+    expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
+    expect(mockDb.booking.findFirst).not.toHaveBeenCalled()
+  })
+
+  it('returns null when neither proof matches (generic no-PII card)', async () => {
+    expect(
+      await findGuestBookingByConfirmationProof('b1', { paymentIntent: 'pi_other', code: 'RG-AAAAAA', accessToken: undefined })
+    ).toBeNull()
+    expect(
+      await findGuestBookingByConfirmationProof('b1', { code: 'RG-AAAAAA', accessToken: createGuestAccessToken('RG-BBBBBB') })
+    ).toBeNull()
+  })
+
+  it('never returns a booking whose access proof belongs to another id', async () => {
+    const token = createGuestAccessToken('RG-AAAAAA')
+    expect(
+      await findGuestBookingByConfirmationProof('b2', { code: 'RG-AAAAAA', accessToken: token })
+    ).toBeNull()
   })
 })
 

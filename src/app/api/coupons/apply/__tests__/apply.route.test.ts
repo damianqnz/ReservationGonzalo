@@ -4,7 +4,7 @@ import { db } from '@/shared/lib/db'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { validateCoupon, applyCoupon, revokeCouponUsage, CouponConflictError } from '@/domains/pricing/services/couponService'
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
-import { BelowMinimumAmountError } from '@/domains/payment/errors'
+import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
 
 jest.mock('@/shared/lib/db', () => ({ db: { booking: { findUnique: jest.fn() } } }))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn() }))
@@ -94,6 +94,18 @@ describe('POST /api/coupons/apply', () => {
     const body = await res.json()
     expect(body.data).toBeNull()
     expect(typeof body.error).toBe('string')
+  })
+
+  it('answers 409 PAYMENT_IN_PROGRESS (not 502) when the PaymentIntent already succeeded or is processing, rolling the redemption back (L13 R3-004, L14 R4-003)', async () => {
+    mockUpdatePi.mockRejectedValue(new PaymentInProgressError())
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'Payment already in progress or completed',
+      code: 'PAYMENT_IN_PROGRESS',
+    })
+    expect(mockRevoke).toHaveBeenCalledWith(BOOKING_ID)
   })
 
   it('rolls the redemption back when the PaymentIntent update fails, so no coupon stays recorded against a stale PaymentIntent', async () => {

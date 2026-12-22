@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 import Stripe from 'stripe'
 import { NextRequest } from 'next/server'
 import { fail, ok } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 import { processStripeEvent } from '@/domains/payment/services/paymentService'
 
 // ─── POST /api/webhooks/stripe ────────────────────────────────────────────────
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
   try {
     await processStripeEvent(event)
   } catch (error) {
-    console.error('[webhooks/stripe] Processing error', { eventType: event.type, eventId: event.id, error })
+    logError('webhooks/stripe', error, { eventType: event.type, eventId: event.id })
     return fail('Webhook processing failed.', 500)
   }
 

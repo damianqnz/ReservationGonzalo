@@ -10,9 +10,10 @@ import {
   CouponConflictError,
 } from '@/domains/pricing/services/couponService'
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
-import { BelowMinimumAmountError } from '@/domains/payment/errors'
+import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
 import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
 import { invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 
 // ─── POST /api/coupons/apply — public ────────────────────────────────────────
 
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
         try {
           await revokeCouponUsage(bookingId)
         } catch (rollbackErr) {
-          console.error('[coupons/apply/POST] Coupon rollback failed', rollbackErr)
+          logError('coupons/apply/POST rollback', rollbackErr, { bookingId })
         }
         if (stripeErr instanceof BelowMinimumAmountError) {
           return NextResponse.json(
@@ -97,8 +98,15 @@ export async function POST(req: NextRequest) {
             { status: 400 },
           )
         }
+        if (stripeErr instanceof PaymentInProgressError) {
+          // The PaymentIntent already succeeded or is processing: never create or move another (→ 409).
+          return NextResponse.json(
+            { data: null, error: stripeErr.message, code: stripeErr.code },
+            { status: 409 },
+          )
+        }
         // The guest must not pay a stale amount: fail loudly so the client stops before confirming payment.
-        console.error('[coupons/apply/POST] Stripe update failed', stripeErr)
+        logError('coupons/apply/POST stripe update', stripeErr, { bookingId })
         return NextResponse.json(
           { data: null, error: 'Could not update the payment amount. Please reload and try again.' },
           { status: 502 },
@@ -122,7 +130,7 @@ export async function POST(req: NextRequest) {
         { status: error.status },
       )
     }
-    console.error('[coupons/apply/POST]', error)
+    logError('coupons/apply/POST', error, { bookingId })
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
       { status: 500 },

@@ -143,6 +143,26 @@ export async function findGuestBookingByAccessProof(
 }
 
 /**
+ * Proof precedence of `/confirmacion`, as one node-testable function (L14 R3-007):
+ * a Stripe payment proof (`payment_intent`, or the id inside
+ * `payment_intent_client_secret`) wins; otherwise a `code` together with the signed
+ * access cookie issued by /api/checkout may match the same booking id. With neither
+ * proof the result is null and the page shows its generic no-PII card.
+ */
+export async function findGuestBookingByConfirmationProof(
+  bookingId: string,
+  proof: { paymentIntent?: string; clientSecret?: string; code?: string; accessToken?: string }
+): Promise<GuestBooking | null> {
+  const byPayment = await findGuestBookingByPaymentProof(bookingId, {
+    paymentIntent: proof.paymentIntent,
+    clientSecret: proof.clientSecret,
+  })
+  if (byPayment) return byPayment
+  if (!proof.code) return null
+  return findGuestBookingByAccessProof(bookingId, proof.code, proof.accessToken)
+}
+
+/**
  * Finds a booking by confirmation code, only when it belongs to the given email
  * (case-insensitive). The guest portal lookup needs both, so an email alone never
  * lists bookings.

@@ -54,6 +54,16 @@ async function render(overrides: Record<string, unknown>): Promise<string[]> {
 
 const numeric = (s: string) => s.replace(/[^\d,.-]/g, '')
 
+/** The projection findGuestBookingById sends — the fake returns full rows, so this is the only honest check. */
+function lastBookingQuery(): { where: { id: string }; select: Record<string, unknown> } {
+  const calls = (db.booking.findUnique as jest.Mock).mock.calls as Array<
+    [{ where: { id: string }; select: Record<string, unknown> }]
+  >
+  const call = calls.find(([arg]) => arg?.where?.id === 'b1')
+  expect(call).toBeDefined()
+  return call![0]
+}
+
 beforeAll(() => {
   process.env.AUTH_SECRET = 'test-secret-for-guest-access'
 })
@@ -84,5 +94,43 @@ describe('GET /api/guest/bookings/[id]/pdf — final price (S4)', () => {
     expect(lines).not.toContain('Desconto')
     const total = lines.find((l) => l.endsWith(' EUR'))
     expect(numeric(total!.replace(/ EUR$/, ''))).toBe('100,00')
+  })
+
+  it('keeps the route\'s select projection honest: it selects every field the PDF renders (L14 R3-002)', async () => {
+    await render({ totalPrice: 100, discountAmount: 30 })
+
+    const select = lastBookingQuery().select
+    for (const field of [
+      'id',
+      'confirmationCode',
+      'status',
+      'guestName',
+      'guestEmail',
+      'guestCount',
+      'checkIn',
+      'checkOut',
+      'nights',
+      'pricePerNight',
+      'cleaningFee',
+      'securityDeposit',
+      'discountAmount',
+      'totalPrice',
+      'currency',
+      'paymentStatus',
+    ]) {
+      expect(select).toHaveProperty(field, true)
+    }
+    // room name and the property fields the PDF prints
+    expect(select.room).toMatchObject({ select: { name: true } })
+    expect(select.property).toMatchObject({
+      select: expect.objectContaining({
+        title: true,
+        address: true,
+        city: true,
+        country: true,
+        checkInTime: true,
+        checkOutTime: true,
+      }),
+    })
   })
 })

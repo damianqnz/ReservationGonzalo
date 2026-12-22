@@ -1,10 +1,9 @@
 import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { ValidateCouponResult } from '@/domains/pricing/types'
-import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import { getFinalPrice, isBelowStripeMinimum } from '@/domains/pricing/services/finalPrice'
 import {
   BelowMinimumAmountError,
-  MIN_CHARGE_EUR,
   type CheckoutErrorCode,
 } from '@/domains/payment/errors'
 
@@ -112,8 +111,8 @@ export async function validateCoupon(
   const finalPrice = getFinalPrice({ totalPrice: booking.totalPrice, discountAmount: discount })
 
   // Stripe cannot charge 0 < price < €0.50, and a free booking (exactly 0) is confirmed without Stripe.
-  // Reject here, before applyCoupon records anything.
-  if (finalPrice > 0 && finalPrice < MIN_CHARGE_EUR) {
+  // Reject here, before applyCoupon records anything. Compared in integer cents (L14 R3-001).
+  if (isBelowStripeMinimum(finalPrice)) {
     return { valid: false, error: new BelowMinimumAmountError().message, code: 'BELOW_MINIMUM' }
   }
 
@@ -162,66 +161,69 @@ export async function applyCoupon(
   })
   if (!coupon) throw new Error('Cupão não encontrado.')
 
-  try {
-    return await db.$transaction(async (tx) => {
-      if (coupon.type === CouponType.FIRST_BOOKING) {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon-first-booking:${guestEmail.toLowerCase()}`}))`
+  return db.$transaction(async (tx) => {
+    if (coupon.type === CouponType.FIRST_BOOKING) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`coupon-first-booking:${guestEmail.toLowerCase()}`}))`
 
-        const emailFilter = { equals: guestEmail, mode: 'insensitive' as const }
-        const priorBooking = await tx.booking.findFirst({
-          where: {
-            guestEmail: emailFilter,
-            status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
+      const emailFilter = { equals: guestEmail, mode: 'insensitive' as const }
+      const priorBooking = await tx.booking.findFirst({
+        where: {
+          guestEmail: emailFilter,
+          status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] },
+        },
+        select: { id: true },
+      })
+      const priorRedemption = await tx.couponUsage.findFirst({
+        where: {
+          bookingId: { not: bookingId },
+          guestEmail: emailFilter,
+          coupon: { type: CouponType.FIRST_BOOKING },
+          // Only a booking that still holds the coupon blocks: confirmed/completed, or
+          // pending inside its payment hold. Expired holds and cancellations release it.
+          booking: {
+            OR: [
+              { status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] } },
+              { status: BookingStatus.PENDING, expiresAt: { gt: new Date() } },
+            ],
           },
-          select: { id: true },
-        })
-        const priorRedemption = await tx.couponUsage.findFirst({
-          where: {
-            bookingId: { not: bookingId },
-            guestEmail: emailFilter,
-            coupon: { type: CouponType.FIRST_BOOKING },
-            // Only a booking that still holds the coupon blocks: confirmed/completed, or
-            // pending inside its payment hold. Expired holds and cancellations release it.
-            booking: {
-              OR: [
-                { status: { in: [BookingStatus.CONFIRMED, BookingStatus.COMPLETED] } },
-                { status: BookingStatus.PENDING, expiresAt: { gt: new Date() } },
-              ],
-            },
-          },
-          select: { id: true },
-        })
-        if (priorBooking || priorRedemption) {
-          throw new CouponConflictError(FIRST_BOOKING_ONLY_MESSAGE)
-        }
+        },
+        select: { id: true },
+      })
+      if (priorBooking || priorRedemption) {
+        throw new CouponConflictError(FIRST_BOOKING_ONLY_MESSAGE)
       }
+    }
 
-      const usage = await tx.couponUsage.create({
+    let usage
+    try {
+      usage = await tx.couponUsage.create({
         data: { couponId: coupon.id, bookingId, guestEmail, discount },
       })
+    } catch (error) {
+      // Only a duplicate CouponUsage insert is "already applied" (L13 R4-005): a P2002
+      // from any other statement is a different failure and must not become a 409.
+      if (isUniqueViolation(error)) throw new CouponConflictError('Coupon already applied')
+      throw error
+    }
 
-      const claimed = await tx.coupon.updateMany({
-        where: {
-          id: coupon.id,
-          ...(coupon.maxUses !== null && { currentUses: { lt: coupon.maxUses } }),
-        },
-        data: { currentUses: { increment: 1 } },
-      })
-      if (claimed.count === 0) {
-        throw new CouponConflictError('Este cupão já atingiu o limite de utilizações.')
-      }
-
-      await tx.booking.update({
-        where: { id: bookingId },
-        data: { discountAmount: discount },
-      })
-
-      return usage
+    const claimed = await tx.coupon.updateMany({
+      where: {
+        id: coupon.id,
+        ...(coupon.maxUses !== null && { currentUses: { lt: coupon.maxUses } }),
+      },
+      data: { currentUses: { increment: 1 } },
     })
-  } catch (error) {
-    if (isUniqueViolation(error)) throw new CouponConflictError('Coupon already applied')
-    throw error
-  }
+    if (claimed.count === 0) {
+      throw new CouponConflictError('Este cupão já atingiu o limite de utilizações.')
+    }
+
+    await tx.booking.update({
+      where: { id: bookingId },
+      data: { discountAmount: discount },
+    })
+
+    return usage
+  })
 }
 
 /**

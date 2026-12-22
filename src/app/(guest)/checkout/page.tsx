@@ -734,6 +734,18 @@ function CheckoutInner() {
 
   // Guard against double-calling the payment init in StrictMode
   const paymentInitRef = useRef(false)
+  // One init attempt per bookingId: retryPaymentInit bumps this to re-fire the effect.
+  // The effect must never re-run just because `router` or the translator got a new
+  // identity — that re-fired POST /api/checkout and exhausted the rate limit (L14 R4-005).
+  const [paymentInitAttempt, setPaymentInitAttempt] = useState(0)
+  const routerRef = useRef(router)
+  useEffect(() => {
+    routerRef.current = router
+  }, [router])
+  const tRef = useRef(t)
+  useEffect(() => {
+    tRef.current = t
+  }, [t])
 
   // ── Load booking ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -817,6 +829,7 @@ function CheckoutInner() {
     })
       .then((r) => r.json())
       .then((json: CheckoutResponse) => {
+        const t = tRef.current
         if (json.code === PAYMENT_IN_PROGRESS) {
           // No payment proof is available on a fresh page load: explain and point to the guest login
           setPaymentInProgress(true)
@@ -830,20 +843,20 @@ function CheckoutInner() {
         }
         if ('confirmedWithoutPayment' in json.data) {
           // Nothing to pay (100% coupon already applied): the booking is confirmed
-          router.replace(freeConfirmationUrl(json.data.bookingId))
+          routerRef.current.replace(freeConfirmationUrl(json.data.bookingId))
           return
         }
         setClientSecret(json.data.clientSecret)
       })
-      .catch(() => setPaymentError(t('connectionRetry')))
+      .catch(() => setPaymentError(tRef.current('connectionRetry')))
       .finally(() => setLoadingPayment(false))
-  }, [booking, bookingId, clientSecret, router, t])
+  }, [booking, bookingId, clientSecret, paymentInitAttempt])
 
   // ── Retry payment init ───────────────────────────────────────────────────
   function retryPaymentInit() {
     paymentInitRef.current = false
     setPaymentError(null)
-    setClientSecret(null) // triggers the useEffect above
+    setPaymentInitAttempt((n) => n + 1) // re-fires the init effect for this bookingId
   }
 
   const missingBookingId = !bookingId

@@ -3,9 +3,9 @@ import { BookingStatus, NotificationType, PaymentStatus } from '@/generated/pris
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { cancelPendingReservation } from '@/domains/booking/services/reservationService'
-import { createNotification } from '@/domains/notification/services/notificationService'
-import { getFinalPrice, toStripeAmount } from '@/domains/pricing/services/finalPrice'
-import { BelowMinimumAmountError, MIN_CHARGE_EUR, PaymentInProgressError } from '@/domains/payment/errors'
+import { createNotification, notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
+import { getFinalPrice, isBelowStripeMinimum, toStripeAmount } from '@/domains/pricing/services/finalPrice'
+import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import { logError } from '@/shared/lib/logger'
 import {
@@ -103,10 +103,19 @@ async function reusePaymentIntent(
  * @throws {BelowMinimumAmountError} If 0 < finalPrice < €0.50 (Stripe cannot charge it).
  */
 export async function updatePaymentIntentAmount(paymentIntentId: string, finalPrice: number) {
-  if (finalPrice > 0 && finalPrice < MIN_CHARGE_EUR) throw new BelowMinimumAmountError()
+  if (isBelowStripeMinimum(finalPrice)) throw new BelowMinimumAmountError()
   const stripe = getStripe()
+  // Check the PaymentIntent's status first (L13 R3-004, L14 R4-003): money that was
+  // taken or is on its way is never freed (zero-price cancel) nor moved.
+  const existing = await stripe.paymentIntents.retrieve(paymentIntentId)
+  if (SETTLING_PAYMENT_INTENT_STATUSES.has(existing.status)) throw new PaymentInProgressError()
   if (finalPrice === 0) {
-    await stripe.paymentIntents.cancel(paymentIntentId)
+    // Only a still-updatable PaymentIntent can be cancelled; a canceled/missing state
+    // would make Stripe reject the call. Let a resource_missing retrieval error propagate
+    // (same class of failure the cancel/update used to raise).
+    if (UPDATABLE_PAYMENT_INTENT_STATUSES.has(existing.status)) {
+      await stripe.paymentIntents.cancel(paymentIntentId)
+    }
     return
   }
   await stripe.paymentIntents.update(paymentIntentId, { amount: toStripeAmount(finalPrice) })
@@ -181,11 +190,13 @@ export async function createCheckoutSession(
   if (finalPrice === 0) {
     if (booking.paymentIntentId) await releasePaymentIntent(getStripe(), booking.paymentIntentId)
     const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking.id))
+    // Best-effort (L14 R3-003/R4-002): the booking is already confirmed and committed;
+    // a failure in the effects is only logged, never surfaced as an error here.
     if (outcome.newlyConfirmed) await dispatchConfirmationEffects(outcome)
     return { confirmedWithoutPayment: true, bookingId: booking.id, confirmationCode: booking.confirmationCode }
   }
 
-  if (finalPrice < MIN_CHARGE_EUR) throw new BelowMinimumAmountError()
+  if (isBelowStripeMinimum(finalPrice)) throw new BelowMinimumAmountError()
 
   const stripe = getStripe()
   const amount = toStripeAmount(finalPrice)
@@ -249,11 +260,19 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
   switch (event.type) {
     case 'payment_intent.succeeded': {
       const paymentIntent = event.data.object as Stripe.PaymentIntent
-      const outcome = await db.$transaction(async (tx) => {
+      const result = await db.$transaction(async (tx) => {
         if (!(await claimStripeEvent(tx, event))) return null
         return confirmInTransaction(tx, paymentIntent.id, paymentIntent.metadata?.bookingId)
       })
-      if (outcome?.newlyConfirmed) await dispatchConfirmationEffects(outcome)
+      if (!result) break
+      if (result.kind === 'unmatched') {
+        // Permanent failure: no booking will ever match this PaymentIntent, so a retry
+        // (a 500) is a multi-day Stripe retry storm. Acknowledge instead, with a log and
+        // a persisted reconciliation signal for the owners.
+        await recordUnmatchedPayment(paymentIntent)
+        break
+      }
+      if (result.outcome.newlyConfirmed) await dispatchConfirmationEffects(result.outcome)
       break
     }
 
@@ -271,6 +290,44 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
     default:
       // Ignore unhandled event types
       break
+  }
+}
+
+/**
+ * Terminal handling of a succeeded payment that matches no booking: neither the
+ * PaymentIntent id nor the metadata bookingId resolves to one. Retrying can never fix
+ * this (L13 R4-003, L14 R4-004), so the failure is logged and every OWNER/ADMIN gets a
+ * persisted in-app reconciliation signal (notificationService); if that too fails, the
+ * log lines are the reconciliation record. Transient failures (e.g. DB) keep throwing,
+ * so Stripe retries them.
+ */
+async function recordUnmatchedPayment(paymentIntent: Stripe.PaymentIntent): Promise<void> {
+  logError(
+    'paymentService webhook',
+    new Error('payment succeeded for a PaymentIntent that matches no booking'),
+    {
+      paymentIntentId: paymentIntent.id,
+      amount: paymentIntent.amount,
+      currency: paymentIntent.currency,
+    },
+  )
+  const amount =
+    typeof paymentIntent.amount === 'number'
+      ? `€${(paymentIntent.amount / 100).toFixed(2)}`
+      : 'um valor'
+  try {
+    await notifyAllOwnerAdmins({
+      type: NotificationType.PAYMENT_RECEIVED,
+      title: 'Pagamento sem reserva associada',
+      message: `Foi recebido um pagamento de ${amount} (${paymentIntent.id}) que não corresponde a nenhuma reserva. Verifique no Stripe.`,
+      data: {
+        paymentIntentId: paymentIntent.id,
+        amount: paymentIntent.amount ?? null,
+        currency: paymentIntent.currency ?? null,
+      },
+    })
+  } catch (error) {
+    logError('paymentService webhook reconciliation', error, { paymentIntentId: paymentIntent.id })
   }
 }
 
@@ -332,6 +389,10 @@ async function finishConfirmation(
   return { ...outcome, newlyConfirmed: true }
 }
 
+type ConfirmResult =
+  | { kind: 'matched'; outcome: ConfirmOutcome }
+  | { kind: 'unmatched'; paymentIntentId: string }
+
 /**
  * Check-and-update in one statement on the caller's transaction: the booking moves
  * PENDING → CONFIRMED/PAID only if it is still PENDING.
@@ -340,12 +401,14 @@ async function finishConfirmation(
  * `metadata.bookingId` is the fallback, but only for a booking that has no PaymentIntent
  * stored yet (it then gets this one). A booking holding a different PaymentIntent is never
  * confirmed from this event: it is logged for manual follow-up and the event acknowledged.
+ * When no booking matches at all the result is `unmatched`: the caller classifies it as a
+ * permanent failure (never a 500 retry storm).
  */
 async function confirmInTransaction(
   tx: Prisma.TransactionClient,
   paymentIntentId: string,
   metadataBookingId?: string,
-): Promise<ConfirmOutcome> {
+): Promise<ConfirmResult> {
   const { count } = await tx.booking.updateMany({
     where: { paymentIntentId, status: BookingStatus.PENDING },
     data: { status: BookingStatus.CONFIRMED, paymentStatus: PaymentStatus.PAID },
@@ -355,14 +418,12 @@ async function confirmInTransaction(
     where: { paymentIntentId },
     select: CONFIRM_BOOKING_SELECT,
   })
-  if (booking) return finishConfirmation(tx, count, booking, paymentIntentId)
+  if (booking) return { kind: 'matched', outcome: await finishConfirmation(tx, count, booking, paymentIntentId) }
 
   const hinted = metadataBookingId
     ? await tx.booking.findFirst({ where: { id: metadataBookingId }, select: CONFIRM_BOOKING_SELECT })
     : null
-  if (!hinted) {
-    throw new Error(`Booking not found for paymentIntentId: ${paymentIntentId}`)
-  }
+  if (!hinted) return { kind: 'unmatched', paymentIntentId }
 
   if (hinted.paymentIntentId !== null) {
     logError(
@@ -370,14 +431,14 @@ async function confirmInTransaction(
       new Error('payment succeeded for a PaymentIntent that is not the one stored on the booking'),
       { bookingId: hinted.id, paymentIntentId, storedPaymentIntentId: hinted.paymentIntentId },
     )
-    return { bookingId: hinted.id, ownerId: hinted.property.ownerId, newlyConfirmed: false }
+    return { kind: 'matched', outcome: { bookingId: hinted.id, ownerId: hinted.property.ownerId, newlyConfirmed: false } }
   }
 
   const adopted = await tx.booking.updateMany({
     where: { id: hinted.id, paymentIntentId: null, status: BookingStatus.PENDING },
     data: { status: BookingStatus.CONFIRMED, paymentStatus: PaymentStatus.PAID, paymentIntentId },
   })
-  return finishConfirmation(tx, adopted.count, hinted, paymentIntentId)
+  return { kind: 'matched', outcome: await finishConfirmation(tx, adopted.count, hinted, paymentIntentId) }
 }
 
 /** Same conditional PENDING → CONFIRMED/PAID update for a booking that owes nothing (no PaymentIntent). */
@@ -398,32 +459,39 @@ async function confirmFreeInTransaction(
 }
 
 /**
- * Emails + push after a confirmation commits. Awaited (so a serverless runtime does not
- * freeze them mid-flight) but a failure is only logged — it must NOT affect the confirmation.
+ * Emails + push after a confirmation commits. Best-effort (L13 R3-002/R4-004, L14
+ * R3-003/R4-002): a failure here — including the booking read below — is only logged.
+ * It must never turn an already-committed confirmation (webhook or free checkout) into
+ * a 500: on a webhook retry the event id is already recorded, so a failure would mean
+ * the effects are skipped forever anyway.
  */
 async function dispatchConfirmationEffects({ bookingId, ownerId }: ConfirmOutcome): Promise<void> {
-  const fullBooking = await db.booking.findUnique({
-    where: { id: bookingId },
-    select: EMAIL_BOOKING_SELECT,
-  })
-  if (!fullBooking) return
+  try {
+    const fullBooking = await db.booking.findUnique({
+      where: { id: bookingId },
+      select: EMAIL_BOOKING_SELECT,
+    })
+    if (!fullBooking) return
 
-  const results = await Promise.allSettled([
-    sendBookingConfirmationToGuest(fullBooking),
-    sendNewBookingNotificationToOwner(fullBooking),
-    sendPushToOwner(
-      {
-        title: '🎉 Nova reserva confirmada!',
-        body:  `${fullBooking.guestName} reservou ${fullBooking.nights} noite${fullBooking.nights !== 1 ? 's' : ''}.`,
-        url:   '/dashboard/reservations',
-      },
-      { type: NotificationType.BOOKING_CONFIRMED, ownerId },
-    ),
-  ])
-  for (const result of results) {
-    if (result.status === 'rejected') {
-      logError('paymentService confirmation effects', result.reason, { bookingId })
+    const results = await Promise.allSettled([
+      sendBookingConfirmationToGuest(fullBooking),
+      sendNewBookingNotificationToOwner(fullBooking),
+      sendPushToOwner(
+        {
+          title: '🎉 Nova reserva confirmada!',
+          body:  `${fullBooking.guestName} reservou ${fullBooking.nights} noite${fullBooking.nights !== 1 ? 's' : ''}.`,
+          url:   '/dashboard/reservations',
+        },
+        { type: NotificationType.BOOKING_CONFIRMED, ownerId },
+      ),
+    ])
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        logError('paymentService confirmation effects', result.reason, { bookingId })
+      }
     }
+  } catch (error) {
+    logError('paymentService confirmation effects', error, { bookingId })
   }
 }
 
@@ -440,11 +508,14 @@ async function dispatchConfirmationEffects({ bookingId, ownerId }: ConfirmOutcom
  * @throws {Error} If no booking is found with the given paymentIntentId
  */
 export async function confirmReservation(paymentIntentId: string) {
-  const outcome = await db.$transaction((tx) => confirmInTransaction(tx, paymentIntentId))
-  if (outcome.newlyConfirmed) await dispatchConfirmationEffects(outcome)
+  const result = await db.$transaction((tx) => confirmInTransaction(tx, paymentIntentId))
+  if (result.kind === 'unmatched') {
+    throw new Error(`Booking not found for paymentIntentId: ${paymentIntentId}`)
+  }
+  if (result.outcome.newlyConfirmed) await dispatchConfirmationEffects(result.outcome)
 
   return db.booking.findUnique({
-    where: { id: outcome.bookingId },
+    where: { id: result.outcome.bookingId },
     select: PAYMENT_BOOKING_SELECT,
   })
 }
