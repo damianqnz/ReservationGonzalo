@@ -98,7 +98,7 @@ function formatCountdown(ms: number): string {
 type CheckoutResponse = {
   data:
     | { clientSecret: string }
-    | { confirmedWithoutPayment: true; bookingId: string; confirmationCode: string }
+    | { confirmedWithoutPayment: true; bookingId: string }
     | null
   error: string | null
   /** Stable machine-readable error code (see CheckoutErrorCode on the server). */
@@ -129,9 +129,9 @@ function paymentProofUrl(bookingId: string, clientSecret: string): string {
   return `/confirmacion?bookingId=${encodeURIComponent(bookingId)}&payment_intent=${encodeURIComponent(paymentIntentId)}`
 }
 
-/** The signed guest-access cookie set by /api/checkout is the proof for the confirmation page. */
-function freeConfirmationUrl(data: { bookingId: string; confirmationCode: string }): string {
-  return `/confirmacion?bookingId=${encodeURIComponent(data.bookingId)}&code=${encodeURIComponent(data.confirmationCode)}`
+/** Nothing was owed: the caller has no proof, so the confirmation page shows its generic no-PII card. */
+function freeConfirmationUrl(bookingId: string): string {
+  return `/confirmacion?bookingId=${encodeURIComponent(bookingId)}`
 }
 
 // ─── Countdown Banner ─────────────────────────────────────────────────────────
@@ -360,7 +360,7 @@ function PaymentForm({
           setPaying(false)
           return
         }
-        router.push(freeConfirmationUrl(json.data))
+        router.push(freeConfirmationUrl(json.data.bookingId))
       } catch {
         setPayError(t('connectionRetry'))
         setPaying(false)
@@ -830,7 +830,7 @@ function CheckoutInner() {
         }
         if ('confirmedWithoutPayment' in json.data) {
           // Nothing to pay (100% coupon already applied): the booking is confirmed
-          router.replace(freeConfirmationUrl(json.data))
+          router.replace(freeConfirmationUrl(json.data.bookingId))
           return
         }
         setClientSecret(json.data.clientSecret)

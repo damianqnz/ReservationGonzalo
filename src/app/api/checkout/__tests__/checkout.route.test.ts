@@ -4,7 +4,6 @@ import { db } from '@/shared/lib/db'
 import { createCheckoutSession } from '@/domains/payment/services/paymentService'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { PaymentInProgressError, BelowMinimumAmountError } from '@/domains/payment/errors'
-import { guestAccessCookieName, verifyGuestAccessToken } from '@/domains/booking/services/guestService'
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -119,21 +118,20 @@ describe('POST /api/checkout payment-state outcomes', () => {
     expect(body.code).toBe('BELOW_MINIMUM')
   })
 
-  it('a free booking answers 200 confirmedWithoutPayment and sets the signed guest-access cookie for its code', async () => {
-    process.env.AUTH_SECRET = 'test-secret-for-guest-access'
+  it('a free booking answers 200 confirmedWithoutPayment, with no confirmationCode and no guest-access cookie (R1-001)', async () => {
     mockSession.mockResolvedValue({ confirmedWithoutPayment: true, bookingId: BOOKING_ID, confirmationCode: 'RG-ABC123' })
 
     const res = await post()
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
-      data: { confirmedWithoutPayment: true, bookingId: BOOKING_ID, confirmationCode: 'RG-ABC123' },
+      data: { confirmedWithoutPayment: true, bookingId: BOOKING_ID },
       error: null,
     })
-    const cookie = res.cookies.get(guestAccessCookieName('RG-ABC123'))
-    expect(cookie?.httpOnly).toBe(true)
-    expect(verifyGuestAccessToken('RG-ABC123', cookie?.value)).toBe(true)
-    expect(verifyGuestAccessToken('RG-OTHER1', cookie?.value)).toBe(false)
+    // the caller provided only a bookingId: no proof (code) and no session may leak
+    expect(res.headers.get('set-cookie')).toBeNull()
+    // the booking itself is still confirmed server-side by the payment service
+    expect(mockSession).toHaveBeenCalledWith(BOOKING_ID, 'http://localhost/ok', 'http://localhost/cancel')
   })
 
   it('keeps answering 400 for an unknown or non-PENDING booking (preserved)', async () => {

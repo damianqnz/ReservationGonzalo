@@ -3,11 +3,6 @@ import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import { createCheckoutSession } from '@/domains/payment/services/paymentService'
 import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
-import {
-  GUEST_ACCESS_MAX_AGE,
-  createGuestAccessToken,
-  guestAccessCookieName,
-} from '@/domains/booking/services/guestService'
 import { createCheckoutSchema } from '@/domains/booking/validations/bookingSchema'
 import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/services/settingsService'
 import { invalid } from '@/shared/lib/apiResponse'
@@ -50,23 +45,13 @@ export async function POST(req: NextRequest) {
     const session = await createCheckoutSession(bookingId, successUrl, cancelUrl)
 
     if ('confirmedWithoutPayment' in session) {
-      // Nothing to pay (100% coupon): the signed guest-access cookie is the proof the
-      // confirmation page accepts instead of a Stripe payment_intent.
-      const { bookingId: confirmedId, confirmationCode } = session
-      const response = NextResponse.json({
-        data: { confirmedWithoutPayment: true, bookingId: confirmedId, confirmationCode },
+      // Nothing to pay (100% coupon): the booking is confirmed server-side and the
+      // guest is notified by email. The caller supplied only a bookingId, so no
+      // confirmation code or guest-access session may leave this endpoint.
+      return NextResponse.json({
+        data: { confirmedWithoutPayment: true, bookingId: session.bookingId },
         error: null,
       })
-      response.cookies.set({
-        name: guestAccessCookieName(confirmationCode),
-        value: createGuestAccessToken(confirmationCode),
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        path: '/',
-        maxAge: GUEST_ACCESS_MAX_AGE,
-      })
-      return response
     }
 
     // createCheckoutSession already stored the PaymentIntent id on the booking
