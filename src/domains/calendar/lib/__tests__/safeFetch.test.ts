@@ -35,8 +35,9 @@ function makeReq(): FakeReq {
   req.end = jest.fn()
   req.setTimeout = jest.fn()
   req.destroy = jest.fn((error?: Error) => {
-    // like node: destroying with an error emits 'error'
+    // like node: destroying with an error emits 'error', then 'close'
     if (error) queueMicrotask(() => req.emit('error', error))
+    else queueMicrotask(() => req.emit('close'))
   })
   return req
 }
@@ -323,6 +324,27 @@ describe('safeFetchText', () => {
     expect(request).toHaveBeenCalledTimes(2)
   })
 
+  it('rejects with timeout when DNS alone exceeds the total deadline (R1-002)', async () => {
+    const lookup = jest.fn(async () => { await new Promise((r) => setTimeout(r, 120)); return [{ address: '93.184.216.34', family: 4 }] })
+    const request = jest.fn(async () => ({ status: 200, location: null, body: 'OK' }))
+    await expect(safeFetchText('https://slow-dns.test/a.ics', { timeoutMs: 60 }, { lookup, request })).rejects.toMatchObject({ code: 'timeout' })
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('rejects with timeout when DNS is slow on a later redirect hop (R1-002)', async () => {
+    const lookup = jest.fn()
+      .mockResolvedValueOnce([{ address: '93.184.216.34', family: 4 }])
+      .mockImplementationOnce(async () => {
+        await new Promise((r) => setTimeout(r, 120))
+        return [{ address: '8.8.8.8', family: 4 }]
+      })
+    const request = jest.fn(async () => ({ status: 302, location: 'https://b.test/real.ics', body: '' }))
+    await expect(
+      safeFetchText('https://a.test/a.ics', { timeoutMs: 60 }, { lookup, request }),
+    ).rejects.toMatchObject({ code: 'timeout' })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
   // ── Real pinned transport (fake node:https): deadline, redirect, fallback ──
 
   describe('pinned transport', () => {
@@ -371,6 +393,21 @@ describe('safeFetchText', () => {
 
       await expect(safeFetchText('https://example.com/a.ics', { timeoutMs: 5000 })).rejects.toThrow(SafeFetchError)
       expect(mockHttpsRequest).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves no deadline timer pending after a successful fetch (R1-002)', async () => {
+      // Keep queueMicrotask real so the fake transport still delivers; only
+      // setTimeout/clearTimeout/Date are faked.
+      jest.useFakeTimers({ doNotFake: ['queueMicrotask'] })
+      try {
+        mockDnsLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+        attemptOnce(makeRes(200), 'OK')
+
+        await expect(safeFetchText('https://example.com/a.ics', { timeoutMs: 5000 })).resolves.toMatchObject({ body: 'OK' })
+        expect(jest.getTimerCount()).toBe(0)
+      } finally {
+        jest.useRealTimers()
+      }
     })
 
     it('does not retry after the response has started (mid-stream size abort)', async () => {

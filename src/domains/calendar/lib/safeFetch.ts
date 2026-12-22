@@ -125,13 +125,52 @@ const defaultDeps: SafeFetchDeps = {
 }
 
 /**
+ * Races the DNS lookup against `msRemaining` of the total deadline. Rejects
+ * with SafeFetchError code 'timeout' when the lookup alone exceeds it, so no
+ * request is ever made with a stale budget (R1-002).
+ */
+function lookupWithinDeadline(
+  lookup: (hostname: string) => Promise<ResolvedAddress[]>,
+  hostname: string,
+  msRemaining: number,
+): Promise<ResolvedAddress[]> {
+  return new Promise((resolve, reject) => {
+    let settled = false
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      reject(new SafeFetchError('Request timed out.', 'timeout'))
+    }, msRemaining)
+    lookup(hostname).then(
+      (addresses) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        resolve(addresses)
+      },
+      (error) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
+/**
  * Validates `rawUrl` and resolves its host. Throws SafeFetchError unless the
  * URL is https, has no credentials/custom port, and every resolved address is
  * public. Returns every validated address, in order, for the pinned connection.
+ *
+ * When `deadlineMs` (absolute epoch ms) is given, the DNS lookup races the
+ * total deadline and a lookup that exceeds it rejects with code 'timeout'
+ * instead of the generic 'dns' failure.
  */
 export async function assertPublicHttpsUrl(
   rawUrl: string,
   deps: Pick<SafeFetchDeps, 'lookup'> = defaultDeps,
+  deadlineMs?: number,
 ): Promise<SafeTarget> {
   let url: URL
   try {
@@ -157,9 +196,17 @@ export async function assertPublicHttpsUrl(
   if (isIP(hostname) !== 0) {
     addresses = [{ address: hostname, family: isIP(hostname) }]
   } else {
+    const remainingMs = deadlineMs === undefined ? Infinity : deadlineMs - Date.now()
+    if (remainingMs <= 0) {
+      throw new SafeFetchError('Request timed out.', 'timeout')
+    }
     try {
-      addresses = await deps.lookup(hostname)
-    } catch {
+      addresses =
+        deadlineMs === undefined
+          ? await deps.lookup(hostname)
+          : await lookupWithinDeadline(deps.lookup, hostname, remainingMs)
+    } catch (error) {
+      if (error instanceof SafeFetchError) throw error // timeout keeps its code
       throw new SafeFetchError('Host could not be resolved.', 'dns')
     }
   }
@@ -201,8 +248,15 @@ export async function safeFetchText(
     if (remaining <= 0) {
       throw new SafeFetchError('Request timed out.', 'timeout')
     }
-    const target = await assertPublicHttpsUrl(current, deps)
-    const res = await deps.request(target, { maxBytes, timeoutMs: remaining })
+    // The lookup runs against the same total deadline (R1-002): DNS time may
+    // never push the request past it.
+    const target = await assertPublicHttpsUrl(current, deps, deadline)
+    // Recompute AFTER validation: the lookup consumed part of the budget.
+    const remainingAfterLookup = deadline - Date.now()
+    if (remainingAfterLookup <= 0) {
+      throw new SafeFetchError('Request timed out.', 'timeout')
+    }
+    const res = await deps.request(target, { maxBytes, timeoutMs: remainingAfterLookup })
 
     if (!REDIRECT_STATUSES.has(res.status)) {
       return { status: res.status, body: res.body, finalUrl: target.url.href }
@@ -274,6 +328,7 @@ function pinnedAttempt(
 ): Promise<RawResponse> {
   return new Promise<RawResponse>((resolve, reject) => {
     let responded = false
+    let finished = false
 
     const req = httpsRequest(
       {
@@ -307,7 +362,6 @@ function pinnedAttempt(
           })
           return
         }
-
         const declared = Number(res.headers['content-length'])
         if (Number.isFinite(declared) && declared > maxBytes) {
           req.destroy()
@@ -326,23 +380,35 @@ function pinnedAttempt(
           }
           chunks.push(chunk)
         })
-        res.on('end', () => resolve({ status, location: null, body: Buffer.concat(chunks).toString('utf8') }))
-        res.on('error', reject)
+        res.on('end', () => {
+          terminal()
+          resolve({ status, location: null, body: Buffer.concat(chunks).toString('utf8') })
+        })
+        res.on('error', (error: unknown) => {
+          terminal()
+          reject(error)
+        })
       },
     )
 
     // Total deadline for this attempt (R1-002): the socket idle timeout alone
-    // never fires while a hostile feed keeps trickling bytes.
+    // never fires while a hostile feed keeps trickling bytes. The timer is
+    // cleared on every terminal event and never destroys a finished request.
     const timer = setTimeout(() => {
+      if (finished) return
       req.destroy(new SafeFetchError('Request timed out.', 'timeout'))
     }, timeoutMs)
-    const clearTimer = () => clearTimeout(timer)
+    const terminal = () => {
+      finished = true
+      clearTimeout(timer)
+    }
 
     req.on('timeout', () => {
+      terminal()
       req.destroy(new SafeFetchError('Request timed out.', 'timeout'))
     })
     req.on('error', (error: unknown) => {
-      clearTimer()
+      terminal()
       if (error instanceof SafeFetchError) {
         // Self-inflicted (deadline destroy): a timeout is never retried.
         reject(error)
@@ -354,6 +420,7 @@ function pinnedAttempt(
       }
       reject(error)
     })
+    req.on('close', terminal)
     req.end()
   })
 }
