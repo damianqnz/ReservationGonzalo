@@ -1,4 +1,11 @@
-import { applyCoupon, validateCoupon, CouponConflictError, getCouponsPage, setCouponActive } from '../couponService'
+import {
+  applyCoupon,
+  validateCoupon,
+  revokeCouponUsage,
+  CouponConflictError,
+  getCouponsPage,
+  setCouponActive,
+} from '../couponService'
 import { db } from '@/shared/lib/db'
 
 jest.mock('@/shared/lib/db', () => ({
@@ -35,6 +42,8 @@ function makeTx(overrides: Record<string, jest.Mock> = {}) {
     couponUsage: {
       create: jest.fn().mockResolvedValue({ id: 'usage-1' }),
       findFirst: jest.fn().mockResolvedValue(null),
+      findUnique: jest.fn().mockResolvedValue(null),
+      delete: jest.fn().mockResolvedValue({}),
     },
     coupon: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     booking: {
@@ -75,6 +84,105 @@ describe('validateCoupon — final price (S4)', () => {
 
     const result = await validateCoupon('SAVE10', 'b1', 'ana@example.com')
     expect(result).toMatchObject({ valid: true, discount: 20, finalPrice: 180 })
+  })
+})
+
+describe('validateCoupon — sub-minimum final price (S4, part C)', () => {
+  function givenCoupon(type: string, discountValue: number, totalPrice: number) {
+    mockDb.booking.findUnique.mockResolvedValue({
+      totalPrice,
+      nights: 3,
+      status: 'PENDING',
+      couponUsage: null,
+    })
+    mockDb.coupon.findFirst.mockResolvedValue({
+      id: 'c1',
+      code: 'X',
+      type,
+      discountValue,
+      description: null,
+      isActive: true,
+      expiresAt: null,
+      maxUses: null,
+      currentUses: 0,
+      minNights: null,
+      minOrderAmount: null,
+    })
+  }
+
+  it('rejects a coupon leaving 0 < final price < €0.50 with a clear error and the BELOW_MINIMUM code', async () => {
+    givenCoupon('FIXED_AMOUNT', 99.7, 100) // final price €0.30
+
+    const result = await validateCoupon('X', 'b1', 'ana@example.com')
+
+    expect(result).toEqual({
+      valid: false,
+      error: expect.stringMatching(/0\.50/),
+      code: 'BELOW_MINIMUM',
+    })
+  })
+
+  it('rejects the highest sub-minimum price (€0.49)', async () => {
+    givenCoupon('FIXED_AMOUNT', 99.51, 100)
+    expect(await validateCoupon('X', 'b1', 'a@b.c')).toMatchObject({ valid: false, code: 'BELOW_MINIMUM' })
+  })
+
+  it('allows a final price of exactly €0.50', async () => {
+    givenCoupon('FIXED_AMOUNT', 99.5, 100)
+    expect(await validateCoupon('X', 'b1', 'a@b.c')).toMatchObject({ valid: true, discount: 99.5, finalPrice: 0.5 })
+  })
+
+  it('allows a final price of exactly 0 (100% coupon: confirmed without payment)', async () => {
+    givenCoupon('PERCENTAGE', 100, 100)
+    expect(await validateCoupon('X', 'b1', 'a@b.c')).toMatchObject({ valid: true, discount: 100, finalPrice: 0 })
+  })
+
+  it('does not record anything while validating', async () => {
+    givenCoupon('FIXED_AMOUNT', 99.7, 100)
+    await validateCoupon('X', 'b1', 'a@b.c')
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+})
+
+describe('CouponConflictError', () => {
+  it('carries the stable COUPON_CONFLICT code and status 409', () => {
+    const err = new CouponConflictError('x')
+    expect(err.code).toBe('COUPON_CONFLICT')
+    expect(err.status).toBe(409)
+  })
+})
+
+describe('revokeCouponUsage (rollback of a redemption)', () => {
+  it('deletes the usage, releases the redemption and clears the discount in one transaction', async () => {
+    const tx = makeTx()
+    tx.couponUsage.findUnique.mockResolvedValue({ id: 'usage-1', couponId: 'c1' })
+    tx.coupon.updateMany.mockResolvedValue({ count: 1 })
+
+    await revokeCouponUsage('b1')
+
+    expect(tx.couponUsage.findUnique).toHaveBeenCalledWith({
+      where: { bookingId: 'b1' },
+      select: { id: true, couponId: true },
+    })
+    expect(tx.couponUsage.delete).toHaveBeenCalledWith({ where: { id: 'usage-1' } })
+    expect(tx.coupon.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', currentUses: { gt: 0 } },
+      data: { currentUses: { decrement: 1 } },
+    })
+    expect(tx.booking.update).toHaveBeenCalledWith({
+      where: { id: 'b1' },
+      data: { discountAmount: 0 },
+    })
+  })
+
+  it('is a no-op when the booking has no usage', async () => {
+    const tx = makeTx()
+
+    await revokeCouponUsage('b1')
+
+    expect(tx.couponUsage.delete).not.toHaveBeenCalled()
+    expect(tx.coupon.updateMany).not.toHaveBeenCalled()
+    expect(tx.booking.update).not.toHaveBeenCalled()
   })
 })
 

@@ -2,8 +2,18 @@ import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { ValidateCouponResult } from '@/domains/pricing/types'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import {
+  BelowMinimumAmountError,
+  MIN_CHARGE_EUR,
+  type CheckoutErrorCode,
+} from '@/domains/payment/errors'
 
 export type { ValidateCouponResult }
+
+/** A validation outcome; a rejection may carry a stable `code` the client translates. */
+export type CouponValidation =
+  | ValidateCouponResult
+  | { valid: false; error: string; code: CheckoutErrorCode }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -52,7 +62,7 @@ export async function validateCoupon(
   code: string,
   bookingId: string,
   guestEmail: string,
-): Promise<ValidateCouponResult> {
+): Promise<CouponValidation> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
     select: {
@@ -106,6 +116,12 @@ export async function validateCoupon(
   const discount = calculateDiscount(coupon.type, coupon.discountValue, booking.totalPrice)
   const finalPrice = getFinalPrice({ totalPrice: booking.totalPrice, discountAmount: discount })
 
+  // Stripe cannot charge 0 < price < €0.50, and a free booking (exactly 0) is confirmed without Stripe.
+  // Reject here, before applyCoupon records anything.
+  if (finalPrice > 0 && finalPrice < MIN_CHARGE_EUR) {
+    return { valid: false, error: new BelowMinimumAmountError().message, code: 'BELOW_MINIMUM' }
+  }
+
   return {
     valid: true,
     couponId: coupon.id,
@@ -118,6 +134,7 @@ export async function validateCoupon(
 /** A coupon redemption that conflicts with current state (maps to HTTP 409). */
 export class CouponConflictError extends Error {
   readonly status = 409
+  readonly code = 'COUPON_CONFLICT' satisfies CheckoutErrorCode
   constructor(message: string) {
     super(message)
     this.name = 'CouponConflictError'
@@ -210,6 +227,29 @@ export async function applyCoupon(
     if (isUniqueViolation(error)) throw new CouponConflictError('Coupon already applied')
     throw error
   }
+}
+
+/**
+ * Undoes `applyCoupon` for a booking in one transaction: removes the usage, releases the
+ * claimed redemption and clears the booking's discount. A booking without usage is a no-op.
+ * Used when the PaymentIntent could not be moved to the discounted price, so no coupon
+ * stays recorded against a stale PaymentIntent.
+ */
+export async function revokeCouponUsage(bookingId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const usage = await tx.couponUsage.findUnique({
+      where: { bookingId },
+      select: { id: true, couponId: true },
+    })
+    if (!usage) return
+
+    await tx.couponUsage.delete({ where: { id: usage.id } })
+    await tx.coupon.updateMany({
+      where: { id: usage.couponId, currentUses: { gt: 0 } },
+      data: { currentUses: { decrement: 1 } },
+    })
+    await tx.booking.update({ where: { id: bookingId }, data: { discountAmount: 0 } })
+  })
 }
 
 /**

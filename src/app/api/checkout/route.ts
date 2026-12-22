@@ -76,10 +76,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ data: { clientSecret, paymentIntentId }, error: null })
   } catch (error) {
     if (error instanceof PaymentInProgressError) {
-      return NextResponse.json({ data: null, error: error.message }, { status: 409 })
+      return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 409 })
     }
     if (error instanceof BelowMinimumAmountError) {
-      return NextResponse.json({ data: null, error: error.message }, { status: 400 })
+      return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 400 })
     }
 
     console.error('[POST /api/checkout]', error)

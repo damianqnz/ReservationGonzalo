@@ -2,8 +2,9 @@ import { NextRequest } from 'next/server'
 import { POST } from '../route'
 import { db } from '@/shared/lib/db'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
-import { validateCoupon, applyCoupon, CouponConflictError } from '@/domains/pricing/services/couponService'
+import { validateCoupon, applyCoupon, revokeCouponUsage, CouponConflictError } from '@/domains/pricing/services/couponService'
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
+import { BelowMinimumAmountError } from '@/domains/payment/errors'
 
 jest.mock('@/shared/lib/db', () => ({ db: { booking: { findUnique: jest.fn() } } }))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn() }))
@@ -11,6 +12,7 @@ jest.mock('@/domains/pricing/services/couponService', () => ({
   ...jest.requireActual('@/domains/pricing/services/couponService'),
   validateCoupon: jest.fn(),
   applyCoupon: jest.fn(),
+  revokeCouponUsage: jest.fn(),
 }))
 jest.mock('@/domains/payment/services/paymentService', () => ({ updatePaymentIntentAmount: jest.fn() }))
 
@@ -18,6 +20,7 @@ const mockDb = db as unknown as { booking: { findUnique: jest.Mock } }
 const mockValidate = validateCoupon as jest.Mock
 const mockApply = applyCoupon as jest.Mock
 const mockUpdatePi = updatePaymentIntentAmount as jest.Mock
+const mockRevoke = revokeCouponUsage as jest.Mock
 
 const BOOKING_ID = 'clh3am9z40000abcdefghijkl' // valid cuid
 
@@ -43,6 +46,7 @@ beforeEach(() => {
   mockValidate.mockResolvedValue({ valid: true, couponId: 'c1', discount: 20, finalPrice: 80, description: '10% off' })
   mockApply.mockResolvedValue({ id: 'usage-1' })
   mockUpdatePi.mockResolvedValue(undefined)
+  mockRevoke.mockResolvedValue(undefined)
 })
 
 describe('POST /api/coupons/apply', () => {
@@ -69,7 +73,7 @@ describe('POST /api/coupons/apply', () => {
     mockApply.mockRejectedValue(new CouponConflictError('Coupon already applied'))
     const res = await post()
     expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ data: null, error: 'Coupon already applied' })
+    expect(await res.json()).toEqual({ data: null, error: 'Coupon already applied', code: 'COUPON_CONFLICT' })
     expect(mockUpdatePi).not.toHaveBeenCalled()
   })
 
@@ -77,7 +81,9 @@ describe('POST /api/coupons/apply', () => {
     mockApply.mockRejectedValue(new CouponConflictError('Este cupão já atingiu o limite de utilizações.'))
     const res = await post()
     expect(res.status).toBe(409)
-    expect((await res.json()).error).toMatch(/limite/)
+    const body = await res.json()
+    expect(body.error).toMatch(/limite/)
+    expect(body.code).toBe('COUPON_CONFLICT')
     expect(mockUpdatePi).not.toHaveBeenCalled()
   })
 
@@ -88,6 +94,56 @@ describe('POST /api/coupons/apply', () => {
     const body = await res.json()
     expect(body.data).toBeNull()
     expect(typeof body.error).toBe('string')
+  })
+
+  it('rolls the redemption back when the PaymentIntent update fails, so no coupon stays recorded against a stale PaymentIntent', async () => {
+    mockUpdatePi.mockRejectedValue(new Error('stripe down'))
+    await post()
+    expect(mockRevoke).toHaveBeenCalledTimes(1)
+    expect(mockRevoke).toHaveBeenCalledWith(BOOKING_ID)
+    // recorded first, then the PaymentIntent is moved, then the failure rolls it back
+    expect(mockApply.mock.invocationCallOrder[0]).toBeLessThan(mockUpdatePi.mock.invocationCallOrder[0])
+    expect(mockUpdatePi.mock.invocationCallOrder[0]).toBeLessThan(mockRevoke.mock.invocationCallOrder[0])
+  })
+
+  it('still answers 502 when the rollback itself fails', async () => {
+    mockUpdatePi.mockRejectedValue(new Error('stripe down'))
+    mockRevoke.mockRejectedValue(new Error('db down'))
+    const res = await post()
+    expect(res.status).toBe(502)
+    expect((await res.json()).data).toBeNull()
+  })
+
+  it('does not roll back when the PaymentIntent update succeeds', async () => {
+    await post()
+    expect(mockRevoke).not.toHaveBeenCalled()
+  })
+
+  it('answers 400 with the BELOW_MINIMUM code (not 502) and rolls back when Stripe-side validation rejects a sub-minimum amount', async () => {
+    mockUpdatePi.mockRejectedValue(new BelowMinimumAmountError())
+    const res = await post()
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body).toEqual({ data: null, error: expect.stringMatching(/0\.50/), code: 'BELOW_MINIMUM' })
+    expect(mockRevoke).toHaveBeenCalledWith(BOOKING_ID)
+  })
+
+  it('rejects a sub-minimum coupon with 400 + BELOW_MINIMUM before anything is recorded or the PaymentIntent is touched', async () => {
+    mockValidate.mockResolvedValue({
+      valid: false,
+      error: 'The amount to pay is below the minimum of €0.50.',
+      code: 'BELOW_MINIMUM',
+    })
+    const res = await post()
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'The amount to pay is below the minimum of €0.50.',
+      code: 'BELOW_MINIMUM',
+    })
+    expect(mockApply).not.toHaveBeenCalled()
+    expect(mockUpdatePi).not.toHaveBeenCalled()
+    expect(mockRevoke).not.toHaveBeenCalled()
   })
 
   it('returns 500 with a generic message on unexpected errors', async () => {

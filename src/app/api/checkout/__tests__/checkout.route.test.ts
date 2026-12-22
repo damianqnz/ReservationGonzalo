@@ -101,7 +101,11 @@ describe('POST /api/checkout payment-state outcomes', () => {
     mockSession.mockRejectedValue(new PaymentInProgressError())
     const res = await post()
     expect(res.status).toBe(409)
-    expect(await res.json()).toEqual({ data: null, error: 'Payment already in progress or completed' })
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'Payment already in progress or completed',
+      code: 'PAYMENT_IN_PROGRESS',
+    })
     expect(mockDb.booking.update).not.toHaveBeenCalled()
   })
 
@@ -112,6 +116,7 @@ describe('POST /api/checkout payment-state outcomes', () => {
     const body = await res.json()
     expect(body.data).toBeNull()
     expect(body.error).toMatch(/0\.50/)
+    expect(body.code).toBe('BELOW_MINIMUM')
   })
 
   it('a free booking answers 200 confirmedWithoutPayment and sets the signed guest-access cookie for its code', async () => {

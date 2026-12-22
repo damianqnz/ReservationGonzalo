@@ -6,8 +6,15 @@
 /** Stripe's minimum chargeable amount for EUR. */
 export const MIN_CHARGE_EUR = 0.5
 
+/**
+ * Stable machine-readable codes sent next to `error` in checkout and coupon responses
+ * (`{ data: null, error, code }`), so the client translates by code instead of by message.
+ */
+export type CheckoutErrorCode = 'PAYMENT_IN_PROGRESS' | 'BELOW_MINIMUM' | 'COUPON_CONFLICT'
+
 /** A PaymentIntent of the booking already succeeded or is being processed: never create another. → 409 */
 export class PaymentInProgressError extends Error {
+  readonly code = 'PAYMENT_IN_PROGRESS' satisfies CheckoutErrorCode
   constructor() {
     super('Payment already in progress or completed')
     this.name = 'PaymentInProgressError'
@@ -16,6 +23,7 @@ export class PaymentInProgressError extends Error {
 
 /** The final price is above 0 but under Stripe's minimum: it cannot be charged. → 400 */
 export class BelowMinimumAmountError extends Error {
+  readonly code = 'BELOW_MINIMUM' satisfies CheckoutErrorCode
   constructor() {
     super(
       `The amount to pay is below the minimum of €${MIN_CHARGE_EUR.toFixed(2)}. Remove the coupon or contact us to complete this booking.`,

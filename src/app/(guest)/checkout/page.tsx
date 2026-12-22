@@ -101,6 +101,32 @@ type CheckoutResponse = {
     | { confirmedWithoutPayment: true; bookingId: string; confirmationCode: string }
     | null
   error: string | null
+  /** Stable machine-readable error code (see CheckoutErrorCode on the server). */
+  code?: string
+}
+
+const PAYMENT_IN_PROGRESS = 'PAYMENT_IN_PROGRESS'
+
+/** Server error codes that map to a translated Guest.checkout message. */
+const ERROR_CODE_KEYS: Record<string, string> = {
+  BELOW_MINIMUM: 'errorBelowMinimum',
+  COUPON_CONFLICT: 'errorCouponConflict',
+}
+
+/** Translates a server error by its code; falls back to the given text for unknown codes. */
+function messageForCode(
+  t: (key: string) => string,
+  code: string | undefined,
+  fallback: string,
+): string {
+  const key = code ? ERROR_CODE_KEYS[code] : undefined
+  return key ? t(key) : fallback
+}
+
+/** The Stripe payment_intent id is the proof the confirmation page accepts for a paid booking. */
+function paymentProofUrl(bookingId: string, clientSecret: string): string {
+  const paymentIntentId = clientSecret.split('_secret_')[0]
+  return `/confirmacion?bookingId=${encodeURIComponent(bookingId)}&payment_intent=${encodeURIComponent(paymentIntentId)}`
 }
 
 /** The signed guest-access cookie set by /api/checkout is the proof for the confirmation page. */
@@ -251,14 +277,16 @@ function PaymentForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, bookingId }),
       })
-      const json = await res.json() as { data: { valid: boolean; discount?: number; finalPrice?: number; description?: string; error?: string } | null; error: string | null }
+      const json = await res.json() as { data: { valid: boolean; discount?: number; finalPrice?: number; description?: string; error?: string; code?: string } | null; error: string | null; code?: string }
       if (!res.ok || json.error || !json.data) {
-        setCouponError(typeof json.error === 'string' ? json.error : t('couponValidateError'))
+        setCouponError(
+          messageForCode(t, json.code, typeof json.error === 'string' ? json.error : t('couponValidateError')),
+        )
         return
       }
       const v = json.data
       if (!v.valid) {
-        setCouponError((v as { error?: string }).error ?? t('couponInvalid'))
+        setCouponError(messageForCode(t, v.code, v.error ?? t('couponInvalid')))
         return
       }
       const discount = v.discount ?? 0
@@ -294,9 +322,9 @@ function PaymentForm({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code: appliedCoupon.code, bookingId }),
         })
-        const json = await res.json() as { data: unknown; error: string | null }
+        const json = await res.json() as { data: unknown; error: string | null; code?: string }
         if (!res.ok || json.error) {
-          setPayError(json.error ?? t('couponApplyError'))
+          setPayError(messageForCode(t, json.code, json.error ?? t('couponApplyError')))
           setPaying(false)
           return
         }
@@ -320,8 +348,15 @@ function PaymentForm({
           }),
         })
         const json = (await res.json()) as CheckoutResponse
+        if (json.code === PAYMENT_IN_PROGRESS) {
+          // A payment of this booking already went through: go to the confirmation with its proof
+          router.push(paymentProofUrl(bookingId, clientSecret))
+          return
+        }
         if (!res.ok || json.error || !json.data || !('confirmedWithoutPayment' in json.data)) {
-          setPayError(typeof json.error === 'string' ? json.error : t('paymentProcessError'))
+          setPayError(
+            messageForCode(t, json.code, typeof json.error === 'string' ? json.error : t('paymentProcessError')),
+          )
           setPaying(false)
           return
         }
@@ -690,6 +725,8 @@ function CheckoutInner() {
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [loadingPayment, setLoadingPayment] = useState(false)
   const [paymentError, setPaymentError] = useState<string | null>(null)
+  // 409: a payment for this booking already succeeded or is processing — never start another
+  const [paymentInProgress, setPaymentInProgress] = useState(false)
 
   const [expired, setExpired] = useState(false)
   const [appliedDiscount, setAppliedDiscount] = useState(0)
@@ -780,9 +817,14 @@ function CheckoutInner() {
     })
       .then((r) => r.json())
       .then((json: CheckoutResponse) => {
+        if (json.code === PAYMENT_IN_PROGRESS) {
+          // No payment proof is available on a fresh page load: explain and point to the guest login
+          setPaymentInProgress(true)
+          return
+        }
         if (json.error || !json.data) {
           setPaymentError(
-            typeof json.error === 'string' ? json.error : t('paymentInitFallback'),
+            messageForCode(t, json.code, typeof json.error === 'string' ? json.error : t('paymentInitFallback')),
           )
           return
         }
@@ -935,6 +977,20 @@ function CheckoutInner() {
                   <div className="flex items-center gap-2.5 text-[14px] text-text-muted py-6">
                     <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin shrink-0" />
                     {t('preparingPayment')}
+                  </div>
+                )}
+
+                {/* Payment already in progress or completed (409) */}
+                {paymentInProgress && !loadingPayment && (
+                  <div role="status" className="rounded-lg bg-surface border border-primary/30 px-4 py-4 space-y-3">
+                    <p className="text-[15px] font-semibold text-text-main">{t('paymentInProgressTitle')}</p>
+                    <p className="text-[13px] text-text-muted">{t('paymentInProgressBody')}</p>
+                    <Link
+                      href="/login?tab=guest"
+                      className="inline-block text-[14px] font-bold text-primary border border-primary rounded-lg px-5 py-2.5 hover:bg-primary/5 transition-colors"
+                    >
+                      {t('paymentInProgressLogin')}
+                    </Link>
                   </div>
                 )}
 

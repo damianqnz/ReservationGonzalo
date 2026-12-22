@@ -6,17 +6,22 @@ import { getClientIp } from '@/shared/lib/clientIp'
 import {
   validateCoupon,
   applyCoupon,
+  revokeCouponUsage,
   CouponConflictError,
 } from '@/domains/pricing/services/couponService'
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
+import { BelowMinimumAmountError } from '@/domains/payment/errors'
 import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
 
 // ─── POST /api/coupons/apply — public ────────────────────────────────────────
 
 /**
  * Applies a validated coupon to a PENDING booking.
- * Also moves the Stripe PaymentIntent amount to the final price (total − discount)
- * if one already exists. A duplicate or over-limit redemption answers 409.
+ * Order: validate (a sub-minimum final price is rejected here, nothing recorded) → apply →
+ * move the Stripe PaymentIntent amount to the final price (total − discount) if one exists.
+ * If the PaymentIntent cannot be moved, the redemption is rolled back, so a coupon is never
+ * left recorded against a stale PaymentIntent. A duplicate or over-limit redemption answers 409.
+ * Error responses carry a stable `code` next to `error`.
  */
 export async function POST(req: NextRequest) {
   if (!(await checkRateLimit(`coupons-apply:${getClientIp(req)}`, 5, 10 * 60 * 1000))) {
@@ -66,7 +71,14 @@ export async function POST(req: NextRequest) {
   try {
     const validation = await validateCoupon(code, bookingId, booking.guestEmail)
     if (!validation.valid) {
-      return NextResponse.json({ data: null, error: validation.error }, { status: 400 })
+      return NextResponse.json(
+        {
+          data: null,
+          error: validation.error,
+          ...('code' in validation && { code: validation.code }),
+        },
+        { status: 400 },
+      )
     }
 
     await applyCoupon(code, bookingId, booking.guestEmail, validation.discount)
@@ -75,6 +87,18 @@ export async function POST(req: NextRequest) {
       try {
         await updatePaymentIntentAmount(booking.paymentIntentId, validation.finalPrice)
       } catch (stripeErr) {
+        // Undo the redemption: the booking must not keep a discount its PaymentIntent does not reflect.
+        try {
+          await revokeCouponUsage(bookingId)
+        } catch (rollbackErr) {
+          console.error('[coupons/apply/POST] Coupon rollback failed', rollbackErr)
+        }
+        if (stripeErr instanceof BelowMinimumAmountError) {
+          return NextResponse.json(
+            { data: null, error: stripeErr.message, code: stripeErr.code },
+            { status: 400 },
+          )
+        }
         // The guest must not pay a stale amount: fail loudly so the client stops before confirming payment.
         console.error('[coupons/apply/POST] Stripe update failed', stripeErr)
         return NextResponse.json(
@@ -95,7 +119,10 @@ export async function POST(req: NextRequest) {
     })
   } catch (error) {
     if (error instanceof CouponConflictError) {
-      return NextResponse.json({ data: null, error: error.message }, { status: error.status })
+      return NextResponse.json(
+        { data: null, error: error.message, code: error.code },
+        { status: error.status },
+      )
     }
     console.error('[coupons/apply/POST]', error)
     return NextResponse.json(
