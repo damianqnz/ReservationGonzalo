@@ -69,14 +69,15 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[420px]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h2 className="text-lg font-extrabold text-text-main tracking-tight">
             {t('title')}
           </h2>
           <button
             onClick={onClose}
+            aria-label={tCommon('close')}
             disabled={loading}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors disabled:opacity-40"
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors disabled:opacity-40"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -113,12 +114,12 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-white/10 gap-3">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-line gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-5 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-40"
+            className="px-5 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash transition-colors disabled:opacity-40"
           >
             {tCommon('cancel')}
           </button>
@@ -126,7 +127,7 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
             type="button"
             onClick={handleDelete}
             disabled={loading}
-            className="flex items-center gap-2 px-5 py-2 bg-red-600 text-white text-sm font-bold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-5 py-2 bg-red-600 text-text-main text-sm font-bold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>

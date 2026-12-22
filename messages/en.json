@@ -73,7 +73,9 @@
         "roleLabel": "Property Manager",
         "profile": "My profile",
         "signingOut": "Signing out...",
-        "signOut": "Sign out"
+        "signOut": "Sign out",
+        "unreadErrorTitle": "Notifications unavailable",
+        "unreadErrorDescription": "Could not refresh the notification counter."
       }
     },
     "CookieBanner": {
@@ -82,6 +84,9 @@
       "policy": "Cookie Policy",
       "reject": "Reject",
       "accept": "Accept all"
+    },
+    "Maintenance": {
+      "banner": "We are under maintenance. New bookings are temporarily unavailable."
     }
   },
   "Home": {
@@ -1134,7 +1139,12 @@
       "cancellationModerate": "Moderate Policy",
       "cancellationStrict": "Strict Policy",
       "couponDiscount": "Discount (coupon)",
-      "total": "Total"
+      "total": "Total",
+      "paymentInProgressTitle": "Payment is being processed",
+      "paymentInProgressBody": "We already received a payment for this booking and are confirming it. You'll get a confirmation email shortly. You can also check your booking in the guest area.",
+      "paymentInProgressLogin": "Go to guest login",
+      "errorBelowMinimum": "The amount to pay would be below €0.50. Remove the coupon or contact us to complete this booking.",
+      "errorCouponConflict": "This coupon can't be applied to this booking (already applied or no longer available)."
     },
     "portal": {
       "statusConfirmed": "Confirmed",
@@ -1247,7 +1257,8 @@
         "confirmed": "Confirmed",
         "cancelled": "Cancelled",
         "completed": "Completed",
-        "noShow": "No-show"
+        "noShow": "No-show",
+        "checkedIn": "Checked in"
       },
       "propertyStatus": {
         "active": "Active",
@@ -1324,7 +1335,8 @@
       "quickAnalyticsSubtitle": "Bookings in the last 6 months",
       "viewFullAnalytics": "View full analytics",
       "sparkTooltipBookings": "Bookings",
-      "sparkEmpty": "No confirmed bookings in the last 6 months."
+      "sparkEmpty": "No confirmed bookings in the last 6 months.",
+      "viewBooking": "View booking"
     },
     "clients": {
       "title": "Clients",
@@ -1356,7 +1368,10 @@
       "pagination": "Showing {from}–{to} of {total} clients",
       "emptyFiltered": "No clients match the filters",
       "empty": "No clients found",
-      "viewBookings": "View bookings"
+      "viewBookings": "View bookings",
+      "loadError": "Could not load clients.",
+      "previousPage": "Previous page",
+      "nextPage": "Next page"
     },
     "settings": {
       "title": "Settings",
@@ -1371,22 +1386,7 @@
       "notifTitle": "Notification Preferences",
       "emailNotifTitle": "Email Notifications",
       "emailNotifDesc": "Receive booking updates and reports by email.",
-      "smsTitle": "SMS Alerts",
-      "smsDesc": "Receive critical system alerts on your mobile device.",
-      "securityTitle": "Security",
-      "twoFaTitle": "Two-Factor Authentication",
-      "twoFaDesc": "Add an extra layer of security to your admin account.",
-      "twoFaAction": "Enable 2FA",
-      "sessionTitle": "Session Timeout",
-      "session30": "After 30 minutes of inactivity",
-      "session1h": "After 1 hour of inactivity",
-      "sessionNever": "Never (Not recommended)",
       "prefsTitle": "Preferences",
-      "darkModeTitle": "Dark Mode",
-      "darkModeDesc": "Enable dark theme in the dashboard.",
-      "pushTitle": "Push Notifications",
-      "pushDesc": "Receive notifications for new bookings.",
-      "comingSoon": "Coming soon — in development",
       "maintenanceTitle": "Maintenance Mode",
       "maintenanceDesc": "Temporarily disable bookings on the public site.",
       "maintenanceActive": "Active — public site under maintenance",
@@ -1397,7 +1397,12 @@
       "discardChanges": "Discard Changes",
       "saveSettings": "Save Settings",
       "version": "Admin · Version 1.0.0",
-      "memberSinceLabel": "Member since"
+      "memberSinceLabel": "Member since",
+      "saved": "Changes saved.",
+      "saving": "Saving...",
+      "saveError": "Could not save all changes. Please try again.",
+      "nameRequired": "Name is required.",
+      "maintenanceError": "Could not change maintenance mode."
     },
     "reservations": {
       "title": "Reservations",
@@ -1472,7 +1477,9 @@
         "markAllRead": "Mark all as read",
         "preferences": "Preferences",
         "empty": "No new notifications",
-        "viewAll": "View all notifications"
+        "viewAll": "View all notifications",
+        "loadError": "Could not load notifications.",
+        "markReadError": "Could not mark as read."
       },
       "time": {
         "now": "just now",
@@ -1489,7 +1496,10 @@
         "checkInReminders": "Check-in reminders",
         "newReviews": "New reviews",
         "systemAlerts": "System notifications",
-        "browserTitle": "Browser notifications"
+        "browserTitle": "Browser notifications",
+        "loadError": "Could not load preferences.",
+        "saveError": "Could not save the preference.",
+        "close": "Close"
       },
       "list": {
         "tabAll": "All",
@@ -1499,7 +1509,11 @@
         "tabSystem": "System",
         "markingAll": "Marking...",
         "markAllRead": "Mark all as read",
-        "empty": "No notifications in this category"
+        "empty": "No notifications in this category",
+        "markReadError": "Could not mark as read.",
+        "loadMore": "Load more",
+        "loadingMore": "Loading…",
+        "loadMoreError": "Couldn't load more notifications."
       },
       "push": {
         "unsupported": "Your browser does not support push notifications.",
@@ -1507,7 +1521,11 @@
         "disable": "Disable",
         "denied": "Permission denied. Enable it in your browser settings.",
         "activating": "Enabling...",
-        "enable": "Enable browser notifications"
+        "enable": "Enable browser notifications",
+        "subscribeError": "Could not enable notifications.",
+        "subscribeErrorFallback": "Error saving the subscription.",
+        "unsubscribeError": "Could not disable notifications.",
+        "unsubscribeErrorFallback": "Error removing the subscription."
       }
     },
     "analytics": {
@@ -1515,7 +1533,6 @@
       "title": "Analytics",
       "subtitle": "Detailed overview of your properties’ performance.",
       "allProperties": "All properties",
-      "comingSoon": "Coming soon",
       "exportReport": "Export report",
       "updating": "Updating data...",
       "emptyTitle": "Not enough data for analysis yet.",
@@ -1654,7 +1671,10 @@
         "ltbExcellent": "✅ Excellent conversion rate",
         "ltbAverage": "Conversion rate in line with the market average",
         "ltbLow": "⚠️ Low conversion rate — consider improving prices or photos"
-      }
+      },
+      "loadError": "Could not load analytics.",
+      "exporting": "Exporting…",
+      "exportError": "Couldn't export the report"
     },
     "coupons": {
       "metadataTitle": "Coupons — Dashboard",
@@ -1714,7 +1734,9 @@
       "deletedTitle": "Coupon deleted",
       "deletedDescription": "The code {code} was removed successfully",
       "deleteErrorTitle": "Error deleting",
-      "deleteErrorFallback": "Could not delete the coupon"
+      "deleteErrorFallback": "Could not delete the coupon",
+      "toggleErrorTitle": "Couldn't update the coupon",
+      "toggleErrorFallback": "The coupon status was not changed."
     },
     "pricing": {
       "title": "Price Management",
@@ -1771,7 +1793,9 @@
         "connection": "Connection error.",
         "saveRule": "Error saving rule.",
         "simulator": "Simulator error.",
-        "deleteConfirm": "Delete this season?"
+        "deleteConfirm": "Delete this season?",
+        "deleteSeason": "Error deleting season.",
+        "deleteRule": "Error removing rule."
       }
     },
     "booking": {
@@ -1871,7 +1895,8 @@
           "floor": "🏠 {floor}",
           "contact": "If you have any questions, I am available: {phone}",
           "bye": "Enjoy your stay! 😊"
-        }
+        },
+        "confirmError": "Could not complete check-in."
       },
       "table": {
         "thId": "ID",
@@ -1914,7 +1939,8 @@
           "villa": "Villa",
           "studio": "Studio",
           "room": "Room"
-        }
+        },
+        "updateError": "Could not update the reservation."
       },
       "addModal": {
         "title": "New Manual Booking",
@@ -2003,7 +2029,7 @@
         "cancelled": "Cancelled"
       },
       "reasons": {
-        "personal": "Personal use",
+        "owner_use": "Personal use",
         "maintenance": "Maintenance",
         "external": "External booking (Airbnb/Booking)",
         "other": "Other"
@@ -2068,7 +2094,12 @@
         "remove": "Remove",
         "deleteConfirm": "Remove this iCal sync?",
         "copied": "Copied!",
-        "copy": "Copy"
+        "copy": "Copy",
+        "copyError": "Could not copy the link.",
+        "copyErrorHint": "The link is selected: copy it manually.",
+        "syncError": "Could not sync the calendar.",
+        "removeError": "Could not remove the calendar.",
+        "removeErrorFallback": "Error removing the calendar."
       },
       "modal": {
         "checkIn": "Check-in",
@@ -2608,6 +2639,12 @@
         "createError": "Error creating.",
         "saveError": "Error saving."
       }
+    },
+    "error": {
+      "title": "Something went wrong",
+      "description": "We couldn't load this page. Try again.",
+      "retry": "Try again",
+      "reference": "Reference: {digest}"
     }
   },
   "Emails": {
@@ -2647,7 +2684,8 @@
       "cleaning": "Cleaning: {amount}",
       "securityDeposit": "Security deposit: {amount}",
       "total": "Total: {total}",
-      "cta": "View booking details"
+      "cta": "View booking details",
+      "discount": "Discount: -{amount}"
     },
     "newBooking": {
       "subject": "New booking received - {code}",

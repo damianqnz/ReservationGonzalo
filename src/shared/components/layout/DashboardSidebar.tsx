@@ -53,15 +53,16 @@ export default function DashboardSidebar({
 
   return (
     <aside
-      className={`fixed left-0 top-0 h-screen border-r border-white/10 bg-surface flex flex-col py-6 font-sans antialiased text-sm font-medium z-30 transition-all duration-300 ${
+      className={`fixed left-0 top-0 h-screen border-r border-line bg-surface flex flex-col py-6 font-sans antialiased text-sm font-medium z-30 transition-all duration-300 ${
         collapsed ? 'w-16' : 'w-64'
       }`}
     >
       {/* Toggle button — right edge of sidebar */}
       <button
         onClick={onToggle}
-        className="absolute -right-3 top-8 w-6 h-6 bg-surface border border-white/10 rounded-full shadow-sm flex items-center justify-center text-text-muted hover:text-text-main hover:border-white/20 transition-colors z-10"
+        className="absolute -right-3 top-8 w-6 h-6 bg-surface border border-line rounded-full shadow-sm flex items-center justify-center text-text-muted hover:text-text-main hover:border-line transition-colors z-10"
         title={collapsed ? t('expand') : t('collapse')}
+        aria-label={collapsed ? t('expand') : t('collapse')}
       >
         {collapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
       </button>
@@ -99,12 +100,13 @@ export default function DashboardSidebar({
               key={item.href}
               href={item.href}
               title={collapsed ? name : undefined}
+              aria-label={name}
               className={`flex items-center gap-3 py-3 transition-colors duration-200 cursor-pointer active:scale-95 ${
                 collapsed ? 'justify-center px-3' : 'px-6'
               } ${
                 isActive
-                  ? 'text-text-main bg-white/5 border-r-4 border-white/10'
-                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
+                  ? 'text-text-main bg-wash border-r-4 border-line'
+                  : 'text-text-muted hover:text-text-main hover:bg-wash'
               }`}
             >
               <span className="material-symbols-outlined shrink-0">{item.icon}</span>
@@ -117,7 +119,7 @@ export default function DashboardSidebar({
                     </span>
                   )}
                   {item.href === '/dashboard/reviews' && pendingReviewsCount > 0 && (
-                    <span className="text-[9px] font-bold bg-orange-600 text-white px-1.5 py-0.5 rounded-full leading-none">
+                    <span className="text-[9px] font-bold bg-primary text-background px-1.5 py-0.5 rounded-full leading-none">
                       {pendingReviewsCount > 9 ? '9+' : pendingReviewsCount}
                     </span>
                   )}
@@ -138,12 +140,13 @@ export default function DashboardSidebar({
               key={item.href}
               href={item.href}
               title={collapsed ? name : undefined}
+              aria-label={name}
               className={`flex items-center gap-3 py-3 transition-colors duration-200 cursor-pointer ${
                 collapsed ? 'justify-center px-1' : 'px-4'
               } ${
                 isActive
                   ? 'text-background bg-primary rounded-lg shadow-md'
-                  : 'text-text-muted hover:text-text-main hover:bg-white/5'
+                  : 'text-text-muted hover:text-text-main hover:bg-wash'
               }`}
             >
               <span className="material-symbols-outlined shrink-0">{item.icon}</span>
@@ -156,7 +159,8 @@ export default function DashboardSidebar({
           onClick={handleSignOut}
           disabled={signingOut}
           title={collapsed ? (signingOut ? t('signingOut') : t('signOut')) : undefined}
-          className={`w-full flex items-center gap-3 py-3 text-text-muted hover:text-primary hover:bg-white/5 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
+          aria-label={signingOut ? t('signingOut') : t('signOut')}
+          className={`w-full flex items-center gap-3 py-3 text-text-muted hover:text-primary hover:bg-wash transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
             collapsed ? 'justify-center px-1' : 'px-4'
           }`}
         >

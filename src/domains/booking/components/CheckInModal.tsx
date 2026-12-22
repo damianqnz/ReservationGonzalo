@@ -102,7 +102,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
       {/* Modal */}
       <div className="relative bg-surface rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="p-6 border-b border-white/10">
+        <div className="p-6 border-b border-line">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-text-main">
@@ -114,7 +114,8 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 hover:bg-white/5 rounded-lg text-text-muted"
+              aria-label={tCommon('close')}
+              className="p-1.5 hover:bg-wash rounded-lg text-text-muted"
             >
               <span className="material-symbols-outlined">close</span>
             </button>
@@ -184,7 +185,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
                 <div className="flex-1 relative group">
                   <button
                     disabled
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-white/10 bg-white/5 text-text-muted rounded-lg text-sm font-semibold cursor-not-allowed"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-line bg-wash text-text-muted rounded-lg text-sm font-semibold cursor-not-allowed"
                   >
                     <span className="material-symbols-outlined text-lg">smartphone</span>
                     WhatsApp
@@ -199,7 +200,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
               <button
                 onClick={handleSendEmail}
                 disabled={emailStatus === 'loading' || emailStatus === 'success'}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-white/10 bg-white/5 text-text-main rounded-lg text-sm font-semibold hover:bg-white/5 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-line bg-wash text-text-main rounded-lg text-sm font-semibold hover:bg-wash transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <span className="material-symbols-outlined text-lg">mail</span>
                 {emailStatus === 'loading' ? t('checkIn.sending') : 'Email'}
@@ -223,10 +224,10 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t border-white/10 flex items-center justify-between gap-3">
+        <div className="p-6 border-t border-line flex items-center justify-between gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-white/5 rounded-lg transition-all"
+            className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-wash rounded-lg transition-all"
           >
             {tCommon('cancel')}
           </button>
@@ -260,7 +261,7 @@ function AccessRow({
   emptyLabel: string
 }) {
   return (
-    <div className="flex items-start gap-3 p-3 bg-white/5 rounded-lg">
+    <div className="flex items-start gap-3 p-3 bg-wash rounded-lg">
       <span className="material-symbols-outlined text-text-muted text-lg mt-0.5 shrink-0">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{label}</p>

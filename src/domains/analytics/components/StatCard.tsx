@@ -9,7 +9,7 @@ interface StatCardProps {
 
 export default function StatCard({ title, value, change, isPositive, icon, color }: StatCardProps) {
   const colorClasses = {
-    primary: 'bg-white/5 text-text-main',
+    primary: 'bg-wash text-text-main',
     accent: 'bg-red-500/10 text-primary',
     emerald: 'bg-emerald-500/10 text-emerald-400',
   }
@@ -17,7 +17,7 @@ export default function StatCard({ title, value, change, isPositive, icon, color
   const barColor = color === 'accent' ? 'bg-primary/10' : 'bg-surface/10'
 
   return (
-    <div className="bg-surface p-6 rounded-lg shadow-sm border border-white/10 relative overflow-hidden group">
+    <div className="bg-surface p-6 rounded-lg shadow-sm border border-line relative overflow-hidden group">
       <div className="flex justify-between items-start mb-4">
         <div className={`p-2 rounded-lg ${colorClasses[color]}`}>
           <span className="material-symbols-outlined">{icon}</span>

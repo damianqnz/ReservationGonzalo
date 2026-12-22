@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
 
 interface SettingsClientProps {
   user: {
@@ -31,42 +32,6 @@ async function send(url: string, method: 'PATCH' | 'POST', body: unknown): Promi
     const json = (await res.json().catch(() => null)) as ApiResult | null
     throw new Error(typeof json?.error === 'string' ? json.error : `Request failed (${res.status})`)
   }
-}
-
-// ─── Toggle ───────────────────────────────────────────────────────────────────
-
-function Toggle({
-  checked,
-  onChange,
-  label,
-  disabled = false,
-}: {
-  checked:   boolean
-  onChange:  () => void
-  label:     string
-  disabled?: boolean
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={disabled ? undefined : onChange}
-      disabled={disabled}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        disabled
-          ? 'cursor-not-allowed opacity-40'
-          : 'cursor-pointer'
-      } ${checked ? 'bg-primary' : 'bg-white/10'}`}
-    >
-      <span
-        className={`inline-block h-4 w-4 transform rounded-full bg-surface shadow transition-transform ${
-          checked ? 'translate-x-6' : 'translate-x-1'
-        }`}
-      />
-    </button>
-  )
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -175,8 +140,8 @@ export default function SettingsClient({
         <div className="lg:col-span-8 space-y-8">
 
           {/* ── Informações da Conta ─────────────────────────────────────── */}
-          <section className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
-            <div className="px-8 py-5 border-b border-white/10 bg-white/5">
+          <section className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
+            <div className="px-8 py-5 border-b border-line bg-wash">
               <h3 className="font-bold text-text-main flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">person</span>
                 {t('accountTitle')}
@@ -189,7 +154,7 @@ export default function SettingsClient({
                   <img
                     src={user.image}
                     alt={saved.name || t('avatarAlt')}
-                    className="w-16 h-16 rounded-full object-cover border-2 border-white/10"
+                    className="w-16 h-16 rounded-full object-cover border-2 border-line"
                   />
                 ) : (
                   <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">
@@ -207,7 +172,7 @@ export default function SettingsClient({
                   <label htmlFor="settings-name" className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('nameLabel')}</label>
                   <input
                     id="settings-name"
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all"
+                    className="w-full bg-wash border border-line rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all"
                     type="text"
                     value={name}
                     maxLength={100}
@@ -219,7 +184,7 @@ export default function SettingsClient({
                   <label htmlFor="settings-email" className="text-sm font-bold text-text-muted uppercase tracking-wider">{t('emailLabel')}</label>
                   <input
                     id="settings-email"
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all"
+                    className="w-full bg-wash border border-line rounded-lg px-4 py-2.5 text-sm focus:ring-primary focus:border-primary ring-0 transition-all"
                     type="email"
                     defaultValue={user.email}
                     readOnly
@@ -230,8 +195,8 @@ export default function SettingsClient({
           </section>
 
           {/* ── Preferências de Notificação ──────────────────────────────── */}
-          <section className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
-            <div className="px-8 py-5 border-b border-white/10 bg-white/5">
+          <section className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
+            <div className="px-8 py-5 border-b border-line bg-wash">
               <h3 className="font-bold text-text-main flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">notifications_active</span>
                 {t('notifTitle')}
@@ -243,18 +208,19 @@ export default function SettingsClient({
                   <p className="font-bold text-text-main text-sm">{t('emailNotifTitle')}</p>
                   <p className="text-xs text-text-muted">{t('emailNotifDesc')}</p>
                 </div>
-                <Toggle
+                <ToggleSwitch
                   label={t('emailNotifTitle')}
+                  hideLabel
                   checked={emailNotifications}
-                  onChange={() => setEmailNotifications(!emailNotifications)}
+                  onChange={setEmailNotifications}
                 />
               </div>
             </div>
           </section>
 
           {/* ── Preferências ─────────────────────────────────────────────── */}
-          <section className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
-            <div className="px-8 py-5 border-b border-white/10 bg-white/5">
+          <section className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
+            <div className="px-8 py-5 border-b border-line bg-wash">
               <h3 className="font-bold text-text-main flex items-center gap-2">
                 <span className="material-symbols-outlined text-primary">tune</span>
                 {t('prefsTitle')}
@@ -279,10 +245,11 @@ export default function SettingsClient({
                   {maintenanceLoading ? (
                     <span className="text-xs text-text-muted">...</span>
                   ) : (
-                    <Toggle
+                    <ToggleSwitch
                       label={t('maintenanceTitle')}
+                      hideLabel
                       checked={maintenance}
-                      onChange={() => handleMaintenance(!maintenance)}
+                      onChange={(value) => { void handleMaintenance(value) }}
                     />
                   )}
                 </div>
@@ -297,25 +264,25 @@ export default function SettingsClient({
           <div className="bg-primary rounded-lg p-8 text-background shadow-sm relative overflow-hidden">
             <div className="relative z-10">
               <h4 className="text-xl font-bold tracking-tight">{t('adminStatusTitle')}</h4>
-              <p className="text-white/70 text-sm mt-1">{t('adminStatusDesc')}</p>
+              <p className="text-background/80 text-sm mt-1">{t('adminStatusDesc')}</p>
               <div className="mt-8 space-y-4">
-                <div className="flex items-center justify-between text-sm border-b border-white/10 pb-2">
-                  <span className="text-white/60">{t('memberSinceLabel')}</span>
+                <div className="flex items-center justify-between text-sm border-b border-background/25 pb-2">
+                  <span className="text-background/70">{t('memberSinceLabel')}</span>
                   <span className="font-bold">{memberSince}</span>
                 </div>
-                <div className="flex items-center justify-between text-sm border-b border-white/10 pb-2">
-                  <span className="text-white/60">{t('roleLabel')}</span>
+                <div className="flex items-center justify-between text-sm border-b border-background/25 pb-2">
+                  <span className="text-background/70">{t('roleLabel')}</span>
                   <span className="font-bold">{t('roleOwner')}</span>
                 </div>
               </div>
             </div>
-            <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
+            <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-background/10 rounded-full blur-3xl" />
           </div>
         </div>
       </div>
 
       {/* ── Sticky save bar ──────────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 right-0 left-64 bg-surface/80 backdrop-blur-md border-t border-white/10 px-8 py-4 flex items-center justify-end gap-4 z-20">
+      <div className="fixed bottom-0 right-0 left-64 bg-surface/80 backdrop-blur-md border-t border-line px-8 py-4 flex items-center justify-end gap-4 z-20">
         <p
           role={status?.kind === 'error' ? 'alert' : 'status'}
           className={`mr-auto text-sm font-medium ${status?.kind === 'error' ? 'text-primary' : 'text-text-muted'}`}
@@ -326,7 +293,7 @@ export default function SettingsClient({
           type="button"
           onClick={handleDiscard}
           disabled={!dirty || saving}
-          className="px-6 py-2.5 rounded-lg border border-white/10 text-text-muted font-bold text-sm hover:bg-white/5 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-2.5 rounded-lg border border-line text-text-muted font-bold text-sm hover:bg-wash transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('discardChanges')}
         </button>
@@ -341,7 +308,7 @@ export default function SettingsClient({
       </div>
 
       {/* ── Signature ────────────────────────────────────────────────────────── */}
-      <div className="border-t border-white/10 pt-8 pb-24 text-center space-y-1">
+      <div className="border-t border-line pt-8 pb-24 text-center space-y-1">
         <p className="font-mono text-sm text-text-muted tracking-tight">Darkcoder97</p>
         <p className="text-xs text-text-muted">{t('version')}</p>
         <p className="text-xs text-text-muted">{new Date().getFullYear()} © ReservationGonzalo</p>

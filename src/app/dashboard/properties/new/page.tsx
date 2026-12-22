@@ -144,7 +144,7 @@ const STEP1_INITIAL: Step1State = {
 // ─── Shared UI helpers ────────────────────────────────────────────────────────
 
 const INPUT =
-  'w-full h-10 px-3 rounded-lg border border-white/10 bg-surface text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition'
+  'w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition'
 const SELECT = INPUT + ' cursor-pointer'
 
 function Field({
@@ -173,7 +173,7 @@ function Field({
 
 function Card({ title, icon, children }: { title: string; icon?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
+    <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
       <div className="flex items-center gap-2 mb-1">
         {icon && <span className="material-symbols-outlined text-primary text-lg">{icon}</span>}
         <h3 className="text-sm font-bold text-text-main uppercase tracking-wider">{title}</h3>
@@ -202,9 +202,9 @@ function StepIndicator({ current }: { current: 1 | 2 | 3 }) {
           <div key={s.n} className="flex items-center flex-1 last:flex-none">
             <div className="flex items-center gap-2 shrink-0">
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${done ? 'bg-emerald-500 text-white'
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${done ? 'bg-emerald-500 text-background'
                     : active ? 'bg-primary text-background'
-                      : 'bg-white/5 text-text-muted'
+                      : 'bg-wash text-text-muted'
                   }`}
               >
                 {done
@@ -216,7 +216,7 @@ function StepIndicator({ current }: { current: 1 | 2 | 3 }) {
               </span>
             </div>
             {i < steps.length - 1 && (
-              <div className={`flex-1 h-px mx-3 ${done ? 'bg-emerald-400' : 'bg-white/10'}`} />
+              <div className={`flex-1 h-px mx-3 ${done ? 'bg-emerald-400' : 'bg-wash-strong'}`} />
             )}
           </div>
         )
@@ -285,7 +285,7 @@ function Step1({
 
         <Field label={t('descriptionLabel')} required error={errors.description}>
           <textarea
-            className="w-full px-3 py-2.5 rounded-lg border border-white/10 bg-surface text-sm text-text-main resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
+            className="w-full px-3 py-2.5 rounded-lg border border-line bg-surface text-sm text-text-main resize-none focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
             rows={4}
             placeholder={t('descriptionPlaceholder')}
             value={form.description}
@@ -355,7 +355,7 @@ function Step1({
             <label className="flex-1 min-w-[200px] cursor-pointer group">
               <input type="radio" name="arrivalType" className="sr-only"
                 checked={form.arrivalType === 'autonomous'} onChange={() => set('arrivalType', 'autonomous')} />
-              <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'autonomous' ? 'border-primary bg-primary/5' : 'border-white/10 hover:border-white/10'}`}>
+              <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'autonomous' ? 'border-primary bg-primary/5' : 'border-line hover:border-line'}`}>
                 <p className="font-bold text-sm text-text-main">{t('arrivalAutonomous')}</p>
                 <p className="text-xs text-text-muted mt-1">{t('arrivalAutonomousDesc')}</p>
               </div>
@@ -363,7 +363,7 @@ function Step1({
             <label className="flex-1 min-w-[200px] cursor-pointer group">
               <input type="radio" name="arrivalType" className="sr-only"
                 checked={form.arrivalType === 'guided'} onChange={() => set('arrivalType', 'guided')} />
-              <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'guided' ? 'border-primary bg-primary/5' : 'border-white/10 hover:border-white/10'}`}>
+              <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'guided' ? 'border-primary bg-primary/5' : 'border-line hover:border-line'}`}>
                 <p className="font-bold text-sm text-text-main">{t('arrivalGuided')}</p>
                 <p className="text-xs text-text-muted mt-1">{t('arrivalGuidedDesc')}</p>
               </div>
@@ -396,22 +396,22 @@ function Step1({
       <Card title={t('guestInfoTitle')} icon="chat">
         <div className="space-y-5">
           <Field label={t('spaceDescriptionLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-32 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-32 resize-none"
               placeholder={t('spaceDescriptionPlaceholder')}
               value={form.spaceDescription} onChange={(e) => set('spaceDescription', e.target.value)} />
           </Field>
           <Field label={t('accessInfoLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-24 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-24 resize-none"
               placeholder={t('accessInfoPlaceholder')}
               value={form.accessInfo} onChange={(e) => set('accessInfo', e.target.value)} />
           </Field>
           <Field label={t('interactionLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-24 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-24 resize-none"
               placeholder={t('interactionPlaceholder')}
               value={form.interactionInfo} onChange={(e) => set('interactionInfo', e.target.value)} />
           </Field>
           <Field label={t('additionalLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-24 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-24 resize-none"
               placeholder={t('additionalPlaceholder')}
               value={form.additionalInfo} onChange={(e) => set('additionalInfo', e.target.value)} />
           </Field>
@@ -421,17 +421,17 @@ function Step1({
       <Card title={t('rulesTitle')} icon="rule">
         <div className="space-y-5">
           <Field label={t('parkingLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-20 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-20 resize-none"
               placeholder={t('parkingPlaceholder')}
               value={form.parkingInfo} onChange={(e) => set('parkingInfo', e.target.value)} />
           </Field>
           <Field label={t('extraServicesLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-20 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-20 resize-none"
               placeholder={t('extraServicesPlaceholder')}
               value={form.extraServices} onChange={(e) => set('extraServices', e.target.value)} />
           </Field>
           <Field label={t('houseRulesLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-24 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-24 resize-none"
               placeholder={t('houseRulesPlaceholder')}
               value={form.houseRules} onChange={(e) => set('houseRules', e.target.value)} />
           </Field>
@@ -444,7 +444,7 @@ function Step1({
             <input className={INPUT} placeholder="XXXXX/AL" value={form.licenseNumber} onChange={(e) => set('licenseNumber', e.target.value)} />
           </Field>
           <Field label={t('hostBioLabel')}>
-            <textarea className="w-full px-3 py-2.5 rounded-lg border border-white/10 text-sm h-32 resize-none"
+            <textarea className="w-full px-3 py-2.5 rounded-lg border border-line text-sm h-32 resize-none"
               placeholder={t('hostBioPlaceholder')}
               value={form.hostDescription} onChange={(e) => set('hostDescription', e.target.value)} />
           </Field>
@@ -506,7 +506,7 @@ function Step1({
         <label className="flex items-center gap-3 cursor-pointer select-none pt-4">
           <input
             type="checkbox"
-            className="w-4 h-4 rounded border-white/10 text-primary focus:ring-primary/30"
+            className="w-4 h-4 rounded border-line text-primary focus:ring-primary/30"
             checked={form.hasRooms}
             onChange={(e) => set('hasRooms', e.target.checked)}
           />
@@ -565,7 +565,7 @@ function Step1({
       {/* ── Actions ── */}
       <div className="flex items-center gap-3 pb-8">
         <Link href="/dashboard/properties"
-          className="px-6 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors">
+          className="px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">
           {tCommon('cancel')}
         </Link>
         <button
@@ -574,7 +574,7 @@ function Step1({
           className="ml-auto px-8 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-60"
         >
           {isSubmitting ? (
-            <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('saving')}</>
+            <><span className="w-4 h-4 border-2 border-line-strong border-t-white rounded-full animate-spin" /> {t('saving')}</>
           ) : form.hasRooms ? (
             <>{t('continue')} <span className="material-symbols-outlined text-base">arrow_forward</span></>
           ) : (
@@ -755,9 +755,9 @@ function InlineRoomForm({
       )}
 
       <div className="flex gap-3 pt-1">
-        <button type="button" onClick={onCancel} className="px-5 py-2 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors">{tCommon('cancel')}</button>
+        <button type="button" onClick={onCancel} className="px-5 py-2 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">{tCommon('cancel')}</button>
         <button type="button" onClick={handleSave} disabled={saving} className="ml-auto px-6 py-2 bg-primary text-background rounded-xl text-sm font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2">
-          {saving ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> {t('saving')}</> : <><span className="material-symbols-outlined text-base">add</span> {t('addRoom', { type: roomTypeLabel })}</>}
+          {saving ? <><span className="w-4 h-4 border-2 border-line-strong border-t-white rounded-full animate-spin" /> {t('saving')}</> : <><span className="material-symbols-outlined text-base">add</span> {t('addRoom', { type: roomTypeLabel })}</>}
         </button>
       </div>
     </div>
@@ -794,11 +794,11 @@ function Step2({
         {rooms.length > 0 && (
           <div className="space-y-3">
             {rooms.map((room) => (
-              <div key={room.localId} className="bg-surface rounded-xl border border-white/10 shadow-sm px-5 py-4 flex items-center justify-between gap-4">
+              <div key={room.localId} className="bg-surface rounded-xl border border-line shadow-sm px-5 py-4 flex items-center justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-text-main text-sm truncate">{room.name}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 bg-white/5 text-text-main rounded-full">{ROOM_TYPE_KEY[room.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[room.type]}`) : room.type}</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-wash text-text-main rounded-full">{ROOM_TYPE_KEY[room.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[room.type]}`) : room.type}</span>
                   </div>
                   <p className="text-xs text-text-muted mt-0.5">{t('pricePerNight', { price: String(room.pricePerNight) })} · {t('guestsCount', { count: room.maxGuests })}</p>
                 </div>
@@ -825,8 +825,8 @@ function Step2({
         )}
       </section>
 
-      <div className="flex items-center gap-3 pb-8 pt-4 border-t border-white/10">
-        <button type="button" onClick={onBack} className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors">
+      <div className="flex items-center gap-3 pb-8 pt-4 border-t border-line">
+        <button type="button" onClick={onBack} className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">
           <span className="material-symbols-outlined text-base">arrow_back</span> {tCommon('back')}
         </button>
         <button type="button" onClick={onContinue} disabled={rooms.length === 0} className="ml-auto px-8 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-40">
@@ -876,7 +876,7 @@ function Step3({
 
   return (
     <div className="space-y-6">
-      <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-4">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
         <h3 className="text-sm font-bold text-text-main uppercase tracking-wider">{t('propertyTitle')}</h3>
         <p className="font-bold text-lg">{form.title}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-text-main">
@@ -888,9 +888,9 @@ function Step3({
       </div>
 
       {rooms.length > 0 && (
-        <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-3">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-3">
           <h3 className="text-sm font-bold text-text-main uppercase tracking-wider">{t('roomsReviewTitle', { count: rooms.length })}</h3>
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-line">
             {rooms.map((r) => (
               <div key={r.localId} className="py-2 flex justify-between text-sm">
                 <span>{r.name} ({ROOM_TYPE_KEY[r.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[r.type]}`) : r.type})</span>
@@ -903,9 +903,9 @@ function Step3({
 
       {apiError && <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-sm text-red-400">{apiError}</div>}
 
-      <div className="flex items-center gap-3 pb-8 pt-4 border-t border-white/10">
-        <button type="button" onClick={onBack} className="px-6 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors">{tCommon('back')}</button>
-        <button type="button" onClick={handleFinalize} disabled={saving} className="ml-auto px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold transition-all flex items-center gap-2 disabled:opacity-60">
+      <div className="flex items-center gap-3 pb-8 pt-4 border-t border-line">
+        <button type="button" onClick={onBack} className="px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">{tCommon('back')}</button>
+        <button type="button" onClick={handleFinalize} disabled={saving} className="ml-auto px-8 py-2.5 bg-primary hover:opacity-90 text-background rounded-xl text-sm font-semibold transition-all flex items-center gap-2 disabled:opacity-60">
           {saving ? t('publishing') : <><span className="material-symbols-outlined text-base">check</span> {t('publish')}</>}
         </button>
       </div>
@@ -1033,7 +1033,7 @@ export default function NewPropertyPage() {
     <div className="max-w-3xl pb-20">
       <div className="flex items-center gap-4 mb-8">
         <button onClick={() => step > 1 ? setStep((s) => (s - 1) as 1 | 2) : router.back()}
-          className="p-2 rounded-xl hover:bg-white/5 text-text-muted transition-colors"><span className="material-symbols-outlined text-lg">arrow_back</span></button>
+          className="p-2 rounded-xl hover:bg-wash text-text-muted transition-colors"><span className="material-symbols-outlined text-lg">arrow_back</span></button>
         <div>
           <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('mainTitle')}</h2>
           <p className="text-sm text-text-muted">{step === 1 ? t('step1Subtitle') : step === 2 ? t('step2Subtitle') : t('step3Subtitle')}</p>

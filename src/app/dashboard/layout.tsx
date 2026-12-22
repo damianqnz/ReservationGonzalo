@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import DashboardLayout from '@/shared/components/layout/DashboardLayout'
@@ -24,9 +25,10 @@ export default async function RootDashboardLayout({
     }),
   ])
 
+  const tTopbar = await getTranslations('Layout.Dashboard.topbar')
   const userName = session.user.name
     ? session.user.name.split(' ').slice(0, 2).join(' ')
-    : 'Gonzalo R.'
+    : tTopbar('userFallback')
 
   return (
     <DashboardLayout 

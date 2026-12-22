@@ -18,6 +18,28 @@
   /* soft warm tint used between sections (barely lighter than surface, ~1.2:1) */
   --color-white-warm-tint: #221f15;
 
+  /* Derived cream tones — borders, dividers, rings (28–35%) and subtle fills.
+     Utilities: border-line, divide-line, ring-line, border-line-strong, bg-wash, bg-wash-strong */
+  --color-line: color-mix(in oklab, #f3eadb 28%, transparent);
+  --color-line-strong: color-mix(in oklab, #f3eadb 35%, transparent);
+  --color-wash: color-mix(in oklab, #f3eadb 5%, transparent);
+  --color-wash-strong: color-mix(in oklab, #f3eadb 10%, transparent);
+
+  /* Dashboard charts (recharts reads these as var(--color-chart-*)) */
+  --color-chart-grid: color-mix(in oklab, #f3eadb 12%, transparent);
+  --color-chart-cursor: color-mix(in oklab, #f3eadb 8%, transparent);
+  --color-chart-primary-soft: color-mix(in oklab, #d0703a 35%, #131209);
+  --color-chart-green: #22c55e;
+  --color-chart-blue: #3b82f6;
+  --color-chart-red: #ef4444;
+  --color-chart-amber: #f59e0b;
+  --color-chart-violet: #8b5cf6;
+  --color-chart-pink: #ec4899;
+  --color-chart-teal: #14b8a6;
+  --color-chart-orange: #f97316;
+  --color-chart-airbnb: #ff5a5f;
+  --color-chart-sky: #60a5fa;
+
   /* Fonts */
   --font-display: var(--font-hina), serif;
   --font-body: var(--font-zen), sans-serif;

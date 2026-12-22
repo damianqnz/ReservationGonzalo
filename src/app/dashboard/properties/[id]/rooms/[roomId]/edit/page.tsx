@@ -48,8 +48,9 @@ export default async function EditRoomPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href={`/dashboard/properties/${id}/rooms`}
-          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
+          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
+          aria-label={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>

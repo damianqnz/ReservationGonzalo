@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Tag, Plus, ToggleLeft, ToggleRight, Trash2, X, Check } from 'lucide-react'
+import { Tag, Plus, Trash2, X, Check } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
+import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
 import { sileo } from 'sileo'
 import { assertOk, errorMessage } from '@/shared/lib/feedback'
 
@@ -153,9 +154,9 @@ function CreateModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-white/10">
+        <div className="flex items-center justify-between p-6 border-b border-line">
           <h2 className="text-[17px] font-bold text-text-main">{t('createTitle')}</h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-main transition-colors">
+          <button onClick={onClose} aria-label={tCommon('close')} className="text-text-muted hover:text-text-main transition-colors">
             <X size={20} />
           </button>
         </div>
@@ -163,28 +164,28 @@ function CreateModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Code */}
           <div>
-            <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+            <label htmlFor="couponsclient-1" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
               {t('codeLabel')}
             </label>
-            <input
+            <input id="couponsclient-1"
               type="text"
               value={form.code}
               onChange={(e) => set('code', e.target.value.toUpperCase())}
               placeholder={t('codePlaceholder')}
               required
-              className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] font-mono focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] font-mono focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             />
           </div>
 
           {/* Type */}
           <div>
-            <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+            <label htmlFor="couponsclient-2" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
               {t('typeLabel')}
             </label>
-            <select
+            <select id="couponsclient-2"
               value={form.type}
               onChange={(e) => set('type', e.target.value as CouponType)}
-              className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             >
               <option value="PERCENTAGE">{t('typeOptionPercentage')}</option>
               <option value="FIXED_AMOUNT">{t('typeOptionFixed')}</option>
@@ -195,13 +196,13 @@ function CreateModal({
 
           {/* Discount value */}
           <div>
-            <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+            <label htmlFor="couponsclient-3" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
               {t('discountValueLabel')}
               {(form.type === 'PERCENTAGE' || form.type === 'FIRST_BOOKING') && t('discountValuePercentSuffix')}
               {form.type === 'FIXED_AMOUNT' && t('discountValueEuroSuffix')}
               {form.type === 'MULTIPLE_USE' && t('discountValueMultipleSuffix')}
             </label>
-            <input
+            <input id="couponsclient-3"
               type="number"
               value={form.discountValue}
               onChange={(e) => set('discountValue', e.target.value)}
@@ -209,81 +210,81 @@ function CreateModal({
               required
               min="0.01"
               step="0.01"
-              className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+            <label htmlFor="couponsclient-4" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
               {t('descriptionLabel')}
             </label>
-            <input
+            <input id="couponsclient-4"
               type="text"
               value={form.description}
               onChange={(e) => set('description', e.target.value)}
               placeholder={t('descriptionPlaceholder')}
               maxLength={200}
-              className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
             />
           </div>
 
           {/* Optional fields row */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+              <label htmlFor="couponsclient-5" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
                 {t('maxUsesLabel')}
               </label>
-              <input
+              <input id="couponsclient-5"
                 type="number"
                 value={form.maxUses}
                 onChange={(e) => set('maxUses', e.target.value)}
                 placeholder={t('unlimitedPlaceholder')}
                 min="1"
                 step="1"
-                className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
               />
             </div>
             <div>
-              <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+              <label htmlFor="couponsclient-6" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
                 {t('minNightsLabel')}
               </label>
-              <input
+              <input id="couponsclient-6"
                 type="number"
                 value={form.minNights}
                 onChange={(e) => set('minNights', e.target.value)}
                 placeholder={t('noMinPlaceholder')}
                 min="1"
                 step="1"
-                className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+              <label htmlFor="couponsclient-7" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
                 {t('minOrderLabel')}
               </label>
-              <input
+              <input id="couponsclient-7"
                 type="number"
                 value={form.minOrderAmount}
                 onChange={(e) => set('minOrderAmount', e.target.value)}
                 placeholder={t('noMinPlaceholder')}
                 min="0.01"
                 step="0.01"
-                className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
               />
             </div>
             <div>
-              <label className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
+              <label htmlFor="couponsclient-8" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
                 {t('expiresLabel')}
               </label>
-              <input
+              <input id="couponsclient-8"
                 type="date"
                 value={form.expiresAt}
                 onChange={(e) => set('expiresAt', e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-white/20 text-[14px] bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
               />
             </div>
           </div>
@@ -294,7 +295,7 @@ function CreateModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 h-11 rounded-xl border border-white/20 text-[14px] font-semibold text-text-main hover:bg-white/5 transition"
+              className="flex-1 h-11 rounded-xl border border-line text-[14px] font-semibold text-text-main hover:bg-wash transition"
             >
               {tCommon('cancel')}
             </button>
@@ -304,7 +305,7 @@ function CreateModal({
               className="flex-1 h-11 rounded-xl bg-primary text-background text-[14px] font-bold hover:bg-primary/90 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {saving ? (
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-line-strong border-t-white rounded-full animate-spin" />
               ) : (
                 <>
                   <Check size={16} />
@@ -407,7 +408,7 @@ export default function CouponsClient({
   }
 
   return (
-    <div className="min-h-screen bg-white/5 p-8">
+    <div className="min-h-screen bg-wash p-8">
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
         <div>
@@ -428,22 +429,22 @@ export default function CouponsClient({
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-surface rounded-xl border border-white/10 p-4">
+        <div className="bg-surface rounded-xl border border-line p-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statTotal')}</p>
           <p className="text-[28px] font-bold text-text-main">{stats.total}</p>
         </div>
-        <div className="bg-surface rounded-xl border border-white/10 p-4">
+        <div className="bg-surface rounded-xl border border-line p-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statActive')}</p>
           <p className="text-[28px] font-bold text-emerald-400">{stats.active}</p>
         </div>
-        <div className="bg-surface rounded-xl border border-white/10 p-4">
+        <div className="bg-surface rounded-xl border border-line p-4">
           <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statDiscount')}</p>
           <p className="text-[28px] font-bold text-primary">{formatCurrency(stats.totalDiscount, locale)}</p>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-surface rounded-2xl border border-white/10 overflow-hidden shadow-sm">
+      <div className="bg-surface rounded-2xl border border-line overflow-hidden shadow-sm">
         {coupons.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Tag size={40} className="text-text-muted mb-3" />
@@ -454,7 +455,7 @@ export default function CouponsClient({
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
-                <tr className="border-b border-white/10 bg-white/5">
+                <tr className="border-b border-line bg-wash">
                   <th className="text-left px-5 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thCode')}</th>
                   <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thType')}</th>
                   <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thDiscount')}</th>
@@ -465,12 +466,12 @@ export default function CouponsClient({
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-line">
                 {coupons.map((c) => {
                   const isExpired = c.expiresAt ? new Date(c.expiresAt) < new Date() : false
                   const isExhausted = c.maxUses !== null && c.currentUses >= c.maxUses
                   return (
-                    <tr key={c.id} className="hover:bg-white/5 transition-colors">
+                    <tr key={c.id} className="hover:bg-wash transition-colors">
                       {/* Code */}
                       <td className="px-5 py-4">
                         <span className="font-mono font-bold text-text-main tracking-wide">{c.code}</span>
@@ -518,18 +519,13 @@ export default function CouponsClient({
                       {/* Status toggle */}
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => handleToggle(c.id, !c.isActive)}
+                          <ToggleSwitch
+                            label={c.code}
+                            hideLabel
+                            checked={c.isActive}
                             disabled={toggling === c.id}
-                            className="flex items-center gap-1.5 transition-opacity disabled:opacity-50"
-                            title={c.isActive ? t('deactivate') : t('activate')}
-                          >
-                            {c.isActive ? (
-                              <ToggleRight size={22} className="text-emerald-400" />
-                            ) : (
-                              <ToggleLeft size={22} className="text-text-muted" />
-                            )}
-                          </button>
+                            onChange={(value) => { void handleToggle(c.id, value) }}
+                          />
                           {(isExpired || isExhausted) && (
                             <span className="text-[10px] font-semibold text-red-400 uppercase">
                               {isExpired ? t('expired') : t('exhausted')}

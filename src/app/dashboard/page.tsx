@@ -245,7 +245,7 @@ export default async function DashboardPage() {
       {(upcomingCheckIns.length > 0 || upcomingCheckOuts.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Check-ins */}
-          <div className="bg-surface p-6 rounded-lg shadow-sm border border-white/10">
+          <div className="bg-surface p-6 rounded-lg shadow-sm border border-line">
             <h3 className="font-bold text-text-main mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined text-emerald-400 text-xl">login</span>
               {t('upcomingCheckInsTitle')}
@@ -272,7 +272,7 @@ export default async function DashboardPage() {
           </div>
 
           {/* Check-outs */}
-          <div className="bg-surface p-6 rounded-lg shadow-sm border border-white/10">
+          <div className="bg-surface p-6 rounded-lg shadow-sm border border-line">
             <h3 className="font-bold text-text-main mb-4 flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-xl">logout</span>
               {t('upcomingCheckOutsTitle')}
@@ -289,7 +289,7 @@ export default async function DashboardPage() {
                         {b.property?.title} · {fmtDate(b.checkOut, locale)}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-text-main bg-white/5 px-2 py-1 rounded-full">
+                    <span className="text-xs font-bold text-text-main bg-wash px-2 py-1 rounded-full">
                       {fmtCurrency(getFinalPrice(b), locale)}
                     </span>
                   </li>
@@ -304,8 +304,8 @@ export default async function DashboardPage() {
       <SparklineSection data={sparkMonths} />
 
       {/* Recent bookings table */}
-      <div className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
-        <div className="p-8 border-b border-white/10 flex justify-between items-center">
+      <div className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
+        <div className="p-8 border-b border-line flex justify-between items-center">
           <div>
             <h3 className="text-xl font-bold text-text-main">{t('recentTitle')}</h3>
             <p className="text-sm text-text-muted">{t('recentSubtitle')}</p>
@@ -331,7 +331,7 @@ export default async function DashboardPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
-              <thead className="bg-white/5">
+              <thead className="bg-wash">
                 <tr>
                   <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableCode')}</th>
                   <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableGuest')}</th>
@@ -341,7 +341,7 @@ export default async function DashboardPage() {
                   <th className="px-8 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('tableAction')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/10">
+              <tbody className="divide-y divide-line">
                 {recentBookings.map((res) => {
                   const badge = bookingStatusBadge(res.status)
                   const s = {
@@ -349,13 +349,13 @@ export default async function DashboardPage() {
                     cls: badge.cls,
                   }
                   return (
-                    <tr key={res.id} className="hover:bg-white/5 transition-colors">
+                    <tr key={res.id} className="hover:bg-wash transition-colors">
                       <td className="px-8 py-4 font-bold text-text-main text-sm">
                         {res.confirmationCode}
                       </td>
                       <td className="px-8 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center font-bold text-text-main text-xs">
+                          <div className="w-8 h-8 rounded-full bg-wash flex items-center justify-center font-bold text-text-main text-xs">
                             {initials(res.guestName)}
                           </div>
                           <span className="text-sm font-medium">{res.guestName}</span>
@@ -371,7 +371,8 @@ export default async function DashboardPage() {
                       <td className="px-8 py-4">
                         <Link
                           href={`/dashboard/reservations?search=${res.confirmationCode}`}
-                          className="p-2 hover:bg-white/5 rounded-lg transition-all inline-block"
+                          aria-label={t('viewBooking')}
+                          className="p-2 hover:bg-wash rounded-lg transition-all inline-block"
                         >
                           <span className="material-symbols-outlined text-text-muted">more_horiz</span>
                         </Link>

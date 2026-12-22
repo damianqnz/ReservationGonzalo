@@ -64,7 +64,7 @@ export default async function PropertyAccessPage({ params }: PageProps) {
       </div>
 
       {/* Form */}
-      <div className="bg-surface rounded-xl shadow-sm border border-white/10 p-8">
+      <div className="bg-surface rounded-xl shadow-sm border border-line p-8">
         <AccessForm property={accessData} />
       </div>
     </div>

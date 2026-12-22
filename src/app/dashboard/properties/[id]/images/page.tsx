@@ -65,8 +65,9 @@ export default async function PropertyImagesPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href="/dashboard/properties"
-          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
+          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
+          aria-label={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
@@ -89,14 +90,14 @@ export default async function PropertyImagesPage({ params }: Props) {
 
       {/* Rooms section (if property has rooms) */}
       {property.hasRooms && property.rooms.length > 0 && (
-        <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
           <h3 className="text-base font-bold text-text-main mb-4">{t('imagesRoomsTitle')}</h3>
           <div className="space-y-2">
             {property.rooms.map((room) => (
               <Link
                 key={room.id}
                 href={`/dashboard/properties/${property.id}/rooms/${room.id}/images`}
-                className="flex items-center justify-between px-4 py-3 rounded-xl border border-white/10 hover:border-primary/30 hover:bg-white/5 transition-all group"
+                className="flex items-center justify-between px-4 py-3 rounded-xl border border-line hover:border-primary/30 hover:bg-wash transition-all group"
               >
                 <div className="flex items-center gap-3">
                   <span className="material-symbols-outlined text-text-muted text-lg">bed</span>

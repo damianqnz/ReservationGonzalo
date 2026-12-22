@@ -18,7 +18,7 @@ export default function SparklineSection({ data }: Props) {
   const hasData = data.some((d) => d.bookings > 0)
 
   return (
-    <div className="bg-surface rounded-lg shadow-sm border border-white/10 p-6">
+    <div className="bg-surface rounded-lg shadow-sm border border-line p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-bold text-text-main">{t('quickAnalyticsTitle')}</h3>
@@ -38,7 +38,7 @@ export default function SparklineSection({ data }: Props) {
           <BarChart data={data} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
             <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
             <Tooltip
-              cursor={{ fill: 'color-mix(in oklab, #f3eadb 8%, transparent)' }}
+              cursor={{ fill: 'var(--color-chart-cursor)' }}
               formatter={(v) => [v, t('sparkTooltipBookings')]}
               labelFormatter={(l) => `${l}`}
             />
@@ -46,7 +46,7 @@ export default function SparklineSection({ data }: Props) {
               {data.map((_, idx) => (
                 <Cell
                   key={idx}
-                  fill={idx === data.length - 1 ? 'var(--color-primary)' : 'color-mix(in oklab, #d0703a 35%, #131209)'}
+                  fill={idx === data.length - 1 ? 'var(--color-primary)' : 'var(--color-chart-primary-soft)'}
                 />
               ))}
             </Bar>

@@ -11,6 +11,12 @@ import {
 } from 'date-fns'
 import { enUS, es as esLocale, pt } from 'date-fns/locale'
 import { useLocale, useTranslations } from 'next-intl'
+import {
+  BLOCK_REASON_CODES,
+  encodeBlockReason,
+  formatBlockReason,
+  type BlockReasonCode,
+} from '@/domains/calendar/lib/blockReasons'
 import type {
   CalendarBooking, CalendarBlockedDate, CalendarProperty, CalendarRoom,
 } from '@/app/dashboard/calendar/page'
@@ -38,26 +44,6 @@ const STATUS_KEY: Record<string, 'confirmed' | 'pending' | 'cancelled'> = {
   CONFIRMED: 'confirmed',
   PENDING:   'pending',
   CANCELLED: 'cancelled',
-}
-
-const REASON_LIST: { value: 'personal' | 'maintenance' | 'external' | 'other' }[] = [
-  { value: 'personal' },
-  { value: 'maintenance' },
-  { value: 'external' },
-  { value: 'other' },
-]
-
-const STORED_REASON: Record<'personal' | 'maintenance' | 'external' | 'other', string> = {
-  personal: 'Uso pessoal',
-  maintenance: 'Manutenção',
-  external: 'Reserva externa (Airbnb/Booking)',
-  other: 'Outro',
-}
-
-function localizeReason(reason: string | null, translate: (key: string) => string): string {
-  const found = (Object.entries(STORED_REASON) as [keyof typeof STORED_REASON, string][]).find(([, stored]) => stored === reason)
-  if (found) return translate(`reasons.${found[0]}`)
-  return reason ?? ''
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -133,13 +119,13 @@ function BookingModal({ booking, onClose }: { booking: CalendarBooking; onClose:
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
-          <div className="bg-white/5 rounded-xl p-3">
+          <div className="bg-wash rounded-xl p-3">
             <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-0.5">{t('modal.checkIn')}</p>
             <p className="font-semibold text-text-main">
               {format(new Date(booking.checkIn + 'T00:00:00'), 'dd MMM yyyy', { locale: dfLocale })}
             </p>
           </div>
-          <div className="bg-white/5 rounded-xl p-3">
+          <div className="bg-wash rounded-xl p-3">
             <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-0.5">{t('modal.checkOut')}</p>
             <p className="font-semibold text-text-main">
               {format(new Date(booking.checkOut + 'T00:00:00'), 'dd MMM yyyy', { locale: dfLocale })}
@@ -175,7 +161,7 @@ function BookingModal({ booking, onClose }: { booking: CalendarBooking; onClose:
 
         <button
           onClick={onClose}
-          className="w-full py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors"
+          className="w-full py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
         >
           {tCommon('close')}
         </button>
@@ -209,7 +195,7 @@ function BlockRangeModal({
   const [editEnd,    setEditEnd]    = useState(end)
   const [propId,     setPropId]     = useState(propertyIdFilter || properties[0]?.id || '')
   const [roomId,     setRoomId]     = useState(roomIdFilter)
-  const [reasonKey,  setReasonKey]  = useState('personal')
+  const [reasonKey,  setReasonKey]  = useState<BlockReasonCode>('owner_use')
   const [notes,      setNotes]      = useState('')
   const [loading,    setLoading]    = useState(false)
 
@@ -235,9 +221,7 @@ function BlockRangeModal({
     }
     setLoading(true)
 
-    const reason = reasonKey === 'other'
-      ? (notes.trim() || STORED_REASON.other)
-      : STORED_REASON[reasonKey as keyof typeof STORED_REASON]
+    const reason = encodeBlockReason(reasonKey, notes)
 
     const blockPromise = async () => {
       const res = await fetch('/api/calendar/block', {
@@ -284,7 +268,7 @@ function BlockRangeModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <div>
             <h3 className="text-lg font-bold text-text-main">{t('blockModal.title')}</h3>
             {count > 0 && (
@@ -295,7 +279,8 @@ function BlockRangeModal({
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors"
+            aria-label={tCommon('close')}
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -305,10 +290,10 @@ function BlockRangeModal({
           {/* Date range (editable — useful on mobile) */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
+              <label htmlFor="calendarclient-1" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.startLabel')}
               </label>
-              <input
+              <input id="calendarclient-1"
                 type="date"
                 value={editStart}
                 onChange={(e) => setEditStart(e.target.value)}
@@ -316,10 +301,10 @@ function BlockRangeModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
+              <label htmlFor="calendarclient-2" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.endLabel')}
               </label>
-              <input
+              <input id="calendarclient-2"
                 type="date"
                 min={editStart}
                 value={editEnd}
@@ -332,10 +317,10 @@ function BlockRangeModal({
           {/* Property select */}
           {properties.length > 1 && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
+              <label htmlFor="calendarclient-3" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.propertyLabel')}
               </label>
-              <select
+              <select id="calendarclient-3"
                 value={propId}
                 onChange={(e) => { setPropId(e.target.value); setRoomId('') }}
                 className={selectCls}
@@ -351,10 +336,10 @@ function BlockRangeModal({
           {/* Room select — only if current property has rooms and rooms are loaded */}
           {selectedProp?.hasRooms && rooms.length > 0 && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
+              <label htmlFor="calendarclient-4" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.roomLabel')}
               </label>
-              <select
+              <select id="calendarclient-4"
                 value={roomId}
                 onChange={(e) => setRoomId(e.target.value)}
                 className={selectCls}
@@ -369,16 +354,16 @@ function BlockRangeModal({
 
           {/* Reason */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
+            <label htmlFor="calendarclient-5" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
               {t('blockModal.reasonLabel')}
             </label>
-            <select
+            <select id="calendarclient-5"
               value={reasonKey}
-              onChange={(e) => setReasonKey(e.target.value)}
+              onChange={(e) => setReasonKey(e.target.value as BlockReasonCode)}
               className={selectCls}
             >
-              {REASON_LIST.map((r) => (
-                <option key={r.value} value={r.value}>{t(`reasons.${r.value}`)}</option>
+              {BLOCK_REASON_CODES.map((code) => (
+                <option key={code} value={code}>{t(`reasons.${code}`)}</option>
               ))}
             </select>
           </div>
@@ -386,10 +371,10 @@ function BlockRangeModal({
           {/* Notes — only if "Outro" */}
           {reasonKey === 'other' && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
+              <label htmlFor="calendarclient-6" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.notesLabel')}
               </label>
-              <textarea
+              <textarea id="calendarclient-6"
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -401,10 +386,10 @@ function BlockRangeModal({
 
         </div>
 
-        <div className="flex gap-3 px-6 py-4 border-t border-white/10">
+        <div className="flex gap-3 px-6 py-4 border-t border-line">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors"
+            className="flex-1 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
           >
             {tCommon('cancel')}
           </button>
@@ -484,27 +469,27 @@ function UnblockDayModal({
               {fmtDate(blocked.date, locale, dfLocale)}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-wash flex items-center justify-center">
             <span className="material-symbols-outlined text-text-muted">lock</span>
           </div>
         </div>
 
-        <div className="bg-white/5 rounded-xl px-4 py-3 space-y-1">
+        <div className="bg-wash rounded-xl px-4 py-3 space-y-1">
           <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{t('unblockModal.reasonLabel')}</p>
-          <p className="text-sm text-text-main">{blocked.reason || '—'}</p>
+          <p className="text-sm text-text-main">{formatBlockReason(blocked.reason, t) || '—'}</p>
         </div>
 
         <div className="flex gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-white/10 text-sm font-semibold text-text-main hover:bg-white/5 transition-colors"
+            className="flex-1 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
           >
             {tCommon('cancel')}
           </button>
           <button
             onClick={handleUnblock}
             disabled={loading}
-            className="flex-1 py-2.5 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="flex-1 py-2.5 rounded-xl bg-red-600 text-text-main text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             {loading
               ? '…'
@@ -549,9 +534,9 @@ function MonthGrid({
   const effectiveEnd = rangeEnd ?? rangeHover
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
       {/* Day headers */}
-      <div className="grid grid-cols-7 bg-white/5 border-b border-white/10">
+      <div className="grid grid-cols-7 bg-wash border-b border-line">
         {dayLabels.map((label) => (
           <div key={label} className="py-3 text-center text-[11px] font-bold text-text-muted uppercase tracking-wider">
             {label}
@@ -573,8 +558,8 @@ function MonthGrid({
           let cellBg = ''
           if (isEndpoint)      cellBg = 'bg-primary/20'
           else if (isInRange)  cellBg = 'bg-primary/10'
-          else if (blocked)    cellBg = 'bg-white/5'
-          else if (!inMonth)   cellBg = 'bg-white/5'
+          else if (blocked)    cellBg = 'bg-wash'
+          else if (!inMonth)   cellBg = 'bg-wash'
 
           const cursorCls = selecting ? 'cursor-crosshair' : 'cursor-pointer'
 
@@ -589,9 +574,9 @@ function MonthGrid({
               key={dateStr}
               onClick={() => onDayClick(dateStr, blocked)}
               onMouseEnter={() => onDayHover(dateStr)}
-              className={`min-h-[100px] p-1.5 border-r border-b border-white/10 transition-colors group
+              className={`min-h-[100px] p-1.5 border-r border-b border-line transition-colors group
                 ${cellBg}
-                ${!isEndpoint && !isInRange && !blocked && inMonth ? 'hover:bg-white/5' : ''}
+                ${!isEndpoint && !isInRange && !blocked && inMonth ? 'hover:bg-wash' : ''}
                 ${cursorCls}
               `}
             >
@@ -602,7 +587,7 @@ function MonthGrid({
                 {blocked && !isEndpoint && (
                   <span
                     className="material-symbols-outlined text-sm text-text-muted"
-                    title={blocked.reason ? localizeReason(blocked.reason, t) : t('blocked')}
+                    title={blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
                   >
                     lock
                   </span>
@@ -615,8 +600,8 @@ function MonthGrid({
               </div>
 
               {blocked && !isEndpoint && !isInRange && (
-                <div className="mb-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-text-muted bg-white/10 truncate">
-                  {blocked.reason ? localizeReason(blocked.reason, t) : t('blocked')}
+                <div className="mb-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-text-muted bg-wash-strong truncate">
+                  {blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
                 </div>
               )}
 
@@ -679,8 +664,8 @@ function WeekGrid({
   const effectiveEnd = rangeEnd ?? rangeHover
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm overflow-hidden">
-      <div className="grid grid-cols-7 bg-white/5 border-b border-white/10">
+    <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
+      <div className="grid grid-cols-7 bg-wash border-b border-line">
         {days.map((day) => {
           const today = isToday(day)
           return (
@@ -695,7 +680,7 @@ function WeekGrid({
           )
         })}
       </div>
-      <div className="grid grid-cols-7 divide-x divide-white/10" onMouseLeave={onGridLeave}>
+      <div className="grid grid-cols-7 divide-x divide-line" onMouseLeave={onGridLeave}>
         {days.map((day) => {
           const dateStr  = format(day, 'yyyy-MM-dd')
           const today    = isToday(day)
@@ -707,7 +692,7 @@ function WeekGrid({
           let cellBg = ''
           if (isEndpoint)     cellBg = 'bg-primary/20'
           else if (isInRange) cellBg = 'bg-primary/10'
-          else if (blocked)   cellBg = 'bg-white/5'
+          else if (blocked)   cellBg = 'bg-wash'
           else if (today)     cellBg = 'bg-surface/3'
 
           return (
@@ -717,14 +702,14 @@ function WeekGrid({
               onMouseEnter={() => onDayHover(dateStr)}
               className={`min-h-[180px] p-2 space-y-1.5 transition-colors
                 ${cellBg}
-                ${!isEndpoint && !isInRange && !blocked ? 'hover:bg-white/5' : ''}
+                ${!isEndpoint && !isInRange && !blocked ? 'hover:bg-wash' : ''}
                 ${cursorCls}
               `}
             >
               {blocked && !isEndpoint && !isInRange && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-text-muted bg-white/10 flex items-center gap-1">
+                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-text-muted bg-wash-strong flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm">lock</span>
-                  {blocked.reason ? localizeReason(blocked.reason, t) : t('blocked')}
+                  {blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
                 </div>
               )}
               {isEndpoint && (
@@ -786,12 +771,12 @@ function DayView({
   const displayDate = format(day, datePattern(locale, 'EEEE, d MMMM yyyy', "EEEE, d 'de' MMMM yyyy"), { locale: dfLocale })
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-4">
+    <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-bold text-text-main capitalize">{displayDate}</h3>
         <button
           onClick={() => onDayClick(dateStr, blocked)}
-          className="text-xs font-semibold text-text-muted border border-white/10 rounded-lg px-3 py-1.5 hover:bg-white/5 transition-colors flex items-center gap-1"
+          className="text-xs font-semibold text-text-muted border border-line rounded-lg px-3 py-1.5 hover:bg-wash transition-colors flex items-center gap-1"
         >
           <span className="material-symbols-outlined text-sm">
             {blocked ? 'lock_open' : 'lock'}
@@ -801,9 +786,9 @@ function DayView({
       </div>
 
       {blocked && (
-        <div className="bg-white/5 rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm">
+        <div className="bg-wash rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm">
           <span className="material-symbols-outlined text-sm">lock</span>
-          {t('blockedLabel', { reason: blocked.reason ? localizeReason(blocked.reason, t) : '—' })}
+          {t('blockedLabel', { reason: blocked.reason ? formatBlockReason(blocked.reason, t) : '—' })}
         </div>
       )}
 
@@ -846,8 +831,8 @@ function DayView({
 
 // ─── Shared input classes ─────────────────────────────────────────────────────
 
-const inputCls  = 'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
-const selectCls = 'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
+const inputCls  = 'w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+const selectCls = 'w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -1001,7 +986,7 @@ export default function CalendarClient({
             {selecting ? (
               <button
                 onClick={clearSelection}
-                className="flex items-center gap-1.5 text-xs font-semibold text-text-main border border-white/10 rounded-lg px-3 py-2 hover:bg-white/5 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-semibold text-text-main border border-line rounded-lg px-3 py-2 hover:bg-wash transition-colors"
               >
                 <span className="material-symbols-outlined text-sm">close</span>
                 {t('clearSelection')}
@@ -1035,6 +1020,7 @@ export default function CalendarClient({
               onClick={clearSelection}
               className="p-1 rounded-lg text-primary/60 hover:text-primary hover:bg-primary/10 transition-colors"
               title={t('cancelSelection')}
+              aria-label={t('cancelSelection')}
             >
               <span className="material-symbols-outlined text-base">close</span>
             </button>
@@ -1042,16 +1028,16 @@ export default function CalendarClient({
         )}
 
         {/* Controls */}
-        <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-4 flex flex-wrap items-center gap-4">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 flex flex-wrap items-center gap-4">
           {/* Navigation */}
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate('prev')} className="p-2 rounded-lg hover:bg-white/5 transition-colors">
+            <button onClick={() => navigate('prev')} className="p-2 rounded-lg hover:bg-wash transition-colors">
               <span className="material-symbols-outlined text-lg text-text-muted">chevron_left</span>
             </button>
             <span className="text-sm font-bold text-text-main capitalize min-w-[160px] text-center">
               {focusLabel}
             </span>
-            <button onClick={() => navigate('next')} className="p-2 rounded-lg hover:bg-white/5 transition-colors">
+            <button onClick={() => navigate('next')} className="p-2 rounded-lg hover:bg-wash transition-colors">
               <span className="material-symbols-outlined text-lg text-text-muted">chevron_right</span>
             </button>
           </div>
@@ -1063,19 +1049,19 @@ export default function CalendarClient({
               setFocusDate(today)
               router.push(buildUrl({ month: format(today, 'yyyy-MM') }))
             }}
-            className="text-xs font-semibold text-text-main border border-white/10 rounded-lg px-3 py-1.5 hover:bg-white/5 transition-colors"
+            className="text-xs font-semibold text-text-main border border-line rounded-lg px-3 py-1.5 hover:bg-wash transition-colors"
           >
             {t('today')}
           </button>
 
           {/* View selector */}
-          <div className="flex rounded-lg border border-white/10 overflow-hidden">
+          <div className="flex rounded-lg border border-line overflow-hidden">
             {(['month', 'week', 'day'] as ViewMode[]).map((v) => (
               <button
                 key={v}
                 onClick={() => { setView(v); clearSelection() }}
                 className={`px-3 py-1.5 text-xs font-semibold transition-colors
-                  ${view === v ? 'bg-primary text-background' : 'text-text-main hover:bg-white/5'}`}
+                  ${view === v ? 'bg-primary text-background' : 'text-text-main hover:bg-wash'}`}
               >
                 {{ month: t('viewMonth'), week: t('viewWeek'), day: t('viewDay') }[v]}
               </button>
@@ -1089,7 +1075,7 @@ export default function CalendarClient({
             <select
               value={propertyIdFilter}
               onChange={handlePropertyChange}
-              className="text-xs font-medium border border-white/10 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
+              className="text-xs font-medium border border-line rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
             >
               <option value="">{t('allProperties')}</option>
               {properties.map((p) => (
@@ -1103,7 +1089,7 @@ export default function CalendarClient({
             <select
               value={roomIdFilter}
               onChange={handleRoomChange}
-              className="text-xs font-medium border border-white/10 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
+              className="text-xs font-medium border border-line rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
             >
               <option value="">{t('allRooms')}</option>
               {rooms.map((r) => (
@@ -1124,7 +1110,7 @@ export default function CalendarClient({
               <span className="w-2.5 h-2.5 rounded-sm bg-red-300" />{t('legendCancelled')}
             </span>
             <span className="flex items-center gap-1.5 text-xs text-text-muted">
-              <span className="w-2.5 h-2.5 rounded-sm bg-white/20" />{t('legendBlocked')}
+              <span className="w-2.5 h-2.5 rounded-sm bg-wash-strong" />{t('legendBlocked')}
             </span>
             {(rangeStart ?? selecting) && (
               <span className="flex items-center gap-1.5 text-xs text-primary font-semibold">
@@ -1136,7 +1122,7 @@ export default function CalendarClient({
 
         {/* Empty state */}
         {properties.length === 0 ? (
-          <div className="bg-surface rounded-2xl border border-white/10 p-16 text-center">
+          <div className="bg-surface rounded-2xl border border-line p-16 text-center">
             <span className="material-symbols-outlined text-4xl text-text-muted">calendar_today</span>
             <p className="text-text-muted mt-2 font-medium">{t('empty')}</p>
           </div>

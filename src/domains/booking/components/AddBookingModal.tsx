@@ -227,15 +227,16 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[560px] flex flex-col max-h-[90vh]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
           <h2 className="text-lg font-extrabold text-text-main tracking-tight flex items-center gap-2">
             <Plus size={18} className="text-primary" />
             {t('addModal.title')}
           </h2>
           <button
             onClick={onClose}
+            aria-label={tCommon('close')}
             disabled={loading}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors disabled:opacity-40"
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors disabled:opacity-40"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -506,7 +507,7 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 
               {/* Total */}
               {nights > 0 && (
-                <div className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 flex items-center justify-between">
+                <div className="bg-wash border border-line rounded-xl px-4 py-3 flex items-center justify-between">
                   <span className="text-sm font-semibold text-text-main">{t('addModal.totalCalculated')}</span>
                   <span className="text-base font-extrabold text-text-main">
                     {fmtCurrency(total, locale)}
@@ -532,12 +533,12 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-white/10 gap-3 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-line gap-3 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-5 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 transition-colors disabled:opacity-40"
+            className="px-5 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash transition-colors disabled:opacity-40"
           >
             {tCommon('cancel')}
           </button>
@@ -569,10 +570,10 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+  'w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
 const selectCls =
-  'w-full border border-white/10 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
+  'w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
@@ -590,7 +591,7 @@ function Section({
 }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-muted flex items-center gap-1.5 border-b border-white/10 pb-2">
+      <h3 className="text-xs font-extrabold uppercase tracking-widest text-text-muted flex items-center gap-1.5 border-b border-line pb-2">
         <span className="material-symbols-outlined text-primary text-base">{icon}</span>
         {title}
       </h3>

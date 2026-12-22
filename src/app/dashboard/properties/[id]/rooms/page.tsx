@@ -88,8 +88,9 @@ export default async function PropertyRoomsPage({ params }: Props) {
         <div className="flex items-center gap-4">
           <Link
             href="/dashboard/properties"
-            className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
+            className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
             title={tCommon('back')}
+            aria-label={tCommon('back')}
           >
             <span className="material-symbols-outlined text-lg">arrow_back</span>
           </Link>
@@ -116,7 +117,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
 
       {/* Empty state */}
       {property.rooms.length === 0 ? (
-        <div className="bg-surface rounded-xl border border-white/10 p-16 text-center">
+        <div className="bg-surface rounded-xl border border-line p-16 text-center">
           <span className="material-symbols-outlined text-4xl text-text-muted">bed</span>
           <p className="text-text-muted mt-2 font-medium">{t('emptyTitle')}</p>
           <p className="text-sm text-text-muted mt-1">
@@ -136,10 +137,10 @@ export default async function PropertyRoomsPage({ params }: Props) {
             return (
               <div
                 key={room.id}
-                className="bg-surface rounded-2xl border border-white/10 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+                className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
               >
                 {/* Cover image */}
-                <div className="h-40 bg-white/5 relative overflow-hidden">
+                <div className="h-40 bg-wash relative overflow-hidden">
                   {resolvedUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -173,15 +174,15 @@ export default async function PropertyRoomsPage({ params }: Props) {
 
                   {/* Stats */}
                   <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="bg-white/5 rounded-xl p-2">
+                    <div className="bg-wash rounded-xl p-2">
                       <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statBookings')}</p>
                       <p className="text-sm font-bold text-text-main mt-0.5">{activeBookings}</p>
                     </div>
-                    <div className="bg-white/5 rounded-xl p-2">
+                    <div className="bg-wash rounded-xl p-2">
                       <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statNight')}</p>
                       <p className="text-sm font-bold text-text-main mt-0.5">{fmtCurrency(room.pricePerNight, locale)}</p>
                     </div>
-                    <div className="bg-white/5 rounded-xl p-2">
+                    <div className="bg-wash rounded-xl p-2">
                       <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statGuests')}</p>
                       <p className="text-sm font-bold text-text-main mt-0.5">{t('upToGuests', { count: room.maxGuests })}</p>
                     </div>
@@ -204,10 +205,10 @@ export default async function PropertyRoomsPage({ params }: Props) {
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-3 border-t border-white/10 flex items-center gap-2 mt-auto">
+                  <div className="pt-3 border-t border-line flex items-center gap-2 mt-auto">
                     <Link
                       href={`/dashboard/properties/${id}/rooms/${room.id}/images`}
-                      className="flex-1 text-center text-xs font-bold text-text-main border border-white/10 rounded-lg py-2 hover:bg-white/5 transition-colors flex items-center justify-center gap-1"
+                      className="flex-1 text-center text-xs font-bold text-text-main border border-line rounded-lg py-2 hover:bg-wash transition-colors flex items-center justify-center gap-1"
                     >
                       <span className="material-symbols-outlined text-sm">photo_library</span>
                       {t('imagesButton')}

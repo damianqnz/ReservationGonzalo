@@ -89,4 +89,22 @@ describe('emailService amounts use the final price (T4b)', () => {
     await sendNewBookingNotificationToOwner({ ...discounted, discountAmount: null }, 'en')
     expect(renderedText()).toContain(euro(200))
   })
+
+  it('guest confirmation lists the discount line between the items and the total', async () => {
+    await sendBookingConfirmationToGuest(discounted, 'en')
+    const text = renderedText()
+    const discountAt = text.indexOf(`bookingConfirmation.discount(${euro(40)})`)
+    const totalAt = text.indexOf('bookingConfirmation.total(')
+    expect(discountAt).toBeGreaterThan(-1)
+    expect(discountAt).toBeLessThan(totalAt)
+  })
+
+  it('guest confirmation has no discount line without a discount', async () => {
+    await sendBookingConfirmationToGuest({ ...discounted, discountAmount: null }, 'en')
+    expect(renderedText()).not.toContain('bookingConfirmation.discount(')
+    await sendBookingConfirmationToGuest({ ...discounted, discountAmount: 0 }, 'en')
+    const { react } = send.mock.calls[1][0] as { react: React.ReactElement<Record<string, unknown>> }
+    const template = react.type as (props: Record<string, unknown>) => unknown
+    expect(JSON.stringify(template(react.props))).not.toContain('bookingConfirmation.discount(')
+  })
 })

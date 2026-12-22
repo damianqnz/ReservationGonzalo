@@ -23,7 +23,7 @@ export default function PaginationLinks({ page, totalPages, total, params = {} }
     return `?${sp.toString()}`
   }
 
-  const linkClass = 'px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5 font-medium'
+  const linkClass = 'px-3 py-1.5 border border-line rounded-lg hover:bg-wash font-medium'
   return (
     <nav className="flex items-center justify-between text-sm py-4" aria-label={t('table.pagination', { page, totalPages, total })}>
       <p className="text-text-muted">{t('table.pagination', { page, totalPages, total })}</p>

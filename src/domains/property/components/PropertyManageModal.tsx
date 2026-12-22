@@ -91,7 +91,7 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[520px]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('label')}</p>
             <h2 className="text-lg font-extrabold text-text-main tracking-tight truncate max-w-[360px]">
@@ -100,7 +100,8 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors"
+            aria-label={tCommon('close')}
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -112,7 +113,7 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
             <button
               key={action.href}
               onClick={() => navigate(action.href)}
-              className="flex flex-col items-center gap-2 p-5 rounded-xl border border-white/10 hover:bg-white/5 hover:border-white/10 transition-colors text-center cursor-pointer"
+              className="flex flex-col items-center gap-2 p-5 rounded-xl border border-line hover:bg-wash hover:border-line transition-colors text-center cursor-pointer"
             >
               <span className="material-symbols-outlined text-3xl text-text-main">
                 {action.icon}
@@ -124,7 +125,7 @@ export default function PropertyManageModal({ property, isOpen, onClose }: Props
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-white/10 flex justify-end">
+        <div className="px-6 py-4 border-t border-line flex justify-end">
           <button
             onClick={onClose}
             className="px-6 py-2 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"

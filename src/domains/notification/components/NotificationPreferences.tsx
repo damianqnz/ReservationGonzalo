@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { X, Settings } from 'lucide-react'
 import PushSubscribeButton from './PushSubscribeButton'
 import { useTranslations } from 'next-intl'
+import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -25,42 +26,6 @@ const PREF_KEYS: PrefKey[] = [
   'newReviews',
   'systemAlerts',
 ]
-
-// ─── Toggle row ───────────────────────────────────────────────────────────────
-
-function Toggle({
-  label,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: string
-  checked: boolean
-  onChange: (v: boolean) => void
-  disabled: boolean
-}) {
-  return (
-    <label className="flex items-center justify-between py-2.5 cursor-pointer select-none">
-      <span className="text-sm text-text-main">{label}</span>
-      <button
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 ${
-          checked ? 'bg-primary' : 'bg-white/10'
-        }`}
-      >
-        <span
-          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface shadow transition-transform ${
-            checked ? 'translate-x-4.5' : 'translate-x-0.5'
-          }`}
-        />
-      </button>
-    </label>
-  )
-}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -141,7 +106,7 @@ export default function NotificationPreferences({ onClose }: Props) {
           <button
             onClick={onClose}
             aria-label={t('prefs.close')}
-            className="p-1 text-text-muted hover:text-text-main transition-colors rounded-lg hover:bg-white/5"
+            className="p-1 text-text-muted hover:text-text-main transition-colors rounded-lg hover:bg-wash"
           >
             <X size={18} />
           </button>
@@ -151,9 +116,9 @@ export default function NotificationPreferences({ onClose }: Props) {
         {error && (
           <p role="alert" className="mb-3 text-xs font-medium text-primary">{error}</p>
         )}
-        <div className="divide-y divide-white/10">
+        <div className="divide-y divide-line">
           {PREF_KEYS.map((key) => (
-            <Toggle
+            <ToggleSwitch
               key={key}
               label={t(`prefs.${key}`)}
               checked={prefs?.[key] ?? true}
@@ -164,7 +129,7 @@ export default function NotificationPreferences({ onClose }: Props) {
         </div>
 
         {/* Push notifications */}
-        <div className="mt-4 pt-4 border-t border-white/10">
+        <div className="mt-4 pt-4 border-t border-line">
           <p className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-3">
             {t('prefs.browserTitle')}
           </p>

@@ -18,26 +18,26 @@ const SOURCE_CONFIG: Record<string, { key: 'direct' | 'airbnb' | 'booking' | 'ma
   DIRECT:  { key: 'direct',  cls: 'bg-emerald-500/10 text-emerald-400' },
   AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-500/10 text-orange-400'  },
   BOOKING: { key: 'booking', cls: 'bg-blue-500/10 text-blue-400'      },
-  MANUAL:  { key: 'manual',  cls: 'bg-white/5 text-text-muted'   },
+  MANUAL:  { key: 'manual',  cls: 'bg-wash text-text-muted'   },
 }
 
 const ROOM_TYPE_CONFIG: Record<string, { key: 'entirePlace' | 'double' | 'single' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'; cls: string }> = {
   ENTIRE_PLACE:  { key: 'entirePlace', cls: 'bg-primary text-background'          },
-  DOUBLE:        { key: 'double',      cls: 'bg-white/5 text-text-main'       },
-  SINGLE:        { key: 'single',      cls: 'bg-white/5 text-text-main'       },
-  TWIN:          { key: 'twin',        cls: 'bg-white/5 text-text-main'       },
+  DOUBLE:        { key: 'double',      cls: 'bg-wash text-text-main'       },
+  SINGLE:        { key: 'single',      cls: 'bg-wash text-text-main'       },
+  TWIN:          { key: 'twin',        cls: 'bg-wash text-text-main'       },
   SUITE:         { key: 'suite',       cls: 'bg-purple-500/10 text-purple-400'      },
   JUNIOR_SUITE:  { key: 'juniorSuite', cls: 'bg-purple-500/10 text-purple-400'      },
-  FAMILY:        { key: 'family',      cls: 'bg-white/5 text-text-main'       },
-  STUDIO:        { key: 'studio',      cls: 'bg-white/5 text-text-main'       },
+  FAMILY:        { key: 'family',      cls: 'bg-wash text-text-main'       },
+  STUDIO:        { key: 'studio',      cls: 'bg-wash text-text-main'       },
 }
 
 const PROPERTY_TYPE_CONFIG: Record<string, { key: 'apartment' | 'house' | 'villa' | 'studio' | 'room'; cls: string }> = {
-  APARTMENT: { key: 'apartment', cls: 'bg-white/5 text-text-main' },
-  HOUSE:     { key: 'house',     cls: 'bg-white/5 text-text-main' },
-  VILLA:     { key: 'villa',     cls: 'bg-white/5 text-text-main' },
-  STUDIO:    { key: 'studio',    cls: 'bg-white/5 text-text-main' },
-  ROOM:      { key: 'room',      cls: 'bg-white/5 text-text-main' },
+  APARTMENT: { key: 'apartment', cls: 'bg-wash text-text-main' },
+  HOUSE:     { key: 'house',     cls: 'bg-wash text-text-main' },
+  VILLA:     { key: 'villa',     cls: 'bg-wash text-text-main' },
+  STUDIO:    { key: 'studio',    cls: 'bg-wash text-text-main' },
+  ROOM:      { key: 'room',      cls: 'bg-wash text-text-main' },
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -213,7 +213,7 @@ export default function ReservationsTable({
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-white/5">
+            <thead className="bg-wash">
               <tr>
                 <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thId')}</th>
                 <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thClient')}</th>
@@ -225,7 +225,7 @@ export default function ReservationsTable({
                 <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('table.thActions')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/10">
+            <tbody className="divide-y divide-line">
               {bookings.map((res) => {
                 const effectiveStatus = localStatuses[res.id] ?? res.status
                 const badge = bookingStatusBadge(effectiveStatus)
@@ -236,7 +236,7 @@ export default function ReservationsTable({
                 const sourceRaw = SOURCE_CONFIG[res.source]
                 const sourceCfg = sourceRaw
                   ? { label: sourceRaw.key === 'direct' ? t('table.sourceDirect') : tCommon(`source.${sourceRaw.key}`), cls: sourceRaw.cls }
-                  : { label: res.source, cls: 'bg-white/5 text-text-main' }
+                  : { label: res.source, cls: 'bg-wash text-text-main' }
                 const actions    = getActions({ ...res, status: effectiveStatus })
                 const todayArrival = res.status === 'CONFIRMED' && isToday(res.checkIn) && !res.checkedInAt
 
@@ -245,13 +245,13 @@ export default function ReservationsTable({
                 const roomRaw = res.room ? ROOM_TYPE_CONFIG[res.room.type] : undefined
                 const propRaw = !res.room ? PROPERTY_TYPE_CONFIG[res.property.type] : undefined
                 const unitType = res.room
-                  ? (roomRaw ? { label: t(`table.roomTypes.${roomRaw.key}`), cls: roomRaw.cls } : { label: res.room.type, cls: 'bg-white/5 text-text-main' })
-                  : (propRaw ? { label: t(`table.propertyTypes.${propRaw.key}`), cls: propRaw.cls } : { label: res.property.type, cls: 'bg-white/5 text-text-main' })
+                  ? (roomRaw ? { label: t(`table.roomTypes.${roomRaw.key}`), cls: roomRaw.cls } : { label: res.room.type, cls: 'bg-wash text-text-main' })
+                  : (propRaw ? { label: t(`table.propertyTypes.${propRaw.key}`), cls: propRaw.cls } : { label: res.property.type, cls: 'bg-wash text-text-main' })
 
                 return (
                   <tr
                     key={res.id}
-                    className={`hover:bg-white/5 transition-colors ${todayArrival ? 'border-l-4 border-primary' : ''}`}
+                    className={`hover:bg-wash transition-colors ${todayArrival ? 'border-l-4 border-primary' : ''}`}
                   >
                     {/* ID */}
                     <td className="px-5 py-4 font-mono font-bold text-text-main text-sm">
@@ -302,7 +302,7 @@ export default function ReservationsTable({
                         {/* Ver */}
                         <button
                           onClick={() => setDetailBooking(res)}
-                          className="p-1.5 hover:bg-white/5 rounded-lg text-text-muted hover:text-text-main transition-all"
+                          className="p-1.5 hover:bg-wash rounded-lg text-text-muted hover:text-text-main transition-all"
                           title={t('table.view')}
                         >
                           <span className="material-symbols-outlined text-lg">visibility</span>
@@ -328,7 +328,7 @@ export default function ReservationsTable({
                         {actions.checkout && (
                           <button
                             onClick={() => handleCheckOut(res)}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/5 text-text-main hover:bg-white/10 transition-all"
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-wash text-text-main hover:bg-wash-strong transition-all"
                             title={t('table.doCheckout')}
                           >
                             <span className="material-symbols-outlined text-sm">logout</span>
@@ -358,7 +358,7 @@ export default function ReservationsTable({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="px-8 py-4 border-t border-white/10 flex items-center justify-between text-sm">
+        <div className="px-8 py-4 border-t border-line flex items-center justify-between text-sm">
           <p className="text-text-muted">
             {t('table.pagination', { page, totalPages, total })}
           </p>
@@ -366,7 +366,7 @@ export default function ReservationsTable({
             {page > 1 && (
               <Link
                 href={paginationHref(page - 1)}
-                className="px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5 font-medium"
+                className="px-3 py-1.5 border border-line rounded-lg hover:bg-wash font-medium"
               >
                 {t('table.previous')}
               </Link>
@@ -374,7 +374,7 @@ export default function ReservationsTable({
             {page < totalPages && (
               <Link
                 href={paginationHref(page + 1)}
-                className="px-3 py-1.5 border border-white/10 rounded-lg hover:bg-white/5 font-medium"
+                className="px-3 py-1.5 border border-line rounded-lg hover:bg-wash font-medium"
               >
                 {t('table.next')}
               </Link>

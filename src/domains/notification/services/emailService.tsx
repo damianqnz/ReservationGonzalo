@@ -287,6 +287,11 @@ function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
                 {t('bookingConfirmation.securityDeposit', { amount: fmtCurrency(booking.securityDeposit, locale) })}
               </Text>
             )}
+            {(booking.discountAmount ?? 0) > 0 && (
+              <Text style={styles.textSmall}>
+                {t('bookingConfirmation.discount', { amount: fmtCurrency(booking.discountAmount ?? 0, locale) })}
+              </Text>
+            )}
             <Text style={{ ...styles.textSmall, fontWeight: 'bold', borderTop: '1px solid #eee', paddingTop: '8px', marginTop: '4px' }}>
               {t('bookingConfirmation.total', { total: fmtCurrency(getFinalPrice(booking), locale) })}
             </Text>

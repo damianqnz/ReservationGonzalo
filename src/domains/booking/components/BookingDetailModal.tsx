@@ -17,14 +17,14 @@ const PAYMENT_STATUS_CONFIG: Record<string, { key: 'unpaid' | 'partial' | 'paid'
   UNPAID:   { key: 'unpaid',   cls: 'bg-red-500/10 text-red-400'          },
   PARTIAL:  { key: 'partial',  cls: 'bg-amber-500/10 text-amber-400'      },
   PAID:     { key: 'paid',     cls: 'bg-emerald-500/10 text-emerald-400'  },
-  REFUNDED: { key: 'refunded', cls: 'bg-white/5 text-text-main'     },
+  REFUNDED: { key: 'refunded', cls: 'bg-wash text-text-main'     },
 }
 
 const SOURCE_CONFIG: Record<string, { key: 'direct' | 'airbnb' | 'booking' | 'manual'; cls: string }> = {
   DIRECT:  { key: 'direct',  cls: 'bg-emerald-500/10 text-emerald-400' },
   AIRBNB:  { key: 'airbnb',  cls: 'bg-orange-500/10 text-orange-400'  },
   BOOKING: { key: 'booking', cls: 'bg-blue-500/10 text-blue-400'      },
-  MANUAL:  { key: 'manual',  cls: 'bg-white/5 text-text-muted'   },
+  MANUAL:  { key: 'manual',  cls: 'bg-wash text-text-muted'   },
 }
 
 const ROOM_TYPE_KEY: Record<string, 'entirePlace' | 'double' | 'single' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'> = {
@@ -94,11 +94,11 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
   const paymentCfgRaw = PAYMENT_STATUS_CONFIG[b.paymentStatus]
   const paymentCfg = paymentCfgRaw
     ? { label: t(`detail.paymentStatus.${paymentCfgRaw.key}`), cls: paymentCfgRaw.cls }
-    : { label: b.paymentStatus, cls: 'bg-white/5 text-text-main' }
+    : { label: b.paymentStatus, cls: 'bg-wash text-text-main' }
   const sourceCfgRaw = SOURCE_CONFIG[b.source]
   const sourceCfg = sourceCfgRaw
     ? { label: t(`detail.sources.${sourceCfgRaw.key}`), cls: sourceCfgRaw.cls }
-    : { label: b.source, cls: 'bg-white/5 text-text-main' }
+    : { label: b.source, cls: 'bg-wash text-text-main' }
 
   const unitType = b.room ? b.room.type : b.property.type
   const unitLabel = ROOM_TYPE_KEY[unitType]
@@ -113,7 +113,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[480px] max-h-[90vh] overflow-y-auto">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('detail.labelReservation')}</p>
             <h2 className="text-lg font-extrabold text-text-main tracking-tight font-mono">
@@ -122,7 +122,8 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-white/5 transition-colors"
+            aria-label={tCommon('close')}
+            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -153,7 +154,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
             {b.room && <Row label={t('detail.type')} value={b.room.name} />}
             <div className="flex items-start gap-3 py-1.5">
               <span className="text-xs text-text-muted font-medium w-28 shrink-0 pt-0.5">{t('detail.category')}</span>
-              <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/5 text-text-main`}>
+              <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-wash text-text-main`}>
                 {unitLabel}
               </span>
             </div>
@@ -188,7 +189,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-white/10 flex justify-end">
+        <div className="px-6 py-4 border-t border-line flex justify-end">
           <button
             onClick={onClose}
             className="px-6 py-2 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-opacity"
@@ -207,7 +208,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div>
       <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted mb-2">{title}</p>
-      <div className="bg-white/5 rounded-xl px-4 py-1 divide-y divide-white/10">
+      <div className="bg-wash rounded-xl px-4 py-1 divide-y divide-line">
         {children}
       </div>
     </div>

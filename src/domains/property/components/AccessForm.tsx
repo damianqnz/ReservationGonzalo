@@ -110,7 +110,7 @@ export default function AccessForm({ property: initial }: Props) {
               {...field('wifiPassword')}
               type={showWifiPass ? 'text' : 'password'}
               placeholder="••••••••"
-              className="w-full border border-white/10 rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
+              className="w-full border border-line rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
             />
             <button
               type="button"
@@ -143,17 +143,17 @@ export default function AccessForm({ property: initial }: Props) {
             {...field('accessInstructions')}
             rows={4}
             placeholder={t('instructionsPlaceholder')}
-            className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+            className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
           />
         </div>
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-4 border-t border-white/10">
+      <div className="flex items-center justify-between pt-4 border-t border-line">
         <button
           type="button"
           onClick={() => router.push('/dashboard/properties')}
-          className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-white/5 rounded-lg transition-all"
+          className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-wash rounded-lg transition-all"
         >
           {tCommon('cancel')}
         </button>
@@ -184,7 +184,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+      className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
     />
   )
 }

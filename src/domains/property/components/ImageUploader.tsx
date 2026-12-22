@@ -235,7 +235,7 @@ export default function ImageUploader({
           className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
             dragActive
               ? 'border-primary bg-primary/5'
-              : 'border-white/10 hover:border-primary/40 hover:bg-white/5'
+              : 'border-line hover:border-primary/40 hover:bg-wash'
           }`}
           onClick={() => fileInputRef.current?.click()}
           onDragOver={(e) => {
@@ -305,11 +305,11 @@ export default function ImageUploader({
                   className={`group relative rounded-xl overflow-hidden border-2 transition-all ${
                     img.isCover
                       ? 'border-primary'
-                      : 'border-transparent hover:border-white/10'
+                      : 'border-transparent hover:border-line'
                   } ${dragIndex === index ? 'opacity-50' : ''}`}
                 >
                   {/* Image */}
-                  <div className="aspect-[4/3] bg-white/5 cursor-grab active:cursor-grabbing">
+                  <div className="aspect-[4/3] bg-wash cursor-grab active:cursor-grabbing">
                     {img.url ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -343,7 +343,7 @@ export default function ImageUploader({
                       <button
                         onClick={() => handleSetCover(img)}
                         title={t('setCover')}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1"
+                        className="opacity-0 group-hover:opacity-100 transition-opacity bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-wash flex items-center gap-1"
                       >
                         <Star size={10} />
                         {t('cover')}
@@ -352,18 +352,18 @@ export default function ImageUploader({
                     <button
                       onClick={() => handleDelete(img)}
                       title={t('deleteImage')}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto bg-red-600 text-white p-1.5 rounded-lg hover:bg-red-700"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto bg-red-600 text-text-main p-1.5 rounded-lg hover:bg-red-700"
                     >
                       <X size={12} />
                     </button>
                   </div>
 
                   {/* Category selector */}
-                  <div className="px-2 py-1.5 bg-surface border-t border-white/10">
+                  <div className="px-2 py-1.5 bg-surface border-t border-line">
                     <select
                       value={img.category ?? 'OUTRO'}
                       onChange={(e) => handleCategoryChange(img, e.target.value as ImageCategory)}
-                      className="w-full text-[11px] text-text-main bg-white/5 border border-white/10 rounded px-1.5 py-1 focus:ring-primary focus:border-primary outline-none cursor-pointer"
+                      className="w-full text-[11px] text-text-main bg-wash border border-line rounded px-1.5 py-1 focus:ring-primary focus:border-primary outline-none cursor-pointer"
                       title={t('imageCategory')}
                     >
                       {Object.entries(IMAGE_CATEGORIES)

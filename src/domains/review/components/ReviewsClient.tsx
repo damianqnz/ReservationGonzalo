@@ -35,10 +35,10 @@ interface ReviewsClientProps {
 }
 
 const SOURCE_COLORS: Record<string, string> = {
-  WEBSITE: 'bg-white/5 text-text-main border-white/10',
+  WEBSITE: 'bg-wash text-text-main border-line',
   AIRBNB: 'bg-orange-500/10 text-orange-400 border-orange-500/30',
   BOOKING: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-  MANUAL: 'bg-white/5 text-text-main border-white/10',
+  MANUAL: 'bg-wash text-text-main border-line',
 }
 
 const SOURCE_KEY: Record<string, 'website' | 'airbnb' | 'booking' | 'manual'> = {
@@ -197,7 +197,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
       </div>
 
       {/* Actions Row (Filters) */}
-      <div className="bg-surface p-4 rounded-xl shadow-sm border border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-surface p-4 rounded-xl shadow-sm border border-line flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           {(['all', 'pending', 'approved', 'rejected'] as const).map((s) => (
             <button
@@ -206,7 +206,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
               className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
                 filterStatus === s 
                 ? 'bg-primary text-background' 
-                : 'bg-white/5 text-text-main hover:bg-white/10'
+                : 'bg-wash text-text-main hover:bg-wash-strong'
               }`}
             >
               {s === 'all' ? t('filterAll') : s === 'pending' ? t('filterPending') : s === 'approved' ? t('filterApproved') : t('filterRejected')}
@@ -219,7 +219,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
             <select 
               value={filterProperty}
               onChange={(e) => applyFilter({ propertyId: e.target.value })}
-              className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-1.5 bg-wash border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">{t('allProperties')}</option>
               {properties.map(p => (
@@ -231,7 +231,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
             <select 
               value={filterSource}
               onChange={(e) => applyFilter({ source: e.target.value })}
-              className="w-full px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+              className="w-full px-3 py-1.5 bg-wash border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             >
               <option value="all">{t('allSources')}</option>
               <option value="WEBSITE">{t('sourceWebsitePlural')}</option>
@@ -246,8 +246,8 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
       {/* Reviews List */}
       <div className="space-y-4">
         {groupedReviews.length === 0 ? (
-          <div className="bg-surface rounded-xl p-12 text-center border border-white/10">
-            <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="bg-surface rounded-xl p-12 text-center border border-line">
+            <div className="w-16 h-16 bg-wash rounded-full flex items-center justify-center mx-auto mb-4">
               <Star size={32} className="text-text-muted" />
             </div>
             <h3 className="text-lg font-semibold text-text-main">{t('emptyTitle')}</h3>
@@ -257,11 +257,11 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
           </div>
         ) : (
           groupedReviews.map((group) => (
-            <div key={group.id} className="bg-surface rounded-xl shadow-sm border border-white/10 overflow-hidden">
+            <div key={group.id} className="bg-surface rounded-xl shadow-sm border border-line overflow-hidden">
               {/* Property Header */}
               <button 
                 onClick={() => toggleProperty(group.id)}
-                className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-all text-left"
+                className="w-full flex items-center justify-between p-4 hover:bg-wash transition-all text-left"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-2 bg-primary/10 text-primary rounded-lg">
@@ -279,9 +279,9 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
 
               {/* Property Reviews List */}
               {expandedProperties.includes(group.id) && (
-                <div className="p-4 border-t border-white/10 space-y-4 bg-white/5">
+                <div className="p-4 border-t border-line space-y-4 bg-wash">
                   {group.reviews.map((review, idx) => (
-                    <div key={review.id} className="bg-surface p-5 rounded-xl border border-white/10 shadow-sm transition-all hover:border-white/20">
+                    <div key={review.id} className="bg-surface p-5 rounded-xl border border-line shadow-sm transition-all hover:border-line">
                       <div className="flex justify-between items-start gap-4">
                         <div className="flex gap-4">
                           <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${getAvatarColor(review.guestName, idx)}`}>
@@ -339,7 +339,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
 
                       {/* Owner Reply */}
                       {review.ownerReply && (
-                        <div className="mt-4 p-4 bg-white/5 rounded-lg border-l-4 border-primary">
+                        <div className="mt-4 p-4 bg-wash rounded-lg border-l-4 border-primary">
                           <div className="flex items-center gap-2 mb-1">
                             <MessageSquare size={14} className="text-primary" />
                             <span className="text-xs font-bold text-text-main">{t('yourReply')}</span>
@@ -355,7 +355,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
                             placeholder={t('replyPlaceholder')}
-                            className="w-full p-4 text-sm bg-surface border border-white/20 rounded-lg focus:ring-2 focus:ring-primary focus:outline-none min-h-[100px]"
+                            className="w-full p-4 text-sm bg-surface border border-line rounded-lg focus:ring-2 focus:ring-primary focus:outline-none min-h-[100px]"
                           />
                           <div className="flex justify-end gap-2">
                             <button 
@@ -376,7 +376,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
                       )}
 
                       {/* Actions */}
-                      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
+                      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-4">
                         {!review.isPublished && !review.isRejected ? (
                           <>
                             <button 
@@ -395,7 +395,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
                         ) : review.isPublished ? (
                           <button 
                             onClick={() => handleAction(review.id, 'toggle')}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/5 text-text-main rounded-lg hover:bg-white/10 transition-all text-xs font-bold"
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-wash text-text-main rounded-lg hover:bg-wash-strong transition-all text-xs font-bold"
                           >
                             <Undo2 size={14} /> {t('cancelApproval')}
                           </button>
@@ -454,7 +454,7 @@ function StatCardSimple({ title, value, icon, color, badge }: { title: string, v
   }
 
   return (
-    <div className="bg-surface p-6 rounded-xl border border-white/10 shadow-sm flex items-center gap-4 relative overflow-hidden group">
+    <div className="bg-surface p-6 rounded-xl border border-line shadow-sm flex items-center gap-4 relative overflow-hidden group">
       <div className={`p-3 rounded-xl ${colorMap[color]} shrink-0 group-hover:scale-110 transition-transform`}>
         {icon}
       </div>
@@ -462,7 +462,7 @@ function StatCardSimple({ title, value, icon, color, badge }: { title: string, v
         <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{title}</p>
         <div className="flex items-center gap-2">
           <h3 className="text-2xl font-black text-text-main">{value}</h3>
-          {badge && <span className="flex h-2 w-2 rounded-full bg-orange-600 animate-pulse"></span>}
+          {badge && <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse"></span>}
         </div>
       </div>
     </div>

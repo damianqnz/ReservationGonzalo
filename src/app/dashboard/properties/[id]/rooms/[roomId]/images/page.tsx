@@ -66,8 +66,9 @@ export default async function RoomImagesPage({ params }: Props) {
       <div className="flex items-center gap-4">
         <Link
           href={`/dashboard/properties/${propertyId}/images`}
-          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
+          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
+          aria-label={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
@@ -85,7 +86,7 @@ export default async function RoomImagesPage({ params }: Props) {
       </div>
 
       {/* Uploader */}
-      <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
         <ImageUploader
           folder={folder}
           initialImages={images}

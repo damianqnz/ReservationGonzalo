@@ -18,7 +18,7 @@ function fmtCurrency(amount: number, locale: Locale): string {
 
 const STATUS_BADGE: Record<string, { key: 'active' | 'draft' | 'inactive' | 'archived'; bg: string; text: string }> = {
   ACTIVE:   { key: 'active',   bg: 'bg-emerald-500/10', text: 'text-emerald-400' },
-  DRAFT:    { key: 'draft',    bg: 'bg-white/5',  text: 'text-text-main'   },
+  DRAFT:    { key: 'draft',    bg: 'bg-wash',  text: 'text-text-main'   },
   INACTIVE: { key: 'inactive', bg: 'bg-amber-500/10',   text: 'text-amber-400'   },
   ARCHIVED: { key: 'archived', bg: 'bg-red-500/10',     text: 'text-red-400'     },
 }
@@ -106,7 +106,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
       </div>
 
       {properties.length === 0 ? (
-        <div className="bg-surface rounded-xl border border-white/10 p-16 text-center">
+        <div className="bg-surface rounded-xl border border-line p-16 text-center">
           <span className="material-symbols-outlined text-4xl text-text-muted">home_work</span>
           <p className="text-text-muted mt-2 font-medium">{t('emptyTitle')}</p>
           <p className="text-sm text-text-muted mt-1">{t('emptySubtitle')}</p>
@@ -127,10 +127,10 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
             return (
               <div
                 key={property.id}
-                className="bg-surface rounded-2xl border border-white/10 shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+                className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
               >
                 {/* Cover image */}
-                <div className="h-44 bg-white/5 relative overflow-hidden">
+                <div className="h-44 bg-wash relative overflow-hidden">
                   {coverImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
@@ -165,11 +165,11 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
 
                   {/* Stats row */}
                   <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="bg-white/5 rounded-xl p-2.5">
+                    <div className="bg-wash rounded-xl p-2.5">
                       <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statBookings')}</p>
                       <p className="text-sm font-bold text-text-main mt-0.5">{activeBookings}</p>
                     </div>
-                    <div className="bg-white/5 rounded-xl p-2.5">
+                    <div className="bg-wash rounded-xl p-2.5">
                       <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statRating')}</p>
                       <p className="text-sm font-bold text-text-main mt-0.5">
                         {avgRating ? (
@@ -182,7 +182,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
                         )}
                       </p>
                     </div>
-                    <div className="bg-white/5 rounded-xl p-2.5">
+                    <div className="bg-wash rounded-xl p-2.5">
                       <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statNight')}</p>
                       <p className="text-sm font-bold text-text-main mt-0.5">{fmtCurrency(property.pricePerNight, locale)}</p>
                     </div>
@@ -205,7 +205,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
                   </div>
 
                   {/* Actions */}
-                  <div className="pt-3 border-t border-white/10 mt-auto">
+                  <div className="pt-3 border-t border-line mt-auto">
                     <PropertyManageButton
                       property={{ id: property.id, title: property.title, slug: property.slug }}
                     />

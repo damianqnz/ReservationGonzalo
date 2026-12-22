@@ -38,10 +38,10 @@ const NAVY      = 'var(--color-text-main)'
 const PREV_LINE = 'var(--color-text-muted)'
 
 const STATUS_COLORS: Record<string, string> = {
-  CONFIRMED: '#22c55e',
-  COMPLETED: '#3b82f6',
-  CANCELLED: '#ef4444',
-  PENDING:   '#f59e0b',
+  CONFIRMED: 'var(--color-chart-green)',
+  COMPLETED: 'var(--color-chart-blue)',
+  CANCELLED: 'var(--color-chart-red)',
+  PENDING:   'var(--color-chart-amber)',
   NO_SHOW:   'var(--color-text-muted)',
 }
 const STATUS_KEY: Record<string, 'confirmed' | 'completed' | 'cancelled' | 'pending' | 'noShow'> = {
@@ -54,8 +54,8 @@ const STATUS_KEY: Record<string, 'confirmed' | 'completed' | 'cancelled' | 'pend
 
 const SOURCE_COLORS: Record<string, string> = {
   DIRECT:  PRIMARY,
-  AIRBNB:  '#ff5a5f',
-  BOOKING: '#60a5fa',
+  AIRBNB:  'var(--color-chart-airbnb)',
+  BOOKING: 'var(--color-chart-sky)',
   MANUAL:  'var(--color-text-muted)',
 }
 const SOURCE_KEY: Record<string, 'direct' | 'website' | 'airbnb' | 'booking' | 'manual'> = {
@@ -67,9 +67,9 @@ const SOURCE_KEY: Record<string, 'direct' | 'website' | 'airbnb' | 'booking' | '
 }
 
 const NAT_PALETTE = [
-  'var(--color-primary)', 'var(--color-text-main)', '#3b82f6', '#22c55e',
-  '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6',
-  '#f97316', 'var(--color-text-muted)',
+  'var(--color-primary)', 'var(--color-text-main)', 'var(--color-chart-blue)', 'var(--color-chart-green)',
+  'var(--color-chart-amber)', 'var(--color-chart-violet)', 'var(--color-chart-pink)', 'var(--color-chart-teal)',
+  'var(--color-chart-orange)', 'var(--color-text-muted)',
 ]
 
 const ROOM_TYPE_KEY: Record<string, 'entirePlace' | 'privateRoom' | 'sharedRoom' | 'single' | 'double' | 'twin' | 'suite' | 'juniorSuite' | 'family' | 'studio'> = {
@@ -135,7 +135,7 @@ function KPICard({
   title, value, subtitle, change, vsLabel,
 }: { title: string; value: string; subtitle?: string; change?: { text: string; positive: boolean }; vsLabel: string }) {
   return (
-    <div className="bg-surface rounded-xl border border-white/10 shadow-sm p-5">
+    <div className="bg-surface rounded-xl border border-line shadow-sm p-5">
       <p className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-1">{title}</p>
       <p className="text-2xl font-extrabold text-text-main leading-none">{value}</p>
       {subtitle && <p className="text-xs text-text-muted mt-1">{subtitle}</p>}
@@ -150,8 +150,8 @@ function KPICard({
 
 function SectionCard({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-surface rounded-xl border border-white/10 shadow-sm ${className}`}>
-      <div className="px-6 py-4 border-b border-white/10">
+    <div className={`bg-surface rounded-xl border border-line shadow-sm ${className}`}>
+      <div className="px-6 py-4 border-b border-line">
         <h3 className="font-bold text-text-main text-base">{title}</h3>
       </div>
       <div className="p-6">{children}</div>
@@ -160,13 +160,13 @@ function SectionCard({ title, children, className = '' }: { title: string; child
 }
 
 function SkeletonRow() {
-  return <div className="h-[300px] bg-white/5 animate-pulse rounded-lg" />
+  return <div className="h-[300px] bg-wash animate-pulse rounded-lg" />
 }
 
 function ChartTooltip({ active, payload, label, locale, revenueLabel }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string; locale: string; revenueLabel: string }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-surface border border-white/10 rounded-lg p-3 shadow-lg text-sm min-w-[140px]">
+    <div className="bg-surface border border-line rounded-lg p-3 shadow-lg text-sm min-w-[140px]">
       {label && <p className="font-semibold text-text-main mb-1">{label}</p>}
       {payload.map((p) => (
         <p key={p.name} className="text-xs py-0.5" style={{ color: p.color }}>
@@ -249,7 +249,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         <select
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
-          className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="px-3 py-2 text-sm border border-line rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
         >
           {yearOptions.map((y) => (
             <option key={y} value={y}>{y}</option>
@@ -261,7 +261,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <select
             value={propertyId}
             onChange={(e) => setPropertyId(e.target.value)}
-            className="px-3 py-2 text-sm border border-white/10 rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="px-3 py-2 text-sm border border-line rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             <option value="">{t('allProperties')}</option>
             {properties.map((p) => (
@@ -288,7 +288,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <div className="flex items-center gap-3 flex-wrap">{selectors}</div>
         </div>
         {errorBanner}
-        <div className="bg-surface rounded-xl border border-white/10 p-16 text-center">
+        <div className="bg-surface rounded-xl border border-line p-16 text-center">
           <span className="material-symbols-outlined text-5xl text-text-muted">bar_chart</span>
           <p className="text-text-muted mt-4 font-medium">{t('emptyTitle')}</p>
           <p className="text-sm text-text-muted mt-1">
@@ -318,7 +318,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
             type="button"
             onClick={handleExport}
             disabled={exporting}
-            className="px-4 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-50 flex items-center gap-2"
+            className="px-4 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash disabled:opacity-50 flex items-center gap-2"
           >
             <span className="material-symbols-outlined text-base">download</span>
             {exporting ? t('exporting') : t('exportReport')}
@@ -371,7 +371,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         {loading ? <SkeletonRow /> : (
           <ResponsiveContainer width="100%" height={320}>
             <ComposedChart data={localizedBookingsByMonth} margin={{ top: 8, right: 24, left: 8, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
               <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} />
               <YAxis yAxisId="left" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} allowDecimals={false} />
               <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} tickFormatter={fmtEURCompact} />
@@ -390,7 +390,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           {loading ? <SkeletonRow /> : (
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={localizedRevenueComparison} margin={{ top: 8, right: 16, left: 8, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                 <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} />
                 <YAxis tick={{ fontSize: 12, fill: 'var(--color-text-muted)' }} tickFormatter={fmtEURCompact} />
                 <Tooltip
@@ -495,7 +495,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/10">
+                      <tr className="border-b border-line">
                         <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRank')}</th>
                         <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colCountry')}</th>
                         <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
@@ -509,7 +509,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                         const displayName = row.countryName
                         const pct = natTotal > 0 ? ((row.bookings / natTotal) * 100).toFixed(1) : '0.0'
                         return (
-                          <tr key={row.country} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                          <tr key={row.country} className="border-b border-line hover:bg-wash transition-colors">
                             <td className="py-2 px-3 font-bold text-text-muted">#{idx + 1}</td>
                             <td className="py-2 px-3 font-semibold text-text-main">
                               <span className="mr-1">{displayFlag}</span>{displayName}
@@ -565,7 +565,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/10">
+                <tr className="border-b border-line">
                   <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRank')}</th>
                   <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colMonth')}</th>
                   <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colTotalBookings')}</th>
@@ -574,7 +574,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
               </thead>
               <tbody>
                 {data.topMonths.map((row, idx) => (
-                  <tr key={row.month} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                  <tr key={row.month} className="border-b border-line hover:bg-wash transition-colors">
                     <td className="py-3 px-3 font-bold text-text-muted">
                       {idx === 0 ? '🏆' : `#${idx + 1}`}
                     </td>
@@ -602,7 +602,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/10">
+                <tr className="border-b border-line">
                   <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colProperty')}</th>
                   <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
                   <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRevenueTotal')}</th>
@@ -612,7 +612,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
               </thead>
               <tbody>
                 {data.byProperty.map((row) => (
-                  <tr key={row.propertyId} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                  <tr key={row.propertyId} className="border-b border-line hover:bg-wash transition-colors">
                     <td className="py-3 px-3 font-semibold text-text-main">{row.propertyTitle}</td>
                     <td className="py-3 px-3 text-right">{row.bookings}</td>
                     <td className="py-3 px-3 text-right font-bold text-primary">{fmtEUR(row.revenue, locale)}</td>
@@ -638,7 +638,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/10">
+                <tr className="border-b border-line">
                   <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colType')}</th>
                   <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
                   <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRevenueTotal')}</th>
@@ -646,7 +646,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
               </thead>
               <tbody>
                 {data.byRoomType.map((row) => (
-                  <tr key={row.type} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                  <tr key={row.type} className="border-b border-line hover:bg-wash transition-colors">
                     <td className="py-3 px-3 font-semibold text-text-main">
                       {ROOM_TYPE_KEY[row.type] ? t(`roomType.${ROOM_TYPE_KEY[row.type]}`) : row.type}
                     </td>
@@ -689,7 +689,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   <div className="flex flex-col gap-4">
                     <ResponsiveContainer width="100%" height={220}>
                       <ComposedChart data={chartData} margin={{ top: 12, right: 24, left: 8, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                         <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
                         <YAxis yAxisId="left"  tickFormatter={fmtEURCompact} tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
                         <YAxis yAxisId="right" orientation="right" allowDecimals={false} tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} />
@@ -708,7 +708,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                     {/* avgValue row */}
                     <div className="grid grid-cols-3 gap-2">
                       {chartData.map((d) => (
-                        <div key={d.label} className="text-center bg-white/5 rounded-lg p-2">
+                        <div key={d.label} className="text-center bg-wash rounded-lg p-2">
                           <p className="text-[10px] text-text-muted font-semibold uppercase tracking-wide">{d.shortLabel}</p>
                           <p className="text-sm font-bold text-primary">{d.avgValue > 0 ? fmtEUR(d.avgValue, locale) : '—'}</p>
                           <p className="text-[10px] text-text-muted">{t('invAvgValue')}</p>
@@ -738,7 +738,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                     {t('blockedDesc')}
                   </p>
                   {data.blockedOpportunities.map((opp) => (
-                    <div key={opp.propertyId} className="bg-white/5 rounded-xl p-4">
+                    <div key={opp.propertyId} className="bg-wash rounded-xl p-4">
                       <p className="text-xs font-semibold text-text-muted uppercase tracking-wide mb-2">{opp.propertyTitle}</p>
                       <div className="flex items-end justify-between">
                         <div>
@@ -750,7 +750,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                           <p className="text-xs text-text-muted">{t('estimatedLost')}</p>
                         </div>
                       </div>
-                      <div className="mt-3 h-2 bg-white/10 rounded-full overflow-hidden">
+                      <div className="mt-3 h-2 bg-wash-strong rounded-full overflow-hidden">
                         <div
                           className="h-full bg-primary rounded-full"
                           style={{ width: `${Math.min(100, (opp.blockedDays / 365) * 100)}%` }}
@@ -786,7 +786,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   <div className="flex flex-col gap-4">
                     <div className="grid grid-cols-1 gap-3">
                       {rows.map((row) => (
-                        <div key={row.label} className="flex items-center justify-between bg-white/5 rounded-xl px-4 py-3">
+                        <div key={row.label} className="flex items-center justify-between bg-wash rounded-xl px-4 py-3">
                           <div className="flex items-center gap-2">
                             <div className="w-2 h-2 rounded-full" style={{ backgroundColor: row.color }} />
                             <span className="text-sm font-semibold text-text-main">{row.label}</span>
@@ -804,7 +804,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs font-semibold bg-white/5 text-text-main px-3 py-2 rounded-lg">
+                    <p className="text-xs font-semibold bg-wash text-text-main px-3 py-2 rounded-lg">
                       📅 {t(`insights.${lt.insight}`)}
                     </p>
                   </div>
@@ -827,7 +827,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                   <div className="flex flex-col gap-4">
                     <div className="grid grid-cols-3 gap-3">
                       {rows.map((row) => (
-                        <div key={row.label} className="text-center bg-white/5 rounded-xl p-4">
+                        <div key={row.label} className="text-center bg-wash rounded-xl p-4">
                           <div className="w-2 h-2 rounded-full mx-auto mb-2" style={{ backgroundColor: row.color }} />
                           <p className="text-2xl font-extrabold" style={{ color: row.color }}>
                             {row.value > 0 ? row.value : '—'}
@@ -863,7 +863,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/10">
+                      <tr className="border-b border-line">
                         <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colProperty')}</th>
                         <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colRevpar')}</th>
                         <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colOccupancyRate')}</th>
@@ -874,7 +874,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                       {data.revparByProperty.map((row) => {
                         const revparColor = row.revpar >= 50 ? 'text-emerald-400' : row.revpar >= 20 ? 'text-amber-400' : 'text-red-400'
                         return (
-                          <tr key={row.propertyId} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                          <tr key={row.propertyId} className="border-b border-line hover:bg-wash transition-colors">
                             <td className="py-3 px-3 font-semibold text-text-main">{row.propertyTitle}</td>
                             <td className={`py-3 px-3 text-right font-extrabold text-base ${revparColor}`}>
                               {fmtEUR(row.revpar, locale)}
@@ -907,13 +907,13 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 const totBk    = data.netAdrByChannel.reduce((s, r) => s + r.bookings,      0)
                 const CHANNEL_COLORS: Record<string, string> = {
                   DIRECT: 'bg-emerald-500/10 text-emerald-400', AIRBNB: 'bg-orange-500/10 text-orange-400',
-                  BOOKING: 'bg-blue-500/10 text-blue-400',      MANUAL: 'bg-white/5 text-text-main',
+                  BOOKING: 'bg-blue-500/10 text-blue-400',      MANUAL: 'bg-wash text-text-main',
                 }
                 return (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-white/10">
+                        <tr className="border-b border-line">
                           <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colChannel')}</th>
                           <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colBookings')}</th>
                           <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colGrossRevenue')}</th>
@@ -925,9 +925,9 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                       </thead>
                       <tbody>
                         {data.netAdrByChannel.map((row) => (
-                          <tr key={row.source} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                          <tr key={row.source} className="border-b border-line hover:bg-wash transition-colors">
                             <td className="py-3 px-3">
-                              <span className={`text-xs font-bold px-2 py-1 rounded-full ${CHANNEL_COLORS[row.source] ?? 'bg-white/5 text-text-main'}`}>
+                              <span className={`text-xs font-bold px-2 py-1 rounded-full ${CHANNEL_COLORS[row.source] ?? 'bg-wash text-text-main'}`}>
                                 {SOURCE_KEY[row.source] ? t(`source.${SOURCE_KEY[row.source]}`) : row.source}
                               </span>
                             </td>
@@ -943,7 +943,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                         ))}
                       </tbody>
                       <tfoot>
-                        <tr className="border-t-2 border-white/10 bg-white/5 font-bold">
+                        <tr className="border-t-2 border-line bg-wash font-bold">
                           <td className="py-3 px-3 text-xs font-bold text-text-muted uppercase">{t('colTotal')}</td>
                           <td className="py-3 px-3 text-right">{totBk}</td>
                           <td className="py-3 px-3 text-right text-text-muted">{fmtEUR(totGross, locale)}</td>
@@ -967,7 +967,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-white/10">
+                      <tr className="border-b border-line">
                         <th className="text-left  py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colChannel')}</th>
                         <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colTotalReservations')}</th>
                         <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colCancelled')}</th>
@@ -980,7 +980,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                         const rate = row.cancellationRate
                         const rateCls = rate < 5 ? 'bg-emerald-500/10 text-emerald-400' : rate <= 15 ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400'
                         return (
-                          <tr key={row.source} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                          <tr key={row.source} className="border-b border-line hover:bg-wash transition-colors">
                             <td className="py-3 px-3 font-semibold text-text-main">
                               {SOURCE_KEY[row.source] ? t(`source.${SOURCE_KEY[row.source]}`) : row.source}
                             </td>
@@ -1020,11 +1020,11 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                 <div className="space-y-6">
                   {/* KPI row */}
                   <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-white/5 rounded-lg p-4 text-center">
+                    <div className="bg-wash rounded-lg p-4 text-center">
                       <p className="text-2xl font-extrabold text-text-main">{data.lookToBook.totalSearches}</p>
                       <p className="text-xs text-text-muted mt-1">{t('ltbTotalSearches')}</p>
                     </div>
-                    <div className="bg-white/5 rounded-lg p-4 text-center">
+                    <div className="bg-wash rounded-lg p-4 text-center">
                       <p className="text-2xl font-extrabold text-emerald-400">{data.lookToBook.totalConversions}</p>
                       <p className="text-xs text-text-muted mt-1">{t('ltbConverted')}</p>
                     </div>
@@ -1042,12 +1042,12 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                     <p className="text-xs font-bold uppercase tracking-widest text-text-muted mb-3">{t('ltbMonthlyTrend', { year })}</p>
                     <ResponsiveContainer width="100%" height={200}>
                       <LineChart data={localizedLtbByMonth} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="color-mix(in oklab, #f3eadb 12%, transparent)" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--color-chart-grid)" />
                         <XAxis dataKey="month" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} axisLine={false} tickLine={false} />
                         <Tooltip formatter={(v, name) => [typeof v === 'number' ? (name === 'rate' ? `${v.toFixed(1)}%` : v) : v, name === 'searches' ? t('ltbSearches') : name === 'conversions' ? t('ltbConversions') : t('ltbRatePct')]} />
                         <Legend formatter={(v) => v === 'searches' ? t('ltbSearches') : v === 'conversions' ? t('ltbConversions') : t('ltbRatePct')} />
-                        <Line type="monotone" dataKey="searches" stroke="color-mix(in oklab, #d0703a 35%, #131209)" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="searches" stroke="var(--color-chart-primary-soft)" strokeWidth={2} dot={false} />
                         <Line type="monotone" dataKey="conversions" stroke="var(--color-primary)" strokeWidth={2} dot={false} />
                       </LineChart>
                     </ResponsiveContainer>
@@ -1059,7 +1059,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-white/10">
+                            <tr className="border-b border-line">
                               <th className="text-left py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colProperty')}</th>
                               <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colSearches')}</th>
                               <th className="text-right py-2 px-3 text-[10px] font-bold uppercase tracking-widest text-text-muted">{t('colConversions')}</th>
@@ -1070,7 +1070,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
                             {data.lookToBook.byProperty.map((row) => {
                               const rateCls = row.rate >= 20 ? 'bg-emerald-500/10 text-emerald-400' : row.rate >= 10 ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400'
                               return (
-                                <tr key={row.propertyId} className="border-b border-white/10 hover:bg-white/5 transition-colors">
+                                <tr key={row.propertyId} className="border-b border-line hover:bg-wash transition-colors">
                                   <td className="py-3 px-3 font-semibold text-text-main">{row.title === 'ltbUnknownProperty' ? t('ltbUnknownProperty') : row.title}</td>
                                   <td className="py-3 px-3 text-right">{row.searches}</td>
                                   <td className="py-3 px-3 text-right text-emerald-400">{row.conversions}</td>

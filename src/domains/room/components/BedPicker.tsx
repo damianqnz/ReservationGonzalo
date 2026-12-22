@@ -43,7 +43,7 @@ export default function BedPicker({ value, onChange }: Props) {
         <select
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
-          className="flex-1 border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
+          className="flex-1 border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
         >
           {BED_TYPES.map((bed) => (
             <option key={bed} value={bed}>{BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}</option>
@@ -65,7 +65,7 @@ export default function BedPicker({ value, onChange }: Props) {
           {value.map((bed, i) => (
             <div
               key={i}
-              className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg px-3 py-2"
+              className="flex items-center justify-between bg-wash border border-line rounded-lg px-3 py-2"
             >
               <span className="text-sm text-text-main font-medium flex items-center gap-2">
                 <span className="material-symbols-outlined text-base text-text-muted">bed</span>

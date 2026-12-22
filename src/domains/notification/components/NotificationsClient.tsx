@@ -36,7 +36,7 @@ function notifIcon(type: string): { emoji: string; color: string } {
     case 'CHECK_IN_REMINDER':  return { emoji: '🏠', color: 'bg-blue-500/10' }
     case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-500/10' }
     case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-500/10' }
-    default:                   return { emoji: 'ℹ️', color: 'bg-white/5' }
+    default:                   return { emoji: 'ℹ️', color: 'bg-wash' }
   }
 }
 
@@ -151,7 +151,7 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
       {/* Toolbar */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         {/* Filter tabs */}
-        <div className="flex gap-1 bg-white/5 rounded-lg p-1">
+        <div className="flex gap-1 bg-wash rounded-lg p-1">
           {TABS.map((tabItem) => (
             <button
               key={tabItem.key}
@@ -184,7 +184,7 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
       )}
 
       {/* List */}
-      <div className="bg-surface rounded-xl border border-white/10 divide-y divide-white/10 overflow-hidden">
+      <div className="bg-surface rounded-xl border border-line divide-y divide-line overflow-hidden">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-text-muted">
             <span className="text-5xl mb-4">🎉</span>
@@ -198,7 +198,7 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
               <div
                 key={item.id}
                 onClick={() => handleItemClick(item)}
-                className={`flex gap-4 px-5 py-4 transition-colors cursor-pointer hover:bg-white/5 ${
+                className={`flex gap-4 px-5 py-4 transition-colors cursor-pointer hover:bg-wash ${
                   !item.isRead ? 'bg-blue-500/10' : ''
                 }`}
               >
@@ -239,7 +239,7 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
           <button
             onClick={handleLoadMore}
             disabled={loadingMore}
-            className="px-4 py-2 text-sm font-medium border border-white/10 rounded-lg hover:bg-white/5 disabled:opacity-50"
+            className="px-4 py-2 text-sm font-medium border border-line rounded-lg hover:bg-wash disabled:opacity-50"
           >
             {loadingMore ? t('list.loadingMore') : t('list.loadMore')}
           </button>

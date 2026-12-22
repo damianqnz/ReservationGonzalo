@@ -73,7 +73,9 @@
         "roleLabel": "Gestor de Propiedades",
         "profile": "Mi perfil",
         "signingOut": "Cerrando sesión...",
-        "signOut": "Cerrar sesión"
+        "signOut": "Cerrar sesión",
+        "unreadErrorTitle": "Notificaciones no disponibles",
+        "unreadErrorDescription": "No se pudo actualizar el contador de notificaciones."
       }
     },
     "CookieBanner": {
@@ -82,6 +84,9 @@
       "policy": "Política de Cookies",
       "reject": "Rechazar",
       "accept": "Aceptar todo"
+    },
+    "Maintenance": {
+      "banner": "Estamos en mantenimiento. Las nuevas reservas no están disponibles temporalmente."
     }
   },
   "Home": {
@@ -1134,7 +1139,12 @@
       "cancellationModerate": "Política Moderada",
       "cancellationStrict": "Política Estricta",
       "couponDiscount": "Descuento (cupón)",
-      "total": "Total"
+      "total": "Total",
+      "paymentInProgressTitle": "El pago se está procesando",
+      "paymentInProgressBody": "Ya recibimos un pago para esta reserva y lo estamos confirmando. Recibirás un correo de confirmación en breve. También puedes consultar la reserva en el área de huéspedes.",
+      "paymentInProgressLogin": "Ir al acceso de huéspedes",
+      "errorBelowMinimum": "Con este cupón el importe a pagar quedaría por debajo de 0,50 €. Quita el cupón o contáctanos para completar la reserva.",
+      "errorCouponConflict": "Este cupón no se puede aplicar a esta reserva (ya aplicado o ya no disponible)."
     },
     "portal": {
       "statusConfirmed": "Confirmada",
@@ -1247,7 +1257,8 @@
         "confirmed": "Confirmado",
         "cancelled": "Cancelado",
         "completed": "Completado",
-        "noShow": "No se presentó"
+        "noShow": "No se presentó",
+        "checkedIn": "Check-in realizado"
       },
       "propertyStatus": {
         "active": "Activa",
@@ -1324,7 +1335,8 @@
       "quickAnalyticsSubtitle": "Reservas de los últimos 6 meses",
       "viewFullAnalytics": "Ver análisis completo",
       "sparkTooltipBookings": "Reservas",
-      "sparkEmpty": "Sin reservas confirmadas en los últimos 6 meses."
+      "sparkEmpty": "Sin reservas confirmadas en los últimos 6 meses.",
+      "viewBooking": "Ver reserva"
     },
     "clients": {
       "title": "Clientes",
@@ -1356,7 +1368,10 @@
       "pagination": "Mostrando {from}–{to} de {total} clientes",
       "emptyFiltered": "Ningún cliente coincide con los filtros",
       "empty": "No se encontraron clientes",
-      "viewBookings": "Ver reservas"
+      "viewBookings": "Ver reservas",
+      "loadError": "No se pudieron cargar los clientes.",
+      "previousPage": "Página anterior",
+      "nextPage": "Página siguiente"
     },
     "settings": {
       "title": "Configuración",
@@ -1371,22 +1386,7 @@
       "notifTitle": "Preferencias de notificación",
       "emailNotifTitle": "Notificaciones por correo electrónico",
       "emailNotifDesc": "Reciba actualizaciones de reservas e informes por correo electrónico.",
-      "smsTitle": "Alertas SMS",
-      "smsDesc": "Reciba alertas críticas del sistema en su dispositivo móvil.",
-      "securityTitle": "Seguridad",
-      "twoFaTitle": "Autenticación de dos factores",
-      "twoFaDesc": "Añada una capa adicional de seguridad a su cuenta de administrador.",
-      "twoFaAction": "Activar 2FA",
-      "sessionTitle": "Tiempo de sesión",
-      "session30": "Tras 30 minutos de inactividad",
-      "session1h": "Tras 1 hora de inactividad",
-      "sessionNever": "Nunca (No recomendado)",
       "prefsTitle": "Preferencias",
-      "darkModeTitle": "Modo oscuro",
-      "darkModeDesc": "Activar tema oscuro en el panel.",
-      "pushTitle": "Notificaciones push",
-      "pushDesc": "Recibir notificaciones de nuevas reservas.",
-      "comingSoon": "En desarrollo — disponible próximamente",
       "maintenanceTitle": "Modo de mantenimiento",
       "maintenanceDesc": "Desactivar temporalmente las reservas en el sitio público.",
       "maintenanceActive": "Activo — sitio público en mantenimiento",
@@ -1397,7 +1397,12 @@
       "discardChanges": "Descartar cambios",
       "saveSettings": "Guardar configuración",
       "version": "Admin · Versión 1.0.0",
-      "memberSinceLabel": "Miembro desde"
+      "memberSinceLabel": "Miembro desde",
+      "saved": "Cambios guardados.",
+      "saving": "Guardando...",
+      "saveError": "No se pudieron guardar todos los cambios. Inténtalo de nuevo.",
+      "nameRequired": "El nombre es obligatorio.",
+      "maintenanceError": "No se pudo cambiar el modo de mantenimiento."
     },
     "reservations": {
       "title": "Reservas",
@@ -1472,7 +1477,9 @@
         "markAllRead": "Marcar todas como leídas",
         "preferences": "Preferencias",
         "empty": "Sin notificaciones nuevas",
-        "viewAll": "Ver todas las notificaciones"
+        "viewAll": "Ver todas las notificaciones",
+        "loadError": "No se pudieron cargar las notificaciones.",
+        "markReadError": "No se pudo marcar como leída."
       },
       "time": {
         "now": "ahora mismo",
@@ -1489,7 +1496,10 @@
         "checkInReminders": "Recordatorios de check-in",
         "newReviews": "Nuevas reseñas",
         "systemAlerts": "Notificaciones del sistema",
-        "browserTitle": "Notificaciones del navegador"
+        "browserTitle": "Notificaciones del navegador",
+        "loadError": "No se pudieron cargar las preferencias.",
+        "saveError": "No se pudo guardar la preferencia.",
+        "close": "Cerrar"
       },
       "list": {
         "tabAll": "Todas",
@@ -1499,7 +1509,11 @@
         "tabSystem": "Sistema",
         "markingAll": "Marcando...",
         "markAllRead": "Marcar todas como leídas",
-        "empty": "Sin notificaciones en esta categoría"
+        "empty": "Sin notificaciones en esta categoría",
+        "markReadError": "No se pudo marcar como leída.",
+        "loadMore": "Cargar más",
+        "loadingMore": "Cargando…",
+        "loadMoreError": "No se pudieron cargar más notificaciones."
       },
       "push": {
         "unsupported": "Su navegador no admite notificaciones push.",
@@ -1507,7 +1521,11 @@
         "disable": "Desactivar",
         "denied": "Permiso denegado. Actívelo en la configuración del navegador.",
         "activating": "Activando...",
-        "enable": "Activar notificaciones en el navegador"
+        "enable": "Activar notificaciones en el navegador",
+        "subscribeError": "No se pudieron activar las notificaciones.",
+        "subscribeErrorFallback": "Error al guardar la suscripción.",
+        "unsubscribeError": "No se pudieron desactivar las notificaciones.",
+        "unsubscribeErrorFallback": "Error al eliminar la suscripción."
       }
     },
     "analytics": {
@@ -1515,7 +1533,6 @@
       "title": "Análisis",
       "subtitle": "Visión detallada del rendimiento de sus propiedades.",
       "allProperties": "Todas las propiedades",
-      "comingSoon": "Próximamente",
       "exportReport": "Exportar informe",
       "updating": "Actualizando datos...",
       "emptyTitle": "Aún no hay datos suficientes para el análisis.",
@@ -1654,7 +1671,10 @@
         "ltbExcellent": "✅ Excelente tasa de conversión",
         "ltbAverage": "Tasa de conversión en la media del mercado",
         "ltbLow": "⚠️ Tasa de conversión baja — considere mejorar precios o fotos"
-      }
+      },
+      "loadError": "No se pudieron cargar las estadísticas.",
+      "exporting": "Exportando…",
+      "exportError": "No se pudo exportar el informe"
     },
     "coupons": {
       "metadataTitle": "Cupones — Dashboard",
@@ -1714,7 +1734,9 @@
       "deletedTitle": "Cupón eliminado",
       "deletedDescription": "El código {code} se ha eliminado correctamente",
       "deleteErrorTitle": "Error al eliminar",
-      "deleteErrorFallback": "No se ha podido eliminar el cupón"
+      "deleteErrorFallback": "No se ha podido eliminar el cupón",
+      "toggleErrorTitle": "No se pudo actualizar el cupón",
+      "toggleErrorFallback": "El estado del cupón no cambió."
     },
     "pricing": {
       "title": "Gestión de precios",
@@ -1771,7 +1793,9 @@
         "connection": "Error de conexión.",
         "saveRule": "Error al guardar la regla.",
         "simulator": "Error en el simulador.",
-        "deleteConfirm": "¿Eliminar esta temporada?"
+        "deleteConfirm": "¿Eliminar esta temporada?",
+        "deleteSeason": "Error al eliminar la temporada.",
+        "deleteRule": "Error al quitar la regla."
       }
     },
     "booking": {
@@ -1871,7 +1895,8 @@
           "floor": "🏠 {floor}",
           "contact": "Para cualquier duda estoy disponible: {phone}",
           "bye": "¡Buen estancia! 😊"
-        }
+        },
+        "confirmError": "No se pudo completar el check-in."
       },
       "table": {
         "thId": "ID",
@@ -1914,7 +1939,8 @@
           "villa": "Villa",
           "studio": "Estudio",
           "room": "Habitación"
-        }
+        },
+        "updateError": "No se pudo actualizar la reserva."
       },
       "addModal": {
         "title": "Nueva reserva manual",
@@ -2003,7 +2029,7 @@
         "cancelled": "Cancelada"
       },
       "reasons": {
-        "personal": "Uso personal",
+        "owner_use": "Uso personal",
         "maintenance": "Mantenimiento",
         "external": "Reserva externa (Airbnb/Booking)",
         "other": "Otro"
@@ -2068,7 +2094,12 @@
         "remove": "Eliminar",
         "deleteConfirm": "¿Eliminar esta sincronización iCal?",
         "copied": "¡Copiado!",
-        "copy": "Copiar"
+        "copy": "Copiar",
+        "copyError": "No se pudo copiar el enlace.",
+        "copyErrorHint": "El enlace quedó seleccionado: cópielo manualmente.",
+        "syncError": "No se pudo sincronizar el calendario.",
+        "removeError": "No se pudo eliminar el calendario.",
+        "removeErrorFallback": "Error al eliminar el calendario."
       },
       "modal": {
         "checkIn": "Check-in",
@@ -2608,6 +2639,12 @@
         "createError": "Error al crear.",
         "saveError": "Error al guardar."
       }
+    },
+    "error": {
+      "title": "Algo salió mal",
+      "description": "No pudimos cargar esta página. Inténtalo de nuevo.",
+      "retry": "Reintentar",
+      "reference": "Referencia: {digest}"
     }
   },
   "Emails": {
@@ -2647,7 +2684,8 @@
       "cleaning": "Limpieza: {amount}",
       "securityDeposit": "Depósito de seguridad: {amount}",
       "total": "Total: {total}",
-      "cta": "Ver detalles de la reserva"
+      "cta": "Ver detalles de la reserva",
+      "discount": "Descuento: -{amount}"
     },
     "newBooking": {
       "subject": "Nueva reserva recibida - {code}",

@@ -306,7 +306,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
         </button>
         <Link
           href={`/dashboard/properties/${propertyId}/rooms`}
-          className="px-6 py-2.5 rounded-xl font-semibold text-text-main border border-white/10 hover:bg-white/5 transition-colors text-sm"
+          className="px-6 py-2.5 rounded-xl font-semibold text-text-main border border-line hover:bg-wash transition-colors text-sm"
         >
           {tCommon('cancel')}
         </Link>
@@ -318,7 +318,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+  'w-full border border-line rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
@@ -335,7 +335,7 @@ function Section({
   title: string; icon: string; children: React.ReactNode
 }) {
   return (
-    <div className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
+    <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
       <h3 className="font-bold text-text-main flex items-center gap-2 text-sm uppercase tracking-wider">
         <span className="material-symbols-outlined text-primary text-lg">{icon}</span>
         {title}

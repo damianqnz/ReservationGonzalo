@@ -109,7 +109,7 @@ export default function SearchFilters({
   const activeCount = [currentStatus, currentPropertyId, currentDateRange].filter(Boolean).length
 
   return (
-    <div className="p-6 border-b border-white/10 flex items-center gap-3">
+    <div className="p-6 border-b border-line flex items-center gap-3">
       {/* Search */}
       <div className="relative flex-1 max-w-xs">
         <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">
@@ -119,7 +119,7 @@ export default function SearchFilters({
           type="text"
           placeholder={t('filters.searchPlaceholder')}
           defaultValue={currentSearch}
-          className="w-full pl-9 pr-4 py-2 border border-white/10 rounded-lg text-sm focus:ring-primary focus:border-primary outline-none"
+          className="w-full pl-9 pr-4 py-2 border border-line rounded-lg text-sm focus:ring-primary focus:border-primary outline-none"
           onKeyDown={(e) => {
             if (e.key === 'Enter') push({ search: (e.target as HTMLInputElement).value })
           }}
@@ -134,7 +134,7 @@ export default function SearchFilters({
           className={`relative flex items-center gap-2 px-3 py-2 border rounded-lg text-sm font-medium transition-colors ${
             open || activeCount > 0
               ? 'border-primary text-primary bg-red-500/10'
-              : 'border-white/10 text-text-main hover:bg-white/5'
+              : 'border-line text-text-main hover:bg-wash'
           }`}
         >
           <Filter size={15} />
@@ -149,10 +149,10 @@ export default function SearchFilters({
         {open && (
           <div
             ref={panelRef}
-            className="absolute right-0 top-full mt-2 w-[280px] bg-surface border border-white/10 rounded-xl shadow-lg z-40"
+            className="absolute right-0 top-full mt-2 w-[280px] bg-surface border border-line rounded-xl shadow-lg z-40"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-line">
               <span className="text-sm font-bold text-text-main">{t('filters.filters')}</span>
               <button
                 onClick={() => setOpen(false)}
@@ -166,13 +166,13 @@ export default function SearchFilters({
             <div className="p-4 space-y-4">
               {/* Estado */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
+                <label htmlFor="searchfilters-1" className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
                   {t('filters.status')}
                 </label>
-                <select
+                <select id="searchfilters-1"
                   value={dStatus}
                   onChange={(e) => setDStatus(e.target.value)}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
                 >
                   {STATUS_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
@@ -183,13 +183,13 @@ export default function SearchFilters({
               {/* Propriedade */}
               {properties.length > 1 && (
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
+                  <label htmlFor="searchfilters-2" className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
                     {t('filters.property')}
                   </label>
-                  <select
+                  <select id="searchfilters-2"
                     value={dProperty}
                     onChange={(e) => setDProperty(e.target.value)}
-                    className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+                    className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
                   >
                     <option value="">{t('filters.allProperties')}</option>
                     {properties.map((p) => (
@@ -201,13 +201,13 @@ export default function SearchFilters({
 
               {/* Período */}
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
+                <label htmlFor="searchfilters-3" className="block text-[10px] font-bold uppercase tracking-widest text-text-muted mb-1.5">
                   {t('filters.period')}
                 </label>
-                <select
+                <select id="searchfilters-3"
                   value={dDate}
                   onChange={(e) => setDDate(e.target.value)}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
                 >
                   {DATE_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{t(o.labelKey)}</option>
@@ -217,10 +217,10 @@ export default function SearchFilters({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between px-4 py-3 border-t border-white/10 gap-2">
+            <div className="flex items-center justify-between px-4 py-3 border-t border-line gap-2">
               <button
                 onClick={clear}
-                className="flex-1 py-2 text-sm font-semibold text-text-main border border-white/10 rounded-lg hover:bg-white/5 transition-colors"
+                className="flex-1 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash transition-colors"
               >
                 {t('filters.clear')}
               </button>

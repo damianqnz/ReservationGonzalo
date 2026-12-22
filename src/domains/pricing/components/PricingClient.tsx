@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
 import { sileo } from 'sileo'
 import { assertOk, errorMessage } from '@/shared/lib/feedback'
 
@@ -318,7 +319,8 @@ export default function PricingClient({
       <div className="flex items-center gap-4">
         <Link
           href="/dashboard/properties"
-          className="p-2 rounded-lg hover:bg-white/5 transition-colors text-text-muted hover:text-text-main"
+          aria-label={tCommon('back')}
+          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
@@ -334,7 +336,7 @@ export default function PricingClient({
       </div>
 
       {/* ── Section 1: Seasonal Prices ───────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-bold text-text-main">{t('seasonalTitle')}</h3>
@@ -357,91 +359,91 @@ export default function PricingClient({
         {showForm && (
           <form
             onSubmit={handleSeasonalSubmit}
-            className="border border-white/10 rounded-xl p-5 space-y-4 bg-white/5"
+            className="border border-line rounded-xl p-5 space-y-4 bg-wash"
           >
             <h4 className="text-sm font-bold text-text-main">
               {editingId ? t('editSeasonal') : t('newSeasonal')}
             </h4>
 
             <div>
-              <label className="block text-xs font-semibold text-text-main mb-1">
+              <label htmlFor="pricingclient-1" className="block text-xs font-semibold text-text-main mb-1">
                 {t('nameLabel')} <span className="text-red-400">*</span>
               </label>
-              <input
+              <input id="pricingclient-1"
                 required
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 placeholder={t('namePlaceholder')}
-                className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1">
+                <label htmlFor="pricingclient-2" className="block text-xs font-semibold text-text-main mb-1">
                   {t('startDate')} <span className="text-red-400">*</span>
                 </label>
-                <input
+                <input id="pricingclient-2"
                   required
                   type="date"
                   value={form.startDate}
                   onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1">
+                <label htmlFor="pricingclient-3" className="block text-xs font-semibold text-text-main mb-1">
                   {t('endDate')} <span className="text-red-400">*</span>
                 </label>
-                <input
+                <input id="pricingclient-3"
                   required
                   type="date"
                   value={form.endDate}
                   onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1">
+                <label htmlFor="pricingclient-4" className="block text-xs font-semibold text-text-main mb-1">
                   {t('pricePerNight')} <span className="text-red-400">*</span>
                 </label>
-                <input
+                <input id="pricingclient-4"
                   required
                   type="number"
                   min={0}
                   step={0.01}
                   value={form.pricePerNight}
                   onChange={(e) => setForm((p) => ({ ...p, pricePerNight: e.target.value }))}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1">
+                <label htmlFor="pricingclient-5" className="block text-xs font-semibold text-text-main mb-1">
                   {t('minNights')}
                 </label>
-                <input
+                <input id="pricingclient-5"
                   type="number"
                   min={1}
                   value={form.minNights}
                   onChange={(e) => setForm((p) => ({ ...p, minNights: e.target.value }))}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
             </div>
 
             {rooms.length > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-text-main mb-1">
+                <label htmlFor="pricingclient-6" className="block text-xs font-semibold text-text-main mb-1">
                   {t('applyTo')}
                 </label>
-                <select
+                <select id="pricingclient-6"
                   value={form.roomId}
                   onChange={(e) => setForm((p) => ({ ...p, roomId: e.target.value }))}
-                  className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
                 >
                   <option value="">{t('entireProperty')}</option>
                   {rooms.map((r) => (
@@ -466,7 +468,7 @@ export default function PricingClient({
               <button
                 type="button"
                 onClick={closeForm}
-                className="px-4 py-2 rounded-lg text-sm font-semibold text-text-main border border-white/10 hover:bg-white/5 transition"
+                className="px-4 py-2 rounded-lg text-sm font-semibold text-text-main border border-line hover:bg-wash transition"
               >
                 {tCommon('cancel')}
               </button>
@@ -480,7 +482,7 @@ export default function PricingClient({
             {t('emptySeasonal')}
           </p>
         ) : (
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-line">
             {seasonalPrices.map((s) => (
               <div key={s.id} className="flex items-center justify-between py-3 gap-4">
                 <div className="flex-1 min-w-0">
@@ -497,7 +499,7 @@ export default function PricingClient({
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => openEdit(s)}
-                    className="p-1.5 rounded-lg hover:bg-white/5 transition text-text-muted hover:text-text-main"
+                    className="p-1.5 rounded-lg hover:bg-wash transition text-text-muted hover:text-text-main"
                     title={tCommon('edit')}
                   >
                     <span className="material-symbols-outlined text-sm">edit</span>
@@ -517,7 +519,7 @@ export default function PricingClient({
       </section>
 
       {/* ── Section 2: Pricing Rules ─────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
         <div>
           <h3 className="text-base font-bold text-text-main">{t('rulesTitle')}</h3>
           <p className="text-xs text-text-muted mt-0.5">
@@ -542,7 +544,7 @@ export default function PricingClient({
             return (
               <div
                 key={type}
-                className={`border rounded-xl p-4 transition-colors ${active ? 'border-primary/30 bg-red-500/10' : 'border-white/10'}`}
+                className={`border rounded-xl p-4 transition-colors ${active ? 'border-primary/30 bg-red-500/10' : 'border-line'}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex-1">
@@ -550,28 +552,23 @@ export default function PricingClient({
                     <p className="text-xs text-text-muted mt-0.5">{t(meta.hintKey)}</p>
                   </div>
                   {/* Toggle */}
-                  <button
-                    onClick={() => handleRuleToggle(type)}
+                  <ToggleSwitch
+                    label={t(meta.labelKey)}
+                    hideLabel
+                    checked={active}
                     disabled={ruleLoading === type}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors shrink-0 ${
-                      active ? 'bg-primary' : 'bg-white/10'
-                    } disabled:opacity-50`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-surface shadow transition-transform ${
-                        active ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
+                    onChange={() => { void handleRuleToggle(type) }}
+                  />
                 </div>
 
                 {showFields && (
                   <div className="mt-3 flex items-end gap-3">
                     <div className="flex-1">
-                      <label className="block text-xs font-semibold text-text-main mb-1">
+                      <label htmlFor={`rule-value-${type}`} className="block text-xs font-semibold text-text-main mb-1">
                         {isMin ? t('minValueLabel') : rv.isPercentage ? t('percentageLabel') : t('fixedValueLabel')}
                       </label>
                       <input
+                        id={`rule-value-${type}`}
                         type="number"
                         min={0}
                         step={isMin ? 1 : 0.1}
@@ -582,7 +579,7 @@ export default function PricingClient({
                             [type]: { ...prev[type], value: e.target.value },
                           }))
                         }
-                        className="w-full border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                       />
                     </div>
 
@@ -621,7 +618,7 @@ export default function PricingClient({
       </section>
 
       {/* ── Section 3: Price Simulator ───────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-white/10 shadow-sm p-6 space-y-5">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
         <div>
           <h3 className="text-base font-bold text-text-main">{t('simTitle')}</h3>
           <p className="text-xs text-text-muted mt-0.5">
@@ -631,24 +628,24 @@ export default function PricingClient({
 
         <form onSubmit={handleSimulate} className="flex flex-wrap gap-4 items-end">
           <div>
-            <label className="block text-xs font-semibold text-text-main mb-1">{t('checkIn')}</label>
-            <input
+            <label htmlFor="pricingclient-7" className="block text-xs font-semibold text-text-main mb-1">{t('checkIn')}</label>
+            <input id="pricingclient-7"
               required
               type="date"
               value={simCheckIn}
               onChange={(e) => { setSimCheckIn(e.target.value); setSimResult(null) }}
-              className="border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-text-main mb-1">{t('checkOut')}</label>
-            <input
+            <label htmlFor="pricingclient-8" className="block text-xs font-semibold text-text-main mb-1">{t('checkOut')}</label>
+            <input id="pricingclient-8"
               required
               type="date"
               value={simCheckOut}
               onChange={(e) => { setSimCheckOut(e.target.value); setSimResult(null) }}
               min={simCheckIn}
-              className="border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
           <button
@@ -665,7 +662,7 @@ export default function PricingClient({
         )}
 
         {simResult && (
-          <div className="border border-white/10 rounded-xl p-5 space-y-2.5 bg-white/5">
+          <div className="border border-line rounded-xl p-5 space-y-2.5 bg-wash">
             <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
               {t('breakdownTitle', { nights: t('nightsCount', { count: simResult.nights }) })}
             </h4>
@@ -691,7 +688,7 @@ export default function PricingClient({
               </div>
             )}
 
-            <div className="border-t border-white/10 pt-2.5 flex justify-between">
+            <div className="border-t border-line pt-2.5 flex justify-between">
               <span className="text-sm font-bold text-text-main">
                 {t('totalAccommodation')}
               </span>

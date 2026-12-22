@@ -1,4 +1,5 @@
 import { redirect, notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { getICalUrl } from '@/domains/calendar/services/icalService'
@@ -16,6 +17,11 @@ export interface ICalSyncRow {
 
 interface PageProps {
   params: Promise<{ id: string }>
+}
+
+export async function generateMetadata() {
+  const t = await getTranslations('Dashboard.calendar.ical')
+  return { title: t('title') }
 }
 
 export default async function ICalPage({ params }: PageProps) {

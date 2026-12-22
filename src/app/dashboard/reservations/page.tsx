@@ -231,7 +231,7 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
         <AddBookingButton properties={propertiesForModal} />
       </div>
 
-      <div className="bg-surface rounded-lg shadow-sm border border-white/10 overflow-hidden">
+      <div className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
         <Suspense fallback={null}>
           {/* key: re-mount when the topbar search changes ?search= while on this page */}
           <SearchFilters

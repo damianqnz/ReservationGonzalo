@@ -39,6 +39,7 @@ interface Props {
 
 export default function ImagesClient({ propertyId, propertySlug, initialImages }: Props) {
   const t = useTranslations('Dashboard.property.images')
+  const tCommon = useTranslations('Dashboard.common')
   const locale = resolveLocale(useLocale())
   const [images,       setImages]       = useState<UploadedImage[]>(initialImages)
   const storedTipDismissed = useSyncExternalStore(
@@ -238,7 +239,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
           <p className="text-sm text-blue-400 flex-1">
             {t('tip')}
           </p>
-          <button type="button" onClick={dismissTip}
+          <button type="button" onClick={dismissTip} aria-label={tCommon('close')}
             className="text-blue-400 hover:text-blue-400 transition-colors shrink-0 p-0.5">
             <X size={16} />
           </button>
@@ -246,14 +247,14 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       )}
 
       {/* ── Progress ── */}
-      <div className="bg-surface rounded-2xl border border-white/10 shadow-sm px-5 py-4 space-y-2">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm px-5 py-4 space-y-2">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold text-text-main">
             {t('sections')} <span className="text-primary">{filledSections}</span> / {ORDERED_CATEGORIES.length}
           </span>
           <span className="text-text-muted text-xs">{progressText(filledSections)}</span>
         </div>
-        <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+        <div className="h-2 bg-wash rounded-full overflow-hidden">
           <div
             className="h-full bg-primary rounded-full transition-all duration-500"
             style={{ width: `${(filledSections / ORDERED_CATEGORIES.length) * 100}%` }}
@@ -264,7 +265,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       {/* ── Empty state (no images at all) ── */}
       {images.length === 0 && (
         <div
-          className="bg-surface rounded-2xl border-2 border-dashed border-white/10 p-12 text-center cursor-pointer hover:border-primary/40 hover:bg-white/5 transition-colors"
+          className="bg-surface rounded-2xl border-2 border-dashed border-line p-12 text-center cursor-pointer hover:border-primary/40 hover:bg-wash transition-colors"
           onClick={() => openFilePicker('SALA')}
           onDragOver={e => e.preventDefault()}
           onDrop={e => handleSectionDrop(e, 'SALA')}
@@ -297,12 +298,12 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
         const isUploading = uploadingCat === cat
 
         return (
-          <div key={cat} className="bg-surface rounded-2xl border border-white/10 shadow-sm overflow-hidden">
+          <div key={cat} className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
 
             {/* Section header */}
             <button
               type="button"
-              className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/5 transition-colors"
+              className="w-full flex items-center justify-between px-5 py-4 hover:bg-wash transition-colors"
               onClick={() => setExpanded(prev => ({ ...prev, [cat]: !open }))}
             >
               <div className="flex items-center gap-3">
@@ -311,7 +312,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                   count > 0
                     ? 'bg-green-500/15 text-green-400'
-                    : 'bg-white/5 text-text-muted'
+                    : 'bg-wash text-text-muted'
                 }`}>
                   {t('photosCount', { count })}
                 </span>
@@ -324,7 +325,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
             {/* Section body */}
             {open && (
-              <div className="border-t border-white/10 px-5 pb-5 pt-4 space-y-4">
+              <div className="border-t border-line px-5 pb-5 pt-4 space-y-4">
 
                 {/* Image grid */}
                 {imgs.length > 0 && (
@@ -347,7 +348,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
                   className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-colors ${
                     isUploading
                       ? 'border-primary/30 bg-primary/5'
-                      : 'border-white/10 hover:border-primary/40 hover:bg-white/5'
+                      : 'border-line hover:border-primary/40 hover:bg-wash'
                   }`}
                   onClick={() => !isUploading && openFilePicker(cat)}
                   onDragOver={e => e.preventDefault()}
@@ -404,7 +405,7 @@ function ImageCard({
   const t = useTranslations('Dashboard.property.images')
   const locale = resolveLocale(useLocale())
   return (
-    <div className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-white/10 transition-all aspect-[4/3] bg-white/5">
+    <div className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-line transition-all aspect-[4/3] bg-wash">
 
       {/* Image */}
       {image.url ? (
@@ -434,8 +435,9 @@ function ImageCard({
         <button
           type="button"
           onClick={onDelete}
-          className="bg-red-600 text-white p-1.5 rounded-lg hover:bg-red-700 transition-colors"
+          className="bg-red-600 text-text-main p-1.5 rounded-lg hover:bg-red-700 transition-colors"
           title={t('delete')}
+          aria-label={t('delete')}
         >
           <X size={12} />
         </button>
@@ -446,7 +448,7 @@ function ImageCard({
             <button
               type="button"
               onClick={onSetCover}
-              className="bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-white/5 flex items-center gap-1 transition-colors"
+              className="bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-wash flex items-center gap-1 transition-colors"
               title={t('setCover')}
             >
               <Star size={10} />
@@ -457,7 +459,7 @@ function ImageCard({
             value={currentCategory}
             onChange={e => onMove(e.target.value as ImageCategory)}
             onClick={e => e.stopPropagation()}
-            className="flex-1 text-[10px] bg-surface/90 border border-white/20 rounded-lg px-1.5 py-1 text-text-main outline-none cursor-pointer truncate"
+            className="flex-1 text-[10px] bg-surface/90 border border-line rounded-lg px-1.5 py-1 text-text-main outline-none cursor-pointer truncate"
             title={t('moveCategory')}
           >
             {ORDERED_CATEGORIES.map(cat => (

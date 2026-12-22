@@ -40,7 +40,7 @@ function notifIcon(type: string): { emoji: string; color: string } {
     case 'CHECK_IN_REMINDER':  return { emoji: '🏠', color: 'bg-blue-500/10' }
     case 'CHECK_OUT_REMINDER': return { emoji: '🚪', color: 'bg-blue-500/10' }
     case 'NEW_REVIEW':         return { emoji: '⭐', color: 'bg-yellow-500/10' }
-    default:                   return { emoji: 'ℹ️', color: 'bg-white/5' }
+    default:                   return { emoji: 'ℹ️', color: 'bg-wash' }
   }
 }
 
@@ -49,11 +49,11 @@ function notifIcon(type: string): { emoji: string; color: string } {
 function SkeletonRow() {
   return (
     <div className="flex gap-3 px-4 py-3 animate-pulse">
-      <div className="w-9 h-9 rounded-full bg-white/5 shrink-0" />
+      <div className="w-9 h-9 rounded-full bg-wash shrink-0" />
       <div className="flex-1 space-y-1.5">
-        <div className="h-3 bg-white/5 rounded w-2/3" />
-        <div className="h-2.5 bg-white/5 rounded w-full" />
-        <div className="h-2 bg-white/5 rounded w-1/4" />
+        <div className="h-3 bg-wash rounded w-2/3" />
+        <div className="h-2.5 bg-wash rounded w-full" />
+        <div className="h-2 bg-wash rounded w-1/4" />
       </div>
     </div>
   )
@@ -156,12 +156,12 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
     <>
       <div
         ref={panelRef}
-        className="absolute right-0 top-full mt-2 w-96 bg-surface rounded-xl border border-white/10 shadow-xl z-50
+        className="absolute right-0 top-full mt-2 w-96 bg-surface rounded-xl border border-line shadow-xl z-50
           animate-in fade-in slide-in-from-top-2 duration-150 flex flex-col overflow-hidden"
         style={{ maxHeight: 'calc(100vh - 80px)' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
           <h3 className="text-sm font-bold text-text-main">
             {t('panel.title')}
             {unread > 0 && (
@@ -181,7 +181,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
             )}
             <button
               onClick={() => setPrefOpen(true)}
-              className="p-1 text-text-muted hover:text-text-main transition-colors rounded hover:bg-white/5"
+              className="p-1 text-text-muted hover:text-text-main transition-colors rounded hover:bg-wash"
               title={t('panel.preferences')}
               aria-label={t('panel.preferences')}
             >
@@ -191,7 +191,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
         </div>
 
         {error && (
-          <p role="alert" className="px-4 py-2 text-xs font-medium text-primary border-b border-white/10">
+          <p role="alert" className="px-4 py-2 text-xs font-medium text-primary border-b border-line">
             {error}
           </p>
         )}
@@ -216,7 +216,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
                 <button
                   key={item.id}
                   onClick={() => handleItemClick(item)}
-                  className={`w-full flex gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5 ${
+                  className={`w-full flex gap-3 px-4 py-3 text-left transition-colors hover:bg-wash ${
                     !item.isRead ? 'bg-blue-500/10' : ''
                   }`}
                 >
@@ -249,7 +249,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="border-t border-white/10 px-4 py-2.5">
+        <div className="border-t border-line px-4 py-2.5">
           <Link
             href="/dashboard/notifications"
             onClick={onClose}

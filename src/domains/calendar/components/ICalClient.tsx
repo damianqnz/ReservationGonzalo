@@ -145,7 +145,7 @@ export default function ICalClient({
       </div>
 
       {/* ── Export URLs ──────────────────────────────────────────────────────── */}
-      <section className="bg-surface border border-white/10 rounded-xl p-6 space-y-4">
+      <section className="bg-surface border border-line rounded-xl p-6 space-y-4">
         <h2 className="text-lg font-semibold text-text-main">{t('ical.exportTitle')}</h2>
         <p className="text-sm text-text-muted">
           {t('ical.exportDesc')}
@@ -174,7 +174,7 @@ export default function ICalClient({
       </section>
 
       {/* ── Import / Sync ────────────────────────────────────────────────────── */}
-      <section className="bg-surface border border-white/10 rounded-xl p-6 space-y-4">
+      <section className="bg-surface border border-line rounded-xl p-6 space-y-4">
         <h2 className="text-lg font-semibold text-text-main">{t('ical.importTitle')}</h2>
         <p className="text-sm text-text-muted">
           {t('ical.importDesc')}
@@ -183,28 +183,28 @@ export default function ICalClient({
         <form onSubmit={handleImport} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-text-main mb-1">
+              <label htmlFor="icalclient-1" className="block text-xs font-medium text-text-main mb-1">
                 {t('ical.sourceLabel')} <span className="text-red-400">*</span>
               </label>
-              <input
+              <input id="icalclient-1"
                 type="text"
                 placeholder={t('ical.sourcePlaceholder')}
                 value={importSource}
                 onChange={(e) => setImportSource(e.target.value)}
                 required
-                className="w-full border border-white/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
             {hasRooms && rooms.length > 0 && (
               <div>
-                <label className="block text-xs font-medium text-text-main mb-1">
+                <label htmlFor="icalclient-2" className="block text-xs font-medium text-text-main mb-1">
                   {t('ical.roomOptional')}
                 </label>
-                <select
+                <select id="icalclient-2"
                   value={importRoomId}
                   onChange={(e) => setImportRoomId(e.target.value)}
-                  className="w-full border border-white/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="">{t('ical.wholeProperty')}</option>
                   {rooms.map((r) => (
@@ -216,16 +216,16 @@ export default function ICalClient({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-text-main mb-1">
+            <label htmlFor="icalclient-3" className="block text-xs font-medium text-text-main mb-1">
               {t('ical.icalUrlLabel')} <span className="text-red-400">*</span>
             </label>
-            <input
+            <input id="icalclient-3"
               type="url"
               placeholder="https://www.airbnb.com/calendar/ical/..."
               value={importUrl}
               onChange={(e) => setImportUrl(e.target.value)}
               required
-              className="w-full border border-white/20 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
 
@@ -236,7 +236,7 @@ export default function ICalClient({
           <button
             type="submit"
             disabled={importing}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="bg-primary text-background px-4 py-2 rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50"
           >
             {importing ? t('ical.importing') : t('ical.addSync')}
           </button>
@@ -245,14 +245,14 @@ export default function ICalClient({
 
       {/* ── Active syncs ─────────────────────────────────────────────────────── */}
       {syncs.length > 0 && (
-        <section className="bg-surface border border-white/10 rounded-xl p-6 space-y-4">
+        <section className="bg-surface border border-line rounded-xl p-6 space-y-4">
           <h2 className="text-lg font-semibold text-text-main">{t('ical.activeTitle')}</h2>
 
           <div className="space-y-3">
             {syncs.map((sync) => (
               <div
                 key={sync.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white/5 rounded-lg border border-white/10"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-wash rounded-lg border border-line"
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ export default function ICalClient({
                   <button
                     onClick={() => handleSync(sync.id)}
                     disabled={syncingId === sync.id}
-                    className="text-xs px-3 py-1.5 border border-white/20 rounded-lg hover:bg-white/5 disabled:opacity-50"
+                    className="text-xs px-3 py-1.5 border border-line rounded-lg hover:bg-wash disabled:opacity-50"
                   >
                     {syncingId === sync.id ? t('ical.syncing') : t('ical.sync')}
                   </button>
@@ -325,11 +325,11 @@ function ExportRow({
           ref={inputRef}
           readOnly
           value={url}
-          className="flex-1 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-text-main bg-white/5 truncate"
+          className="flex-1 border border-line rounded-lg px-3 py-1.5 text-xs text-text-main bg-wash truncate"
         />
         <button
           onClick={handleCopy}
-          className="shrink-0 text-xs px-3 py-1.5 border border-white/20 rounded-lg hover:bg-white/5"
+          className="shrink-0 text-xs px-3 py-1.5 border border-line rounded-lg hover:bg-wash"
         >
           {copied ? t('ical.copied') : t('ical.copy')}
         </button>
