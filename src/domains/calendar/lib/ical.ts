@@ -132,24 +132,27 @@ const DAY_MS = 86_400_000
 
 /** Max nights expanded from a single imported event. */
 export const MAX_EVENT_DAYS = 730
-/** Events ending further ahead than this are ignored. */
+/** Events ending further ahead than this are clipped to it. */
 export const MAX_HORIZON_DAYS = 730
 
 /**
  * Expands parsed events into the unique list of blocked nights (UTC dates).
  * Only current/future nights are produced: the start is clipped to today (UTC).
  * Each event contributes at most MAX_EVENT_DAYS nights, and events ending more
- * than MAX_HORIZON_DAYS from `now` are skipped, so a hostile or broken feed
- * cannot make the importer loop over millions of days.
+ * than MAX_HORIZON_DAYS from `now` are clipped to that horizon, so a hostile or
+ * broken feed cannot make the importer loop over millions of days (R1-004).
  */
 export function expandEventsToDates(events: ICalEvent[], now: Date = new Date()): Date[] {
-  const horizon = now.getTime() + MAX_HORIZON_DAYS * DAY_MS
+  // The horizon boundary is the midnight of the UTC date MAX_HORIZON_DAYS days
+  // ahead, so the result does not depend on the time of day the sync runs at.
+  const horizon = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + MAX_HORIZON_DAYS * DAY_MS
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
   const seen = new Set<number>()
   const dates: Date[] = []
 
   for (const event of events) {
-    if (event.endDate.getTime() > horizon) continue
+    // Events ending beyond the horizon are clipped to it, not skipped (R1-004).
+    const end = event.endDate.getTime() > horizon ? new Date(horizon) : event.endDate
 
     const eventStart = Date.UTC(
       event.startDate.getUTCFullYear(),
@@ -157,7 +160,7 @@ export function expandEventsToDates(events: ICalEvent[], now: Date = new Date())
       event.startDate.getUTCDate(),
     )
     const startDay = Math.max(eventStart, today)
-    const totalDays = Math.ceil((event.endDate.getTime() - startDay) / DAY_MS)
+    const totalDays = Math.ceil((end.getTime() - startDay) / DAY_MS)
     const days = Math.min(totalDays, MAX_EVENT_DAYS)
 
     for (let i = 0; i < days; i++) {

@@ -3,7 +3,7 @@ import { POST } from '../import/route'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { syncExternalCalendar } from '@/domains/calendar/services/icalService'
-import { SafeFetchError } from '@/domains/calendar/lib/safeFetch'
+import { RemoteFeedError, SafeFetchError } from '@/domains/calendar/lib/safeFetch'
 import { lookup } from 'node:dns/promises'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
@@ -111,6 +111,44 @@ describe('POST /api/ical/import', () => {
     const res = await post(valid)
     expect(res.status).toBe(400)
     expect(mockDb.iCalSync.delete).toHaveBeenCalledWith({ where: { id: 'sync-1' } })
+  })
+
+  it('keeps the sync row and returns 504 on a transport timeout (R3-001/R3-005)', async () => {
+    mockSync.mockRejectedValue(new SafeFetchError('Request timed out.', 'timeout'))
+    const res = await post(valid)
+    expect(res.status).toBe(504)
+    expect(await res.json()).toEqual({ data: null, error: 'Request timed out.' })
+    expect(mockDb.iCalSync.delete).not.toHaveBeenCalled()
+  })
+
+  it('keeps the sync row and returns 502 on a size abort (R3-001)', async () => {
+    mockSync.mockRejectedValue(new SafeFetchError('Response exceeds the 2097152 byte limit.', 'size'))
+    const res = await post(valid)
+    expect(res.status).toBe(502)
+    expect((await res.json()).error).toMatch(/byte limit/)
+    expect(mockDb.iCalSync.delete).not.toHaveBeenCalled()
+  })
+
+  it('keeps the sync row and returns 502 when the remote feed answers non-2xx (R3-005)', async () => {
+    mockSync.mockRejectedValue(new RemoteFeedError(500))
+    const res = await post(valid)
+    expect(res.status).toBe(502)
+    expect((await res.json()).error).toMatch(/HTTP 500/)
+    expect(mockDb.iCalSync.delete).not.toHaveBeenCalled()
+  })
+
+  it('keeps the sync row and returns 502 on a DNS failure during sync', async () => {
+    mockSync.mockRejectedValue(new SafeFetchError('Host could not be resolved.', 'dns'))
+    const res = await post(valid)
+    expect(res.status).toBe(502)
+    expect(mockDb.iCalSync.delete).not.toHaveBeenCalled()
+  })
+
+  it('returns 502, not 400, when the hostname cannot be resolved at validation time', async () => {
+    mockLookup.mockRejectedValue(new Error('ENOTFOUND evil.example'))
+    const res = await post(valid)
+    expect(res.status).toBe(502)
+    expectNothingWritten()
   })
 
   it('keeps the existing auth rules (401 without session, 403 for a foreign property)', async () => {

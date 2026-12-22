@@ -120,7 +120,7 @@ describe('syncExternalCalendar', () => {
     )
   })
 
-  it('blocks only current/future nights of an ancient event and ignores events ending beyond 2 years', async () => {
+  it('blocks current/future nights of an ancient event and clips events ending beyond 2 years to the horizon', async () => {
     const today = new Date()
     const plus = (days: number) => {
       const d = new Date(today)
@@ -131,14 +131,14 @@ describe('syncExternalCalendar', () => {
       status: 200,
       body: ics([
         [plus(-3000), plus(300)], // started long ago, ends in 300 days → clipped to today
-        [plus(10), plus(900)], // ends > 2 years ahead → skipped
+        [plus(400), plus(900)], // starts in 400 days, ends > 2 years ahead → clipped to the horizon, not skipped
       ]),
     })
 
     const result = await syncExternalCalendar('prop-1', null, 'https://a.test/a.ics', 'X', 'sync-1')
 
-    expect(result.syncedDates).toBe(300)
-    expect(mockDb.blockedDate.createMany.mock.calls[0][0].data).toHaveLength(300)
+    expect(result.syncedDates).toBe(300 + 330)
+    expect(mockDb.blockedDate.createMany.mock.calls[0][0].data).toHaveLength(300 + 330)
   })
 
   it('writes room blocks for a room sync', async () => {

@@ -4,7 +4,19 @@ import { db } from '@/shared/lib/db'
 import { syncExternalCalendar } from '@/domains/calendar/services/icalService'
 import { importICalSchema } from '@/domains/calendar/validations/calendarSchema'
 import { SafeFetchError, assertPublicHttpsUrl } from '@/domains/calendar/lib/safeFetch'
-import { invalid } from '@/shared/lib/apiResponse'
+import { fail, invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
+
+/**
+ * Maps a SafeFetchError to an HTTP status (R3-001/R3-005): policy violations
+ * are 400 (the sync can never run); transport errors keep the sync row and
+ * surface as 504 (timeout) or 502 with the message from the error.
+ */
+function statusForSafeFetchError(error: SafeFetchError): number {
+  if (error.code === 'policy') return 400
+  if (error.code === 'timeout') return 504
+  return 502
+}
 
 /**
  * POST /api/ical/import
@@ -51,7 +63,8 @@ export async function POST(req: NextRequest) {
     await assertPublicHttpsUrl(icalUrl)
   } catch (error) {
     if (error instanceof SafeFetchError) {
-      return NextResponse.json({ data: null, error: error.message }, { status: 400 })
+      // Nothing was created yet: nothing to delete
+      return fail(error.message, statusForSafeFetchError(error))
     }
     throw error
   }
@@ -83,12 +96,18 @@ export async function POST(req: NextRequest) {
     }, { status: 201 })
   } catch (error) {
     if (error instanceof SafeFetchError) {
-      // A redirect hop was rejected: do not keep a sync that can never run
-      if (syncId) await db.iCalSync.delete({ where: { id: syncId } }).catch((e: unknown) => console.error('[ical/import/POST] cleanup', e))
-      return NextResponse.json({ data: null, error: error.message }, { status: 400 })
+      // Only a policy violation (scheme, port, private address, redirect rule)
+      // means the sync can never run: delete the fresh row. Transient errors
+      // (timeout, size abort, DNS, non-2xx remote) keep the row and surface as
+      // 502 / 504 so the next cron run can retry (R3-001, R3-005).
+      if (error.code === 'policy' && syncId) {
+        await db.iCalSync.delete({ where: { id: syncId } }).catch((e: unknown) => logError('[ical/import/POST] cleanup', e))
+      }
+      logError('[ical/import/POST]', error)
+      return fail(error.message, statusForSafeFetchError(error))
     }
-    console.error('[ical/import/POST]', error)
-    return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
+    logError('[ical/import/POST]', error)
+    return fail('An unexpected error occurred.', 500)
   }
 }
 
@@ -123,7 +142,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ data: { id: syncId }, error: null })
   } catch (error) {
-    console.error('[ical/import/DELETE]', error)
-    return NextResponse.json({ data: null, error: 'An unexpected error occurred.' }, { status: 500 })
+    logError('[ical/import/DELETE]', error)
+    return fail('An unexpected error occurred.', 500)
   }
 }

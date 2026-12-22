@@ -8,8 +8,8 @@ describe('iCal sync cron schedule', () => {
     JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as { crons: { path: string; schedule: string }[] }
   ).crons.find((c) => c.path === '/api/ical/sync')?.schedule
 
-  it('runs once a day (Vercel Hobby plan limit)', () => {
-    expect(schedule).toMatch(/^\d+ \d+ \* \* \*$/)
+  it('runs at 06:00 UTC once a day, exactly as vercel.json configures (R3-003/R3-004)', () => {
+    expect(schedule).toBe('0 6 * * *')
   })
 
   it('has a route comment that matches the schedule instead of claiming 6 hours', () => {

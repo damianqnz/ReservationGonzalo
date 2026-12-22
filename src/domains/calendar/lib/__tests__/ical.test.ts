@@ -89,9 +89,15 @@ describe('expandEventsToDates', () => {
     expect(dates.map((d) => d.toISOString().slice(0, 10))).toEqual(['2026-01-01', '2026-01-02'])
   })
 
-  it('skips events that end more than 2 years ahead', () => {
-    expect(expandEventsToDates([ev('2026-06-01', '2028-06-01')], NOW)).toEqual([])
-    expect(expandEventsToDates([ev('2026-06-01', '9999-12-31')], NOW)).toHaveLength(0)
+  it('clips events that end more than 2 years ahead to the horizon (R1-004)', () => {
+    // NOW = 2026-01-01 → horizon = 2028-01-01 (now + 730 days)
+    const dates = expandEventsToDates([ev('2026-06-01', '2028-06-01')], NOW)
+    expect(dates).toHaveLength(579)
+    expect(dates[0].toISOString().slice(0, 10)).toBe('2026-06-01')
+    expect(dates[dates.length - 1].toISOString().slice(0, 10)).toBe('2027-12-31')
+
+    // a hostile far-future end is clipped the same way, not skipped
+    expect(expandEventsToDates([ev('2026-06-01', '9999-12-31')], NOW)).toHaveLength(579)
   })
 
   it('keeps events that end within 2 years ahead', () => {

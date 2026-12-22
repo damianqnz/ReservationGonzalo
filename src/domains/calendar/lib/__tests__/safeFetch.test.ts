@@ -5,6 +5,82 @@ import {
   safeFetchText,
 } from '../safeFetch'
 import type { SafeFetchDeps } from '../safeFetch'
+import { EventEmitter } from 'node:events'
+
+jest.mock('node:https', () => ({ request: jest.fn() }))
+jest.mock('node:dns/promises', () => ({ lookup: jest.fn() }))
+import { request as httpsRequest } from 'node:https'
+import { lookup as dnsLookup } from 'node:dns/promises'
+
+const mockHttpsRequest = httpsRequest as unknown as jest.Mock
+const mockDnsLookup = dnsLookup as unknown as jest.Mock
+
+// ── Fake https transport (only the real pinned transport touches node:https) ──
+
+interface FakeReq extends EventEmitter {
+  end: jest.Mock
+  destroy: jest.Mock
+  setTimeout: jest.Mock
+}
+
+interface FakeRes extends EventEmitter {
+  statusCode: number
+  headers: Record<string, string>
+  resume: jest.Mock
+  destroy: jest.Mock
+}
+
+function makeReq(): FakeReq {
+  const req = new EventEmitter() as FakeReq
+  req.end = jest.fn()
+  req.setTimeout = jest.fn()
+  req.destroy = jest.fn((error?: Error) => {
+    // like node: destroying with an error emits 'error'
+    if (error) queueMicrotask(() => req.emit('error', error))
+  })
+  return req
+}
+
+function makeRes(status: number, headers: Record<string, string> = {}): FakeRes {
+  const res = new EventEmitter() as FakeRes
+  res.statusCode = status
+  res.headers = headers
+  res.resume = jest.fn()
+  res.destroy = jest.fn()
+  return res
+}
+
+/** One attempt whose response callback fires asynchronously; optional body. */
+function attemptOnce(res: FakeRes, body?: string): void {
+  mockHttpsRequest.mockImplementationOnce((_opts: unknown, cb: (r: FakeRes) => void) => {
+    const req = makeReq()
+    queueMicrotask(() => {
+      cb(res)
+      if (body !== undefined) {
+        res.emit('data', Buffer.from(body))
+        res.emit('end')
+      }
+    })
+    return req
+  })
+}
+
+/** Fails the connection attempt before any response (ECONNREFUSED). */
+function failConnectOnce(): void {
+  mockHttpsRequest.mockImplementationOnce(() => {
+    const req = makeReq()
+    queueMicrotask(() => req.emit('error', Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })))
+    return req
+  })
+}
+
+/** Reads the address a given https call was pinned to through its lookup hook. */
+function pinnedAddress(call: unknown[]): string {
+  const opts = call[0] as { lookup: (h: string, o: { all: boolean }, cb: (e: null, a: Array<{ address: string }>) => void) => void }
+  let addr = ''
+  opts.lookup('host', { all: true }, (_e, as) => { addr = as[0].address })
+  return addr
+}
 
 type Resolved = { address: string; family: number }
 
@@ -25,6 +101,11 @@ function deps(
 }
 
 const PUBLIC: Resolved[] = [{ address: '93.184.216.34', family: 4 }]
+
+beforeEach(() => {
+  mockHttpsRequest.mockReset()
+  mockDnsLookup.mockReset()
+})
 
 describe('isPublicAddress', () => {
   it.each([
@@ -131,10 +212,10 @@ describe('assertPublicHttpsUrl', () => {
     await expect(assertPublicHttpsUrl('https://nope.test/a.ics', d)).rejects.toThrow(SafeFetchError)
   })
 
-  it('accepts a public https URL and returns the address to pin', async () => {
+  it('accepts a public https URL and returns every validated address to pin', async () => {
     const { deps: d } = deps({ 'example.com': PUBLIC }, [])
     const target = await assertPublicHttpsUrl('https://example.com/a.ics', d)
-    expect(target.address).toBe('93.184.216.34')
+    expect(target.addresses).toEqual([{ address: '93.184.216.34', family: 4 }])
     expect(target.url.href).toBe('https://example.com/a.ics')
   })
 })
@@ -145,7 +226,7 @@ describe('safeFetchText', () => {
     const res = await safeFetchText('https://example.com/a.ics', {}, d)
     expect(res).toMatchObject({ status: 200, body: 'BEGIN:VCALENDAR' })
     expect(request).toHaveBeenCalledTimes(1)
-    expect(request.mock.calls[0][0]).toMatchObject({ address: '93.184.216.34', family: 4 })
+    expect(request.mock.calls[0][0]).toMatchObject({ addresses: [{ address: '93.184.216.34', family: 4 }] })
   })
 
   it('never opens a connection to a private host', async () => {
@@ -162,7 +243,7 @@ describe('safeFetchText', () => {
     const res = await safeFetchText('https://a.test/a.ics', {}, d)
     expect(res.body).toBe('OK')
     expect(request).toHaveBeenCalledTimes(2)
-    expect(request.mock.calls[1][0]).toMatchObject({ address: '8.8.8.8' })
+    expect(request.mock.calls[1][0]).toMatchObject({ addresses: [{ address: '8.8.8.8', family: 4 }] })
   })
 
   it('resolves relative redirects against the current URL', async () => {
@@ -211,7 +292,101 @@ describe('safeFetchText', () => {
 
   it('propagates the transport size-limit error', async () => {
     const { deps: d, request } = deps({ 'a.test': PUBLIC }, [])
-    request.mockRejectedValueOnce(new SafeFetchError('Response exceeds the 2097152 byte limit.'))
+    request.mockRejectedValueOnce(new SafeFetchError('Response exceeds the 2097152 byte limit.', 'size'))
     await expect(safeFetchText('https://a.test/a.ics', {}, d)).rejects.toThrow(/limit/)
+  })
+
+  it('applies one total deadline across all redirects and passes the remaining budget to each hop (R1-002)', async () => {
+    const { deps: d, request } = deps({ 'a.test': PUBLIC }, [])
+    request.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 60))
+      return { status: 302, location: 'https://a.test/next', body: '' }
+    })
+
+    await expect(safeFetchText('https://a.test/0', { timeoutMs: 100 }, d)).rejects.toThrow(SafeFetchError)
+
+    expect(request).toHaveBeenCalledTimes(2)
+    const first = (request.mock.calls[0][1] as { timeoutMs: number }).timeoutMs
+    const second = (request.mock.calls[1][1] as { timeoutMs: number }).timeoutMs
+    expect(first).toBeLessThanOrEqual(100)
+    expect(second).toBeLessThan(first)
+  })
+
+  it('does not open another hop once the total deadline is spent (R1-002)', async () => {
+    const { deps: d, request } = deps({ 'a.test': PUBLIC }, [])
+    request.mockImplementation(async () => {
+      await new Promise((r) => setTimeout(r, 60))
+      return { status: 302, location: 'https://a.test/next', body: '' }
+    })
+
+    await expect(safeFetchText('https://a.test/0', { timeoutMs: 100 }, d)).rejects.toThrow(/timed out/i)
+    expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  // ── Real pinned transport (fake node:https): deadline, redirect, fallback ──
+
+  describe('pinned transport', () => {
+    it('destroys the request when the total deadline expires while the body is still streaming (R1-002)', async () => {
+      mockDnsLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+      const res = makeRes(200)
+      attemptOnce(res) // body never ends
+
+      await expect(safeFetchText('https://example.com/a.ics', { timeoutMs: 50 })).rejects.toThrow(/timed out/i)
+    })
+
+    it('destroys redirect responses (and their request) instead of draining the body (R3-006)', async () => {
+      mockDnsLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+      const redirect = makeRes(302, { location: 'https://example.com/real.ics' })
+      attemptOnce(redirect)
+      attemptOnce(makeRes(200), 'OK')
+
+      const out = await safeFetchText('https://example.com/a.ics', { timeoutMs: 5000 })
+      expect(out.body).toBe('OK')
+      expect(redirect.resume).not.toHaveBeenCalled()
+      expect((mockHttpsRequest.mock.results[0].value as FakeReq).destroy).toHaveBeenCalled()
+    })
+
+    it('tries the remaining validated addresses in order when the first fails to connect (R4-2)', async () => {
+      mockDnsLookup.mockResolvedValue([
+        { address: '93.184.216.34', family: 4 },
+        { address: '8.8.8.8', family: 4 },
+      ])
+      failConnectOnce()
+      attemptOnce(makeRes(200), 'OK')
+
+      const out = await safeFetchText('https://example.com/a.ics', { timeoutMs: 5000 })
+      expect(out.body).toBe('OK')
+      expect(mockHttpsRequest).toHaveBeenCalledTimes(2)
+      expect(pinnedAddress(mockHttpsRequest.mock.calls[0])).toBe('93.184.216.34')
+      expect(pinnedAddress(mockHttpsRequest.mock.calls[1])).toBe('8.8.8.8')
+    })
+
+    it('fails after trying every validated address and never an unvalidated one (R4-2)', async () => {
+      mockDnsLookup.mockResolvedValue([
+        { address: '93.184.216.34', family: 4 },
+        { address: '8.8.8.8', family: 4 },
+      ])
+      failConnectOnce()
+      failConnectOnce()
+
+      await expect(safeFetchText('https://example.com/a.ics', { timeoutMs: 5000 })).rejects.toThrow(SafeFetchError)
+      expect(mockHttpsRequest).toHaveBeenCalledTimes(2)
+    })
+
+    it('does not retry after the response has started (mid-stream size abort)', async () => {
+      mockDnsLookup.mockResolvedValue([{ address: '93.184.216.34', family: 4 }])
+      const res = makeRes(200)
+      mockHttpsRequest.mockImplementationOnce((_opts: unknown, cb: (r: FakeRes) => void) => {
+        const req = makeReq()
+        queueMicrotask(() => {
+          cb(res)
+          res.emit('data', Buffer.alloc(3 * 1024 * 1024, 120))
+        })
+        return req
+      })
+
+      await expect(safeFetchText('https://example.com/a.ics', { timeoutMs: 5000 })).rejects.toThrow(/limit/)
+      expect(mockHttpsRequest).toHaveBeenCalledTimes(1)
+    })
   })
 })

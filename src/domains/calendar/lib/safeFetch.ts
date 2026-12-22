@@ -7,18 +7,38 @@ import { request as httpsRequest } from 'node:https'
 // Rules (S7):
 //  - https only, default port, no embedded credentials
 //  - the host is resolved and EVERY address must be public; the connection is
-//    then pinned to the validated address (no second DNS lookup → no rebinding)
-//  - redirects are followed manually, each hop re-validated, max 3
+//    then pinned to the validated addresses, trying them in order (no second
+//    DNS lookup → no rebinding, R4-2)
+//  - redirects are followed manually, each hop re-validated, max 3; redirect
+//    bodies are discarded and destroyed, never drained (R3-006)
 //  - the response body is capped (2 MB by default)
+//  - the whole fetch phase (all hops, connection, streaming) shares one total
+//    deadline; the request is destroyed when it expires (R1-002)
 
 export const MAX_REDIRECTS = 3
 export const MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 const REQUEST_TIMEOUT_MS = 15_000
 
+export type SafeFetchErrorCode = 'policy' | 'timeout' | 'size' | 'dns' | 'connect' | 'remote'
+
 export class SafeFetchError extends Error {
-  constructor(message: string) {
+  readonly code: SafeFetchErrorCode
+
+  constructor(message: string, code: SafeFetchErrorCode = 'policy') {
     super(message)
     this.name = 'SafeFetchError'
+    this.code = code
+  }
+}
+
+/** The remote calendar answered with a non-2xx status. Transport, not policy. */
+export class RemoteFeedError extends SafeFetchError {
+  readonly remoteStatus: number
+
+  constructor(remoteStatus: number) {
+    super(`Remote calendar returned HTTP ${remoteStatus}.`, 'remote')
+    this.name = 'RemoteFeedError'
+    this.remoteStatus = remoteStatus
   }
 }
 
@@ -82,8 +102,7 @@ export interface ResolvedAddress {
 
 export interface SafeTarget {
   url: URL
-  address: string
-  family: number
+  addresses: ResolvedAddress[]
 }
 
 export interface RawResponse {
@@ -108,7 +127,7 @@ const defaultDeps: SafeFetchDeps = {
 /**
  * Validates `rawUrl` and resolves its host. Throws SafeFetchError unless the
  * URL is https, has no credentials/custom port, and every resolved address is
- * public. Returns the address the connection must be pinned to.
+ * public. Returns every validated address, in order, for the pinned connection.
  */
 export async function assertPublicHttpsUrl(
   rawUrl: string,
@@ -141,18 +160,18 @@ export async function assertPublicHttpsUrl(
     try {
       addresses = await deps.lookup(hostname)
     } catch {
-      throw new SafeFetchError('Host could not be resolved.')
+      throw new SafeFetchError('Host could not be resolved.', 'dns')
     }
   }
 
   if (addresses.length === 0) {
-    throw new SafeFetchError('Host could not be resolved.')
+    throw new SafeFetchError('Host could not be resolved.', 'dns')
   }
   if (!addresses.every((a) => isPublicAddress(a.address))) {
     throw new SafeFetchError('Host resolves to a private or reserved address, which is not allowed.')
   }
 
-  return { url, address: addresses[0].address, family: addresses[0].family }
+  return { url, addresses }
 }
 
 // ─── Fetch ────────────────────────────────────────────────────────────────────
@@ -162,6 +181,9 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 /**
  * GETs a user-supplied URL with SSRF protections. Returns the final
  * (non-redirect) response; callers decide what to do with non-2xx statuses.
+ *
+ * `timeoutMs` is a TOTAL deadline for the whole fetch phase — DNS, every
+ * redirect hop and streaming included — not a per-request idle timeout.
  */
 export async function safeFetchText(
   rawUrl: string,
@@ -172,10 +194,15 @@ export async function safeFetchText(
   const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
   const maxRedirects = options.maxRedirects ?? MAX_REDIRECTS
 
+  const deadline = Date.now() + timeoutMs
   let current = rawUrl
   for (let hop = 0; ; hop++) {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      throw new SafeFetchError('Request timed out.', 'timeout')
+    }
     const target = await assertPublicHttpsUrl(current, deps)
-    const res = await deps.request(target, { maxBytes, timeoutMs })
+    const res = await deps.request(target, { maxBytes, timeoutMs: remaining })
 
     if (!REDIRECT_STATUSES.has(res.status)) {
       return { status: res.status, body: res.body, finalUrl: target.url.href }
@@ -195,13 +222,59 @@ export async function safeFetchText(
   }
 }
 
-// ─── Transport: https request pinned to a pre-validated address ───────────────
+// ─── Transport: https request pinned to pre-validated addresses ───────────────
+
+/** Connect failure before any response bytes: the next validated address may be tried. */
+class ConnectFailedError extends Error {
+  readonly underlying: unknown
+
+  constructor(underlying: unknown) {
+    super('Connection to the validated address failed.')
+    this.name = 'ConnectFailedError'
+    this.underlying = underlying
+  }
+}
 
 function httpsPinnedRequest(
   target: SafeTarget,
   { maxBytes, timeoutMs }: { maxBytes: number; timeoutMs: number },
 ): Promise<RawResponse> {
+  return (async () => {
+    const deadline = Date.now() + timeoutMs
+    let lastConnectError: unknown
+    // Only validated addresses are ever connected to (R4-2). Dual-stack hosts
+    // may refuse the first address (no IPv6 egress), so try them in order.
+    for (const candidate of target.addresses) {
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) {
+        throw new SafeFetchError('Request timed out.', 'timeout')
+      }
+      try {
+        return await pinnedAttempt(target, candidate, maxBytes, remaining)
+      } catch (error) {
+        if (error instanceof ConnectFailedError) {
+          lastConnectError = error.underlying
+          continue
+        }
+        throw error
+      }
+    }
+    throw new SafeFetchError(
+      `Could not connect to any address for ${target.url.hostname}: ${String(lastConnectError)}`,
+      'connect',
+    )
+  })()
+}
+
+function pinnedAttempt(
+  target: SafeTarget,
+  candidate: ResolvedAddress,
+  maxBytes: number,
+  timeoutMs: number,
+): Promise<RawResponse> {
   return new Promise<RawResponse>((resolve, reject) => {
+    let responded = false
+
     const req = httpsRequest(
       {
         protocol: 'https:',
@@ -210,29 +283,35 @@ function httpsPinnedRequest(
         method: 'GET',
         headers: { Accept: 'text/calendar, text/plain, */*', 'User-Agent': 'ReservationGonzalo-iCal-Sync' },
         timeout: timeoutMs,
-        // Connect to the address validated above instead of resolving again.
+        // Connect to the validated candidate instead of resolving again.
         lookup: (_host, lookupOptions, callback) => {
           if (lookupOptions.all) {
-            callback(null, [{ address: target.address, family: target.family }])
+            callback(null, [{ address: candidate.address, family: candidate.family }])
           } else {
-            callback(null, target.address, target.family)
+            callback(null, candidate.address, candidate.family)
           }
         },
       },
       (res) => {
+        responded = true
         const status = res.statusCode ?? 0
-        const location = typeof res.headers.location === 'string' ? res.headers.location : null
 
         if (REDIRECT_STATUSES.has(status)) {
-          res.resume()
-          resolve({ status, location, body: '' })
+          // Discard and destroy the redirect body instead of draining it (R3-006).
+          res.on('error', () => {})
+          req.destroy()
+          resolve({
+            status,
+            location: typeof res.headers.location === 'string' ? res.headers.location : null,
+            body: '',
+          })
           return
         }
 
         const declared = Number(res.headers['content-length'])
         if (Number.isFinite(declared) && declared > maxBytes) {
           req.destroy()
-          reject(new SafeFetchError(`Response exceeds the ${maxBytes} byte limit.`))
+          reject(new SafeFetchError(`Response exceeds the ${maxBytes} byte limit.`, 'size'))
           return
         }
 
@@ -242,21 +321,39 @@ function httpsPinnedRequest(
           received += chunk.length
           if (received > maxBytes) {
             req.destroy()
-            reject(new SafeFetchError(`Response exceeds the ${maxBytes} byte limit.`))
+            reject(new SafeFetchError(`Response exceeds the ${maxBytes} byte limit.`, 'size'))
             return
           }
           chunks.push(chunk)
         })
-        res.on('end', () => resolve({ status, location, body: Buffer.concat(chunks).toString('utf8') }))
+        res.on('end', () => resolve({ status, location: null, body: Buffer.concat(chunks).toString('utf8') }))
         res.on('error', reject)
       },
     )
 
+    // Total deadline for this attempt (R1-002): the socket idle timeout alone
+    // never fires while a hostile feed keeps trickling bytes.
+    const timer = setTimeout(() => {
+      req.destroy(new SafeFetchError('Request timed out.', 'timeout'))
+    }, timeoutMs)
+    const clearTimer = () => clearTimeout(timer)
+
     req.on('timeout', () => {
-      req.destroy()
-      reject(new SafeFetchError('Request timed out.'))
+      req.destroy(new SafeFetchError('Request timed out.', 'timeout'))
     })
-    req.on('error', reject)
+    req.on('error', (error: unknown) => {
+      clearTimer()
+      if (error instanceof SafeFetchError) {
+        // Self-inflicted (deadline destroy): a timeout is never retried.
+        reject(error)
+        return
+      }
+      if (!responded) {
+        reject(new ConnectFailedError(error))
+        return
+      }
+      reject(error)
+    })
     req.end()
   })
 }

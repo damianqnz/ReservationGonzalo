@@ -3,7 +3,7 @@ import { parseICalFeed, generateICalFeed, expandEventsToDates } from '@/domains/
 import type { BookingForICal, BlockedDateForICal } from '@/domains/calendar/lib/ical'
 import { BookingStatus } from '@/generated/prisma/client'
 import type { SyncResult } from '@/domains/calendar/types'
-import { safeFetchText } from '@/domains/calendar/lib/safeFetch'
+import { RemoteFeedError, safeFetchText } from '@/domains/calendar/lib/safeFetch'
 
 const BASE_URL = process.env.NEXTAUTH_URL ?? 'http://localhost:3000'
 
@@ -90,10 +90,11 @@ export async function syncExternalCalendar(
   syncId: string,
 ): Promise<SyncResult> {
   // 1. Fetch the remote .ics (https + public hosts only, redirects re-validated,
-  //    size capped, timeout) — throws SafeFetchError on policy violations
+  //    size capped, one total deadline) — throws SafeFetchError on policy
+  //    violations and RemoteFeedError for non-2xx remote answers
   const response = await safeFetchText(icalUrl)
   if (response.status < 200 || response.status >= 300) {
-    throw new Error(`HTTP ${response.status} fetching ${icalUrl}`)
+    throw new RemoteFeedError(response.status)
   }
 
   // 2. Parse events
