@@ -20,13 +20,16 @@ interface PageProps {
 export default async function CouponsPage({ searchParams }: PageProps) {
   const session = await auth()
   if (!session?.user) redirect('/login')
-  if (session.user.role !== 'OWNER') redirect('/dashboard')
+  if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') redirect('/dashboard')
 
   const { page } = parsePagination(
     { page: (await searchParams).page },
     { defaultSize: PAGE_SIZE, maxSize: PAGE_SIZE },
   )
-  const { coupons, total, stats } = await getCouponsPage({ page, pageSize: PAGE_SIZE })
+  const { coupons, total, stats } = await getCouponsPage(session.user, {
+    page,
+    pageSize: PAGE_SIZE,
+  })
 
   // Serialize for client (Dates → ISO strings, Decimal → number)
   const serialized = coupons.map((c) => ({

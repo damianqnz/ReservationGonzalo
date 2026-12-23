@@ -28,7 +28,7 @@ export async function PATCH(
   }
 
   try {
-    const coupon = await setCouponActive(id, parsed.data.isActive)
+    const coupon = await setCouponActive(guard.user, id, parsed.data.isActive)
     return NextResponse.json({ data: { coupon }, error: null })
   } catch (error) {
     console.error('[coupons/[id]/PATCH]', error)
@@ -54,7 +54,7 @@ export async function DELETE(
   const { id } = await params
 
   try {
-    await deleteCoupon(id)
+    await deleteCoupon(guard.user, id)
     return NextResponse.json({ data: { success: true }, error: null })
   } catch (error) {
     console.error('[coupons/[id]/DELETE]', error)

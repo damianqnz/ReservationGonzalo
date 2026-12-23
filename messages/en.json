@@ -1144,7 +1144,10 @@
       "paymentInProgressBody": "We already received a payment for this booking and are confirming it. You'll get a confirmation email shortly. You can also check your booking in the guest area.",
       "paymentInProgressLogin": "Go to guest login",
       "errorBelowMinimum": "The amount to pay would be below €0.50. Remove the coupon or contact us to complete this booking.",
-      "errorCouponConflict": "This coupon can't be applied to this booking (already applied or no longer available)."
+      "errorCouponConflict": "This coupon can't be applied to this booking (already applied or no longer available).",
+      "confirmFree": "Confirm booking — free",
+      "freeBookingNotice": "This booking has nothing left to pay. Accept the terms to confirm it.",
+      "termsRequiredError": "You must accept the terms and conditions to confirm this booking."
     },
     "portal": {
       "statusConfirmed": "Confirmed",

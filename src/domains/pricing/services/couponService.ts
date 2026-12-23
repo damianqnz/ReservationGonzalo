@@ -1,6 +1,6 @@
 import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
-import type { ValidateCouponResult } from '@/domains/pricing/types'
+import type { CouponActor, ValidateCouponResult } from '@/domains/pricing/types'
 import { getFinalPrice, isBelowStripeMinimum } from '@/domains/pricing/services/finalPrice'
 import {
   BelowMinimumAmountError,
@@ -41,6 +41,27 @@ function buildDescription(type: CouponType, discountValue: number, custom?: stri
       : `Desconto de €${discountValue.toFixed(0)}`
   }
   return `Desconto de ${discountValue}%`
+}
+
+/**
+ * Prisma `where` fragment restricting coupons to the actor: an OWNER sees and edits only
+ * the coupons they created, ADMIN (platform administrator) all of them. Guests redeem by
+ * code (`validateCoupon`/`applyCoupon`), which is deliberately not scoped.
+ */
+function couponScope(actor: CouponActor): { createdById?: string } {
+  return actor.role === 'ADMIN' ? {} : { createdById: actor.id }
+}
+
+const COUPON_NOT_FOUND = 'Cupão não encontrado.'
+
+/** A coupon the actor may manage; a missing one and another creator's are indistinguishable. */
+async function findManageableCoupon(actor: CouponActor, id: string) {
+  const coupon = await db.coupon.findFirst({
+    where: { id, ...couponScope(actor) },
+    select: { id: true },
+  })
+  if (!coupon) throw new Error(COUPON_NOT_FOUND)
+  return coupon
 }
 
 const FIRST_BOOKING_ONLY_MESSAGE = 'Este cupão é apenas para a primeira reserva.'
@@ -159,7 +180,7 @@ export async function applyCoupon(
     where: { code: { equals: code, mode: 'insensitive' } },
     select: { id: true, maxUses: true, type: true },
   })
-  if (!coupon) throw new Error('Cupão não encontrado.')
+  if (!coupon) throw new Error(COUPON_NOT_FOUND)
 
   return db.$transaction(async (tx) => {
     if (coupon.type === CouponType.FIRST_BOOKING) {
@@ -250,9 +271,10 @@ export async function revokeCouponUsage(bookingId: string): Promise<void> {
 }
 
 /**
- * Creates a new coupon. Throws if code already exists (case-insensitive).
+ * Creates a new coupon owned by `actor`. Throws if code already exists (case-insensitive,
+ * across every creator: codes are global because guests redeem by code).
  */
-export async function createCoupon(data: {
+export async function createCoupon(actor: CouponActor, data: {
   code: string
   type: CouponType
   discountValue: number
@@ -278,15 +300,17 @@ export async function createCoupon(data: {
       minNights: data.minNights ?? null,
       minOrderAmount: data.minOrderAmount ?? null,
       expiresAt: data.expiresAt ?? null,
+      createdById: actor.id,
     },
   })
 }
 
 /**
- * Returns all coupons with their usage count and total discount generated.
+ * Returns the coupons visible to `actor` with their usage count and total discount generated.
  */
-export async function getCoupons() {
+export async function getCoupons(actor: CouponActor) {
   return db.coupon.findMany({
+    where: couponScope(actor),
     include: {
       usages: { select: { discount: true } },
       _count: { select: { usages: true } },
@@ -296,12 +320,17 @@ export async function getCoupons() {
 }
 
 /**
- * One page of coupons (same shape as `getCoupons` rows) plus stats over the
- * whole list, so the stat cards never depend on the page being shown.
+ * One page of the coupons visible to `actor` (same shape as `getCoupons` rows) plus stats
+ * over that whole visible set, so the stat cards never depend on the page being shown.
  */
-export async function getCouponsPage({ page, pageSize }: { page: number; pageSize: number }) {
+export async function getCouponsPage(
+  actor: CouponActor,
+  { page, pageSize }: { page: number; pageSize: number },
+) {
+  const scope = couponScope(actor)
   const [coupons, total, active, usage] = await Promise.all([
     db.coupon.findMany({
+      where: scope,
       include: {
         usages: { select: { discount: true } },
         _count: { select: { usages: true } },
@@ -310,9 +339,9 @@ export async function getCouponsPage({ page, pageSize }: { page: number; pageSiz
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    db.coupon.count(),
-    db.coupon.count({ where: { isActive: true } }),
-    db.couponUsage.aggregate({ _sum: { discount: true } }),
+    db.coupon.count({ where: scope }),
+    db.coupon.count({ where: { ...scope, isActive: true } }),
+    db.couponUsage.aggregate({ where: { coupon: scope }, _sum: { discount: true } }),
   ])
   return {
     coupons,
@@ -325,17 +354,19 @@ export async function getCouponsPage({ page, pageSize }: { page: number; pageSiz
 
 /**
  * Sets the isActive flag of a coupon to an explicit value (idempotent).
+ * @throws {Error} "não encontrado" if it does not exist or belongs to another creator.
  */
-export async function setCouponActive(id: string, isActive: boolean) {
-  const coupon = await db.coupon.findUnique({ where: { id }, select: { id: true } })
-  if (!coupon) throw new Error('Cupão não encontrado.')
+export async function setCouponActive(actor: CouponActor, id: string, isActive: boolean) {
+  await findManageableCoupon(actor, id)
   return db.coupon.update({ where: { id }, data: { isActive } })
 }
 
 /**
  * Deletes a coupon. Throws if it has any usages.
+ * @throws {Error} "não encontrado" if it does not exist or belongs to another creator.
  */
-export async function deleteCoupon(id: string) {
+export async function deleteCoupon(actor: CouponActor, id: string) {
+  await findManageableCoupon(actor, id)
   const count = await db.couponUsage.count({ where: { couponId: id } })
   if (count > 0) throw new Error('Não é possível eliminar um cupão com utilizações registadas.')
   return db.coupon.delete({ where: { id } })

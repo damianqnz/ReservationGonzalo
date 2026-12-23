@@ -23,6 +23,7 @@ model User {
   sessions           Session[]
   pushSubscriptions  PushSubscription[]
   notificationPrefs  Json?
+  coupons            Coupon[]       @relation("CouponCreator")
 
   @@map("users")
 }
@@ -395,9 +396,13 @@ model Coupon {
   expiresAt       DateTime?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
+  /// Creator: only they (and ADMIN) see and edit the coupon. SetNull keeps the coupon (ADMIN-only) if the user is deleted.
+  createdById     String?
 
+  createdBy       User?        @relation("CouponCreator", fields: [createdById], references: [id], onDelete: SetNull)
   usages          CouponUsage[]
 
+  @@index([createdById])
   @@map("coupons")
 }
 

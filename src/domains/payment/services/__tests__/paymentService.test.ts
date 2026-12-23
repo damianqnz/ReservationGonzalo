@@ -1,5 +1,6 @@
 import {
   createCheckoutSession,
+  TermsRequiredError,
   updatePaymentIntentAmount,
   processStripeEvent,
   confirmReservation,
@@ -209,7 +210,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     const { world, tx } = makeWorld({ ...pendingBooking(), paymentIntentId: null })
     mockDb.booking.findUnique.mockResolvedValue(base) // after makeWorld, which stubs findUnique for the email lookup
 
-    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel', true)
 
     expect(out).toEqual({ confirmedWithoutPayment: true, bookingId: 'b1', confirmationCode: 'RG-ABC123' })
     expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
@@ -238,7 +239,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'requires_payment_method' })
 
-    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel', true)
 
     expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_old')
     expect(out).toMatchObject({ confirmedWithoutPayment: true })
@@ -248,7 +249,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'processing' })
 
-    await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel')).rejects.toBeInstanceOf(PaymentInProgressError)
+    await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel', true)).rejects.toBeInstanceOf(PaymentInProgressError)
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
     expect(mockDb.$transaction).not.toHaveBeenCalled()
   })
@@ -260,7 +261,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
       .mockResolvedValueOnce({ ...base, paymentIntentId: null })
       .mockRejectedValueOnce(new Error('effects read failed'))
 
-    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel', true)
 
     expect(out).toEqual({ confirmedWithoutPayment: true, bookingId: 'b1', confirmationCode: 'RG-ABC123' })
     await new Promise((r) => setImmediate(r))
@@ -301,6 +302,36 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
 
     expect(mockStripe.paymentIntents.create).toHaveBeenCalledWith(expect.objectContaining({ amount: 50 }))
+    expect(out).toEqual({ clientSecret: 'cs_new', paymentIntentId: 'pi_new' })
+  })
+
+  it('final price 0 WITHOUT accepted terms: TermsRequiredError and NOTHING changes (no PI cancel, no confirm, no Stripe)', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
+
+    const err = await createCheckoutSession('b1', 'http://ok', 'http://cancel').catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(TermsRequiredError)
+    expect((err as TermsRequiredError).code).toBe('TERMS_REQUIRED')
+    expect(mockStripe.paymentIntents.retrieve).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+    expect(mockDb.booking.update).not.toHaveBeenCalled()
+    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+  })
+
+  it.each([false, undefined])('termsAccepted=%s is not acceptance: a free booking is never confirmed', async (terms) => {
+    mockDb.booking.findUnique.mockResolvedValue(base)
+    await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel', terms)).rejects.toBeInstanceOf(TermsRequiredError)
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+
+  it('a paid booking needs no terms through this endpoint (PRESERVE)', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, discountAmount: 0 })
+    mockStripe.paymentIntents.create.mockResolvedValue({ id: 'pi_new', client_secret: 'cs_new' })
+
+    const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel')
+
     expect(out).toEqual({ clientSecret: 'cs_new', paymentIntentId: 'pi_new' })
   })
 })

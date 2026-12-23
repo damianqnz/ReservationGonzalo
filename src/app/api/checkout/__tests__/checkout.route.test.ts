@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { POST } from '../route'
 import { db } from '@/shared/lib/db'
-import { createCheckoutSession } from '@/domains/payment/services/paymentService'
+import { createCheckoutSession, TermsRequiredError } from '@/domains/payment/services/paymentService'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { PaymentInProgressError, BelowMinimumAmountError } from '@/domains/payment/errors'
 
@@ -12,7 +12,16 @@ jest.mock('@/shared/lib/db', () => ({
   },
 }))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn() }))
-jest.mock('@/domains/payment/services/paymentService', () => ({ createCheckoutSession: jest.fn() }))
+jest.mock('@/domains/payment/services/paymentService', () => ({
+  createCheckoutSession: jest.fn(),
+  // The real class lives in paymentService (which pulls Stripe); the route only needs instanceof + code
+  TermsRequiredError: class TermsRequiredError extends Error {
+    readonly code = 'TERMS_REQUIRED'
+    constructor() {
+      super('You must accept the terms and conditions to confirm this booking.')
+    }
+  },
+}))
 
 const mockDb = db as unknown as {
   siteSetting: { findUnique: jest.Mock }
@@ -22,7 +31,7 @@ const mockSession = createCheckoutSession as jest.Mock
 const mockLimit = checkRateLimit as jest.Mock
 
 const BOOKING_ID = 'clh3am9z40000abcdefghijkl' // valid cuid
-function post(headers: Record<string, string> = {}) {
+function post(headers: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
   return POST(
     new NextRequest('http://localhost/api/checkout', {
       method: 'POST',
@@ -31,6 +40,7 @@ function post(headers: Record<string, string> = {}) {
         bookingId: BOOKING_ID,
         successUrl: 'http://localhost/ok',
         cancelUrl: 'http://localhost/cancel',
+        ...extra,
       }),
     }),
   )
@@ -131,7 +141,7 @@ describe('POST /api/checkout payment-state outcomes', () => {
     // the caller provided only a bookingId: no proof (code) and no session may leak
     expect(res.headers.get('set-cookie')).toBeNull()
     // the booking itself is still confirmed server-side by the payment service
-    expect(mockSession).toHaveBeenCalledWith(BOOKING_ID, 'http://localhost/ok', 'http://localhost/cancel')
+    expect(mockSession).toHaveBeenCalledWith(BOOKING_ID, 'http://localhost/ok', 'http://localhost/cancel', false)
   })
 
   it('keeps answering 400 for an unknown or non-PENDING booking (preserved)', async () => {
@@ -144,5 +154,55 @@ describe('POST /api/checkout payment-state outcomes', () => {
     const res = await post()
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'Failed to create payment session.' })
+  })
+})
+
+describe('POST /api/checkout terms for a free booking (T12 decision 4)', () => {
+  beforeEach(() => {
+    mockDb.siteSetting.findUnique.mockResolvedValue(null)
+  })
+
+  it('a free booking without termsAccepted answers 400 TERMS_REQUIRED and the route changes nothing', async () => {
+    mockSession.mockRejectedValue(new TermsRequiredError())
+
+    const res = await post()
+
+    expect(res.status).toBe(400)
+    const body = await res.json()
+    expect(body).toEqual({
+      data: null,
+      error: 'You must accept the terms and conditions to confirm this booking.',
+      code: 'TERMS_REQUIRED',
+    })
+    expect(res.headers.get('set-cookie')).toBeNull()
+    expect(mockDb.booking.update).not.toHaveBeenCalled()
+    expect(mockSession).toHaveBeenCalledWith(BOOKING_ID, 'http://localhost/ok', 'http://localhost/cancel', false)
+  })
+
+  it('termsAccepted:true is forwarded to the payment service, which then confirms the free booking', async () => {
+    mockSession.mockResolvedValue({ confirmedWithoutPayment: true, bookingId: BOOKING_ID, confirmationCode: 'RG-ABC123' })
+
+    const res = await post({}, { termsAccepted: true })
+
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ data: { confirmedWithoutPayment: true, bookingId: BOOKING_ID }, error: null })
+    expect(mockSession).toHaveBeenCalledWith(BOOKING_ID, 'http://localhost/ok', 'http://localhost/cancel', true)
+  })
+
+  it.each([['"yes"', 'yes'], ['1', 1], ['null', null]])(
+    'a non-boolean termsAccepted (%s) is a 400 validation error and nothing is called',
+    async (_label, value) => {
+      const res = await post({}, { termsAccepted: value })
+      expect(res.status).toBe(400)
+      expect((await res.json()).data).toBeNull()
+      expect(mockSession).not.toHaveBeenCalled()
+    },
+  )
+
+  it('a paid booking is unchanged: no terms needed, clientSecret returned (PRESERVE)', async () => {
+    mockSession.mockResolvedValue({ clientSecret: 'cs', paymentIntentId: 'pi_1' })
+    const res = await post()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ data: { clientSecret: 'cs', paymentIntentId: 'pi_1' }, error: null })
   })
 })

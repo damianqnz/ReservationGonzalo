@@ -1144,7 +1144,10 @@
       "paymentInProgressBody": "Já recebemos um pagamento para esta reserva e estamos a confirmá-lo. Receberá um email de confirmação em breve. Também pode consultar a reserva na área do hóspede.",
       "paymentInProgressLogin": "Ir para o acesso de hóspede",
       "errorBelowMinimum": "Com este cupão o valor a pagar ficaria abaixo de 0,50 €. Remova o cupão ou contacte-nos para concluir a reserva.",
-      "errorCouponConflict": "Este cupão não pode ser aplicado a esta reserva (já aplicado ou já não disponível)."
+      "errorCouponConflict": "Este cupão não pode ser aplicado a esta reserva (já aplicado ou já não disponível).",
+      "confirmFree": "Confirmar reserva — gratuita",
+      "freeBookingNotice": "Esta reserva não tem nada a pagar. Aceite os termos para a confirmar.",
+      "termsRequiredError": "Tem de aceitar os termos e condições para confirmar esta reserva."
     },
     "portal": {
       "statusConfirmed": "Confirmada",

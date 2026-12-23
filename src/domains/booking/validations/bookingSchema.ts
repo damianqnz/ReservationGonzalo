@@ -79,6 +79,8 @@ export const createCheckoutSchema = z.object({
   bookingId: z.string().cuid({ message: 'Invalid booking ID' }),
   successUrl: z.string().url({ message: 'successUrl must be a valid URL' }),
   cancelUrl: z.string().url({ message: 'cancelUrl must be a valid URL' }),
+  /** The guest accepted the terms; required by the server to confirm a free (100% coupon) booking. */
+  termsAccepted: z.boolean().optional(),
 })
 
 // ─── Guest portal ─────────────────────────────────────────────────────────────

@@ -106,11 +106,14 @@ type CheckoutResponse = {
 }
 
 const PAYMENT_IN_PROGRESS = 'PAYMENT_IN_PROGRESS'
+/** A free booking was submitted without accepted terms: the server changed nothing. */
+const TERMS_REQUIRED = 'TERMS_REQUIRED'
 
 /** Server error codes that map to a translated Guest.checkout message. */
 const ERROR_CODE_KEYS: Record<string, string> = {
   BELOW_MINIMUM: 'errorBelowMinimum',
   COUPON_CONFLICT: 'errorCouponConflict',
+  TERMS_REQUIRED: 'termsRequiredError',
 }
 
 /** Translates a server error by its code; falls back to the given text for unknown codes. */
@@ -212,6 +215,131 @@ function CountdownBanner({
       >
         {formatCountdown(remaining)}
       </span>
+    </div>
+  )
+}
+
+// ─── Terms checkbox (shared by the paid and the free flow) ────────────────────
+
+function TermsCheckbox({
+  checked,
+  onChange,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  const t = useTranslations('Guest.checkout')
+  return (
+    <label className="flex items-start gap-3 cursor-pointer select-none">
+      <div className="relative mt-0.5 shrink-0">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(e) => onChange(e.target.checked)}
+          className="sr-only"
+        />
+        <div
+          className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${
+            checked ? 'bg-primary border-primary' : 'border-white/20 bg-surface'
+          }`}
+        >
+          {checked && <Check size={12} className="text-background" strokeWidth={3} />}
+        </div>
+      </div>
+      <span className="text-[13px] text-text-muted leading-relaxed">
+        {t('termsAcceptPrefix')}{' '}
+        <Link href="/terms" className="text-primary underline hover:no-underline">
+          {t('termsLink')}
+        </Link>{' '}
+        {t('termsAcceptMiddle')}{' '}
+        <Link href="/privacy" className="text-primary underline hover:no-underline">
+          {t('privacyLink')}
+        </Link>
+      </span>
+    </label>
+  )
+}
+
+// ─── Free booking (100% coupon): confirmed only after the guest accepts the terms ──
+
+function FreeConfirmForm({
+  bookingId,
+  expired,
+  onPaymentInProgress,
+}: {
+  bookingId: string
+  expired: boolean
+  onPaymentInProgress: () => void
+}) {
+  const t = useTranslations('Guest.checkout')
+  const router = useRouter()
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleConfirm() {
+    if (!termsAccepted || confirming || expired) return
+    setConfirming(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingId,
+          successUrl: `${window.location.origin}/confirmacion?bookingId=${bookingId}`,
+          cancelUrl: `${window.location.origin}/checkout?bookingId=${bookingId}`,
+          termsAccepted: true,
+        }),
+      })
+      const json = (await res.json()) as CheckoutResponse
+      if (json.code === PAYMENT_IN_PROGRESS) {
+        onPaymentInProgress()
+        return
+      }
+      if (!res.ok || json.error || !json.data || !('confirmedWithoutPayment' in json.data)) {
+        setError(
+          messageForCode(t, json.code, typeof json.error === 'string' ? json.error : t('paymentProcessError')),
+        )
+        setConfirming(false)
+        return
+      }
+      router.push(freeConfirmationUrl(json.data.bookingId))
+    } catch {
+      setError(t('connectionRetry'))
+      setConfirming(false)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <p className="text-[14px] text-text-muted">{t('freeBookingNotice')}</p>
+
+      <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
+
+      {error && (
+        <div className="rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-3 text-[13px] text-red-400">
+          {error}
+        </div>
+      )}
+
+      <button
+        onClick={handleConfirm}
+        disabled={!termsAccepted || confirming || expired}
+        className="w-full h-14 rounded-xl bg-primary text-background font-bold text-[16px] shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+      >
+        {confirming ? (
+          <>
+            <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            {t('processing')}
+          </>
+        ) : (
+          <>
+            <Check size={18} />
+            {t('confirmFree')}
+          </>
+        )}
+      </button>
     </div>
   )
 }
@@ -345,6 +473,7 @@ function PaymentForm({
             bookingId,
             successUrl: `${window.location.origin}/confirmacion?bookingId=${bookingId}`,
             cancelUrl: `${window.location.origin}/checkout?bookingId=${bookingId}`,
+            termsAccepted: true, // handlePay is only reachable once the terms checkbox is ticked
           }),
         })
         const json = (await res.json()) as CheckoutResponse
@@ -469,34 +598,7 @@ function PaymentForm({
         )}
       </div>
 
-      {/* Terms checkbox */}
-      <label className="flex items-start gap-3 cursor-pointer select-none">
-        <div className="relative mt-0.5 shrink-0">
-          <input
-            type="checkbox"
-            checked={termsAccepted}
-            onChange={(e) => setTermsAccepted(e.target.checked)}
-            className="sr-only"
-          />
-          <div
-            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${
-              termsAccepted ? 'bg-primary border-primary' : 'border-white/20 bg-surface'
-            }`}
-          >
-            {termsAccepted && <Check size={12} className="text-background" strokeWidth={3} />}
-          </div>
-        </div>
-        <span className="text-[13px] text-text-muted leading-relaxed">
-          {t('termsAcceptPrefix')}{' '}
-          <Link href="/terms" className="text-primary underline hover:no-underline">
-            {t('termsLink')}
-          </Link>{' '}
-          {t('termsAcceptMiddle')}{' '}
-          <Link href="/privacy" className="text-primary underline hover:no-underline">
-            {t('privacyLink')}
-          </Link>
-        </span>
-      </label>
+      <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
 
       {/* Payment error */}
       {payError && (
@@ -727,6 +829,8 @@ function CheckoutInner() {
   const [paymentError, setPaymentError] = useState<string | null>(null)
   // 409: a payment for this booking already succeeded or is processing — never start another
   const [paymentInProgress, setPaymentInProgress] = useState(false)
+  // 400 TERMS_REQUIRED on load: nothing is owed, so there is no PaymentIntent — the guest must accept the terms to confirm
+  const [freeBooking, setFreeBooking] = useState(false)
 
   const [expired, setExpired] = useState(false)
   const [appliedDiscount, setAppliedDiscount] = useState(0)
@@ -833,6 +937,13 @@ function CheckoutInner() {
         if (json.code === PAYMENT_IN_PROGRESS) {
           // No payment proof is available on a fresh page load: explain and point to the guest login
           setPaymentInProgress(true)
+          return
+        }
+        if (json.code === TERMS_REQUIRED) {
+          // Free booking: the server refused to confirm it without accepted terms and changed nothing.
+          // Never confirm on load; show the terms + confirm step instead (the whole price is discounted).
+          setAppliedDiscount(booking.totalPrice)
+          setFreeBooking(true)
           return
         }
         if (json.error || !json.data) {
@@ -1018,6 +1129,18 @@ function CheckoutInner() {
                       {t('retry')}
                     </button>
                   </div>
+                )}
+
+                {/* Free booking: terms + confirm, no card */}
+                {freeBooking && !loadingPayment && (
+                  <FreeConfirmForm
+                    bookingId={bookingId}
+                    expired={expired}
+                    onPaymentInProgress={() => {
+                      setFreeBooking(false)
+                      setPaymentInProgress(true)
+                    }}
+                  />
                 )}
 
                 {/* CardElement — rendered immediately once clientSecret is ready */}

@@ -5,7 +5,7 @@ import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
 import { createCouponSchema } from '@/domains/pricing/validations/couponSchema'
 import { invalid } from '@/shared/lib/apiResponse'
 
-// ─── GET /api/coupons — owner only ───────────────────────────────────────────
+// ─── GET /api/coupons — owner (own coupons) / admin (all) ───────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
   const guard = await requireRole('OWNER')
@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   )
 
   try {
-    const data = await getCouponsPage({ page, pageSize })
+    const data = await getCouponsPage(guard.user, { page, pageSize })
     return NextResponse.json({ data, error: null })
   } catch (error) {
     console.error('[coupons/GET]', error)
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const coupon = await createCoupon(result.data)
+    const coupon = await createCoupon(guard.user, result.data)
     return NextResponse.json({ data: { coupon }, error: null }, { status: 201 })
   } catch (error) {
     console.error('[coupons/POST]', error)

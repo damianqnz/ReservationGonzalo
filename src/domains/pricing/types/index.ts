@@ -37,3 +37,9 @@ export interface PriceBreakdown {
 export type ValidateCouponResult =
   | { valid: true; couponId: string; discount: number; finalPrice: number; description: string }
   | { valid: false; error: string; code?: CheckoutErrorCode }
+
+/** The signed-in user a coupon operation runs for: coupons are scoped by creator, ADMIN sees all. */
+export interface CouponActor {
+  id: string
+  role: string
+}

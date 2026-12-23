@@ -3,6 +3,7 @@ import { auth } from '@/shared/lib/auth'
 import { GET as listCoupons } from '@/app/api/coupons/route'
 import { PATCH as toggleCoupon } from '@/app/api/coupons/[id]/route'
 import { GET as stats } from '@/app/api/dashboard/stats/route'
+import { getCouponsPage, setCouponActive } from '@/domains/pricing/services/couponService'
 import { owner1, admin, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
@@ -42,5 +43,18 @@ describe('ADMIN is allowed wherever OWNER is (S18)', () => {
     expect((await call()).status).toBe(403)
     mockAuth.mockResolvedValue(null)
     expect((await call()).status).toBe(401)
+  })
+})
+
+describe('coupon routes hand the caller to the service so it can scope by creator (T12)', () => {
+  it.each([
+    ['owner', owner1],
+    ['admin', admin],
+  ])('%s: the list and the toggle receive the session user', async (_name, user) => {
+    mockAuth.mockResolvedValue({ user })
+    await listCoupons(new NextRequest('http://localhost/api/coupons'))
+    expect(getCouponsPage).toHaveBeenCalledWith(user, { page: 1, pageSize: 20 })
+    await toggleCoupon(new NextRequest('http://localhost/api/coupons/c1', { method: 'PATCH', body: JSON.stringify({ isActive: false }) }), ctx)
+    expect(setCouponActive).toHaveBeenCalledWith(user, 'c1', false)
   })
 })

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
-import { createCheckoutSession } from '@/domains/payment/services/paymentService'
+import { createCheckoutSession, TermsRequiredError } from '@/domains/payment/services/paymentService'
 import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
 import { createCheckoutSchema } from '@/domains/booking/validations/bookingSchema'
 import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/services/settingsService'
@@ -40,10 +40,10 @@ export async function POST(req: NextRequest) {
     return invalid(result.error)
   }
 
-  const { bookingId, successUrl, cancelUrl } = result.data
+  const { bookingId, successUrl, cancelUrl, termsAccepted } = result.data
 
   try {
-    const session = await createCheckoutSession(bookingId, successUrl, cancelUrl)
+    const session = await createCheckoutSession(bookingId, successUrl, cancelUrl, termsAccepted === true)
 
     if ('confirmedWithoutPayment' in session) {
       // Nothing to pay (100% coupon): the booking is confirmed server-side and the
@@ -59,6 +59,9 @@ export async function POST(req: NextRequest) {
     const { clientSecret, paymentIntentId } = session
     return NextResponse.json({ data: { clientSecret, paymentIntentId }, error: null })
   } catch (error) {
+    if (error instanceof TermsRequiredError) {
+      return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 400 })
+    }
     if (error instanceof PaymentInProgressError) {
       return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 409 })
     }

@@ -4,7 +4,10 @@ import {
   revokeCouponUsage,
   CouponConflictError,
   getCouponsPage,
+  getCoupons,
   setCouponActive,
+  deleteCoupon,
+  createCoupon,
 } from '../couponService'
 import { db } from '@/shared/lib/db'
 
@@ -17,8 +20,10 @@ jest.mock('@/shared/lib/db', () => ({
       findMany: jest.fn(),
       count: jest.fn(),
       update: jest.fn(),
+      create: jest.fn(),
+      delete: jest.fn(),
     },
-    couponUsage: { aggregate: jest.fn() },
+    couponUsage: { aggregate: jest.fn(), count: jest.fn() },
     $transaction: jest.fn(),
   },
 }))
@@ -31,8 +36,10 @@ const mockDb = db as unknown as {
     findMany: jest.Mock
     count: jest.Mock
     update: jest.Mock
+    create: jest.Mock
+    delete: jest.Mock
   }
-  couponUsage: { aggregate: jest.Mock }
+  couponUsage: { aggregate: jest.Mock; count: jest.Mock }
   $transaction: jest.Mock
 }
 
@@ -426,13 +433,16 @@ describe('applyCoupon — FIRST_BOOKING eligibility inside the transaction (S5 f
   })
 })
 
-describe('getCouponsPage (S26)', () => {
-  it('reads one page and the whole-list stats', async () => {
+const OWNER = { id: 'o1', role: 'OWNER' }
+const ADMIN = { id: 'a1', role: 'ADMIN' }
+
+describe('getCouponsPage (S26, T12 creator scope)', () => {
+  it('reads one page and the stats of the visible set only (OWNER: own coupons)', async () => {
     mockDb.coupon.findMany.mockResolvedValue([{ id: 'c3' }])
     mockDb.coupon.count.mockResolvedValueOnce(25).mockResolvedValueOnce(20)
     mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: 99.5 } })
 
-    const res = await getCouponsPage({ page: 3, pageSize: 10 })
+    const res = await getCouponsPage(OWNER, { page: 3, pageSize: 10 })
 
     expect(res).toEqual({
       coupons: [{ id: 'c3' }],
@@ -442,31 +452,141 @@ describe('getCouponsPage (S26)', () => {
       stats: { total: 25, active: 20, totalDiscount: 99.5 },
     })
     expect(mockDb.coupon.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 20, take: 10, orderBy: { createdAt: 'desc' } }),
+      expect.objectContaining({
+        where: { createdById: 'o1' },
+        skip: 20,
+        take: 10,
+        orderBy: { createdAt: 'desc' },
+      }),
     )
+    expect(mockDb.coupon.count).toHaveBeenNthCalledWith(1, { where: { createdById: 'o1' } })
+    expect(mockDb.coupon.count).toHaveBeenNthCalledWith(2, {
+      where: { createdById: 'o1', isActive: true },
+    })
+    expect(mockDb.couponUsage.aggregate).toHaveBeenCalledWith({
+      where: { coupon: { createdById: 'o1' } },
+      _sum: { discount: true },
+    })
+  })
+
+  it('ADMIN sees every coupon: no creator filter on the list nor on the stats', async () => {
+    mockDb.coupon.findMany.mockResolvedValue([])
+    mockDb.coupon.count.mockResolvedValue(0)
+    mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: null } })
+
+    await getCouponsPage(ADMIN, { page: 1, pageSize: 10 })
+
+    expect(mockDb.coupon.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }))
+    expect(mockDb.coupon.count).toHaveBeenNthCalledWith(1, { where: {} })
+    expect(mockDb.coupon.count).toHaveBeenNthCalledWith(2, { where: { isActive: true } })
+    expect(mockDb.couponUsage.aggregate).toHaveBeenCalledWith({
+      where: { coupon: {} },
+      _sum: { discount: true },
+    })
   })
 
   it('reports zero discount when nothing was redeemed', async () => {
     mockDb.coupon.findMany.mockResolvedValue([])
     mockDb.coupon.count.mockResolvedValue(0)
     mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: null } })
-    expect((await getCouponsPage({ page: 1, pageSize: 10 })).stats.totalDiscount).toBe(0)
+    expect((await getCouponsPage(OWNER, { page: 1, pageSize: 10 })).stats.totalDiscount).toBe(0)
   })
 })
 
-describe('setCouponActive (S22)', () => {
-  it('writes the explicit value', async () => {
-    mockDb.coupon.findUnique.mockResolvedValue({ id: 'c1' })
+describe('getCoupons (T12 creator scope)', () => {
+  it('OWNER lists only the coupons they created', async () => {
+    mockDb.coupon.findMany.mockResolvedValue([])
+    await getCoupons(OWNER)
+    expect(mockDb.coupon.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { createdById: 'o1' } }),
+    )
+  })
+
+  it('ADMIN lists all coupons', async () => {
+    mockDb.coupon.findMany.mockResolvedValue([])
+    await getCoupons(ADMIN)
+    expect(mockDb.coupon.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }))
+  })
+})
+
+describe('setCouponActive (S22, T12 creator scope)', () => {
+  it('writes the explicit value for the creator', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1' })
     mockDb.coupon.update.mockResolvedValue({ id: 'c1', isActive: true })
 
-    await setCouponActive('c1', true)
+    await setCouponActive(OWNER, 'c1', true)
 
+    expect(mockDb.coupon.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c1', createdById: 'o1' },
+      select: { id: true },
+    })
     expect(mockDb.coupon.update).toHaveBeenCalledWith({ where: { id: 'c1' }, data: { isActive: true } })
   })
 
-  it('throws "não encontrado" and writes nothing for an unknown coupon', async () => {
-    mockDb.coupon.findUnique.mockResolvedValue(null)
-    await expect(setCouponActive('x', true)).rejects.toThrow(/não encontrado/)
+  it('ADMIN is not restricted to a creator', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1' })
+    mockDb.coupon.update.mockResolvedValue({ id: 'c1', isActive: false })
+
+    await setCouponActive(ADMIN, 'c1', false)
+
+    expect(mockDb.coupon.findFirst).toHaveBeenCalledWith({ where: { id: 'c1' }, select: { id: true } })
+    expect(mockDb.coupon.update).toHaveBeenCalled()
+  })
+
+  it('throws "não encontrado" and writes nothing for an unknown or foreign coupon', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue(null)
+    await expect(setCouponActive(OWNER, 'x', true)).rejects.toThrow(/não encontrado/)
     expect(mockDb.coupon.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleteCoupon (T12 creator scope)', () => {
+  it('deletes an unused coupon of the creator', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1' })
+    mockDb.couponUsage.count.mockResolvedValue(0)
+    mockDb.coupon.delete.mockResolvedValue({ id: 'c1' })
+
+    await deleteCoupon(OWNER, 'c1')
+
+    expect(mockDb.coupon.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c1', createdById: 'o1' },
+      select: { id: true },
+    })
+    expect(mockDb.coupon.delete).toHaveBeenCalledWith({ where: { id: 'c1' } })
+  })
+
+  it('a foreign or unknown coupon is "não encontrado" (same as missing): usages are not even counted, nothing deleted', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue(null)
+    await expect(deleteCoupon(OWNER, 'c1')).rejects.toThrow(/não encontrado/)
+    expect(mockDb.couponUsage.count).not.toHaveBeenCalled()
+    expect(mockDb.coupon.delete).not.toHaveBeenCalled()
+  })
+
+  it('refuses a coupon with usages and deletes nothing (PRESERVE)', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1' })
+    mockDb.couponUsage.count.mockResolvedValue(2)
+    await expect(deleteCoupon(ADMIN, 'c1')).rejects.toThrow(/utilizações/)
+    expect(mockDb.coupon.delete).not.toHaveBeenCalled()
+  })
+})
+
+describe('createCoupon (T12 creator)', () => {
+  const input = { code: 'verao10', type: 'PERCENTAGE' as const, discountValue: 10 }
+
+  it('stores the session user as creator', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue(null)
+    mockDb.coupon.create.mockResolvedValue({ id: 'c9' })
+
+    await createCoupon(OWNER, input)
+
+    expect(mockDb.coupon.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ code: 'VERAO10', createdById: 'o1' }),
+    })
+  })
+
+  it('a code that already exists (even another creator\'s) is refused and nothing is created (PRESERVE)', async () => {
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'other' })
+    await expect(createCoupon(OWNER, input)).rejects.toThrow(/já existe/)
+    expect(mockDb.coupon.create).not.toHaveBeenCalled()
   })
 })

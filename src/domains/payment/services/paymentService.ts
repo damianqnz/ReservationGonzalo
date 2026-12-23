@@ -141,6 +141,18 @@ async function releasePaymentIntent(stripe: Stripe, paymentIntentId: string): Pr
   }
 }
 
+/**
+ * A free booking (final price 0) was submitted without the guest accepting the terms: it must
+ * never be confirmed that way. Thrown before anything changes. → 400 `TERMS_REQUIRED`
+ */
+export class TermsRequiredError extends Error {
+  readonly code = 'TERMS_REQUIRED'
+  constructor() {
+    super('You must accept the terms and conditions to confirm this booking.')
+    this.name = 'TermsRequiredError'
+  }
+}
+
 /** What a checkout call yields: a PaymentIntent to pay, or a booking confirmed because nothing is owed. */
 export type CheckoutSession =
   | { clientSecret: string; paymentIntentId: string }
@@ -159,15 +171,18 @@ export type CheckoutSession =
  * @param bookingId - Internal booking ID (cuid)
  * @param successUrl - URL Stripe redirects to after successful payment
  * @param cancelUrl - URL Stripe redirects to after cancelled payment
+ * @param termsAccepted - The guest accepted the terms; a free booking is never confirmed without it
  * @returns clientSecret and paymentIntentId, or `confirmedWithoutPayment` for a free booking
  * @throws {Error} If booking not found or not in PENDING status
  * @throws {PaymentInProgressError} If a PaymentIntent of the booking already succeeded or is processing
  * @throws {BelowMinimumAmountError} If 0 < final price < €0.50
+ * @throws {TermsRequiredError} If the final price is 0 and `termsAccepted` is not true (nothing is changed)
  */
 export async function createCheckoutSession(
   bookingId: string,
   successUrl: string,
   cancelUrl: string,
+  termsAccepted = false,
 ): Promise<CheckoutSession> {
   void successUrl
   void cancelUrl
@@ -188,6 +203,8 @@ export async function createCheckoutSession(
   const finalPrice = getFinalPrice(booking)
 
   if (finalPrice === 0) {
+    // Checked before releasing the PaymentIntent or confirming: a refusal changes nothing
+    if (!termsAccepted) throw new TermsRequiredError()
     if (booking.paymentIntentId) await releasePaymentIntent(getStripe(), booking.paymentIntentId)
     const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking.id))
     // Best-effort (L14 R3-003/R4-002): the booking is already confirmed and committed;
