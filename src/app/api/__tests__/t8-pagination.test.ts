@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import mockMessages from '../../../../messages/en.json'
-import PaginationLinks from '@/app/dashboard/reviews/PaginationLinks'
+import PaginationLinks from '@/shared/components/ui/PaginationLinks'
 import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
 import { reservationsSearchHref } from '@/app/dashboard/reservations/searchHref'
 

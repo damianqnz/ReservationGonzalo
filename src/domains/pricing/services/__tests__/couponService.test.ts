@@ -498,7 +498,7 @@ describe('getCouponsPage (S26, T12 creator scope)', () => {
     // number, null, and a Decimal-like object (valueOf -> string) must all become numbers
     for (const sum of [99.5, null, { valueOf: () => '12.5' }]) {
       mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: sum } })
-      const { stats } = await getCouponsPage({ page: 1, pageSize: 10 })
+      const { stats } = await getCouponsPage(ADMIN, { page: 1, pageSize: 10 })
       expect(typeof stats.totalDiscount).toBe('number')
     }
   })
