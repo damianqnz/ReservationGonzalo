@@ -4,6 +4,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import bcrypt from 'bcryptjs'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 import { Role } from '@/generated/prisma/client'
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
@@ -27,6 +28,46 @@ function getRoleForEmail(email: string): Role {
 
 /** The role in the JWT is re-read from the DB at most this often (bounded staleness). */
 const ROLE_REFRESH_MS = 5 * 60 * 1000
+
+/**
+ * Lookups are shared per process: parallel requests of one user await the same query, and its
+ * result is reused for this long. The token records when the DB was actually read, so the
+ * 5-minute bound above is measured from that read, not from when the cache served it.
+ */
+const ROLE_LOOKUP_TTL_MS = 15 * 1000
+const ROLE_CACHE_MAX_ENTRIES = 1000
+
+interface RoleLookup {
+  role: Role | null // null: the user no longer exists
+  readAt: number
+}
+
+const roleCache = new Map<string, RoleLookup>()
+const roleInFlight = new Map<string, Promise<RoleLookup>>()
+
+function lookupRole(userId: string, now: number): Promise<RoleLookup> {
+  const cached = roleCache.get(userId)
+  if (cached && now - cached.readAt < ROLE_LOOKUP_TTL_MS) return Promise.resolve(cached)
+
+  const pending = roleInFlight.get(userId)
+  if (pending) return pending
+
+  const lookup = db.user
+    .findUnique({ where: { id: userId }, select: { role: true } })
+    .then((user): RoleLookup => {
+      const result = { role: user?.role ?? null, readAt: Date.now() }
+      if (roleCache.size >= ROLE_CACHE_MAX_ENTRIES) {
+        for (const [id, entry] of roleCache) {
+          if (result.readAt - entry.readAt >= ROLE_LOOKUP_TTL_MS) roleCache.delete(id)
+        }
+      }
+      roleCache.set(userId, result)
+      return result
+    })
+    .finally(() => roleInFlight.delete(userId))
+  roleInFlight.set(userId, lookup)
+  return lookup
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(db),
@@ -122,16 +163,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const checkedAt = typeof token.roleCheckedAt === 'number' ? token.roleCheckedAt : 0
       if (token.id && now - checkedAt >= ROLE_REFRESH_MS) {
         try {
-          const current = await db.user.findUnique({
-            where: { id: token.id as string },
-            select: { role: true },
-          })
-          if (!current) return null
+          const current = await lookupRole(token.id as string, now)
+          if (!current.role) return null
           token.role = current.role
-          token.roleCheckedAt = now
+          token.roleCheckedAt = current.readAt
         } catch (error) {
           // Keep the current role and retry on the next call
-          console.error('[auth/jwt role refresh]', error)
+          logError('auth/jwt:role-refresh', error)
         }
       }
       return token

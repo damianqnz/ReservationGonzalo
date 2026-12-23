@@ -8,6 +8,7 @@ import {
 } from '@/domains/booking/services/guestService'
 import type { GuestBooking } from '@/domains/booking/types'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
+import { logError } from '@/shared/lib/logger'
 import { resolveLocale, type Locale } from '@/i18n/config'
 
 const INTL_LOCALES: Record<Locale, string> = {
@@ -374,7 +375,14 @@ export default async function PortalCodePage({
   const confirmationCode = decodeURIComponent(code)
   // A code alone never renders guest data: it needs the cookie set by a verified email + code lookup
   const token = (await cookies()).get(guestAccessCookieName(confirmationCode))?.value
-  const booking = await findGuestBookingWithAccess(confirmationCode, token)
+
+  let booking: GuestBooking | null = null
+  try {
+    booking = await findGuestBookingWithAccess(confirmationCode, token)
+  } catch (error) {
+    // e.g. no signing secret configured: fail closed to the same card as an unknown code
+    logError('guest/portal:access', error)
+  }
 
   if (!booking) return <NotFound />
   return <BookingDetail booking={booking} />

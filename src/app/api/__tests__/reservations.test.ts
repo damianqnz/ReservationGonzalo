@@ -213,3 +213,39 @@ describe('POST /api/reservations (S16 rate limit, F4 maintenance)', () => {
     expect(mockCreate).not.toHaveBeenCalled()
   })
 })
+
+describe('reservations route failures are reported through logError (L11)', () => {
+  it('GET: answers 500 { data, error } and logs when the listing fails', async () => {
+    const failure = new Error('db down')
+    mockAuth.mockResolvedValue({ user: owner1 })
+    ;(db.booking.findMany as jest.Mock).mockRejectedValueOnce(failure)
+    const res = await list(req('/api/reservations'))
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ data: null, error: 'Failed to fetch reservations.' })
+    expect(logError).toHaveBeenCalledWith('reservations:GET', failure)
+  })
+
+  it('POST: answers 500 { data, error } and logs when the creation fails', async () => {
+    const failure = new Error('db down')
+    mockCreate.mockRejectedValue(failure)
+    const res = await create(
+      req('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify({
+          propertyId: 'p1',
+          checkIn: '2026-06-01',
+          checkOut: '2026-06-03',
+          guestName: 'Ana A',
+          guestEmail: 'ana@a.com',
+          guestCount: 2,
+          guestCountry: 'PT',
+          acceptedTerms: true,
+          acceptedPrivacy: true,
+        }),
+      }),
+    )
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ data: null, error: 'An unexpected error occurred.' })
+    expect(logError).toHaveBeenCalledWith('reservations:POST', failure)
+  })
+})

@@ -11,6 +11,8 @@ import {
   resolvePropertyFilter,
   type Guard,
 } from '@/shared/lib/authz'
+import { createPropertySchema } from '@/domains/property/validations/propertySchema'
+import { db } from './helpers/fakeDb'
 import { seedTwoOwners, owner1, owner2, admin, guest } from './helpers/fixtures'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
@@ -184,5 +186,65 @@ describe('resolvePropertyFilter', () => {
   it('returns null (empty result) when an owner asks for a property that is not theirs', async () => {
     expect(await resolvePropertyFilter(owner1, 'p2')).toBeNull()
     expect(await resolvePropertyFilter({ ...owner2, id: 'o-none' })).toBeNull()
+  })
+})
+
+describe('orphan cleanup under other sub-folders of an owned property (L11 R3-003)', () => {
+  it('lets the owner (and an admin) clean any unregistered upload under properties/<slug>/', async () => {
+    for (const id of [
+      'properties/casa-a/gallery/2026/fresh',
+      'properties/casa-a/rooms/r1/extra/fresh',
+      'properties/casa-a/rooms/gone-room/fresh',
+    ]) {
+      expect((await assertImagePublicIdAccess(owner1, id)).ok).toBe(true)
+    }
+    expect((await assertImagePublicIdAccess(admin, 'properties/casa-b/gallery/fresh')).ok).toBe(true)
+  })
+
+  it('still refuses other owners’ sub-folders, traversal, and ids without a file part', async () => {
+    expect((await denial(await assertImagePublicIdAccess(owner1, 'properties/casa-b/gallery/fresh')))?.status).toBe(404)
+    expect((await denial(await assertImagePublicIdAccess(owner1, 'properties/casa-a/gallery/../../casa-b/x')))?.status).toBe(404)
+    expect((await denial(await assertImagePublicIdAccess(owner1, 'properties/casa-a')))?.status).toBe(404)
+    expect((await denial(await assertImagePublicIdAccess(owner1, 'properties/Casa-A/gallery/fresh')))?.status).toBe(404)
+  })
+
+  it('does not widen the upload allowlist: other sub-folders are still an invalid upload folder (400)', async () => {
+    expect((await denial(await assertUploadFolderAccess(owner1, 'properties/casa-a/gallery')))?.status).toBe(400)
+  })
+})
+
+describe('upload folder slug charset matches how slugs are generated (L11 R3-001)', () => {
+  const slugOk = (slug: string) => createPropertySchema.shape.slug.safeParse(slug).success
+
+  it('every slug the property validator accepts is a usable upload folder (never a 400)', async () => {
+    for (const slug of ['casa-a', 'villa-2-quartos', '123', 'apartamento-moderno-lisboa-chiado']) {
+      expect(slugOk(slug)).toBe(true)
+      expect((await denial(await assertUploadFolderAccess(owner1, `properties/${slug}`)))?.status).not.toBe(400)
+    }
+  })
+
+  it('uppercase and underscore slugs cannot be created, and their folders are rejected', async () => {
+    for (const slug of ['Casa-A', 'casa_a']) {
+      expect(slugOk(slug)).toBe(false)
+      expect((await denial(await assertUploadFolderAccess(owner1, `properties/${slug}`)))?.status).toBe(400)
+    }
+  })
+})
+
+describe('fake db matching is as strict as Prisma (L11 R3-002)', () => {
+  it('compares strings case-sensitively unless mode is insensitive', async () => {
+    const byCode = (cond: object) => db.booking.findFirst({ where: { confirmationCode: cond } })
+    expect(await byCode({ equals: 'RG-AAAAAA' })).toMatchObject({ id: 'b1' })
+    expect(await byCode({ equals: 'rg-aaaaaa' })).toBeNull()
+    expect(await byCode({ contains: 'rg-aaa' })).toBeNull()
+    expect(await db.booking.findFirst({ where: { confirmationCode: 'rg-aaaaaa' } })).toBeNull()
+    expect(await byCode({ equals: 'rg-aaaaaa', mode: 'insensitive' })).toMatchObject({ id: 'b1' })
+    expect(await byCode({ contains: 'rg-aaa', mode: 'insensitive' })).toMatchObject({ id: 'b1' })
+  })
+
+  it('email comparisons stay case-insensitive where the query asks for it', async () => {
+    const email = (cond: object) => db.booking.findFirst({ where: { guestEmail: cond } })
+    expect(await email({ equals: 'ANA@A.COM', mode: 'insensitive' })).toMatchObject({ id: 'b1' })
+    expect(await email({ equals: 'ANA@A.COM' })).toBeNull()
   })
 })

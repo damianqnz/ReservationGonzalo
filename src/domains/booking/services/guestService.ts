@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import Stripe from 'stripe'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 import type { GuestBooking } from '@/domains/booking/types'
 
 /** Fields exposed to guests — never includes ownerId, owner data, paymentIntentId, ownerNotes */
@@ -50,9 +52,17 @@ export type { GuestBooking }
 /** Lifetime of the guest access cookie, in seconds. */
 export const GUEST_ACCESS_MAX_AGE = 60 * 60 * 2
 
+/** The signing secret is not configured: guest access can neither be issued nor verified. */
+export class GuestAccessConfigError extends Error {
+  constructor() {
+    super('AUTH_SECRET is required to sign guest access tokens')
+    this.name = 'GuestAccessConfigError'
+  }
+}
+
 function accessSecret(): string {
   const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
-  if (!secret) throw new Error('AUTH_SECRET is required to sign guest access tokens')
+  if (!secret) throw new GuestAccessConfigError()
   return secret
 }
 
@@ -90,8 +100,9 @@ function safeEqual(a: Buffer, b: Buffer): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-/** Constant-time comparison of two confirmation codes. */
+/** Constant-time comparison of two confirmation codes; an empty code never matches. */
 export function confirmationCodesMatch(a: string, b: string): boolean {
+  if (!a || !b) return false
   return safeEqual(Buffer.from(a), Buffer.from(b))
 }
 
@@ -110,21 +121,43 @@ export async function findGuestBookingWithAccess(
   }) as Promise<GuestBooking | null>
 }
 
+function getStripe(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) throw new Error('STRIPE_SECRET_KEY is not set')
+  return new Stripe(process.env.STRIPE_SECRET_KEY)
+}
+
 /**
- * Finds the booking behind the post-payment redirect, only when the Stripe
- * `payment_intent` (or the id inside `payment_intent_client_secret`) is the one
- * stored on that booking. A bare booking id never returns data.
+ * Finds the booking behind the post-payment redirect, only when the caller holds the
+ * PaymentIntent's client secret: the id inside it is the one stored on that booking and
+ * Stripe confirms (constant-time compare) that the secret is the one it issued. A bare
+ * `payment_intent` id is guessable and is never proof; a missing or unreachable Stripe
+ * fails closed.
  */
 export async function findGuestBookingByPaymentProof(
   bookingId: string,
   proof: { paymentIntent?: string; clientSecret?: string }
 ): Promise<GuestBooking | null> {
-  const paymentIntentId = proof.paymentIntent || proof.clientSecret?.split('_secret_')[0]
+  const { paymentIntent, clientSecret } = proof
+  if (!clientSecret || !clientSecret.includes('_secret_')) return null
+  const paymentIntentId = clientSecret.split('_secret_')[0]
   if (!paymentIntentId) return null
-  return db.booking.findFirst({
+  if (paymentIntent && paymentIntent !== paymentIntentId) return null
+
+  // Only a booking that owns this PaymentIntent is worth a Stripe call
+  const booking = (await db.booking.findFirst({
     where: { id: bookingId, paymentIntentId },
     select: guestBookingSelect,
-  }) as Promise<GuestBooking | null>
+  })) as GuestBooking | null
+  if (!booking) return null
+
+  try {
+    const intent = await getStripe().paymentIntents.retrieve(paymentIntentId)
+    if (!intent.client_secret) return null
+    return safeEqual(Buffer.from(intent.client_secret), Buffer.from(clientSecret)) ? booking : null
+  } catch (error) {
+    logError('guestService:verifyPaymentProof', error)
+    return null
+  }
 }
 
 /**
@@ -144,8 +177,7 @@ export async function findGuestBookingByAccessProof(
 
 /**
  * Proof precedence of `/confirmacion`, as one node-testable function (L14 R3-007):
- * a Stripe payment proof (`payment_intent`, or the id inside
- * `payment_intent_client_secret`) wins; otherwise a `code` together with the signed
+ * a Stripe payment proof (`payment_intent_client_secret`, verified with Stripe) wins; otherwise a `code` together with the signed
  * access cookie issued by /api/checkout may match the same booking id. With neither
  * proof the result is null and the page shows its generic no-PII card.
  */
@@ -195,7 +227,7 @@ export async function findGuestBookingById(
 
 /**
  * Records a guest access event in the audit log.
- * Failures are non-fatal and only logged to console.
+ * Never throws: a failed audit write is reported through logError and must not fail the lookup.
  */
 export async function logGuestAccess(data: {
   email: string
@@ -203,9 +235,11 @@ export async function logGuestAccess(data: {
   bookingId: string
   ipAddress?: string
 }): Promise<void> {
-  await db.guestAccess
-    .create({ data })
-    .catch((err) => console.error('[GuestService] logGuestAccess failed', err))
+  try {
+    await db.guestAccess.create({ data })
+  } catch (error) {
+    logError('guestService:logGuestAccess', error, { bookingId: data.bookingId })
+  }
 }
 
 // ─── Checkout (pre-payment) ──────────────────────────────────────────────────
@@ -215,6 +249,13 @@ export function maskEmail(email: string): string {
   const [local, domain] = email.split('@')
   if (!domain) return email
   return `${local.slice(0, 2)}***@${domain}`
+}
+
+/** `Ana S.` — first name and the initial of the last one. */
+export function maskGuestName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length <= 1) return parts[0] ?? ''
+  return `${parts[0]} ${Array.from(parts[parts.length - 1])[0]}.`
 }
 
 function maskPhone(phone: string): string {
@@ -284,7 +325,7 @@ const checkoutBookingSelect = {
 /**
  * Booking summary for the checkout page. The unguessable booking id is the only
  * credential, so it works just while the booking is PENDING and its payment hold
- * has not expired; anything else is null, exactly like an unknown id. Contact
+ * has not expired; anything else is null, exactly like an unknown id. Name and contact
  * details come back masked.
  */
 export async function findCheckoutBooking(
@@ -297,7 +338,7 @@ export async function findCheckoutBooking(
 
   return {
     id: booking.id,
-    guestName: booking.guestName,
+    guestName: maskGuestName(booking.guestName),
     guestEmail: maskEmail(booking.guestEmail),
     guestPhone: booking.guestPhone ? maskPhone(booking.guestPhone) : null,
     guestCount: booking.guestCount,

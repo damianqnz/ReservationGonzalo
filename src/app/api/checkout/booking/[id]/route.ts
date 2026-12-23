@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import { findCheckoutBooking } from '@/domains/booking/services/guestService'
+import { logError } from '@/shared/lib/logger'
 
 // ─── GET /api/checkout/booking/[id] ───────────────────────────────────────────
 // Public on purpose: the guest has no session while paying. The booking id is the
@@ -26,7 +27,7 @@ export async function GET(
 
     return NextResponse.json({ data: booking, error: null })
   } catch (error) {
-    console.error('[GET /api/checkout/booking/[id]]', error)
+    logError('checkout/booking/[id]:GET', error)
     return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })
   }
 }

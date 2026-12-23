@@ -7,6 +7,7 @@ import {
 } from '@/domains/booking/services/reservationService'
 import { updateReservationSchema } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 
 // ─── GET /api/reservations/[id] ───────────────────────────────────────────────
 
@@ -14,13 +15,13 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requireRole('OWNER')
-  if (!guard.ok) return guard.response
-  const { user } = guard
-
-  const { id } = await params
-
   try {
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
+    const { user } = guard
+
+    const { id } = await params
+
     // Scoped lookup: a booking of someone else's property is indistinguishable from a missing one
     const booking = await getReservation(id, isAdmin(user) ? undefined : user.id)
 
@@ -30,7 +31,7 @@ export async function GET(
 
     return NextResponse.json({ data: booking, error: null }, { status: 200 })
   } catch (error) {
-    console.error('[reservations/[id]/GET]', error)
+    logError('reservations/[id]:GET', error)
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
       { status: 500 },
@@ -44,27 +45,28 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requireRole('OWNER')
-  if (!guard.ok) return guard.response
-
-  const { id } = await params
-
-  const access = await assertBookingAccess(guard.user, id)
-  if (!access.ok) return access.response
-
-  let body: unknown
+  // The session and ownership checks run inside the try: a DB error is a { data, error } 500
   try {
-    body = await req.json()
-  } catch {
-    return NextResponse.json({ data: null, error: 'Invalid JSON body.' }, { status: 400 })
-  }
+    const guard = await requireRole('OWNER')
+    if (!guard.ok) return guard.response
 
-  const result = updateReservationSchema.safeParse(body)
-  if (!result.success) {
-    return invalid(result.error)
-  }
+    const { id } = await params
 
-  try {
+    const access = await assertBookingAccess(guard.user, id)
+    if (!access.ok) return access.response
+
+    let body: unknown
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ data: null, error: 'Invalid JSON body.' }, { status: 400 })
+    }
+
+    const result = updateReservationSchema.safeParse(body)
+    if (!result.success) {
+      return invalid(result.error)
+    }
+
     const { action, ...rest } = result.data
 
     const updateData: Record<string, unknown> = { ...rest }
@@ -78,7 +80,7 @@ export async function PATCH(
     const booking = await updateReservation(id, updateData)
     return NextResponse.json({ data: booking, error: null }, { status: 200 })
   } catch (error) {
-    console.error('[reservations/[id]/PATCH]', error)
+    logError('reservations/[id]:PATCH', error)
 
     if (error instanceof Error) {
       const msg = error.message

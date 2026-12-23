@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
       error: null,
     })
   } catch (error) {
-    console.error('[RESERVATIONS_GET_ERROR]', error)
+    logError('reservations:GET', error)
     return NextResponse.json(
       { data: null, error: 'Failed to fetch reservations.' },
       { status: 500 }
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
       return invalid(error)
     }
 
-    console.error('[RESERVATIONS_POST_ERROR]', error)
+    logError('reservations:POST', error)
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
       { status: 500 }

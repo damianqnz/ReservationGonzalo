@@ -3,6 +3,7 @@ import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import {
   createGuestAccessToken,
+  GuestAccessConfigError,
   findGuestBookingByEmailAndCode,
   guestAccessCookieName,
   GUEST_ACCESS_MAX_AGE,
@@ -10,6 +11,7 @@ import {
 } from '@/domains/booking/services/guestService'
 import { guestLookupSchema } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 
 export async function GET(req: NextRequest) {
   const ip = getClientIp(req)
@@ -68,7 +70,13 @@ export async function GET(req: NextRequest) {
     })
     return response
   } catch (error) {
-    console.error('[GET /api/guest/bookings]', error)
+    logError('guest/bookings:GET', error)
+    if (error instanceof GuestAccessConfigError) {
+      return NextResponse.json(
+        { data: null, error: 'Service temporarily unavailable.' },
+        { status: 503 }
+      )
+    }
     return NextResponse.json(
       { data: null, error: 'Internal server error' },
       { status: 500 }

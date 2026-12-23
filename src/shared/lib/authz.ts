@@ -112,8 +112,19 @@ export async function assertBlockedDateAccess(
 
 // ─── Cloudinary folders / publicIds ──────────────────────────────────────────
 
-/** `properties/<slug>` or `properties/<slug>/rooms/<roomId>`; nothing else is a valid upload folder. */
+/**
+ * `properties/<slug>` or `properties/<slug>/rooms/<roomId>`; nothing else is a valid upload folder.
+ * The slug charset is the one slugs really have: the dashboard's generateSlug produces
+ * `[a-z0-9-]` only and createPropertySchema enforces `^[a-z0-9-]+$` (seeds follow it), so an
+ * uppercase or underscore slug cannot exist.
+ */
 const FOLDER_RE = /^properties\/([a-z0-9-]+)(?:\/rooms\/([A-Za-z0-9_-]+))?$/
+
+/**
+ * An upload not yet registered can sit anywhere under `properties/<slug>/` (the sub-folder
+ * shape is not fixed): any depth of plain folder names, then a file part that is not `.`/`..`.
+ */
+const ORPHAN_RE = /^properties\/([a-z0-9-]+)\/(?:[A-Za-z0-9_-]+\/)*(?!\.{1,2}$)[^/]+$/
 
 /** Resolves a folder to an owned property (and room, if named) or denies. */
 async function folderAccess(user: AuthUser, folder: string): Promise<Guard | null> {
@@ -142,8 +153,8 @@ export async function assertUploadFolderAccess(user: AuthUser, folder: string): 
 
 /**
  * A publicId may be deleted when it is a registered property/room image of the caller, or,
- * for an upload not yet registered (cleanup after a failed save), when its folder is one the
- * caller may upload to. Anything else is a 404.
+ * for an upload not yet registered (cleanup after a failed save), when it lies anywhere under
+ * `properties/<slug>/` of a property the caller owns. Anything else is a 404.
  */
 export async function assertImagePublicIdAccess(user: AuthUser, publicId: string): Promise<Guard> {
   const [propertyImage, roomImage] = await Promise.all([
@@ -165,9 +176,13 @@ export async function assertImagePublicIdAccess(user: AuthUser, publicId: string
     return ownedProperty || ownedRoom ? { ok: true } : notFound('Image')
   }
 
-  const folder = publicId.slice(0, publicId.lastIndexOf('/'))
-  const access = await folderAccess(user, folder)
-  return access?.ok ? access : notFound('Image')
+  const match = ORPHAN_RE.exec(publicId)
+  if (!match) return notFound('Image')
+  const property = await db.property.findFirst({
+    where: { slug: match[1], ...propertyScope(user) },
+    select: { id: true },
+  })
+  return property ? { ok: true } : notFound('Image')
 }
 
 // ─── Property filter for list endpoints ──────────────────────────────────────

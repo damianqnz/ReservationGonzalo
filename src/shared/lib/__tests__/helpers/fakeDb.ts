@@ -54,10 +54,10 @@ function matchValue(actual: unknown, cond: unknown): boolean {
   if ('in' in cond) return (cond.in as unknown[]).includes(actual)
   if ('notIn' in cond) return !(cond.notIn as unknown[]).includes(actual)
   if ('gte' in cond) return (actual as Date) >= (cond.gte as Date)
-  if ('contains' in cond) {
-    return String(actual).toLowerCase().includes(String(cond.contains).toLowerCase())
-  }
-  if ('equals' in cond) return String(actual).toLowerCase() === String(cond.equals).toLowerCase()
+  // Like Prisma on PostgreSQL: strings are case-sensitive unless the query says `mode: 'insensitive'`
+  const fold = (v: unknown) => (cond.mode === 'insensitive' ? String(v).toLowerCase() : String(v))
+  if ('contains' in cond) return fold(actual).includes(fold(cond.contains))
+  if ('equals' in cond) return fold(actual) === fold(cond.equals)
   return false
 }
 

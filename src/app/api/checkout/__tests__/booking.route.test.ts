@@ -1,10 +1,12 @@
 import { NextRequest } from 'next/server'
 import { GET } from '../booking/[id]/route'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 
 jest.mock('@/shared/lib/db', () => ({
   db: { booking: { findUnique: jest.fn() } },
 }))
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
 
 const mockFind = (db as unknown as { booking: { findUnique: jest.Mock } }).booking.findUnique
@@ -61,12 +63,19 @@ describe('GET /api/checkout/booking/[id]', () => {
     const { data, error } = await res.json()
     expect(error).toBeNull()
     expect(data).toMatchObject({
-      id: ID, nights: 2, totalPrice: 110, status: 'PENDING', paymentStatus: 'UNPAID', guestName: 'Ana A',
+      id: ID, nights: 2, totalPrice: 110, status: 'PENDING', paymentStatus: 'UNPAID',
       property: { id: 'p1', slug: 'casa-a', title: 'Casa A', city: 'Lisboa' },
       room: { id: 'r1' },
     })
     const body = JSON.stringify(data)
     for (const leaked of ['secret note', 'pi_123', 'RG-AAAAAA', 'o1', 'Rua 1']) expect(body).not.toContain(leaked)
+  })
+
+  it('masks the guest name to first name + initial (L12 R1-001)', async () => {
+    mockFind.mockResolvedValueOnce(row({ guestName: 'Ana Maria Silva' }))
+    const { data } = await (await get()).json()
+    expect(data.guestName).toBe('Ana S.')
+    expect(JSON.stringify(data)).not.toContain('Silva')
   })
 
   it('masks the guest email and phone', async () => {
@@ -104,6 +113,7 @@ describe('GET /api/checkout/booking/[id]', () => {
     const res = await get()
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error' })
+    expect(logError).toHaveBeenCalledWith('checkout/booking/[id]:GET', expect.any(Error))
   })
 
   it('limits 30 requests / 15 min keyed by the last x-forwarded-for hop, not the spoofable first', async () => {

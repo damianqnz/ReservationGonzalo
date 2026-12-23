@@ -3,6 +3,7 @@ import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import {
   confirmationCodesMatch,
+  GuestAccessConfigError,
   findGuestBookingById,
   guestAccessCookieName,
   maskEmail,
@@ -10,6 +11,7 @@ import {
 } from '@/domains/booking/services/guestService'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { guestBookingPdfSchema } from '@/domains/booking/validations/bookingSchema'
+import { logError } from '@/shared/lib/logger'
 
 function formatDatePT(date: Date): string {
   return date.toLocaleDateString('pt-PT', {
@@ -289,7 +291,13 @@ export async function GET(
       },
     })
   } catch (error) {
-    console.error('[GET /api/guest/bookings/[id]/pdf]', error)
+    logError('guest/bookings/[id]/pdf:GET', error)
+    if (error instanceof GuestAccessConfigError) {
+      return NextResponse.json(
+        { data: null, error: 'Service temporarily unavailable.' },
+        { status: 503 }
+      )
+    }
     return NextResponse.json(
       { data: null, error: 'Internal server error' },
       { status: 500 }

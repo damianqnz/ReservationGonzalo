@@ -6,8 +6,10 @@ import { createGuestAccessToken, guestAccessCookieName } from '@/domains/booking
 import { seedTwoOwners } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
+import { logError } from '@/shared/lib/logger'
 
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
 
 const base = 'http://localhost/api/guest/bookings'
@@ -179,5 +181,78 @@ describe('GET /api/guest/bookings/[id]/pdf requires the access proof', () => {
     expect(res.status).toBe(200)
     expect(res.headers.get('content-type')).toBe('application/pdf')
     expect(res.headers.get('content-disposition')).toContain('reserva-RG-AAAAAA.pdf')
+  })
+})
+
+describe('guest lookup audit write never fails the lookup (L11 R4-2)', () => {
+  it('lookup still answers 200 with the booking and the cookie when the GuestAccess write fails, and logs it', async () => {
+    const failure = new Error('audit table down')
+    ;(db.guestAccess.create as jest.Mock).mockRejectedValueOnce(failure)
+    const res = await lookup(req(`${base}?email=ana@a.com&code=RG-AAAAAA`))
+    expect(res.status).toBe(200)
+    expect((await res.json()).data).toHaveLength(1)
+    expect(res.cookies.get(guestAccessCookieName('RG-AAAAAA'))?.value).toBeTruthy()
+    expect(logError).toHaveBeenCalledWith('guestService:logGuestAccess', failure, { bookingId: 'b1' })
+  })
+
+  it('detail still answers 200 when the audit write throws synchronously', async () => {
+    ;(db.guestAccess.create as jest.Mock).mockImplementationOnce(() => {
+      throw new Error('client closed')
+    })
+    const res = await detail(req(`${base}/b1?code=RG-AAAAAA`, cookieFor('RG-AAAAAA')), ctx('b1'))
+    expect(res.status).toBe(200)
+    expect(logError).toHaveBeenCalledTimes(1)
+  })
+
+  it('lookup email match stays case-insensitive and the code stays case-sensitive (preserved)', async () => {
+    expect((await (await lookup(req(`${base}?email=ANA@A.COM&code=RG-AAAAAA`))).json()).data).toHaveLength(1)
+    expect((await (await lookup(req(`${base}?email=ana@a.com&code=rg-aaaaaa`))).json()).data).toEqual([])
+  })
+})
+
+describe('missing signing secret answers a generic 503 (L12 R4-2)', () => {
+  const saved = { auth: process.env.AUTH_SECRET, next: process.env.NEXTAUTH_SECRET }
+  // unexpired, so the signature check (which needs the secret) is reached
+  const liveCookie = `rg_guest_RG-AAAAAA=${Math.floor(Date.now() / 1000) + 3600}.sig`
+  const SERVICE_DOWN = { data: null, error: 'Service temporarily unavailable.' }
+
+  beforeEach(() => {
+    delete process.env.AUTH_SECRET
+    delete process.env.NEXTAUTH_SECRET
+  })
+  afterEach(() => {
+    process.env.AUTH_SECRET = saved.auth
+    if (saved.next === undefined) delete process.env.NEXTAUTH_SECRET
+    else process.env.NEXTAUTH_SECRET = saved.next
+  })
+
+  it('lookup: 503, no cookie, logged', async () => {
+    const res = await lookup(req(`${base}?email=ana@a.com&code=RG-AAAAAA`))
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual(SERVICE_DOWN)
+    expect(res.headers.get('set-cookie')).toBeNull()
+    expect(logError).toHaveBeenCalledWith('guest/bookings:GET', expect.any(Error))
+  })
+
+  it('detail: 503 with no booking data and no audit write', async () => {
+    const res = await detail(req(`${base}/b1?code=RG-AAAAAA`, liveCookie), ctx('b1'))
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual(SERVICE_DOWN)
+    expect(db.guestAccess.create).not.toHaveBeenCalled()
+  })
+
+  it('pdf: 503 JSON instead of a PDF', async () => {
+    const res = await pdf(req(`${base}/b1/pdf?code=RG-AAAAAA`, liveCookie), ctx('b1'))
+    expect(res.status).toBe(503)
+    expect(res.headers.get('content-type')).toMatch(/application\/json/)
+    expect(await res.json()).toEqual(SERVICE_DOWN)
+  })
+
+  it('a failure that is not the missing secret is still a 500 (preserved)', async () => {
+    process.env.AUTH_SECRET = 'test-secret-for-guest-access'
+    ;(db.booking.findFirst as jest.Mock).mockRejectedValueOnce(new Error('db down'))
+    const res = await lookup(req(`${base}?email=ana@a.com&code=RG-AAAAAA`))
+    expect(res.status).toBe(500)
+    expect(await res.json()).toEqual({ data: null, error: 'Internal server error' })
   })
 })

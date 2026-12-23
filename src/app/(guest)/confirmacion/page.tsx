@@ -3,10 +3,10 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
-  findGuestBookingByAccessProof,
-  findGuestBookingByPaymentProof,
+  findGuestBookingByConfirmationProof,
   guestAccessCookieName,
 } from '@/domains/booking/services/guestService'
+import { logError } from '@/shared/lib/logger'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import type { GuestBooking } from '@/domains/booking/types'
 import { BookingStatus } from '@/generated/prisma/client'
@@ -200,17 +200,21 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
     redirect('/')
   }
 
-  // Guest details are only shown to whoever holds the Stripe payment_intent of this booking,
-  // or (nothing was paid: 100% coupon) the signed access cookie issued by /api/checkout
-  const booking =
-    (await findGuestBookingByPaymentProof(bookingId, { paymentIntent, clientSecret })) ??
-    (code
-      ? await findGuestBookingByAccessProof(
-          bookingId,
-          code,
-          (await cookies()).get(guestAccessCookieName(code))?.value,
-        )
-      : null)
+  // Guest details are only shown to whoever holds the client secret of this booking's Stripe
+  // PaymentIntent (verified with Stripe), or (nothing was paid: 100% coupon) the signed access
+  // cookie issued by /api/checkout. The precedence lives in guestService.
+  let booking: GuestBooking | null = null
+  try {
+    booking = await findGuestBookingByConfirmationProof(bookingId, {
+      paymentIntent,
+      clientSecret,
+      code,
+      accessToken: code ? (await cookies()).get(guestAccessCookieName(code))?.value : undefined,
+    })
+  } catch (error) {
+    // e.g. no signing secret configured: fail closed to the generic card, no booking data
+    logError('guest/confirmacion:proof', error)
+  }
 
   if (!booking) {
     return <GenericConfirmationCard />
