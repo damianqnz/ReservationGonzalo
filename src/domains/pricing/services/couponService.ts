@@ -348,7 +348,7 @@ export async function getCouponsPage(
     total,
     page,
     pageSize,
-    stats: { total, active, totalDiscount: usage._sum.discount ?? 0 },
+    stats: { total, active, totalDiscount: Number(usage._sum.discount ?? 0) },
   }
 }
 

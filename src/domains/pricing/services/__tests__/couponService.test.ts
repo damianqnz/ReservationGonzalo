@@ -491,6 +491,17 @@ describe('getCouponsPage (S26, T12 creator scope)', () => {
     mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: null } })
     expect((await getCouponsPage(OWNER, { page: 1, pageSize: 10 })).stats.totalDiscount).toBe(0)
   })
+
+  it('always returns totalDiscount as a plain number (RSC-serializable)', async () => {
+    mockDb.coupon.findMany.mockResolvedValue([])
+    mockDb.coupon.count.mockResolvedValue(0)
+    // number, null, and a Decimal-like object (valueOf -> string) must all become numbers
+    for (const sum of [99.5, null, { valueOf: () => '12.5' }]) {
+      mockDb.couponUsage.aggregate.mockResolvedValue({ _sum: { discount: sum } })
+      const { stats } = await getCouponsPage({ page: 1, pageSize: 10 })
+      expect(typeof stats.totalDiscount).toBe('number')
+    }
+  })
 })
 
 describe('getCoupons (T12 creator scope)', () => {

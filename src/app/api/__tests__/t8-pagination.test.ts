@@ -1,5 +1,21 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import mockMessages from '../../../../messages/en.json'
+import PaginationLinks from '@/app/dashboard/reviews/PaginationLinks'
 import { pageCount, parsePagination } from '@/app/api/dashboard/_lib/pagination'
 import { reservationsSearchHref } from '@/app/dashboard/reservations/searchHref'
+
+// Real English strings with {placeholder} interpolation, standing in for next-intl's
+// server-side useTranslations (non-async Server Components are supported by next-intl).
+jest.mock('next-intl', () => ({
+  useTranslations: (ns: string) => (key: string, values: Record<string, unknown> = {}) => {
+    const msg = ns.split('.').concat(key.split('.')).reduce<unknown>(
+      (o, k) => (o as Record<string, unknown>)[k],
+      mockMessages,
+    )
+    return String(msg).replace(/\{(\w+)\}/g, (_, k) => String(values[k]))
+  },
+}))
 
 describe('parsePagination (S26)', () => {
   it('defaults to page 1 with the default size', () => {
@@ -48,5 +64,22 @@ describe('reservationsSearchHref (S27)', () => {
 
   it('returns null for an empty query so the topbar does not navigate', () => {
     expect(reservationsSearchHref('   ')).toBeNull()
+  })
+})
+
+describe('PaginationLinks server render (S26)', () => {
+  it('renders translated previous and next links keeping params', () => {
+    const html = renderToStaticMarkup(
+      createElement(PaginationLinks, { page: 2, totalPages: 3, total: 30, params: { q: 'x' } }),
+    )
+    expect(html).toContain(mockMessages.Dashboard.booking.table.previous)
+    expect(html).toContain(mockMessages.Dashboard.booking.table.next)
+    expect(html).toContain('Page 2 of 3 · 30 results')
+    expect(html).toContain('href="?q=x"')
+    expect(html).toContain('href="?q=x&amp;page=3"')
+  })
+
+  it('renders nothing for a single page', () => {
+    expect(renderToStaticMarkup(createElement(PaginationLinks, { page: 1, totalPages: 1, total: 3 }))).toBe('')
   })
 })
