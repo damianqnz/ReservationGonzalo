@@ -305,18 +305,28 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     expect(out).toEqual({ clientSecret: 'cs_new', paymentIntentId: 'pi_new' })
   })
 
-  it('final price 0 WITHOUT accepted terms: TermsRequiredError and NOTHING changes (no PI cancel, no confirm, no Stripe)', async () => {
+  it('final price 0 WITHOUT accepted terms and a leftover updatable PaymentIntent: cancels it first, then TermsRequiredError, no confirm (R4-001)', async () => {
     mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'requires_payment_method' })
 
     const err = await createCheckoutSession('b1', 'http://ok', 'http://cancel').catch((e: unknown) => e)
 
     expect(err).toBeInstanceOf(TermsRequiredError)
     expect((err as TermsRequiredError).code).toBe('TERMS_REQUIRED')
-    expect(mockStripe.paymentIntents.retrieve).not.toHaveBeenCalled()
-    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+    expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_old')
     expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
     expect(mockDb.$transaction).not.toHaveBeenCalled()
     expect(mockDb.booking.update).not.toHaveBeenCalled()
+    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+  })
+
+  it('final price 0 WITHOUT accepted terms and a processing PaymentIntent: PaymentInProgressError first, no cancel, no confirm (R4-001)', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'processing' })
+
+    await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel')).rejects.toBeInstanceOf(PaymentInProgressError)
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+    expect(mockDb.$transaction).not.toHaveBeenCalled()
     expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
   })
 

@@ -143,7 +143,7 @@ async function releasePaymentIntent(stripe: Stripe, paymentIntentId: string): Pr
 
 /**
  * A free booking (final price 0) was submitted without the guest accepting the terms: it must
- * never be confirmed that way. Thrown before anything changes. → 400 `TERMS_REQUIRED`
+ * never be confirmed that way. Thrown after the leftover PaymentIntent is released; the booking stays PENDING. → 400 `TERMS_REQUIRED`
  */
 export class TermsRequiredError extends Error {
   readonly code = 'TERMS_REQUIRED'
@@ -176,7 +176,7 @@ export type CheckoutSession =
  * @throws {Error} If booking not found or not in PENDING status
  * @throws {PaymentInProgressError} If a PaymentIntent of the booking already succeeded or is processing
  * @throws {BelowMinimumAmountError} If 0 < final price < €0.50
- * @throws {TermsRequiredError} If the final price is 0 and `termsAccepted` is not true (nothing is changed)
+ * @throws {TermsRequiredError} If the final price is 0 and `termsAccepted` is not true (a leftover PaymentIntent is canceled first; the booking stays PENDING)
  */
 export async function createCheckoutSession(
   bookingId: string,
@@ -203,9 +203,9 @@ export async function createCheckoutSession(
   const finalPrice = getFinalPrice(booking)
 
   if (finalPrice === 0) {
-    // Checked before releasing the PaymentIntent or confirming: a refusal changes nothing
-    if (!termsAccepted) throw new TermsRequiredError()
+    // Release first: a refused free booking must not leave a stale PaymentIntent that could still charge the guest
     if (booking.paymentIntentId) await releasePaymentIntent(getStripe(), booking.paymentIntentId)
+    if (!termsAccepted) throw new TermsRequiredError()
     const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking.id))
     // Best-effort (L14 R3-003/R4-002): the booking is already confirmed and committed;
     // a failure in the effects is only logged, never surfaced as an error here.
