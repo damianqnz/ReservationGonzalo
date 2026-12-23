@@ -142,14 +142,12 @@ describe('GET /api/geocode User-Agent without any configured contact', () => {
 
   it('sends a bare User-Agent and warns once per process, not per request', async () => {
     jest.resetModules()
-    const freshGet = (require('../route') as { GET: typeof GET }).GET
-    ;(require('@/shared/lib/auth') as { auth: jest.Mock }).auth.mockResolvedValue({
-      user: { id: 'u1', role: 'OWNER' },
-    })
-    ;(require('@/shared/lib/rateLimiter') as { checkRateLimit: jest.Mock }).checkRateLimit.mockResolvedValue(
-      true,
-    )
-    const freshLogError = (require('@/shared/lib/logger') as { logError: jest.Mock }).logError
+    const { GET: freshGet } = await import('../route')
+    const freshAuth = jest.mocked((await import('@/shared/lib/auth')).auth) as unknown as jest.Mock
+    freshAuth.mockResolvedValue({ user: { id: 'u1', role: 'OWNER' } })
+    const freshCheckRateLimit = jest.mocked((await import('@/shared/lib/rateLimiter')).checkRateLimit)
+    freshCheckRateLimit.mockResolvedValue(true)
+    const freshLogError = jest.mocked((await import('@/shared/lib/logger')).logError)
 
     delete process.env.NOMINATIM_CONTACT
     delete process.env.NEXT_PUBLIC_SITE_URL
