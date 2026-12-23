@@ -89,13 +89,26 @@ export async function getNotificationPrefs(
   return parseNotificationPrefs(user?.notificationPrefs)
 }
 
+/**
+ * Merges a partial update into `User.notificationPrefs` in ONE SQL statement, so two
+ * concurrent PATCHes of different toggles can never overwrite each other (no
+ * read-modify-write). A missing or non-object stored value is treated as `{}`.
+ * @throws {Error} when the user does not exist.
+ */
 export async function updateNotificationPrefs(
   userId: string,
   patch: NotificationPrefsPatch,
+  client: SettingsDb = db,
 ): Promise<NotificationPrefs> {
-  const current = await getNotificationPrefs(userId)
-  const defined = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined))
-  const next: NotificationPrefs = { ...current, ...defined }
-  await db.user.update({ where: { id: userId }, data: { notificationPrefs: next } })
-  return next
+  const defined = JSON.stringify(Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)))
+  const rows = await client.$queryRaw<{ notificationPrefs: unknown }[]>`
+    UPDATE "users"
+    SET "notificationPrefs" = (
+      CASE WHEN jsonb_typeof("notificationPrefs") = 'object' THEN "notificationPrefs" ELSE '{}'::jsonb END
+    ) || ${defined}::jsonb
+    WHERE "id" = ${userId}
+    RETURNING "notificationPrefs"
+  `
+  if (rows.length === 0) throw new Error('User not found')
+  return parseNotificationPrefs(rows[0].notificationPrefs)
 }

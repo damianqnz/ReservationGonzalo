@@ -1405,7 +1405,8 @@
       "saving": "Saving...",
       "saveError": "Could not save all changes. Please try again.",
       "nameRequired": "Name is required.",
-      "maintenanceError": "Could not change maintenance mode."
+      "maintenanceError": "Could not change maintenance mode.",
+      "loadError": "Could not read the maintenance setting. It is shown as off but may be on; reload before changing it."
     },
     "reservations": {
       "title": "Reservations",

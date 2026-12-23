@@ -15,12 +15,14 @@ jest.mock('@/shared/lib/db', () => ({
   db: {
     siteSetting: { findUnique: jest.fn(), upsert: jest.fn() },
     user: { findUnique: jest.fn(), update: jest.fn() },
+    $queryRaw: jest.fn(),
   },
 }))
 
 const mockDb = db as unknown as {
   siteSetting: { findUnique: jest.Mock; upsert: jest.Mock }
   user: { findUnique: jest.Mock; update: jest.Mock }
+  $queryRaw: jest.Mock
 }
 
 beforeEach(() => jest.resetAllMocks())
@@ -108,15 +110,50 @@ describe('notification prefs', () => {
     expect(await getNotificationPrefs('u1')).toEqual(DEFAULT_NOTIFICATION_PREFS)
   })
 
-  it('merges a patch over the stored prefs and persists the full object', async () => {
-    mockDb.user.findUnique.mockResolvedValue({ notificationPrefs: { newReviews: false } })
-    mockDb.user.update.mockResolvedValue({})
+  it('merges the patch in ONE atomic statement and returns the merged prefs with defaults', async () => {
+    mockDb.$queryRaw.mockResolvedValue([{ notificationPrefs: { newReviews: false, email: false } }])
     const out = await updateNotificationPrefs('u1', { email: false })
-    const expected = { ...DEFAULT_NOTIFICATION_PREFS, newReviews: false, email: false }
-    expect(out).toEqual(expected)
-    expect(mockDb.user.update).toHaveBeenCalledWith({
-      where: { id: 'u1' },
-      data: { notificationPrefs: expected },
+
+    expect(out).toEqual({ ...DEFAULT_NOTIFICATION_PREFS, newReviews: false, email: false })
+    expect(mockDb.$queryRaw).toHaveBeenCalledTimes(1)
+    const [strings, ...params] = mockDb.$queryRaw.mock.calls[0] as [string[], ...unknown[]]
+    const sql = strings.join('?')
+    expect(sql).toMatch(/UPDATE "users"/)
+    expect(sql).toMatch(/"notificationPrefs"/)
+    expect(sql).toMatch(/\|\|/)
+    expect(sql).toMatch(/::jsonb/)
+    expect(sql).toMatch(/RETURNING/)
+    expect(params).toEqual([JSON.stringify({ email: false }), 'u1'])
+    // no read-modify-write
+    expect(mockDb.user.findUnique).not.toHaveBeenCalled()
+    expect(mockDb.user.update).not.toHaveBeenCalled()
+  })
+
+  it('sends only the defined keys of the patch', async () => {
+    mockDb.$queryRaw.mockResolvedValue([{ notificationPrefs: { payments: false } }])
+    await updateNotificationPrefs('u1', { payments: false, email: undefined })
+    expect(mockDb.$queryRaw.mock.calls[0][1]).toBe(JSON.stringify({ payments: false }))
+  })
+
+  it('rejects when the user does not exist', async () => {
+    mockDb.$queryRaw.mockResolvedValue([])
+    await expect(updateNotificationPrefs('ghost', { email: false })).rejects.toThrow(/not found/i)
+  })
+
+  it('two interleaved partial updates keep both keys (merge is applied by the database)', async () => {
+    // Emulates Postgres: each statement merges its patch into the row as it is *now*.
+    let stored: Record<string, boolean> = {}
+    mockDb.$queryRaw.mockImplementation(async (_s: string[], patchJson: string) => {
+      stored = { ...stored, ...JSON.parse(patchJson) }
+      return [{ notificationPrefs: { ...stored } }]
     })
+    const [a, b] = await Promise.all([
+      updateNotificationPrefs('u1', { email: false }),
+      updateNotificationPrefs('u1', { payments: false }),
+    ])
+    expect(stored).toEqual({ email: false, payments: false })
+    expect(a.email).toBe(false)
+    expect(b.email).toBe(false)
+    expect(b.payments).toBe(false)
   })
 })

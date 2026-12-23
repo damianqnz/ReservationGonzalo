@@ -1405,7 +1405,8 @@
       "saving": "Guardando...",
       "saveError": "No se pudieron guardar todos los cambios. Inténtalo de nuevo.",
       "nameRequired": "El nombre es obligatorio.",
-      "maintenanceError": "No se pudo cambiar el modo de mantenimiento."
+      "maintenanceError": "No se pudo cambiar el modo de mantenimiento.",
+      "loadError": "No se pudo leer el modo mantenimiento. Se muestra desactivado pero podría estar activo; recarga antes de cambiarlo."
     },
     "reservations": {
       "title": "Reservas",

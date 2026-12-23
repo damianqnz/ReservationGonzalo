@@ -34,6 +34,12 @@ jest.mock('@/shared/lib/db', () => ({
         return { name: store.user.name, email: store.user.email }
       }),
     },
+    // Atomic JSONB merge used by updateNotificationPrefs: (strings, patchJson, userId)
+    $queryRaw: jest.fn(async (_strings: string[], patchJson: string) => {
+      const current = (store.user.notificationPrefs ?? {}) as Record<string, boolean>
+      store.user.notificationPrefs = { ...current, ...JSON.parse(patchJson) }
+      return [{ notificationPrefs: store.user.notificationPrefs }]
+    }),
   },
 }))
 
@@ -41,6 +47,7 @@ const mockAuth = auth as jest.Mock
 const mockDb = db as unknown as {
   siteSetting: { upsert: jest.Mock }
   user: { update: jest.Mock }
+  $queryRaw: jest.Mock
 }
 
 const owner = { user: { id: 'u1', role: 'OWNER' } }
@@ -176,13 +183,27 @@ describe('/api/settings/notifications (S13)', () => {
     expect(after.email).toBe(false)
     expect(after.payments).toBe(false)
     expect(after.newBookings).toBe(true)
-    expect(mockDb.user.update.mock.calls[0][0].where).toEqual({ id: 'u1' })
+    expect(mockDb.$queryRaw).toHaveBeenCalledTimes(1)
+    expect(mockDb.$queryRaw.mock.calls[0][2]).toBe('u1')
+    expect(mockDb.user.update).not.toHaveBeenCalled()
+  })
+
+  it('two concurrent PATCHes of different toggles keep both', async () => {
+    const [r1, r2] = await Promise.all([
+      prefsPATCH(req('PATCH', { email: false })),
+      prefsPATCH(req('PATCH', { newReviews: false })),
+    ])
+    expect([r1.status, r2.status]).toEqual([200, 200])
+    const after = (await (await prefsGET()).json()).data
+    expect(after.email).toBe(false)
+    expect(after.newReviews).toBe(false)
   })
 
   it.each([[{ email: 'no' }], [{}], [{ unknownKey: true }]])('PATCH → 400 for %j, DB unchanged', async (body) => {
     const res = await prefsPATCH(req('PATCH', body))
     expect(res.status).toBe(400)
     expect(mockDb.user.update).not.toHaveBeenCalled()
+    expect(mockDb.$queryRaw).not.toHaveBeenCalled()
     expect(store.user.notificationPrefs).toBeNull()
   })
 })
