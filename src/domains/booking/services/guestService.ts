@@ -123,7 +123,8 @@ export async function findGuestBookingWithAccess(
 
 function getStripe(): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) throw new Error('STRIPE_SECRET_KEY is not set')
-  return new Stripe(process.env.STRIPE_SECRET_KEY)
+  // Short timeout, no retries: a stalled Stripe must reach the fail-closed catch quickly
+  return new Stripe(process.env.STRIPE_SECRET_KEY, { timeout: 5000, maxNetworkRetries: 0 })
 }
 
 /**

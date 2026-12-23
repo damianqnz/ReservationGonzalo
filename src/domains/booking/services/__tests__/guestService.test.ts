@@ -15,6 +15,7 @@ import {
 } from '../guestService'
 import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
+import Stripe from 'stripe'
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -183,6 +184,15 @@ describe('findGuestBookingByPaymentProof (L12 R1-003: verified against Stripe)',
     mockRetrieve.mockRejectedValue(failure)
     expect(await findGuestBookingByPaymentProof('b1', { clientSecret: 'pi_123_secret_abc' })).toBeNull()
     expect(logError).toHaveBeenCalledWith('guestService:verifyPaymentProof', failure)
+  })
+
+  it('builds the Stripe client with a short timeout and no retries, and fails closed when retrieve rejects', async () => {
+    const MockStripe = Stripe as unknown as jest.Mock
+    mockRetrieve.mockRejectedValue(new Error('timeout'))
+    expect(await findGuestBookingByPaymentProof('b1', { clientSecret: 'pi_123_secret_abc' })).toBeNull()
+    const options = MockStripe.mock.calls[0][1]
+    expect(options.timeout).toBeLessThanOrEqual(10000)
+    expect(options.maxNetworkRetries).toBe(0)
   })
 
   it('fails closed when Stripe returns no client secret', async () => {
