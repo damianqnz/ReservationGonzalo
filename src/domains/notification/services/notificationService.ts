@@ -148,17 +148,25 @@ export async function createNotification(
 
 /**
  * Whether the owner of a booking's property wants an email for this notification type
- * (email toggle on AND the type toggle on). When no owner can be resolved there is
- * nobody who could have opted out, so the email is allowed.
+ * (email toggle on AND the type toggle on). Fails closed: when the owner cannot be
+ * resolved, or a lookup throws, the preference is unknown, so no email is sent
+ * and the problem is logged.
  */
 export async function shouldEmailBookingOwner(
   bookingId: string,
   type: NotificationType,
   client: NotificationDb = db,
 ): Promise<boolean> {
-  const ownerId = await resolveBookingOwnerId(bookingId, client)
-  if (!ownerId) return true
-  return prefsAllow(await getNotificationPrefs(ownerId, client), type, 'email')
+  try {
+    const ownerId = await resolveBookingOwnerId(bookingId, client)
+    if (!ownerId) {
+      throw new Error('Cannot resolve booking owner for email: no property owner found')
+    }
+    return prefsAllow(await getNotificationPrefs(ownerId, client), type, 'email')
+  } catch (error) {
+    logError('notificationService', error, { bookingId, type })
+    return false
+  }
 }
 
 /**

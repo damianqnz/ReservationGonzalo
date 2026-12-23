@@ -6,6 +6,9 @@ import {
   shouldEmailBookingOwner,
 } from '../notificationService'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
+
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -150,9 +153,41 @@ describe('shouldEmailBookingOwner', () => {
     expect(await shouldEmailBookingOwner('b1', NotificationType.NEW_BOOKING)).toBe(true)
   })
 
-  it('stays true when the booking has no resolvable owner (nothing to opt out of)', async () => {
+  it('fails closed (false + logError) when the booking has no resolvable owner', async () => {
     mockDb.booking.findUnique.mockResolvedValue(null)
+    expect(await shouldEmailBookingOwner('b1', NotificationType.NEW_BOOKING)).toBe(false)
+    expect(logError).toHaveBeenCalledWith(
+      'notificationService',
+      expect.any(Error),
+      { bookingId: 'b1', type: NotificationType.NEW_BOOKING },
+    )
+    expect(mockDb.user.findUnique).not.toHaveBeenCalled()
+  })
+
+  it('fails closed (false + logError) when the owner lookup throws', async () => {
+    const boom = new Error('db down')
+    mockDb.booking.findUnique.mockRejectedValue(boom)
+    expect(await shouldEmailBookingOwner('b1', NotificationType.CHECK_IN_REMINDER)).toBe(false)
+    expect(logError).toHaveBeenCalledWith('notificationService', boom, {
+      bookingId: 'b1',
+      type: NotificationType.CHECK_IN_REMINDER,
+    })
+  })
+
+  it('fails closed (false + logError) when the prefs lookup throws', async () => {
+    const boom = new Error('prefs down')
+    mockDb.user.findUnique.mockRejectedValue(boom)
+    expect(await shouldEmailBookingOwner('b1', NotificationType.NEW_BOOKING)).toBe(false)
+    expect(logError).toHaveBeenCalledWith('notificationService', boom, {
+      bookingId: 'b1',
+      type: NotificationType.NEW_BOOKING,
+    })
+  })
+
+  it('does not log when the owner resolves and allows the email', async () => {
+    mockDb.user.findUnique.mockResolvedValue({ notificationPrefs: null })
     expect(await shouldEmailBookingOwner('b1', NotificationType.NEW_BOOKING)).toBe(true)
+    expect(logError).not.toHaveBeenCalled()
   })
 })
 
