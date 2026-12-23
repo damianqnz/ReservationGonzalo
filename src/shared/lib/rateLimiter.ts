@@ -1,4 +1,5 @@
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 
 /**
  * DB-backed fixed-window rate limiter, shared by every public endpoint.
@@ -56,7 +57,7 @@ export async function checkRateLimit(
     if (rows.length === 0) throw new Error('rate limit upsert returned no row')
     return rows[0].count <= limit
   } catch (error) {
-    console.error('[rateLimiter] failing open', error)
+    logError('rateLimiter', error)
     return true
   }
 }

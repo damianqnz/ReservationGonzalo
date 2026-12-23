@@ -1,5 +1,6 @@
 import { checkRateLimit, cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
 import { db } from '@/shared/lib/db'
+import { logError } from '@/shared/lib/logger'
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -7,6 +8,7 @@ jest.mock('@/shared/lib/db', () => ({
     rateLimitBucket: { deleteMany: jest.fn() },
   },
 }))
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 
 const mockDb = db as unknown as {
   $queryRaw: jest.Mock
@@ -18,7 +20,6 @@ const bucket = (count: number) => [{ count, resetAt: new Date(Date.now() + 60_00
 
 beforeEach(() => {
   jest.resetAllMocks()
-  jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('checkRateLimit', () => {
@@ -53,18 +54,18 @@ describe('checkRateLimit', () => {
     expect(sql).not.toContain('203.0.113.7')
   })
 
-  it('fails open and logs when the database call fails', async () => {
+  it('fails open and logs through logError when the database call fails', async () => {
     const failure = new Error('db down')
     mockDb.$queryRaw.mockRejectedValue(failure)
 
     await expect(checkRateLimit('k', 1, 1000)).resolves.toBe(true)
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('rateLimiter'), failure)
+    expect(logError).toHaveBeenCalledWith('rateLimiter', failure)
   })
 
   it('fails open when the statement returns no row', async () => {
     mockDb.$queryRaw.mockResolvedValue([])
     await expect(checkRateLimit('k', 1, 1000)).resolves.toBe(true)
-    expect(console.error).toHaveBeenCalled()
+    expect(logError).toHaveBeenCalledWith('rateLimiter', expect.anything())
   })
 })
 

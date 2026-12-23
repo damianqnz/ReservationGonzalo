@@ -16,6 +16,7 @@ import {
   listReservationsQuerySchema,
 } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof MaintenanceModeError) {
       return NextResponse.json({ data: null, error: error.message }, { status: 503 })
     }
-    console.error('[RESERVATIONS_POST_ERROR] maintenance check', error)
+    logError('reservations:maintenance', error)
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
       { status: 500 }

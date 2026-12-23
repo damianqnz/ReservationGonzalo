@@ -1,6 +1,8 @@
 import { NextRequest } from 'next/server'
 import { getClientIp } from '@/shared/lib/clientIp'
 
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
+
 const req = (headers: Record<string, string>) =>
   new NextRequest('http://localhost/api/x', { headers })
 
@@ -55,6 +57,21 @@ describe('getClientIp', () => {
 
     it('returns "unknown" for an empty x-forwarded-for', () => {
       expect(getClientIp(req({ 'x-forwarded-for': ' , ' }))).toBe('unknown')
+    })
+
+    it('falls back to "unknown" and logs the misconfiguration once per process', async () => {
+      jest.resetModules()
+      const { getClientIp: freshGetClientIp } = await import('@/shared/lib/clientIp')
+      const { logError: freshLogError } = (await import(
+        '@/shared/lib/logger'
+      )) as unknown as { logError: jest.Mock }
+
+      expect(freshGetClientIp(req({}))).toBe('unknown')
+      expect(freshGetClientIp(req({ 'x-forwarded-for': ' , ' }))).toBe('unknown')
+
+      expect(freshLogError).toHaveBeenCalledTimes(1)
+      expect(freshLogError.mock.calls[0][0]).toBe('clientIp')
+      expect(freshLogError.mock.calls[0][1]).toMatch(/unknown/i)
     })
   })
 })

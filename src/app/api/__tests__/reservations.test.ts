@@ -8,12 +8,14 @@ import {
   MaintenanceModeError,
 } from '@/domains/settings/services/settingsService'
 import { GET as getOne, PATCH } from '@/app/api/reservations/[id]/route'
+import { logError } from '@/shared/lib/logger'
 import { seedTwoOwners, owner1, owner2, admin, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/domains/booking/services/reservationService', () => ({
   ...jest.requireActual('@/domains/booking/services/reservationService'),
   createReservation: jest.fn(),
@@ -194,12 +196,13 @@ describe('POST /api/reservations (S16 rate limit, F4 maintenance)', () => {
   })
 
   it('answers 500 (not 503) when the maintenance check itself fails', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {})
-    mockOpen.mockRejectedValue(new Error('db down'))
+    const failure = new Error('db down')
+    mockOpen.mockRejectedValue(failure)
     const res = await post()
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'An unexpected error occurred.' })
     expect(mockCreate).not.toHaveBeenCalled()
+    expect(logError).toHaveBeenCalledWith('reservations:maintenance', failure)
   })
 
   it('still rejects an invalid body with 400 and creates nothing', async () => {
