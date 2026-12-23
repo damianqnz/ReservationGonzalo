@@ -9,6 +9,7 @@ import { loadStripe } from '@stripe/stripe-js'
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveLocale, type Locale } from '@/i18n/config'
+import { confirmationUrl } from './confirmationUrl'
 
 // ─── Stripe (singleton outside component to avoid re-instantiation) ───────────
 
@@ -124,17 +125,6 @@ function messageForCode(
 ): string {
   const key = code ? ERROR_CODE_KEYS[code] : undefined
   return key ? t(key) : fallback
-}
-
-/** The Stripe payment_intent id is the proof the confirmation page accepts for a paid booking. */
-function paymentProofUrl(bookingId: string, clientSecret: string): string {
-  const paymentIntentId = clientSecret.split('_secret_')[0]
-  return `/confirmacion?bookingId=${encodeURIComponent(bookingId)}&payment_intent=${encodeURIComponent(paymentIntentId)}`
-}
-
-/** Nothing was owed: the caller has no proof, so the confirmation page shows its generic no-PII card. */
-function freeConfirmationUrl(bookingId: string): string {
-  return `/confirmacion?bookingId=${encodeURIComponent(bookingId)}`
 }
 
 // ─── Countdown Banner ─────────────────────────────────────────────────────────
@@ -304,7 +294,7 @@ function FreeConfirmForm({
         setConfirming(false)
         return
       }
-      router.push(freeConfirmationUrl(json.data.bookingId))
+      router.push(confirmationUrl(json.data.bookingId))
     } catch {
       setError(t('connectionRetry'))
       setConfirming(false)
@@ -479,7 +469,7 @@ function PaymentForm({
         const json = (await res.json()) as CheckoutResponse
         if (json.code === PAYMENT_IN_PROGRESS) {
           // A payment of this booking already went through: go to the confirmation with its proof
-          router.push(paymentProofUrl(bookingId, clientSecret))
+          router.push(confirmationUrl(bookingId, clientSecret))
           return
         }
         if (!res.ok || json.error || !json.data || !('confirmedWithoutPayment' in json.data)) {
@@ -489,7 +479,7 @@ function PaymentForm({
           setPaying(false)
           return
         }
-        router.push(freeConfirmationUrl(json.data.bookingId))
+        router.push(confirmationUrl(json.data.bookingId))
       } catch {
         setPayError(t('connectionRetry'))
         setPaying(false)
@@ -504,7 +494,7 @@ function PaymentForm({
       return
     }
 
-    const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+    const { error } = await stripe.confirmCardPayment(clientSecret, {
       payment_method: { card: cardElement },
     })
 
@@ -515,11 +505,8 @@ function PaymentForm({
     }
 
     // Stripe webhook confirms — redirect to confirmation page
-    // The payment intent id is the proof the confirmation page checks before showing booking data
-    const paymentIntentId = paymentIntent?.id ?? clientSecret.split('_secret_')[0]
-    router.push(
-      `/confirmacion?bookingId=${bookingId}&payment_intent=${encodeURIComponent(paymentIntentId)}`
-    )
+    // The client secret (and the payment intent id inside it) is the proof the confirmation page verifies
+    router.push(confirmationUrl(bookingId, clientSecret))
   }
 
   const canPay = !!(stripe && (cardComplete || finalTotal === 0) && termsAccepted && !paying && !expired)
@@ -954,7 +941,7 @@ function CheckoutInner() {
         }
         if ('confirmedWithoutPayment' in json.data) {
           // Nothing to pay (100% coupon already applied): the booking is confirmed
-          routerRef.current.replace(freeConfirmationUrl(json.data.bookingId))
+          routerRef.current.replace(confirmationUrl(json.data.bookingId))
           return
         }
         setClientSecret(json.data.clientSecret)

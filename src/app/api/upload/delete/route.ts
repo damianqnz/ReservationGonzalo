@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { assertImagePublicIdAccess, requireRole } from '@/shared/lib/authz'
 import { deleteImage } from '@/shared/lib/cloudinary-server'
 import { invalid } from '@/shared/lib/apiResponse'
+import { logError } from '@/shared/lib/logger'
 
 const bodySchema = z.object({
   publicId: z.string().min(1),
@@ -26,7 +27,7 @@ export async function DELETE(req: Request) {
     if (error instanceof z.ZodError) {
       return invalid(error)
     }
-    console.error('[UPLOAD_DELETE]', error)
+    logError('UPLOAD_DELETE', error)
     return NextResponse.json(
       { data: null, error: 'Erro ao eliminar a imagem.' },
       { status: 500 }

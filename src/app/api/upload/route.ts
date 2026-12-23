@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { assertUploadFolderAccess, requireRole } from '@/shared/lib/authz'
 import { uploadImage } from '@/shared/lib/cloudinary-server'
+import { logError } from '@/shared/lib/logger'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
 const MAX_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ data: result, error: null }, { status: 201 })
   } catch (error) {
-    console.error('[UPLOAD_POST]', error)
+    logError('UPLOAD_POST', error)
     return NextResponse.json(
       { data: null, error: 'Erro ao fazer upload da imagem.' },
       { status: 500 }
