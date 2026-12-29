@@ -4,14 +4,13 @@ import { db } from '@/shared/lib/db'
 jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },
-    room: { findFirst: jest.fn() },
+    room: { findFirst: jest.fn(), findMany: jest.fn(), findUnique: jest.fn() },
+    booking: { findMany: jest.fn(), findFirst: jest.fn(), findUnique: jest.fn(), create: jest.fn() },
+    blockedDate: { findMany: jest.fn() },
+    roomBlockedDate: { findMany: jest.fn(), findFirst: jest.fn() },
     searchEvent: { updateMany: jest.fn() },
     $transaction: jest.fn(),
   },
-}))
-jest.mock('../availabilityService', () => ({
-  checkAvailability: jest.fn().mockResolvedValue(true),
-  checkRoomAvailability: jest.fn().mockResolvedValue(true),
 }))
 jest.mock('@/domains/pricing/services/pricingService', () => ({
   calculateTotalPrice: jest.fn().mockResolvedValue({ pricePerNight: 100, totalPrice: 400 }),
@@ -19,6 +18,11 @@ jest.mock('@/domains/pricing/services/pricingService', () => ({
 
 const mockDb = db as unknown as {
   property: { findUnique: jest.Mock }
+  room: { findFirst: jest.Mock; findMany: jest.Mock; findUnique: jest.Mock }
+  booking: { findMany: jest.Mock; findFirst: jest.Mock; findUnique: jest.Mock; create: jest.Mock }
+  blockedDate: { findMany: jest.Mock }
+  roomBlockedDate: { findMany: jest.Mock; findFirst: jest.Mock }
+  searchEvent: { updateMany: jest.Mock }
   $transaction: jest.Mock
 }
 
@@ -36,10 +40,48 @@ function makeFakeDatabase() {
   const bookings: StoredBooking[] = []
   const events: string[] = []
   const lockQueues = new Map<string, Promise<void>>()
+  const propertyOf = (id: string) => ({
+    id,
+    status: 'ACTIVE',
+    hasRooms: false,
+    maxGuests: 10,
+    minNights: 1,
+    maxNights: 30,
+    cleaningFee: 0,
+    securityDeposit: 0,
+    currency: 'EUR',
+  })
+
+  const findOverlapping = (where: {
+    propertyId?: string
+    status?: { in: string[] }
+    checkIn?: { lt: Date }
+    checkOut?: { gt: Date }
+  }) =>
+    bookings.filter(
+      (b) =>
+        (!where.propertyId || b.propertyId === where.propertyId) &&
+        (!where.status || where.status.in.includes(b.status)) &&
+        (!where.checkIn || b.checkIn < where.checkIn.lt) &&
+        (!where.checkOut || b.checkOut > where.checkOut.gt),
+    )
+
+  mockDb.property.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) =>
+    propertyOf(where.id),
+  )
+  mockDb.room.findMany.mockResolvedValue([])
+  mockDb.blockedDate.findMany.mockResolvedValue([])
+  mockDb.roomBlockedDate.findMany.mockResolvedValue([])
+  mockDb.booking.findMany.mockImplementation(async ({ where }: { where: Record<string, unknown> }) =>
+    findOverlapping(where),
+  )
 
   mockDb.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
     const releases: Array<() => void> = []
     const tx = {
+      property: {
+        findUnique: async ({ where }: { where: { id: string } }) => propertyOf(where.id),
+      },
       $executeRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
         events.push(`lock:${strings.join('?')}:${values.join(',')}`)
         const key = String(values[0])
@@ -52,8 +94,12 @@ function makeFakeDatabase() {
         return 1
       },
       booking: {
-        findFirst: async ({ where }: { where: { propertyId?: string; checkIn: { lt: Date }; checkOut: { gt: Date } } }) => {
+        findMany: async ({ where }: { where: Record<string, unknown> }) => {
           events.push('conflict-check')
+          await tick()
+          return findOverlapping(where)
+        },
+        findFirst: async ({ where }: { where: { propertyId?: string; checkIn: { lt: Date }; checkOut: { gt: Date } } }) => {
           await tick()
           return (
             bookings.find(
@@ -79,8 +125,12 @@ function makeFakeDatabase() {
           return { id: `b${bookings.length}`, confirmationCode: data.confirmationCode }
         },
       },
-      room: { findUnique: async () => null },
-      roomBlockedDate: { findFirst: async () => null },
+      room: {
+        findUnique: async () => null,
+        findMany: async () => [],
+      },
+      blockedDate: { findMany: async () => [] },
+      roomBlockedDate: { findMany: async () => [], findFirst: async () => null },
     }
     try {
       return await fn(tx)
@@ -122,6 +172,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockDb.property.findUnique.mockResolvedValue({
     status: 'ACTIVE',
+    hasRooms: false,
     maxGuests: 10,
     minNights: 1,
     maxNights: 30,

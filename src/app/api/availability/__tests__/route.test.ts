@@ -124,3 +124,25 @@ describe('GET /api/availability range validation (S29)', () => {
     expect(mockCreate).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/availability uses the shared offerability rule (T1 S1)', () => {
+  it('forwards guests to the service so capacity is enforced by the single rule', async () => {
+    mockCreate.mockResolvedValue({})
+    const res = await GET(new NextRequest(`${url}&guests=3`))
+
+    expect(res.status).toBe(200)
+    expect(mockCheck).toHaveBeenCalledWith(
+      ROOM_ID,
+      new Date('2030-05-10T00:00:00.000Z'),
+      new Date('2030-05-12T00:00:00.000Z'),
+      3,
+    )
+  })
+
+  it('rejects a non-positive guest count with 400 and writes nothing', async () => {
+    const res = await GET(new NextRequest(`${url}&guests=0`))
+    expect(res.status).toBe(400)
+    expect(mockCheck).not.toHaveBeenCalled()
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+})

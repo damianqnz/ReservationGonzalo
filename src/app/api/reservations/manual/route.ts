@@ -8,6 +8,37 @@ import { NotificationType } from '@/generated/prisma/client'
 import { createManualBookingSchema } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
 
+function ruleErrorResponse(error: unknown): NextResponse | null {
+  if (!error || typeof error !== 'object') return null
+  const candidate = error as { status?: unknown; message?: unknown }
+  if (
+    typeof candidate.status === 'number' &&
+    candidate.status >= 400 &&
+    candidate.status < 500 &&
+    typeof candidate.message === 'string'
+  ) {
+    return NextResponse.json({ data: null, error: candidate.message }, { status: candidate.status })
+  }
+  if (!(error instanceof Error)) return null
+  const msg = error.message
+  if (msg.includes('disponibilidade') || msg.includes('não está disponível')) {
+    return NextResponse.json({ data: null, error: msg }, { status: 409 })
+  }
+  if (
+    msg.includes('check-out') ||
+    msg.includes('selecionar um quarto') ||
+    msg.includes('máximo de') ||
+    msg.includes('Estadia mínima') ||
+    msg.includes('Estadia máxima')
+  ) {
+    return NextResponse.json({ data: null, error: msg }, { status: 400 })
+  }
+  if (msg.includes('não encontrada') || msg.includes('não encontrado')) {
+    return NextResponse.json({ data: null, error: msg }, { status: 404 })
+  }
+  return null
+}
+
 // ─── POST /api/reservations/manual ───────────────────────────────────────────
 
 export async function POST(req: NextRequest) {
@@ -63,6 +94,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ data: booking, error: null }, { status: 201 })
   } catch (error) {
+    const clean = ruleErrorResponse(error)
+    if (clean) return clean
+
     logError('reservations/manual/POST', error)
 
     if (error instanceof Error) {

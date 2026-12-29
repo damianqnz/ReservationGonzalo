@@ -8,6 +8,7 @@ export const availabilityRangeSchema = z.object({
   roomId: z.string().optional(),
   startDate: z.coerce.date(),
   endDate: z.coerce.date(),
+  guests: z.coerce.number().int().min(1).optional(),
 })
 
 export const unavailableDatesSchema = z.object({

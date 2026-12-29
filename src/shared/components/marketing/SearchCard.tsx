@@ -64,7 +64,6 @@ export default function SearchCard() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [datePickerOpenUp, setDatePickerOpenUp] = useState(false);
-  const [unavailableDates, setUnavailableDates] = useState<Date[]>([]);
   const dateRef = useRef<HTMLDivElement>(null);
   const dateTriggerRef = useRef<HTMLButtonElement>(null);
   const isTwoMonthCalendar = useTwoMonthCalendar();
@@ -78,30 +77,6 @@ export default function SearchCard() {
   // ── Search state ────────────────────────────────────────────────────────────
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchProperty[] | null>(null);
-
-  // ── Fetch unavailable dates on mount ────────────────────────────────────────
-  useEffect(() => {
-    async function loadUnavailable() {
-      try {
-        // Fetch the first active property to get its blocked dates
-        const propRes = await fetch("/api/properties?limit=1");
-        if (!propRes.ok) return;
-        const propData = await propRes.json();
-        const firstId = propData?.data?.properties?.[0]?.id;
-        if (!firstId) return;
-
-        const res = await fetch(`/api/availability?propertyId=${firstId}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data?.data?.unavailableDates) {
-          setUnavailableDates(data.data.unavailableDates.map((iso: string) => new Date(iso)));
-        }
-      } catch {
-        // Non-critical — silently ignore
-      }
-    }
-    loadUnavailable();
-  }, []);
 
   // ── Close dropdowns on outside click ────────────────────────────────────────
   useEffect(() => {
@@ -296,7 +271,6 @@ export default function SearchCard() {
                     locale={DAY_PICKER_LOCALES[locale] ?? pt}
                     disabled={[
                       { before: new Date() },
-                      ...unavailableDates,
                     ]}
                     showOutsideDays={false}
                   />

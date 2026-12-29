@@ -1,9 +1,9 @@
 import { db } from '@/shared/lib/db'
 import { parseICalFeed, generateICalFeed, expandEventsToDates } from '@/domains/calendar/lib/ical'
 import type { BookingForICal, BlockedDateForICal } from '@/domains/calendar/lib/ical'
-import { BookingStatus } from '@/generated/prisma/client'
 import type { SyncResult } from '@/domains/calendar/types'
 import { RemoteFeedError, safeFetchText } from '@/domains/calendar/lib/safeFetch'
+import { getBlockingEventsForICal } from '@/domains/booking/services/availabilityService'
 
 const BASE_URL = process.env.NEXTAUTH_URL ?? 'http://localhost:3000'
 
@@ -29,46 +29,16 @@ export async function generatePropertyICalFeed(
   propertyId: string,
   roomId?: string | null,
 ): Promise<string> {
-  const [property, rawBookings, blockedDates] = await Promise.all([
+  const [property, events] = await Promise.all([
     db.property.findUnique({
       where: { id: propertyId },
       select: { title: true },
     }),
-    db.booking.findMany({
-      where: {
-        propertyId,
-        ...(roomId ? { roomId } : {}),
-        status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
-      },
-      select: {
-        id: true,
-        checkIn: true,
-        checkOut: true,
-        status: true,
-      },
-      orderBy: { checkIn: 'asc' },
-    }),
-    roomId
-      ? db.roomBlockedDate.findMany({
-          where: { roomId },
-          select: { date: true },
-        })
-      : db.blockedDate.findMany({
-          where: { propertyId },
-          select: { date: true },
-        }),
+    getBlockingEventsForICal(db, propertyId, roomId ?? null),
   ])
 
-  const bookings: BookingForICal[] = rawBookings.map((b) => ({
-    id: b.id,
-    checkIn: b.checkIn,
-    checkOut: b.checkOut,
-    status: b.status,
-  }))
-
-  const blocked: BlockedDateForICal[] = blockedDates.map((d) => ({
-    date: d.date,
-  }))
+  const bookings: BookingForICal[] = events.bookings
+  const blocked: BlockedDateForICal[] = events.blockedDates.map((date) => ({ date }))
 
   return generateICalFeed(bookings, blocked, property?.title ?? 'Propriedade')
 }

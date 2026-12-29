@@ -5,6 +5,7 @@ import { SafeFetchError, safeFetchText } from '@/domains/calendar/lib/safeFetch'
 jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },
+    room: { findMany: jest.fn(), findUnique: jest.fn() },
     booking: { findMany: jest.fn() },
     blockedDate: { findMany: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() },
     roomBlockedDate: { findMany: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() },
@@ -20,6 +21,7 @@ jest.mock('@/domains/calendar/lib/safeFetch', () => ({
 
 const mockDb = db as unknown as {
   property: { findUnique: jest.Mock }
+  room: { findMany: jest.Mock; findUnique: jest.Mock }
   booking: { findMany: jest.Mock }
   blockedDate: { findMany: jest.Mock; deleteMany: jest.Mock; createMany: jest.Mock }
   roomBlockedDate: { findMany: jest.Mock; deleteMany: jest.Mock; createMany: jest.Mock }
@@ -30,6 +32,9 @@ const mockFetch = safeFetchText as jest.Mock
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockDb.room.findMany.mockResolvedValue([])
+  mockDb.blockedDate.findMany.mockResolvedValue([])
+  mockDb.roomBlockedDate.findMany.mockResolvedValue([])
   mockDb.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(mockDb))
 })
 
@@ -39,6 +44,7 @@ describe('generatePropertyICalFeed', () => {
     mockDb.booking.findMany.mockResolvedValue([
       {
         id: 'bk_1',
+        roomId: null,
         confirmationCode: 'RG-ABC123',
         guestName: 'Maria Silva',
         checkIn: new Date('2026-03-01T00:00:00Z'),

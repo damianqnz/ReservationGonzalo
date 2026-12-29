@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { db } from '@/shared/lib/db'
 import { deleteImage } from '@/shared/lib/cloudinary-server'
 import { getImageUrl } from '@/shared/lib/cloudinary'
-import { checkAvailability } from '@/domains/booking/services/availabilityService'
+import { getOfferableUnits } from '@/domains/booking/services/availabilityService'
 import {
   BookingStatus,
   PropertyStatus,
@@ -494,7 +494,6 @@ export async function searchProperties(filters: SearchFilters) {
     const properties = await db.property.findMany({
       where: {
         status: PropertyStatus.ACTIVE,
-        ...(guests ? { maxGuests: { gte: guests } } : {}),
       },
       select: {
         id: true,
@@ -524,16 +523,15 @@ export async function searchProperties(filters: SearchFilters) {
       orderBy: { createdAt: 'asc' },
     })
 
-    let available = properties
-    if (checkIn && checkOut) {
-      const results = await Promise.all(
-        properties.map(async (p) => {
-          const isAvailable = await checkAvailability(p.id, checkIn, checkOut)
-          return isAvailable ? p : null
-        })
-      )
-      available = results.filter((p): p is NonNullable<typeof p> => p !== null)
-    }
+    // S1: offer a property only when at least one of its units is offerable
+    // (own maxGuests, property min/max nights and free dates), using the single rule.
+    const results = await Promise.all(
+      properties.map(async (p) => {
+        const units = await getOfferableUnits(db, p.id, checkIn ?? null, checkOut ?? null, guests ?? null)
+        return units.length > 0 ? p : null
+      }),
+    )
+    const available = results.filter((p): p is NonNullable<typeof p> => p !== null)
 
     const shaped = available.map((p) => {
       const avgRating =

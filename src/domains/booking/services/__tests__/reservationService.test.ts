@@ -1,6 +1,6 @@
 import { generateConfirmationCode, createReservation, cancelReservation, updateReservation } from '../reservationService'
 import { db } from '@/shared/lib/db'
-import { checkRoomAvailability } from '../availabilityService'
+import { evaluateBookingOption } from '../availabilityService'
 import { randomInt } from 'crypto'
 
 jest.mock('crypto', () => {
@@ -17,8 +17,7 @@ jest.mock('@/shared/lib/db', () => ({
   },
 }))
 jest.mock('../availabilityService', () => ({
-  checkAvailability: jest.fn(),
-  checkRoomAvailability: jest.fn(),
+  evaluateBookingOption: jest.fn(),
 }))
 jest.mock('@/domains/pricing/services/pricingService', () => ({
   calculateTotalPrice: jest.fn().mockResolvedValue({ pricePerNight: 100, totalPrice: 400 }),
@@ -122,61 +121,66 @@ const input = {
   checkOut: new Date('2025-01-14T00:00:00.000Z'),
 }
 
-function mockCreateEnv(roomType: 'ENTIRE_PLACE' | 'DOUBLE', tx: Record<string, unknown>) {
+function mockCreateEnv(roomType: 'ENTIRE_PLACE' | 'DOUBLE', tx: Record<string, unknown> | null = {}) {
   ;(mockDb.property.findUnique as jest.Mock).mockResolvedValue({
     status: 'ACTIVE', maxGuests: 10, minNights: 1, maxNights: 30,
-    cleaningFee: 0, securityDeposit: 0, currency: 'EUR',
+    cleaningFee: 0, securityDeposit: 0, currency: 'EUR', hasRooms: true,
   })
   ;(mockDb.room.findFirst as jest.Mock).mockResolvedValue({ id: 'house', maxGuests: 10, type: roomType })
-  ;(checkRoomAvailability as jest.Mock).mockResolvedValue(true)
+  ;(evaluateBookingOption as jest.Mock).mockResolvedValue({
+    available: true,
+    unit: { id: 'house', type: roomType, maxGuests: 10, active: true },
+  })
   ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (t: unknown) => unknown) =>
-    fn({ $executeRaw: jest.fn(), ...tx }),
+    fn({ $executeRaw: jest.fn(), ...(tx ?? {}) }),
   )
 }
 
 describe('createReservation — whole house vs rooms', () => {
   beforeEach(() => jest.clearAllMocks())
 
-  it('throws the conflict error when a sibling room is booked for overlapping nights', async () => {
-    const findFirst = jest.fn().mockResolvedValue({ id: 'sibling-booking' })
+  it('re-checks the chosen option through the single rule inside the transaction and rejects on conflict', async () => {
     const create = jest.fn()
-    mockCreateEnv('ENTIRE_PLACE', { booking: { findFirst, create } })
+    mockCreateEnv('ENTIRE_PLACE', { booking: { create } })
+    ;(evaluateBookingOption as jest.Mock)
+      .mockResolvedValueOnce({ available: true, unit: { id: 'house', type: 'ENTIRE_PLACE', maxGuests: 10, active: true } })
+      .mockResolvedValueOnce({ available: false, reason: 'unavailable' })
 
     await expect(createReservation(input)).rejects.toThrow('The selected option is not available for these dates')
     expect(create).not.toHaveBeenCalled()
-    expect(findFirst.mock.calls[0][0].where.OR).toEqual(
-      expect.arrayContaining([
-        { roomId: 'house' },
-        { room: { propertyId: 'prop-1', type: { not: 'ENTIRE_PLACE' }, status: 'ACTIVE' } },
-      ]),
-    )
+    expect(evaluateBookingOption).toHaveBeenCalledTimes(2)
   })
 
-  it('an individual room also conflicts with a whole-house booking (reverse direction)', async () => {
-    const findFirst = jest.fn().mockResolvedValue({ id: 'x' })
-    mockCreateEnv('DOUBLE', { booking: { findFirst, create: jest.fn() } })
+  it('passes roomId and guest count to the rule (reverse direction included)', async () => {
+    mockCreateEnv('DOUBLE', { booking: { create: jest.fn() } })
+    ;(evaluateBookingOption as jest.Mock).mockResolvedValue({ available: false, reason: 'unavailable' })
 
     await expect(createReservation(input)).rejects.toThrow(
       'The selected option is not available for these dates',
     )
-    const where = findFirst.mock.calls[0][0].where
-    expect(where.OR).toEqual(
-      expect.arrayContaining([
-        { roomId: 'house' },
-        { room: { propertyId: 'prop-1', type: 'ENTIRE_PLACE', status: 'ACTIVE' } },
-      ]),
+    expect(evaluateBookingOption).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        propertyId: 'prop-1',
+        roomId: 'house',
+        guestCount: 2,
+        checkIn: input.checkIn,
+        checkOut: input.checkOut,
+      }),
     )
   })
 
-  it('an individual room is rejected when a sibling block row exists (whole-house booking in flight)', async () => {
+  it('rejects without inserting when the rule reports capacity', async () => {
     const create = jest.fn()
-    mockCreateEnv('DOUBLE', {
-      booking: { findFirst: jest.fn().mockResolvedValue(null), create },
-      roomBlockedDate: { findFirst: jest.fn().mockResolvedValue({ id: 'block-1' }) },
+    mockCreateEnv('DOUBLE', { booking: { create } })
+    ;(evaluateBookingOption as jest.Mock).mockResolvedValue({
+      available: false,
+      reason: 'capacity',
+      limit: 2,
     })
 
     await expect(createReservation(input)).rejects.toThrow(
-      'The selected option is not available for these dates',
+      'This option allows a maximum of 2 guest(s)',
     )
     expect(create).not.toHaveBeenCalled()
   })
@@ -185,7 +189,6 @@ describe('createReservation — whole house vs rooms', () => {
     const createMany = jest.fn()
     const tx = {
       booking: {
-        findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'b1' }),
       },

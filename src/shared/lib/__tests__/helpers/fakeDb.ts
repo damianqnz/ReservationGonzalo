@@ -54,6 +54,9 @@ function matchValue(actual: unknown, cond: unknown): boolean {
   if ('in' in cond) return (cond.in as unknown[]).includes(actual)
   if ('notIn' in cond) return !(cond.notIn as unknown[]).includes(actual)
   if ('gte' in cond) return (actual as Date) >= (cond.gte as Date)
+  if ('lte' in cond) return (actual as Date) <= (cond.lte as Date)
+  if ('gt' in cond) return (actual as Date) > (cond.gt as Date)
+  if ('lt' in cond) return (actual as Date) < (cond.lt as Date)
   // Like Prisma on PostgreSQL: strings are case-sensitive unless the query says `mode: 'insensitive'`
   const fold = (v: unknown) => (cond.mode === 'insensitive' ? String(v).toLowerCase() : String(v))
   if ('contains' in cond) return fold(actual).includes(fold(cond.contains))
@@ -102,6 +105,11 @@ function delegate(model: Model) {
       Object.assign(row, data)
       return shape(model, row, select)
     }),
+    create: jest.fn(async ({ data, select }: { data: Row; select?: Where }) => {
+      const row = { id: `${model}-new-${tables[model].length + 1}`, ...data }
+      tables[model].push(row)
+      return shape(model, row, select)
+    }),
     createMany: jest.fn(async ({ data }: { data: Row[] }) => {
       data.forEach((d, i) => tables[model].push({ id: `${model}-new-${tables[model].length + i}`, ...d }))
       return { count: data.length }
@@ -126,5 +134,6 @@ const fake = Object.fromEntries(models.map((m) => [m, delegate(m)])) as Record<M
 export const db = {
   ...fake,
   guestAccess: { create: jest.fn(async () => ({})) },
+  $executeRaw: jest.fn(async () => 1),
   $transaction: jest.fn(async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(db)),
 }
