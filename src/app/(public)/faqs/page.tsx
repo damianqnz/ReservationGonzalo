@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
 import HelpFaq from '@/shared/components/marketing/HelpFaq'
+import { absoluteUrl } from '@/shared/utils/jsonLd'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Faq.metadata')
@@ -10,12 +11,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t('title'),
     description: t('description'),
     alternates: {
-      canonical: 'https://reservationgonzalo.pt/faqs', // TODO: Replace with production URL
+      canonical: absoluteUrl('/faqs'),
     },
     openGraph: {
       title: t('ogTitle'),
       description: t('ogDescription'),
-      url: 'https://reservationgonzalo.pt/faqs', // TODO: Replace with production URL
+      url: absoluteUrl('/faqs'),
       siteName: 'ReservationGonzalo',
       type: 'website',
       locale: 'pt_PT',

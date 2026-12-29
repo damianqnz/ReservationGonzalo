@@ -1,7 +1,6 @@
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { renderToStaticMarkup } from 'react-dom/server'
-import AboutPage, { generateMetadata } from '../about/page'
 import pt from '../../../../messages/pt.json'
 import en from '../../../../messages/en.json'
 import es from '../../../../messages/es.json'
@@ -25,6 +24,21 @@ jest.mock('@/shared/components/marketing/AboutUs', () => ({ __esModule: true, de
 const CATALOGS = { pt, en, es } as const
 type Locale = keyof typeof CATALOGS
 let locale: Locale = 'pt'
+
+const SITE = 'https://site.example.test'
+const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL
+let AboutPage: typeof import('../about/page').default
+let generateMetadata: typeof import('../about/page').generateMetadata
+
+beforeAll(async () => {
+  process.env.NEXT_PUBLIC_SITE_URL = SITE
+  ;({ default: AboutPage, generateMetadata } = await import('../about/page'))
+})
+
+afterAll(() => {
+  if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL
+  else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl
+})
 
 const ROOT = join(__dirname, '../../../..')
 
@@ -55,7 +69,7 @@ const OG_LOCALES: Record<Locale, string> = {
 }
 
 function publicFileFor(url: string): string {
-  const pathname = new URL(url, 'https://reservationgonzalo.pt').pathname
+  const pathname = new URL(url, SITE).pathname
   return join(ROOT, 'public', pathname)
 }
 
@@ -83,8 +97,8 @@ describe('/about metadata (S7, S8)', () => {
 
   it('points canonical and Open Graph URLs at /about', async () => {
     const metadata = await generateMetadata()
-    expect(metadata.alternates?.canonical).toBe('https://reservationgonzalo.pt/about')
-    expect(metadata.openGraph?.url).toBe('https://reservationgonzalo.pt/about')
+    expect(metadata.alternates?.canonical).toBe(`${SITE}/about`)
+    expect(metadata.openGraph?.url).toBe(`${SITE}/about`)
   })
 
   it('uses an existing Open Graph image with its real dimensions, not the balcon3.jpgs typo', async () => {
@@ -92,7 +106,7 @@ describe('/about metadata (S7, S8)', () => {
     const images = metadataImages(metadata.openGraph?.images)
     expect(images).toHaveLength(1)
     for (const image of images) {
-      expect(image.url).not.toContain('balcon3.jpgs')
+      expect(image.url).toBe(`${SITE}/world/og.jpg`)
       expect(existsSync(publicFileFor(image.url))).toBe(true)
       expect(image.width).toBe(1200)
       expect(image.height).toBe(630)
@@ -101,6 +115,7 @@ describe('/about metadata (S7, S8)', () => {
     const twitterImages = metadataImages(metadata.twitter?.images)
     expect(twitterImages.length).toBeGreaterThan(0)
     for (const image of twitterImages) {
+      expect(image.url).toBe(`${SITE}/world/og.jpg`)
       expect(existsSync(publicFileFor(image.url))).toBe(true)
     }
   })
@@ -124,11 +139,12 @@ describe('/about page JSON-LD (S7, S8)', () => {
       addressCountry: 'PT',
     })
     expect(data.geo).toBeUndefined()
+    expect(data.url).toBe(`${SITE}/`)
 
     const rawImages = Array.isArray(data.image) ? data.image : [data.image]
     expect(rawImages.length).toBeGreaterThan(0)
     for (const raw of rawImages) {
-      expect(typeof raw).toBe('string')
+      expect(String(raw).startsWith(`${SITE}/`)).toBe(true)
       expect(existsSync(publicFileFor(String(raw)))).toBe(true)
     }
 
