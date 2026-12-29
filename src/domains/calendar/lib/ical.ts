@@ -1,5 +1,9 @@
 // ─── iCal generation and parsing utilities ────────────────────────────────────
 
+import { SafeFetchError } from '@/domains/calendar/lib/safeFetch'
+
+const UID_DOMAIN = '@reservationgonzalo.pt'
+
 /**
  * The public feed must not expose guest PII or confirmation codes (S25), so
  * the booking shape deliberately carries neither.
@@ -94,7 +98,7 @@ export function generateICalFeed(
     const status = booking.status === 'CONFIRMED' ? 'CONFIRMED' : 'TENTATIVE'
 
     lines.push('BEGIN:VEVENT')
-    lines.push(foldLine(`UID:booking-${booking.id}@reservationgonzalo.pt`))
+    lines.push(foldLine(`UID:booking-${booking.id}${UID_DOMAIN}`))
     lines.push(`DTSTAMP:${dtstamp}`)
     lines.push(`DTSTART;VALUE=DATE:${toICalDate(booking.checkIn)}`)
     lines.push(`DTEND;VALUE=DATE:${toICalDate(booking.checkOut)}`)
@@ -108,7 +112,7 @@ export function generateICalFeed(
     const endDate = new Date(blocked.date)
     endDate.setUTCDate(endDate.getUTCDate() + 1)
 
-    const uid = `blocked-${toICalDate(blocked.date)}@reservationgonzalo.pt`
+    const uid = `blocked-${toICalDate(blocked.date)}${UID_DOMAIN}`
 
     lines.push('BEGIN:VEVENT')
     lines.push(foldLine(`UID:${uid}`))
@@ -176,54 +180,72 @@ export function expandEventsToDates(events: ICalEvent[], now: Date = new Date())
 
 // ─── parseICalFeed ────────────────────────────────────────────────────────────
 
+/** Not a complete, readable calendar: the caller must keep what is already blocked. */
+function invalidFeed(): SafeFetchError {
+  return new SafeFetchError('The URL did not return a complete, valid iCalendar feed.', 'remote')
+}
+
 /**
  * Parses iCalendar content from Airbnb, Booking.com, or Google Calendar.
  * Handles folded lines, VALUE=DATE, UTC datetime, and local datetime variants.
+ * Cancelled events and events this app exported are left out. Throws when the
+ * body is not a complete calendar; events with unreadable dates are counted in
+ * `unreadable`, so the caller knows the list may be missing reservations.
  */
-export function parseICalFeed(icalContent: string): ICalEvent[] {
+export function parseICalFeed(icalContent: string): { events: ICalEvent[]; unreadable: number } {
   // 1. Unfold lines (RFC 5545: continuation lines start with SPACE or HT)
   const unfolded = icalContent
     .replace(/\r\n[ \t]/g, '')
     .replace(/\n[ \t]/g, '')
 
   const events: ICalEvent[] = []
-  const rawLines = unfolded.split(/\r?\n/)
+  let unreadable = 0
+  const rawLines = unfolded.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+
+  if (rawLines[0] !== 'BEGIN:VCALENDAR' || rawLines.at(-1) !== 'END:VCALENDAR') {
+    throw invalidFeed()
+  }
 
   let inEvent = false
   let uid = ''
   let summary = ''
+  let status = ''
   let dtstart = ''
   let dtend = ''
 
-  for (const raw of rawLines) {
-    const line = raw.trim()
-
+  for (const line of rawLines) {
     if (line === 'BEGIN:VEVENT') {
+      if (inEvent) throw invalidFeed()
       inEvent = true
       uid = ''
       summary = ''
+      status = ''
       dtstart = ''
       dtend = ''
       continue
     }
 
     if (line === 'END:VEVENT') {
-      if (inEvent && dtstart) {
-        const startDate = parseICalDateString(dtstart)
-        // If no DTEND, treat as single day
-        const endDate = dtend
-          ? parseICalDateString(dtend)
-          : (() => {
-              const d = startDate ? new Date(startDate) : null
-              if (d) d.setUTCDate(d.getUTCDate() + 1)
-              return d
-            })()
-
-        if (startDate && endDate && endDate > startDate) {
-          events.push({ uid, summary, startDate, endDate })
-        }
-      }
+      if (!inEvent) throw invalidFeed()
       inEvent = false
+      if (status === 'CANCELLED' || uid.endsWith(UID_DOMAIN)) continue
+
+      const startDate = parseICalDateString(dtstart)
+      // If no DTEND, treat as single day
+      let endDate = dtend ? parseICalDateString(dtend) : startDate && nextDay(startDate)
+      if (!startDate || !endDate) {
+        unreadable++
+        continue
+      }
+
+      // A timed event that starts and ends on the same day still occupies it
+      if (dtstart.includes('T') && endDate.getTime() === startDate.getTime()) {
+        endDate = nextDay(startDate)
+      }
+
+      if (endDate > startDate) {
+        events.push({ uid, summary, startDate, endDate })
+      }
       continue
     }
 
@@ -251,6 +273,9 @@ export function parseICalFeed(icalContent: string): ICalEvent[] {
           .replace(/\\\\/g, '\\')
           .trim()
         break
+      case 'STATUS':
+        status = value.trim().toUpperCase()
+        break
       case 'DTSTART':
         dtstart = value.trim()
         break
@@ -260,43 +285,38 @@ export function parseICalFeed(icalContent: string): ICalEvent[] {
     }
   }
 
-  return events
+  if (inEvent) throw invalidFeed()
+
+  return { events, unreadable }
 }
 
+function nextDay(date: Date): Date {
+  return new Date(date.getTime() + DAY_MS)
+}
+
+const LISBON_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Lisbon',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
 /**
- * Parses a DTSTART / DTEND value string into a UTC Date.
- * Handles: YYYYMMDD (date-only), YYYYMMDDTHHMMSSZ (UTC datetime),
- * and YYYYMMDDTHHMMSS (local datetime → treated as UTC date).
+ * Parses a DTSTART / DTEND value into the calendar day it falls on, as midnight UTC.
+ * Handles: YYYYMMDD (date-only), YYYYMMDDTHHMMSSZ (UTC datetime → day in Lisbon),
+ * and YYYYMMDDTHHMMSS (local or TZID datetime → its own wall date).
  */
 function parseICalDateString(value: string): Date | null {
   // Strip timezone parameter suffix if present (e.g. value="20260101" from "DTSTART;TZID=...:20260101")
   const v = value.split(':').pop()?.trim() ?? value
 
-  // DATE only: 20260101
-  if (/^\d{8}$/.test(v)) {
-    return new Date(Date.UTC(
-      parseInt(v.substring(0, 4)),
-      parseInt(v.substring(4, 6)) - 1,
-      parseInt(v.substring(6, 8)),
-    ))
-  }
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/i.exec(v)
+  if (!match) return null
+  const [, y, mo, d, h, mi, s, utc] = match
 
-  // DATETIME UTC: 20260101T150000Z
-  if (/^\d{8}T\d{6}Z$/i.test(v)) {
-    return new Date(
-      `${v.substring(0, 4)}-${v.substring(4, 6)}-${v.substring(6, 8)}` +
-      `T${v.substring(9, 11)}:${v.substring(11, 13)}:${v.substring(13, 15)}Z`,
-    )
-  }
+  if (!utc) return new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)))
 
-  // DATETIME local (no Z, no TZ): 20260101T150000 — use date portion only as UTC
-  if (/^\d{8}T\d{6}$/i.test(v)) {
-    return new Date(Date.UTC(
-      parseInt(v.substring(0, 4)),
-      parseInt(v.substring(4, 6)) - 1,
-      parseInt(v.substring(6, 8)),
-    ))
-  }
-
-  return null
+  const instant = new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}Z`)
+  if (Number.isNaN(instant.getTime())) return null
+  return new Date(`${LISBON_DAY.format(instant)}T00:00:00Z`)
 }

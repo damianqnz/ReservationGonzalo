@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
-import { syncExternalCalendar } from '@/domains/calendar/services/icalService'
+import { deleteCalendarSync, syncExternalCalendar, unreadableWarning } from '@/domains/calendar/services/icalService'
 import { importICalSchema } from '@/domains/calendar/validations/calendarSchema'
-import { SafeFetchError, assertPublicHttpsUrl } from '@/domains/calendar/lib/safeFetch'
+import { SafeFetchError, assertPublicHttpsUrl, redactUrls } from '@/domains/calendar/lib/safeFetch'
 import { fail, invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
 
@@ -69,44 +69,53 @@ export async function POST(req: NextRequest) {
     throw error
   }
 
-  let syncId: string | null = null
+  let createdId: string | null = null
   try {
-    const sync = await db.iCalSync.create({
-      data: {
-        propertyId,
-        roomId: roomId ?? null,
-        source,
-        icalUrl,
-      },
+    // "Sync now" posts a connected calendar again: reuse its record
+    const connected = await db.iCalSync.findFirst({
+      where: { propertyId, roomId, icalUrl },
+      select: { id: true, source: true },
     })
+    // Blocked nights are owned by name, so two feeds cannot share one on the same target
+    if (!connected && (await db.iCalSync.findFirst({ where: { propertyId, roomId, source }, select: { id: true } }))) {
+      return fail('A calendar with this name is already connected here. Use another name or remove the old one.', 409)
+    }
 
-    syncId = sync.id
+    const sync = connected ?? (await db.iCalSync.create({
+      data: { propertyId, roomId, source, icalUrl },
+    }))
+    if (!connected) createdId = sync.id
 
     const result = await syncExternalCalendar(
       propertyId,
-      roomId ?? null,
+      roomId,
       icalUrl,
-      source,
+      connected?.source ?? source,
       sync.id,
     )
 
     return NextResponse.json({
-      data: { syncId: sync.id, syncedDates: result.syncedDates },
+      data: {
+        syncId: sync.id,
+        syncedDates: result.syncedDates,
+        ...(result.unreadable > 0 && { warning: unreadableWarning(result.unreadable) }),
+      },
       error: null,
-    }, { status: 201 })
+    }, { status: connected ? 200 : 201 })
   } catch (error) {
     if (error instanceof SafeFetchError) {
       // Only a policy violation (scheme, port, private address, redirect rule)
       // means the sync can never run: delete the fresh row. Transient errors
       // (timeout, size abort, DNS, non-2xx remote) keep the row and surface as
       // 502 / 504 so the next cron run can retry (R3-001, R3-005).
-      if (error.code === 'policy' && syncId) {
-        await db.iCalSync.delete({ where: { id: syncId } }).catch((e: unknown) => logError('[ical/import/POST] cleanup', e))
+      if (error.code === 'policy' && createdId) {
+        await db.iCalSync.delete({ where: { id: createdId } }).catch((e: unknown) => logError('[ical/import/POST] cleanup', e))
       }
-      logError('[ical/import/POST]', error)
+      logError('[ical/import/POST]', redactUrls(error), { source })
       return fail(error.message, statusForSafeFetchError(error))
     }
-    logError('[ical/import/POST]', error)
+    // Database errors can echo the arguments, feed URL included
+    logError('[ical/import/POST]', redactUrls(error), { source })
     return fail('An unexpected error occurred.', 500)
   }
 }
@@ -114,7 +123,7 @@ export async function POST(req: NextRequest) {
 /**
  * DELETE /api/ical/import?syncId=...
  * Auth: OWNER / ADMIN
- * Removes an ICalSync record (does NOT remove already-imported blocked dates).
+ * Removes an ICalSync record and the blocked dates only that calendar reported.
  */
 export async function DELETE(req: NextRequest) {
   const guard = await requireRole('OWNER')
@@ -129,7 +138,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const sync = await db.iCalSync.findUnique({
       where: { id: syncId },
-      select: { id: true, propertyId: true, property: { select: { ownerId: true } } },
+      select: { id: true, propertyId: true, roomId: true, source: true, property: { select: { ownerId: true } } },
     })
     if (!sync) {
       return NextResponse.json({ data: null, error: 'Sync not found.' }, { status: 404 })
@@ -138,7 +147,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
     }
 
-    await db.iCalSync.delete({ where: { id: syncId } })
+    await deleteCalendarSync(sync)
 
     return NextResponse.json({ data: { id: syncId }, error: null })
   } catch (error) {

@@ -11,17 +11,20 @@ jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },
     room: { findFirst: jest.fn() },
-    iCalSync: { create: jest.fn(), delete: jest.fn() },
+    iCalSync: { create: jest.fn(), delete: jest.fn(), findFirst: jest.fn() },
   },
 }))
-jest.mock('@/domains/calendar/services/icalService', () => ({ syncExternalCalendar: jest.fn() }))
+jest.mock('@/domains/calendar/services/icalService', () => ({
+  syncExternalCalendar: jest.fn(),
+  unreadableWarning: (count: number) => `${count} unreadable`,
+}))
 jest.mock('node:dns/promises', () => ({ lookup: jest.fn() }))
 
 const mockAuth = auth as jest.Mock
 const mockDb = db as unknown as {
   property: { findUnique: jest.Mock }
   room: { findFirst: jest.Mock }
-  iCalSync: { create: jest.Mock; delete: jest.Mock }
+  iCalSync: { create: jest.Mock; delete: jest.Mock; findFirst: jest.Mock }
 }
 const mockSync = syncExternalCalendar as jest.Mock
 const mockLookup = lookup as unknown as jest.Mock
@@ -50,6 +53,7 @@ beforeEach(() => {
   mockDb.iCalSync.create.mockResolvedValue({ id: 'sync-1' })
   mockSync.mockResolvedValue({ syncedDates: 4, source: 'Airbnb' })
   mockDb.iCalSync.delete.mockResolvedValue({ id: 'sync-1' })
+  mockDb.iCalSync.findFirst.mockResolvedValue(null)
 })
 
 function expectNothingWritten() {
@@ -158,5 +162,54 @@ describe('POST /api/ical/import', () => {
     mockDb.property.findUnique.mockResolvedValue({ ownerId: 'someone-else' })
     expect((await post(valid)).status).toBe(403)
     expectNothingWritten()
+  })
+})
+
+describe('POST /api/ical/import for a calendar already connected ("sync now")', () => {
+  const existing = { id: 'sync-0', source: 'Airbnb' }
+  const connected = (row: typeof existing) =>
+    mockDb.iCalSync.findFirst.mockImplementation(async ({ where }) =>
+      where.icalUrl === undefined || where.icalUrl === valid.icalUrl ? row : null,
+    )
+
+  it('re-syncs the existing record instead of adding another one', async () => {
+    connected(existing)
+    const res = await post(valid)
+    expect(res.status).toBe(200)
+    expect((await res.json()).data).toEqual({ syncId: 'sync-0', syncedDates: 4 })
+    expect(mockDb.iCalSync.create).not.toHaveBeenCalled()
+    expect(mockSync).toHaveBeenCalledWith('prop-1', null, valid.icalUrl, 'Airbnb', 'sync-0')
+  })
+
+  it('never deletes the existing record on a policy failure', async () => {
+    connected(existing)
+    mockSync.mockRejectedValue(new SafeFetchError('Redirect target is not allowed.'))
+    expect((await post(valid)).status).toBe(400)
+    expect(mockDb.iCalSync.delete).not.toHaveBeenCalled()
+  })
+
+  it('refuses a second URL under the same name with 409 and writes nothing', async () => {
+    connected(existing)
+    const res = await post({ ...valid, icalUrl: 'https://www.airbnb.com/calendar/ical/2.ics' })
+    expect(res.status).toBe(409)
+    expectNothingWritten()
+  })
+})
+
+describe('POST /api/ical/import reporting', () => {
+  it('passes on the warning when some events could not be read', async () => {
+    mockSync.mockResolvedValue({ syncedDates: 4, source: 'Airbnb', unreadable: 2 })
+    const res = await post(valid)
+    expect(res.status).toBe(201)
+    expect((await res.json()).data).toEqual({ syncId: 'sync-1', syncedDates: 4, warning: '2 unreadable' })
+  })
+
+  it('keeps the feed URL out of the logs', async () => {
+    mockSync.mockRejectedValue(new Error(`Invalid value for icalUrl: "${valid.icalUrl}?s=SECRET"`))
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await post(valid)).status).toBe(500)
+    expect(JSON.stringify(log.mock.calls)).toContain('[url]')
+    expect(JSON.stringify(log.mock.calls)).not.toContain('SECRET')
+    log.mockRestore()
   })
 })

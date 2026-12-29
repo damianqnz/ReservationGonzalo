@@ -42,6 +42,12 @@ export class RemoteFeedError extends SafeFetchError {
   }
 }
 
+/** The error's message with every URL removed, safe to log or return. */
+export function redactUrls(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.replace(/\b(?:https?|webcal):\/\/[^\s"'`]+/gi, '[url]')
+}
+
 // ─── Address classification ───────────────────────────────────────────────────
 
 const blocked = new BlockList()

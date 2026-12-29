@@ -49,8 +49,8 @@ describe('generateICalFeed (public .ics privacy)', () => {
     expect(feed).toContain('STATUS:CONFIRMED')
   })
 
-  it('round-trips through parseICalFeed', () => {
-    expect(parseICalFeed(feed)).toHaveLength(3)
+  it('emits one event per booking and blocked date', () => {
+    expect(feed.match(/BEGIN:VEVENT/g)).toHaveLength(3)
   })
 })
 
@@ -107,5 +107,84 @@ describe('expandEventsToDates', () => {
   it('de-duplicates overlapping events', () => {
     const dates = expandEventsToDates([ev('2026-03-01', '2026-03-04'), ev('2026-03-03', '2026-03-06')], NOW)
     expect(dates).toHaveLength(5)
+  })
+})
+
+const feed = (...events: string[][]) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    ...events.flatMap((lines) => ['BEGIN:VEVENT', ...lines, 'END:VEVENT']),
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n')
+
+const nights = (content: string) =>
+  expandEventsToDates(parseICalFeed(content).events, NOW).map((d) => d.toISOString().slice(0, 10))
+
+describe('parseICalFeed with platform feeds', () => {
+  it('unfolds lines and ignores STATUS:CANCELLED events', () => {
+    const content = feed(
+      ['UID:a', 'DTSTART;VALUE=DATE:20260310', 'DTEND;VALUE=DATE:20260312', 'SUMMARY:Airbnb (Not av\r\n ailable)'],
+      ['UID:b', 'DTSTART;VALUE=DATE:20260320', 'DTEND;VALUE=DATE:20260322', 'STATUS:CANCELLED'],
+    )
+    expect(parseICalFeed(content).events.map((e) => e.summary)).toEqual(['Airbnb (Not available)'])
+    expect(nights(content)).toEqual(['2026-03-10', '2026-03-11'])
+  })
+
+  it.each([
+    ['summer UTC times keep the checkout day free', '20260701T140000Z', '20260703T100000Z', ['2026-07-01', '2026-07-02']],
+    ['a UTC instant at Lisbon midnight in summer is the next day', '20260630T230000Z', '20260702T230000Z', ['2026-07-01', '2026-07-02']],
+    ['a winter UTC instant keeps its day', '20260110T230000Z', '20260112T230000Z', ['2026-01-10', '2026-01-11']],
+    ['a same-day timed event blocks that day', '20260701T090000Z', '20260701T120000Z', ['2026-07-01']],
+  ])('%s', (_name, start, end, expected) => {
+    expect(nights(feed([`DTSTART:${start}`, `DTEND:${end}`]))).toEqual(expected)
+  })
+
+  it('reads TZID local datetimes as Lisbon wall dates across the DST change', () => {
+    const content = feed([
+      'DTSTART;TZID=Europe/Lisbon:20260328T150000',
+      'DTEND;TZID=Europe/Lisbon:20260330T110000',
+    ])
+    expect(nights(content)).toEqual(['2026-03-28', '2026-03-29'])
+  })
+
+  it('blocks one night when DTEND is missing', () => {
+    expect(nights(feed(['DTSTART;VALUE=DATE:20260310']))).toEqual(['2026-03-10'])
+  })
+
+  it('does not import the events this app exported', () => {
+    const own = generateICalFeed(
+      [{ id: 'bk_1', checkIn: day('2026-03-01'), checkOut: day('2026-03-05'), status: 'CONFIRMED' }],
+      [{ date: day('2026-04-01') }],
+      'Casa',
+    )
+    expect(parseICalFeed(own)).toEqual({ events: [], unreadable: 0 })
+  })
+
+  it('accepts a valid calendar with no events, with or without a BOM', () => {
+    expect(parseICalFeed(feed())).toEqual({ events: [], unreadable: 0 })
+    expect(parseICalFeed(`﻿${feed()}`).events).toEqual([])
+  })
+
+  const event = ['DTSTART;VALUE=DATE:20260310', 'DTEND;VALUE=DATE:20260312']
+  it.each([
+    ['an empty body', ''],
+    ['an HTML page', '<!DOCTYPE html><html><body>Please log in</body></html>'],
+    ['a feed cut off mid-event', feed(event, event).slice(0, -40)],
+    ['a feed cut off between events', feed(event).replace('END:VCALENDAR', '')],
+    ['an unclosed event', 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20260310\r\nEND:VCALENDAR'],
+  ])('rejects %s instead of reading it as "nothing booked"', (_name, content) => {
+    expect(() => parseICalFeed(content)).toThrow('valid iCalendar')
+  })
+
+  it.each([
+    ['an event without DTSTART', ['UID:x']],
+    ['an unreadable DTSTART', ['DTSTART:tomorrow']],
+    ['an unreadable DTEND', ['DTSTART;VALUE=DATE:20260310', 'DTEND:soon']],
+  ])('counts %s and still reads the other events', (_name, bad) => {
+    const result = parseICalFeed(feed(bad, event))
+    expect(result.unreadable).toBe(1)
+    expect(result.events).toHaveLength(1)
   })
 })

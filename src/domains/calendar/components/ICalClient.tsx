@@ -33,14 +33,13 @@ export default function ICalClient({
   propertyTitle,
   hasRooms,
   rooms,
-  syncs: initialSyncs,
+  syncs,
   exportUrlProperty,
   exportUrlsRooms,
 }: Props) {
   const t = useTranslations('Dashboard.calendar')
   const locale = useLocale()
   const router = useRouter()
-  const [syncs, setSyncs] = useState<ICalSyncRow[]>(initialSyncs)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
 
   // Import form state
@@ -82,6 +81,8 @@ export default function ICalClient({
         }),
       })
       const json = await res.json()
+      // A feed that could not be read still keeps its record, so show it either way
+      router.refresh()
       if (!res.ok || json.error) {
         setImportError(typeof json.error === 'string' ? json.error : t('ical.importErrorFallback'))
         return
@@ -89,7 +90,7 @@ export default function ICalClient({
       setImportSource('')
       setImportUrl('')
       setImportRoomId('')
-      router.refresh()
+      setImportError(json.data?.warning ?? null)
     } catch {
       setImportError(t('ical.networkError'))
     } finally {
@@ -114,8 +115,10 @@ export default function ICalClient({
           icalUrl: sync.icalUrl,
         }),
       })
-      await assertOk(res, t('ical.importErrorFallback'))
+      const json = (await assertOk(res, t('ical.importErrorFallback'))) as { data?: { warning?: string } }
       router.refresh()
+      const warning = json.data?.warning
+      if (warning) sileo.error({ title: t('ical.syncError'), description: warning })
     } catch (err) {
       sileo.error({ title: t('ical.syncError'), description: errorMessage(err, t('ical.networkError')) })
     } finally {
@@ -129,7 +132,7 @@ export default function ICalClient({
     try {
       const res = await fetch(`/api/ical/import?syncId=${syncId}`, { method: 'DELETE' })
       await assertOk(res, t('ical.removeErrorFallback'))
-      setSyncs((prev) => prev.filter((s) => s.id !== syncId))
+      router.refresh()
     } catch (err) {
       sileo.error({ title: t('ical.removeError'), description: errorMessage(err, t('ical.networkError')) })
     } finally {
