@@ -130,25 +130,25 @@ export default function SettingsClient({
   })
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
-        <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
-        <p className="text-text-muted mt-1">{t('subtitle')}</p>
+        <h2 className="break-words font-display text-2xl text-text-main tracking-tight sm:text-3xl">{t('title')}</h2>
+        <p className="mt-1 text-text-muted">{t('subtitle')}</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-20">
+      <div className="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-12 lg:gap-8 lg:pb-20">
         <div className="lg:col-span-8 space-y-8">
 
           {/* ── Informações da Conta ─────────────────────────────────────── */}
           <section className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
-            <div className="px-8 py-5 border-b border-line bg-wash">
-              <h3 className="font-bold text-text-main flex items-center gap-2">
+            <div className="border-b border-line bg-wash px-4 py-4 sm:px-8 sm:py-5">
+              <h3 className="flex items-center gap-2 font-medium text-text-main">
                 <span className="material-symbols-outlined text-primary">person</span>
                 {t('accountTitle')}
               </h3>
             </div>
-            <div className="p-8 space-y-6">
-              <div className="flex items-center gap-4">
+            <div className="space-y-6 p-4 sm:p-8">
+              <div className="flex min-w-0 items-center gap-4">
                 {user.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -161,10 +161,10 @@ export default function SettingsClient({
                     {(saved.name || user.email).slice(0, 1).toUpperCase()}
                   </div>
                 )}
-                <div>
-                  <p className="font-bold text-text-main">{saved.name || '—'}</p>
-                  <p className="text-sm text-text-muted">{user.email}</p>
-                  <p className="text-xs text-text-muted mt-0.5">{t('memberSince', { date: memberSince })}</p>
+                <div className="min-w-0">
+                  <p className="break-words font-medium text-text-main">{saved.name || '—'}</p>
+                  <p className="break-all text-sm text-text-muted">{user.email}</p>
+                  <p className="mt-0.5 text-xs text-text-muted">{t('memberSince', { date: memberSince })}</p>
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -196,17 +196,17 @@ export default function SettingsClient({
 
           {/* ── Preferências de Notificação ──────────────────────────────── */}
           <section className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
-            <div className="px-8 py-5 border-b border-line bg-wash">
-              <h3 className="font-bold text-text-main flex items-center gap-2">
+            <div className="border-b border-line bg-wash px-4 py-4 sm:px-8 sm:py-5">
+              <h3 className="flex items-center gap-2 font-medium text-text-main">
                 <span className="material-symbols-outlined text-primary">notifications_active</span>
                 {t('notifTitle')}
               </h3>
             </div>
-            <div className="p-8">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-bold text-text-main text-sm">{t('emailNotifTitle')}</p>
-                  <p className="text-xs text-text-muted">{t('emailNotifDesc')}</p>
+            <div className="p-4 sm:p-8">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-text-main">{t('emailNotifTitle')}</p>
+                  <p className="break-words text-xs text-text-muted">{t('emailNotifDesc')}</p>
                 </div>
                 <ToggleSwitch
                   label={t('emailNotifTitle')}
@@ -220,18 +220,18 @@ export default function SettingsClient({
 
           {/* ── Preferências ─────────────────────────────────────────────── */}
           <section className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
-            <div className="px-8 py-5 border-b border-line bg-wash">
-              <h3 className="font-bold text-text-main flex items-center gap-2">
+            <div className="border-b border-line bg-wash px-4 py-4 sm:px-8 sm:py-5">
+              <h3 className="flex items-center gap-2 font-medium text-text-main">
                 <span className="material-symbols-outlined text-primary">tune</span>
                 {t('prefsTitle')}
               </h3>
             </div>
-            <div className="p-8">
+            <div className="p-4 sm:p-8">
               {/* Maintenance Mode */}
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-bold text-text-main text-sm">{t('maintenanceTitle')}</p>
-                  <p className="text-xs text-text-muted">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-text-main">{t('maintenanceTitle')}</p>
+                  <p className="break-words text-xs text-text-muted">
                     {t('maintenanceDesc')}
                   </p>
                   {maintenance && (
@@ -261,18 +261,18 @@ export default function SettingsClient({
 
         {/* ── Sidebar ──────────────────────────────────────────────────────── */}
         <div className="lg:col-span-4">
-          <div className="bg-primary rounded-lg p-8 text-background shadow-sm relative overflow-hidden">
+          <div className="relative overflow-hidden rounded-lg bg-primary p-5 text-background shadow-sm sm:p-8">
             <div className="relative z-10">
-              <h4 className="text-xl font-bold tracking-tight">{t('adminStatusTitle')}</h4>
-              <p className="text-background/80 text-sm mt-1">{t('adminStatusDesc')}</p>
-              <div className="mt-8 space-y-4">
-                <div className="flex items-center justify-between text-sm border-b border-background/25 pb-2">
-                  <span className="text-background/70">{t('memberSinceLabel')}</span>
-                  <span className="font-bold">{memberSince}</span>
+              <h4 className="text-xl font-medium tracking-tight">{t('adminStatusTitle')}</h4>
+              <p className="mt-1 text-sm text-background/80">{t('adminStatusDesc')}</p>
+              <div className="mt-6 space-y-4 sm:mt-8">
+                <div className="flex items-center justify-between gap-2 border-b border-background/25 pb-2 text-sm">
+                  <span className="shrink-0 text-background/70">{t('memberSinceLabel')}</span>
+                  <span className="break-words text-right font-medium">{memberSince}</span>
                 </div>
-                <div className="flex items-center justify-between text-sm border-b border-background/25 pb-2">
-                  <span className="text-background/70">{t('roleLabel')}</span>
-                  <span className="font-bold">{t('roleOwner')}</span>
+                <div className="flex items-center justify-between gap-2 border-b border-background/25 pb-2 text-sm">
+                  <span className="shrink-0 text-background/70">{t('roleLabel')}</span>
+                  <span className="break-words text-right font-medium">{t('roleOwner')}</span>
                 </div>
               </div>
             </div>
@@ -282,10 +282,10 @@ export default function SettingsClient({
       </div>
 
       {/* ── Sticky save bar ──────────────────────────────────────────────────── */}
-      <div className="fixed bottom-0 right-0 left-64 bg-surface/80 backdrop-blur-md border-t border-line px-8 py-4 flex items-center justify-end gap-4 z-20">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-20 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface/80 px-4 py-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:bottom-0 lg:left-64 lg:right-0 lg:px-8 lg:py-4">
         <p
           role={status?.kind === 'error' ? 'alert' : 'status'}
-          className={`mr-auto text-sm font-medium ${status?.kind === 'error' ? 'text-primary' : 'text-text-muted'}`}
+          className={`order-first w-full text-xs font-medium empty:hidden sm:order-none sm:mr-auto sm:w-auto sm:text-sm ${status?.kind === 'error' ? 'text-primary' : 'text-text-muted'}`}
         >
           {status?.text}
         </p>
@@ -293,7 +293,7 @@ export default function SettingsClient({
           type="button"
           onClick={handleDiscard}
           disabled={!dirty || saving}
-          className="px-6 py-2.5 rounded-lg border border-line text-text-muted font-bold text-sm hover:bg-wash transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line px-2.5 py-2 text-center text-[11px] font-medium leading-tight text-text-muted transition-colors hover:bg-wash active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-6 sm:py-2.5 sm:text-sm"
         >
           {t('discardChanges')}
         </button>
@@ -301,7 +301,7 @@ export default function SettingsClient({
           type="button"
           onClick={handleSave}
           disabled={!dirty || saving}
-          className="px-8 py-2.5 rounded-lg bg-primary text-background font-bold text-sm shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-2.5 py-2 text-center text-[11px] font-medium leading-tight text-background shadow-lg shadow-red-900/10 transition-[opacity,transform] hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-8 sm:py-2.5 sm:text-sm"
         >
           {saving ? t('saving') : t('saveSettings')}
         </button>

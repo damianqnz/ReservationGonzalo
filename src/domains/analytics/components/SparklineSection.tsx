@@ -18,15 +18,15 @@ export default function SparklineSection({ data }: Props) {
   const hasData = data.some((d) => d.bookings > 0)
 
   return (
-    <div className="bg-surface rounded-lg shadow-sm border border-line p-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="font-bold text-text-main">{t('quickAnalyticsTitle')}</h3>
-          <p className="text-xs text-text-muted">{t('quickAnalyticsSubtitle')}</p>
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-4 shadow-sm sm:p-6">
+      <div className="mb-4 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h3 className="break-words font-medium text-text-main">{t('quickAnalyticsTitle')}</h3>
+          <p className="break-words text-xs text-text-muted">{t('quickAnalyticsSubtitle')}</p>
         </div>
         <Link
           href="/dashboard/analytics"
-          className="text-primary text-sm font-semibold hover:underline flex items-center gap-1"
+          className="flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline"
         >
           {t('viewFullAnalytics')}
           <span className="material-symbols-outlined text-base">arrow_forward</span>

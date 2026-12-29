@@ -4,6 +4,9 @@
 :root {
   --background: #131209;
   --foreground: #f3eadb;
+  /* Motion curves (emil-design-eng): strong ease-out and iOS-like drawer curve */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -55,6 +58,102 @@ body {
   font-family: var(--font-body);
 }
 
+/* ─── Dashboard shell: mobile platform layer (scoped to the admin panel) ───── */
+.dashboard-shell {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+.dashboard-shell button,
+.dashboard-shell a,
+.dashboard-shell [role="button"] {
+  touch-action: manipulation;
+}
+
+.dashboard-shell button,
+.dashboard-shell [role="button"] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  .dashboard-shell input,
+  .dashboard-shell textarea,
+  .dashboard-shell select {
+    font-size: 16px;
+  }
+}
+
+/* ─── Mobile navigation drawer + popovers (Radix data-state) ───────────────── */
+.rg-drawer-overlay[data-state="open"] {
+  animation: rg-fade-in 200ms var(--ease-out);
+}
+
+.rg-drawer-overlay[data-state="closed"] {
+  animation: rg-fade-out 160ms var(--ease-out);
+}
+
+.rg-drawer-panel[data-state="open"] {
+  animation: rg-drawer-in 300ms var(--ease-drawer);
+}
+
+.rg-drawer-panel[data-state="closed"] {
+  animation: rg-drawer-out 220ms var(--ease-out);
+}
+
+.rg-menu-pop {
+  transform-origin: top right;
+  animation: rg-pop-in 150ms var(--ease-out);
+}
+
+@keyframes rg-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rg-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes rg-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes rg-drawer-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes rg-pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-drawer-overlay[data-state="open"] {
+    animation: rg-fade-in 120ms linear;
+  }
+
+  .rg-drawer-overlay[data-state="closed"] {
+    animation: rg-fade-out 100ms linear;
+  }
+
+  .rg-drawer-panel[data-state="open"] {
+    animation: rg-fade-in 120ms linear;
+  }
+
+  .rg-drawer-panel[data-state="closed"] {
+    animation: rg-fade-out 100ms linear;
+  }
+
+  .rg-menu-pop {
+    animation: none;
+  }
+}
+
 /* Hina Mincho ships a single weight: never synthesize bold/italic */
 h1,
 h2,
@@ -66,6 +165,10 @@ h6,
   font-family: var(--font-display);
   font-weight: 400;
   font-synthesis: none;
+}
+
+.font-body {
+  font-family: var(--font-body);
 }
 
 ::selection {

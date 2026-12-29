@@ -14,29 +14,36 @@ export default function StatCard({ title, value, change, isPositive, icon, color
     emerald: 'bg-emerald-500/10 text-emerald-400',
   }
 
-  const barColor = color === 'accent' ? 'bg-primary/10' : 'bg-surface/10'
+  const barColor = color === 'accent' ? 'bg-primary/15' : 'bg-wash-strong'
 
   return (
-    <div className="bg-surface p-6 rounded-lg shadow-sm border border-line relative overflow-hidden group">
-      <div className="flex justify-between items-start mb-4">
-        <div className={`p-2 rounded-lg ${colorClasses[color]}`}>
-          <span className="material-symbols-outlined">{icon}</span>
+    <div className="bg-surface rounded-lg border border-line p-4 sm:p-6 shadow-sm relative overflow-hidden group min-w-0">
+      <div className="mb-3 flex items-start justify-between gap-2 sm:mb-4">
+        <div className={`shrink-0 rounded-lg p-1.5 sm:p-2 ${colorClasses[color]}`}>
+          <span className="material-symbols-outlined block text-[20px] leading-none sm:text-[24px]">
+            {icon}
+          </span>
         </div>
         <span
-          className={`text-xs font-bold flex items-center px-2 py-1 rounded-full ${
+          className={`min-w-0 max-w-[65%] break-words rounded-md px-1.5 py-0.5 text-right text-[9px] font-medium leading-tight sm:text-xs ${
             isPositive ? 'text-emerald-400 bg-emerald-500/10' : 'text-primary bg-red-500/10'
           }`}
         >
           {change}
         </span>
       </div>
-      <p className="text-text-muted text-sm font-medium">{title}</p>
-      <h3 className="text-2xl font-bold text-text-main mt-1">{value}</h3>
-      <div className="mt-4 h-12 w-full flex items-end gap-1">
+      <p className="break-words text-xs font-medium text-text-muted sm:text-sm">{title}</p>
+      <h3 className="mt-1 break-words text-xl font-medium leading-tight tracking-tight text-text-main sm:text-2xl">
+        {value}
+      </h3>
+      <div
+        aria-hidden="true"
+        className="mt-3 flex h-8 w-full items-end gap-0.5 sm:mt-4 sm:h-12 sm:gap-1"
+      >
         {[40, 60, 50, 80, 70, 90].map((h, i) => (
           <div
             key={i}
-            className={`flex-1 ${barColor} rounded-t-sm transition-all duration-300`}
+            className={`flex-1 rounded-t-sm transition-all duration-300 ${barColor}`}
             style={{ height: `${h}%` }}
           ></div>
         ))}

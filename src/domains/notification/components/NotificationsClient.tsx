@@ -149,14 +149,14 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
   return (
     <div>
       {/* Toolbar */}
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {/* Filter tabs */}
-        <div className="flex gap-1 bg-wash rounded-lg p-1">
+        <div className="hide-scrollbar flex min-w-0 max-w-full w-full gap-1 overflow-x-auto rounded-lg bg-wash p-1 sm:w-auto">
           {TABS.map((tabItem) => (
             <button
               key={tabItem.key}
               onClick={() => setTab(tabItem.key)}
-              className={`px-3 py-1.5 text-[13px] font-medium rounded-md transition-all ${
+              className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-[13px] font-medium rounded-md transition-colors ${
                 tab === tabItem.key
                   ? 'bg-surface shadow-sm text-text-main'
                   : 'text-text-muted hover:text-text-main'
@@ -172,7 +172,7 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
           <button
             onClick={handleMarkAll}
             disabled={markingAll}
-            className="text-sm font-medium text-primary hover:underline disabled:opacity-50"
+            className="shrink-0 text-sm font-medium text-primary hover:underline disabled:opacity-50"
           >
             {markingAll ? t('list.markingAll') : t('list.markAllRead')}
           </button>
@@ -198,33 +198,33 @@ export default function NotificationsClient({ initialItems, initialUnread, initi
               <div
                 key={item.id}
                 onClick={() => handleItemClick(item)}
-                className={`flex gap-4 px-5 py-4 transition-colors cursor-pointer hover:bg-wash ${
+                className={`flex gap-3 px-3 py-3 transition-colors cursor-pointer hover:bg-wash sm:gap-4 sm:px-5 sm:py-4 ${
                   !item.isRead ? 'bg-blue-500/10' : ''
                 }`}
               >
                 {/* Unread dot */}
-                <div className="shrink-0 pt-2 w-2">
+                <div className="w-1.5 shrink-0 pt-2 sm:w-2">
                   {!item.isRead && (
-                    <div className="w-2 h-2 rounded-full bg-blue-500" />
+                    <div className="h-2 w-2 rounded-full bg-blue-500" />
                   )}
                 </div>
                 {/* Icon */}
-                <div className={`w-10 h-10 rounded-full ${color} flex items-center justify-center text-lg shrink-0`}>
+                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base sm:h-10 sm:w-10 sm:text-lg ${color}`}>
                   {emoji}
                 </div>
                 {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <p className={`text-[14px] leading-snug ${!item.isRead ? 'font-semibold text-text-main' : 'font-medium text-text-main'}`}>
+                <div className="min-w-0 flex-1">
+                  <p className={`break-words text-[14px] leading-snug ${!item.isRead ? 'font-medium text-text-main' : 'font-normal text-text-main'}`}>
                     {item.title}
                   </p>
-                  <p className="text-[13px] text-text-muted mt-0.5 leading-relaxed">
+                  <p className="mt-0.5 break-words text-[13px] leading-relaxed text-text-muted">
                     {item.message}
                   </p>
                 </div>
                 {/* Timestamp */}
                 <div className="shrink-0 text-right">
-                  <p className="text-[11px] text-text-muted">{timeAgo(item.createdAt)}</p>
-                  <p className="text-[11px] text-text-muted mt-0.5">
+                  <p className="whitespace-nowrap text-[10px] text-text-muted sm:text-[11px]">{timeAgo(item.createdAt)}</p>
+                  <p className="mt-0.5 whitespace-nowrap text-[10px] text-text-muted sm:text-[11px]">
                     {date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })}
                   </p>
                 </div>

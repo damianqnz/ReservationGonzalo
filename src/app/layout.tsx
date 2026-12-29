@@ -26,6 +26,8 @@ const zenKaku = Zen_Kaku_Gothic_New({
 
 export const viewport: Viewport = {
   themeColor: '#131209',
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
 }
 
 const SITE_URL =
