@@ -143,7 +143,7 @@ export default function DashboardTopbar({
 
   return (
     <header
-      className={`fixed top-0 right-0 left-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 border-b border-line bg-surface/80 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:gap-3 sm:px-4 lg:px-8 ${
+      className={`dashboard-topbar fixed top-0 right-0 left-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 border-b border-line bg-surface/95 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:gap-3 sm:px-4 lg:px-8 ${
         collapsed ? 'lg:left-16' : 'lg:left-64'
       }`}
     >
