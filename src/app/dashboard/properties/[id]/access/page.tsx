@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import Link from 'next/link'
+import { ChevronRight, KeyRound } from 'lucide-react'
 import AccessForm from '@/domains/property/components/AccessForm'
 import { getTranslations } from 'next-intl/server'
 
@@ -37,25 +38,23 @@ export default async function PropertyAccessPage({ params }: PageProps) {
     redirect('/dashboard/properties')
   }
 
-  const { ownerId: _, ...accessData } = property
+  const accessData = property
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 min-w-0">
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted min-w-0">
-        <Link href="/dashboard/properties" className="hover:text-primary transition-colors">
-          {t('listTitle')}
+        <Link href={`/dashboard/properties/${id}`} className="hover:text-primary transition-colors break-words">
+          {accessData.title}
         </Link>
-        <span className="material-symbols-outlined text-sm shrink-0">chevron_right</span>
-        <span className="text-text-main font-medium break-words">{accessData.title}</span>
-        <span className="material-symbols-outlined text-sm shrink-0">chevron_right</span>
+        <ChevronRight aria-hidden="true" size={14} className="shrink-0" />
         <span className="text-text-main font-medium break-words">{t('accessTitle')}</span>
       </div>
 
       {/* Title */}
       <div className="min-w-0">
-        <h1 className="text-3xl font-extrabold text-text-main tracking-tight flex flex-wrap items-center gap-3">
-          <span className="material-symbols-outlined text-primary text-3xl shrink-0">key</span>
+        <h1 className="font-display text-3xl text-text-main tracking-tight flex flex-wrap items-center gap-3">
+          <KeyRound aria-hidden="true" size={26} className="shrink-0 text-primary" />
           <span className="min-w-0 break-words">{t('accessTitle')}</span>
         </h1>
         <p className="text-text-muted mt-1 break-words">

@@ -1,5 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
+import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import { ArrowLeft } from 'lucide-react'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { getICalUrl } from '@/domains/calendar/services/icalService'
@@ -25,6 +27,7 @@ export async function generateMetadata() {
 }
 
 export default async function ICalPage({ params }: PageProps) {
+  const tCommon = await getTranslations('Dashboard.common')
   const session = await auth()
   if (!session?.user) redirect('/login')
 
@@ -80,14 +83,25 @@ export default async function ICalPage({ params }: PageProps) {
   }))
 
   return (
-    <ICalClient
-      propertyId={propertyId}
-      propertyTitle={property.title}
-      hasRooms={property.hasRooms}
-      rooms={property.rooms}
-      syncs={syncs}
-      exportUrlProperty={exportUrlProperty}
-      exportUrlsRooms={exportUrlsRooms}
-    />
+    <div className="min-w-0">
+      <div className="mx-auto max-w-3xl px-4 pt-4">
+        <Link
+          href={`/dashboard/properties/${propertyId}`}
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-text-muted transition-colors hover:text-text-main"
+        >
+          <ArrowLeft aria-hidden="true" size={16} />
+          {tCommon('back')}
+        </Link>
+      </div>
+      <ICalClient
+        propertyId={propertyId}
+        propertyTitle={property.title}
+        hasRooms={property.hasRooms}
+        rooms={property.rooms}
+        syncs={syncs}
+        exportUrlProperty={exportUrlProperty}
+        exportUrlsRooms={exportUrlsRooms}
+      />
+    </div>
   )
 }

@@ -1,5 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
+import { ArrowLeft, Bath, BedDouble, Images as ImagesIcon, Pencil, Plus } from 'lucide-react'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
@@ -87,18 +88,18 @@ export default async function PropertyRoomsPage({ params }: Props) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4 min-w-0">
           <Link
-            href="/dashboard/properties"
+            href={`/dashboard/properties/${id}`}
             className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
             title={tCommon('back')}
             aria-label={tCommon('back')}
           >
-            <span className="material-symbols-outlined text-lg">arrow_back</span>
+            <ArrowLeft aria-hidden="true" size={18} />
           </Link>
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5 break-words">
               {property.title}
             </p>
-            <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">
+            <h2 className="font-display text-2xl text-text-main tracking-tight break-words">
               {t('title')}
             </h2>
             <p className="text-text-muted text-sm mt-0.5">
@@ -110,7 +111,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
           href={`/dashboard/properties/${id}/rooms/new`}
           className="w-full sm:w-auto justify-center shrink-0 bg-primary text-background px-4 sm:px-5 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95 text-sm"
         >
-          <span className="material-symbols-outlined text-lg">add</span>
+          <Plus aria-hidden="true" size={18} />
           {t('newButton')}
         </Link>
       </div>
@@ -118,7 +119,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
       {/* Empty state */}
       {property.rooms.length === 0 ? (
         <div className="bg-surface rounded-xl border border-line p-8 sm:p-16 text-center">
-          <span className="material-symbols-outlined text-4xl text-text-muted">bed</span>
+          <BedDouble aria-hidden="true" size={32} className="text-text-muted" />
           <p className="text-text-muted mt-2 font-medium">{t('emptyTitle')}</p>
           <p className="text-sm text-text-muted mt-1">
             {t('emptySubtitle')}
@@ -150,7 +151,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
-                      <span className="material-symbols-outlined text-5xl text-text-muted">bed</span>
+                      <BedDouble aria-hidden="true" size={40} className="text-text-muted" />
                     </div>
                   )}
                   <span
@@ -191,15 +192,15 @@ export default async function PropertyRoomsPage({ params }: Props) {
                   {/* Amenities */}
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                     <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">bed</span>
+                      <BedDouble aria-hidden="true" size={14} className="shrink-0" />
                       {t('bedroomsShort', { count: room.bedrooms })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">bathtub</span>
+                      <Bath aria-hidden="true" size={14} className="shrink-0" />
                       {t('bathroomsShort', { count: room.bathrooms })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-sm">king_bed</span>
+                      <BedDouble aria-hidden="true" size={14} className="shrink-0" />
                       {t('beds', { count: room.beds })}
                     </span>
                   </div>
@@ -210,14 +211,14 @@ export default async function PropertyRoomsPage({ params }: Props) {
                       href={`/dashboard/properties/${id}/rooms/${room.id}/images`}
                       className="flex-1 min-w-0 text-center text-xs font-bold text-text-main border border-line rounded-lg py-2 hover:bg-wash transition-colors flex items-center justify-center gap-1"
                     >
-                      <span className="material-symbols-outlined text-sm">photo_library</span>
+                      <ImagesIcon aria-hidden="true" size={14} className="shrink-0" />
                       {t('imagesButton')}
                     </Link>
                     <Link
                       href={`/dashboard/properties/${id}/rooms/${room.id}/edit`}
                       className="flex-1 min-w-0 text-center text-xs font-bold text-primary border border-primary/30 rounded-lg py-2 hover:bg-primary/5 transition-colors flex items-center justify-center gap-1"
                     >
-                      <span className="material-symbols-outlined text-sm">edit</span>
+                      <Pencil aria-hidden="true" size={14} className="shrink-0" />
                       {t('editButton')}
                     </Link>
                   </div>

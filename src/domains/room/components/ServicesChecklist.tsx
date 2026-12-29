@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { ChevronDown, Search } from 'lucide-react'
 
 // ─── Services data ────────────────────────────────────────────────────────────
 
@@ -79,23 +80,25 @@ export default function ServicesChecklist({ value, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 min-w-0">
       {/* Search */}
-      <div className="relative">
-        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg pointer-events-none">
-          search
-        </span>
+      <div className="relative min-w-0">
+        <Search
+          aria-hidden="true"
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+        />
         <input
           type="text"
           placeholder={t('searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-9 pr-3 py-2.5 border border-line rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+          className="min-h-11 w-full min-w-0 max-w-full rounded-xl border border-line py-2.5 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
         />
       </div>
 
       {/* Accordion */}
-      <div className="border border-line rounded-xl overflow-hidden divide-y divide-line">
+      <div className="min-w-0 divide-y divide-line overflow-hidden rounded-xl border border-line">
         {SERVICE_CATEGORIES.map((cat) => {
           const filtered = query
             ? cat.services.filter((s) => s.toLowerCase().includes(query) || String(t(`serviceLabels.${s}`)).toLowerCase().includes(query))
@@ -112,29 +115,32 @@ export default function ServicesChecklist({ value, onChange }: Props) {
               <button
                 type="button"
                 onClick={() => toggleCategory(cat.id)}
-                className="w-full flex items-center justify-between px-4 py-3 bg-wash hover:bg-wash transition-colors text-left"
+                className="flex min-h-11 w-full items-center justify-between gap-2 bg-wash px-4 py-3 text-left transition-colors hover:bg-wash-strong"
               >
-                <span className="text-sm font-semibold text-text-main">{t(`categories.${cat.id}`)}</span>
-                <div className="flex items-center gap-2">
+                <span className="min-w-0 break-words text-sm font-medium text-text-main">
+                  {t(`categories.${cat.id}`)}
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
                   {selectedInCat > 0 && (
                     <span className="text-[10px] font-bold px-2 py-0.5 bg-primary text-background rounded-full">
                       {selectedInCat}/{filtered.length}
                     </span>
                   )}
                   {!query && (
-                    <span
-                      className="material-symbols-outlined text-text-muted text-base transition-transform duration-200"
-                      style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                    >
-                      expand_more
-                    </span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      size={16}
+                      className={`text-text-muted transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
                   )}
                 </div>
               </button>
 
               {/* Services list */}
               {isOpen && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-0 px-4 py-3 bg-surface">
+                <div className="grid grid-cols-1 gap-0 bg-surface px-4 py-3 sm:grid-cols-2 [&>*]:min-w-0">
                   {filtered.map((svc) => (
                     <label
                       key={svc}
@@ -146,7 +152,7 @@ export default function ServicesChecklist({ value, onChange }: Props) {
                         onChange={() => toggleService(svc)}
                         className="w-4 h-4 rounded border-line text-primary focus:ring-primary/30 cursor-pointer"
                       />
-                      <span className="text-sm text-text-main group-hover:text-text-main transition-colors leading-tight">
+                      <span className="min-w-0 break-words text-sm leading-tight text-text-main transition-colors">
                         {t(`serviceLabels.${svc}`)}
                       </span>
                     </label>
@@ -160,11 +166,11 @@ export default function ServicesChecklist({ value, onChange }: Props) {
 
       {/* Selected summary */}
       {value.length > 0 && (
-        <div className="bg-wash border border-line rounded-xl px-4 py-3">
-          <p className="text-xs font-bold text-text-muted mb-1">
+        <div className="min-w-0 rounded-xl border border-line bg-wash px-4 py-3">
+          <p className="mb-1 text-xs font-medium text-text-muted">
             {t('selected', { count: value.length })}
           </p>
-          <p className="text-xs text-text-main leading-relaxed">
+          <p className="break-words text-xs leading-relaxed text-text-main">
             {value.map((svc) => t(`serviceLabels.${svc}`)).join(', ')}
           </p>
         </div>

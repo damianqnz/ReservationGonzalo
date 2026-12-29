@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { BedDouble, Plus, X } from 'lucide-react'
 
 export const BED_TYPES = [
   'Individual',
@@ -37,13 +38,13 @@ export default function BedPicker({ value, onChange }: Props) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 min-w-0">
       {/* Add row */}
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <select
           value={selected}
           onChange={(e) => setSelected(e.target.value)}
-          className="flex-1 border border-line rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
+          className="min-h-11 w-full min-w-0 max-w-full flex-1 rounded-xl border border-line bg-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
         >
           {BED_TYPES.map((bed) => (
             <option key={bed} value={bed}>{BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}</option>
@@ -52,32 +53,35 @@ export default function BedPicker({ value, onChange }: Props) {
         <button
           type="button"
           onClick={add}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-primary text-background text-sm font-semibold rounded-xl hover:opacity-90 transition-all active:scale-95 whitespace-nowrap"
+          className="flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-background transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] sm:w-auto"
         >
-          <span className="material-symbols-outlined text-base">add</span>
+          <Plus aria-hidden="true" size={16} />
           {t('addBed')}
         </button>
       </div>
 
       {/* Bed list */}
       {value.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 min-w-0">
           {value.map((bed, i) => (
             <div
               key={i}
-              className="flex items-center justify-between bg-wash border border-line rounded-lg px-3 py-2"
+              className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-line bg-wash px-3 py-2"
             >
-              <span className="text-sm text-text-main font-medium flex items-center gap-2">
-                <span className="material-symbols-outlined text-base text-text-muted">bed</span>
-                1× {BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}
+              <span className="flex min-w-0 items-center gap-2 break-words text-sm font-medium text-text-main">
+                <BedDouble aria-hidden="true" size={16} className="shrink-0 text-text-muted" />
+                <span className="min-w-0 break-words">
+                  1× {BED_KEY[bed] ? t(`bedTypes.${BED_KEY[bed]}`) : bed}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => remove(i)}
-                className="text-text-muted hover:text-red-400 transition-colors p-0.5"
+                className="shrink-0 rounded-lg p-2 text-text-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
                 title={t('remove')}
+                aria-label={t('remove')}
               >
-                <span className="material-symbols-outlined text-base">close</span>
+                <X aria-hidden="true" size={14} />
               </button>
             </div>
           ))}
@@ -85,7 +89,7 @@ export default function BedPicker({ value, onChange }: Props) {
       )}
 
       {value.length === 0 && (
-        <p className="text-xs text-text-muted italic">{t('empty')}</p>
+        <p className="text-xs italic text-text-muted">{t('empty')}</p>
       )}
     </div>
   )

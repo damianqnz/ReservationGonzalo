@@ -129,18 +129,41 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
     expect(page).toContain('break-words')
   })
 
-  it('new property page removes fixed-width radios and gives grids/inputs/native times room to shrink', () => {
+  it('new property wizard keeps every step inside 320px with a sticky action bar above the tab bar', () => {
     const html = render(<NewPropertyPage />)
+    const page = source('src/app/dashboard/properties/new/_components/PropertyWizard.tsx')
+    const spaceStep = source('src/app/dashboard/properties/new/_components/StepSpaceLocation.tsx')
+    const priceStep = source('src/app/dashboard/properties/new/_components/StepPriceRules.tsx')
 
-    expect(html).toContain('max-w-3xl pb-20 min-w-0')
+    expect(html).toContain('mx-auto max-w-3xl space-y-6 pb-48 min-w-0 lg:pb-28')
+    expect(html).toContain('mx-auto max-w-3xl space-y-2')
     expect(html).not.toContain('min-w-[200px]')
-    expect(html).toContain('w-full sm:w-auto sm:flex-1 min-w-0')
     expect(html).toContain('p-4 sm:p-6')
     expect(html).toContain('min-w-0 max-w-full')
     expect(html).toContain('[&>*]:min-w-0')
     expect(html).toContain('flex flex-wrap')
-    expect(html).toContain('[&_select]:min-w-0')
-    expect(tagsWithClass(html, 'input').some((tag) => tag.includes('type="time"') && tag.includes('min-w-0'))).toBe(true)
+    expect(page).toContain('bottom-[calc(4rem+env(safe-area-inset-bottom,0px))]')
+    expect(page).toContain('lg:bottom-0 lg:left-64')
+    expect(spaceStep).toContain('grid-cols-1 sm:grid-cols-2')
+    expect(spaceStep).toContain('[&_select]:min-w-0')
+    expect(priceStep).toContain('min-w-0')
+    expect(tagsWithClass(html, 'input').every((tag) => !tag.includes('type="radio"') || tag.includes('peer sr-only'))).toBe(true)
+  })
+
+  it('sticky wizard actions stay one row on steps 1-3 and two compact rows on step 4', () => {
+    const page = source('src/app/dashboard/properties/new/_components/PropertyWizard.tsx')
+    const review = source('src/app/dashboard/properties/new/_components/StepReview.tsx')
+    const sticky = page.slice(page.indexOf('fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))]'))
+
+    expect(sticky).toContain('flex flex-nowrap items-center gap-2 sm:gap-3')
+    expect(sticky).not.toContain('flex-wrap')
+    expect(sticky).toContain('aria-label={tCommon(\'back\')}')
+    expect(sticky).toContain('title={tCommon(\'back\')}')
+    expect(sticky).toContain('h-11 w-11 shrink-0')
+    expect(sticky).toContain('min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary')
+    expect(sticky).toContain('step < 4 ?')
+    expect(sticky).not.toContain('roomsRequiredToPublish')
+    expect(review).toContain("t('roomsRequiredToPublish')")
   })
 
   it('edit page wrapper and PropertyEditForm avoid nested fixed padding, 3-col grids and fixed radios', () => {

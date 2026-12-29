@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { sileo } from 'sileo'
 import { useTranslations } from 'next-intl'
+import { Eye, EyeOff, Save } from 'lucide-react'
 
 /** DOM id of the control bound to a form field, shared by `field()` and its `Label`. */
 const fieldId = (name: string) => `property-access-${name}`
@@ -121,9 +122,11 @@ export default function AccessForm({ property: initial }: Props) {
               onClick={() => setShowWifiPass((v) => !v)}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-main"
             >
-              <span className="material-symbols-outlined text-lg">
-                {showWifiPass ? 'visibility_off' : 'visibility'}
-              </span>
+              {showWifiPass ? (
+                <EyeOff aria-hidden="true" size={18} />
+              ) : (
+                <Eye aria-hidden="true" size={18} />
+              )}
             </button>
           </div>
         </div>
@@ -156,7 +159,7 @@ export default function AccessForm({ property: initial }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
         <button
           type="button"
-          onClick={() => router.push('/dashboard/properties')}
+          onClick={() => router.push(`/dashboard/properties/${initial.id}`)}
           className="px-4 py-2 text-sm font-semibold text-text-main hover:bg-wash rounded-lg transition-all"
         >
           {tCommon('cancel')}
@@ -167,7 +170,7 @@ export default function AccessForm({ property: initial }: Props) {
           className="flex items-center gap-2 px-6 py-2.5 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {saving ? tCommon('saving') : t('saveChanges')}
-          <span className="material-symbols-outlined text-base">save</span>
+          <Save aria-hidden="true" size={16} />
         </button>
       </div>
     </form>
