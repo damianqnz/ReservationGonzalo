@@ -341,9 +341,9 @@ function Section({
 }) {
   return (
     <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
-      <h3 className="flex items-center gap-2 font-display text-lg text-text-main break-words">
+      <h3 className="flex min-w-0 items-center gap-2 font-display text-lg text-text-main break-words">
         <Icon aria-hidden="true" size={18} className="text-primary shrink-0" />
-        {title}
+        <span className="min-w-0 break-words">{title}</span>
       </h3>
       {children}
     </section>

@@ -34,6 +34,7 @@ export default async function RoomImagesPage({ params }: Props) {
           isCover: true,
           alt: true,
           order: true,
+          category: true,
         },
       },
       property: {
@@ -56,6 +57,7 @@ export default async function RoomImagesPage({ params }: Props) {
     ...img,
     url: resolveImageUrl(img),
     alt: img.alt,
+    category: img.category ?? undefined,
   }))
 
   const folder = `properties/${room.property.slug}/rooms/${room.id}`
@@ -79,9 +81,6 @@ export default async function RoomImagesPage({ params }: Props) {
           <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">
             {t('imagesTitle', { name: room.name })}
           </h2>
-          <p className="text-text-muted text-sm mt-0.5 break-words">
-            {t('imagesSubtitle')}
-          </p>
         </div>
       </div>
 
