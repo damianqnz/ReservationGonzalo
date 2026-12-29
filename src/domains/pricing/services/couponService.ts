@@ -19,7 +19,7 @@ function calculateDiscount(type: CouponType, discountValue: number, totalPrice: 
   switch (type) {
     case CouponType.PERCENTAGE:
     case CouponType.FIRST_BOOKING:
-      return Math.round(totalPrice * (discountValue / 100) * 100) / 100
+      return Math.min(Math.round(totalPrice * (discountValue / 100) * 100) / 100, totalPrice)
 
     case CouponType.FIXED_AMOUNT:
       return Math.min(discountValue, totalPrice)

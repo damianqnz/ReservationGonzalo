@@ -16,7 +16,10 @@ export const createCouponSchema = z.object({
   minNights: z.number().int().positive().optional(),
   minOrderAmount: z.number().positive().optional(),
   expiresAt: z.coerce.date().optional(),
-})
+}).refine(
+  (d) => !((d.type === CouponType.PERCENTAGE || d.type === CouponType.FIRST_BOOKING) && d.discountValue > 100),
+  { path: ['discountValue'], message: 'A percentagem não pode exceder 100.' },
+)
 
 // ─── Coupon apply / validate ──────────────────────────────────────────────────
 

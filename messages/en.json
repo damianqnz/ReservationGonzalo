@@ -1783,7 +1783,7 @@
       "ruleLongStayLabel": "Long-stay discount (7+ nights)",
       "ruleLongStayHint": "% or € deducted from the total",
       "ruleMinPriceLabel": "Minimum price per night",
-      "ruleMinPriceHint": "Minimum price in € per night (isPercentage ignored)",
+      "ruleMinPriceHint": "Minimum price in € per night",
       "minValueLabel": "Minimum value (€)",
       "percentageLabel": "Percentage (%)",
       "fixedValueLabel": "Fixed value (€)",

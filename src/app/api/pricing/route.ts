@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
+import { calculateTotalPrice, PricingRangeError } from '@/domains/pricing/services/pricingService'
 import { calculatePriceQuerySchema } from '@/domains/pricing/validations/pricingSchema'
-import { invalid } from '@/shared/lib/apiResponse'
+import { fail, invalid } from '@/shared/lib/apiResponse'
 
 /**
  * GET /api/pricing — calculate price breakdown for given dates.
@@ -28,7 +28,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ data: breakdown, error: null })
   } catch (error) {
     console.error('[pricing/GET]', error)
-    const message = error instanceof Error ? error.message : 'An unexpected error occurred.'
-    return NextResponse.json({ data: null, error: message }, { status: 400 })
+    if (error instanceof PricingRangeError) return fail(error.message, 400)
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2025') {
+      return fail('Property not found.', 404)
+    }
+    return fail('An unexpected error occurred.', 500)
   }
 }

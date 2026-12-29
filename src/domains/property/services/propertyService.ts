@@ -171,6 +171,7 @@ export type UpdatePricingData =
       endDate?: string
       pricePerNight?: number
       minNights?: number | null
+      roomId?: string | null
     }
   | {
       kind: 'rule'
@@ -806,6 +807,11 @@ export async function createPricingEntry(
       return { data: null, error: 'Forbidden.', status: 403 } as const
     }
 
+    if (data.roomId) {
+      const room = await db.room.findFirst({ where: { id: data.roomId, propertyId }, select: { id: true } })
+      if (!room) return { data: null, error: 'Room not found.', status: 404 } as const
+    }
+
     if (data.kind === 'seasonal') {
       const { name, startDate, endDate, pricePerNight, minNights, roomId } = data
       const start = new Date(startDate)
@@ -874,11 +880,18 @@ export async function updatePricingEntry(
     }
 
     if (data.kind === 'seasonal') {
-      const { startDate, endDate, ...rest } = data
+      const { name, startDate, endDate, pricePerNight, minNights, roomId } = data
+      if (roomId) {
+        const room = await db.room.findFirst({ where: { id: roomId, propertyId }, select: { id: true } })
+        if (!room) return { data: null, error: 'Room not found.', status: 404 } as const
+      }
       const updated = await db.seasonalPrice.update({
-        where: { id: ruleId },
+        where: { id: ruleId, propertyId },
         data: {
-          ...rest,
+          name,
+          pricePerNight,
+          minNights,
+          roomId,
           ...(startDate ? { startDate: new Date(startDate) } : {}),
           ...(endDate ? { endDate: new Date(endDate) } : {}),
         },
@@ -891,10 +904,20 @@ export async function updatePricingEntry(
     }
 
     // kind === 'rule'
-    const { kind: _kind, ...ruleData } = data
+    const { value, isPercentage } = data
+    if (value !== undefined && value > 100) {
+      // The type never changes, so reading it before the write is safe
+      const rule = await db.pricingRule.findFirst({
+        where: { id: ruleId, propertyId },
+        select: { type: true, isPercentage: true },
+      })
+      if (rule?.type === PricingRuleType.LONG_STAY_DISCOUNT && (isPercentage ?? rule.isPercentage)) {
+        return { data: null, error: 'A percentage discount cannot exceed 100.', status: 400 } as const
+      }
+    }
     const updated = await db.pricingRule.update({
-      where: { id: ruleId },
-      data: ruleData,
+      where: { id: ruleId, propertyId },
+      data: { value, isPercentage },
       select: { id: true, type: true, value: true, isPercentage: true, roomId: true },
     })
     return { data: updated, error: null } as const
@@ -927,9 +950,9 @@ export async function deletePricingEntry(
     }
 
     if (kind === 'seasonal') {
-      await db.seasonalPrice.delete({ where: { id: ruleId } })
+      await db.seasonalPrice.delete({ where: { id: ruleId, propertyId } })
     } else {
-      await db.pricingRule.delete({ where: { id: ruleId } })
+      await db.pricingRule.delete({ where: { id: ruleId, propertyId } })
     }
     return { data: { id: ruleId }, error: null } as const
   } catch (error) {

@@ -151,6 +151,17 @@ describe('validateCoupon — sub-minimum final price (S4, part C)', () => {
   })
 })
 
+describe('validateCoupon — percentage saved above 100', () => {
+  it('never discounts more than the price', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ totalPrice: 200, nights: 2, status: 'PENDING', couponUsage: null })
+    mockDb.coupon.findFirst.mockResolvedValue({
+      id: 'c1', type: 'PERCENTAGE', discountValue: 150, description: null, isActive: true,
+      expiresAt: null, maxUses: null, currentUses: 0, minNights: null, minOrderAmount: null,
+    })
+    await expect(validateCoupon('BIG', 'b1', 'a@example.com')).resolves.toMatchObject({ discount: 200, finalPrice: 0 })
+  })
+})
+
 describe('CouponConflictError', () => {
   it('carries the stable COUPON_CONFLICT code and status 409', () => {
     const err = new CouponConflictError('x')

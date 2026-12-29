@@ -23,6 +23,21 @@ function findSeasonal(
   })
 }
 
+function roundCents(amount: number): number {
+  return Math.round(amount * 100) / 100
+}
+
+/** Longest stay that is priced: the public price endpoints loop over every night. */
+const MAX_PRICED_NIGHTS = 730
+
+/** A date range that cannot be priced; the message is safe to show. */
+export class PricingRangeError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PricingRangeError'
+  }
+}
+
 // ─── calculateNightlyPrice ────────────────────────────────────────────────────
 
 /**
@@ -81,7 +96,10 @@ export async function calculateTotalPrice(
   const co = normalizeUTC(checkOut)
   const nights = Math.round((co.getTime() - ci.getTime()) / (1000 * 60 * 60 * 24))
 
-  if (nights <= 0) throw new Error('Check-out must be after check-in')
+  if (!(nights > 0)) throw new PricingRangeError('Check-out must be after check-in')
+  if (nights > MAX_PRICED_NIGHTS) {
+    throw new PricingRangeError(`Stay cannot be longer than ${MAX_PRICED_NIGHTS} nights`)
+  }
 
   // ── Fetch pricing data ────────────────────────────────────────────────────
   const property = await db.property.findUniqueOrThrow({
@@ -105,13 +123,15 @@ export async function calculateTotalPrice(
 
   if (roomId) {
     const room = await db.room.findUniqueOrThrow({
-      where: { id: roomId },
+      where: { id: roomId, propertyId },
       select: {
         pricePerNight: true,
         seasonalPrices: {
+          where: { propertyId },
           select: { startDate: true, endDate: true, pricePerNight: true },
         },
         pricingRules: {
+          where: { propertyId },
           select: { type: true, value: true, isPercentage: true },
         },
       },
@@ -147,28 +167,27 @@ export async function calculateTotalPrice(
     const dow = cursor.getUTCDay()
     const isWeekend = dow === 5 || dow === 6
 
-    let nightPrice = nightBase
-
-    if (isWeekend && weekendRule) {
-      const markup = weekendRule.isPercentage
-        ? nightBase * (weekendRule.value / 100)
-        : weekendRule.value
-      weekendMarkup += markup
+    let markup = 0
+    if (isWeekend) {
       weekendNights++
-      nightPrice += markup
-    } else if (isWeekend) {
-      weekendNights++
+      if (weekendRule) {
+        markup = weekendRule.isPercentage
+          ? nightBase * (weekendRule.value / 100)
+          : weekendRule.value
+      }
     }
 
-    if (minRule) {
-      nightPrice = Math.max(nightPrice, minRule.value)
-    }
+    const nightPrice = Math.max(nightBase + markup, minRule?.value ?? 0)
 
-    baseSubtotal += nightBase
+    weekendMarkup += markup
+    // What the floor adds counts as base price, so base + markup stays the subtotal
+    baseSubtotal += nightPrice - markup
     cursor.setUTCDate(cursor.getUTCDate() + 1)
   }
 
-  const subtotal = baseSubtotal + weekendMarkup
+  baseSubtotal = roundCents(baseSubtotal)
+  weekendMarkup = roundCents(weekendMarkup)
+  const subtotal = roundCents(baseSubtotal + weekendMarkup)
 
   // ── Long-stay discount ────────────────────────────────────────────────────
   let longStayDiscount = 0
@@ -178,19 +197,20 @@ export async function calculateTotalPrice(
     longStayDiscount = longStayRule.isPercentage
       ? subtotal * (longStayRule.value / 100)
       : longStayRule.value * nights
+    longStayDiscount = roundCents(Math.min(longStayDiscount, subtotal))
   }
 
-  const totalPrice = Math.max(0, subtotal - longStayDiscount)
+  const totalPrice = subtotal - longStayDiscount
 
   // Apply minimum price floor to total after discount
   if (minRule) {
     const minTotal = minRule.value * nights
     if (totalPrice < minTotal) {
-      longStayDiscount = Math.max(0, subtotal - minTotal)
+      longStayDiscount = roundCents(Math.max(0, subtotal - minTotal))
     }
   }
 
-  const finalTotal = Math.max(0, subtotal - longStayDiscount)
+  const finalTotal = roundCents(subtotal - longStayDiscount)
 
   return {
     nights,
