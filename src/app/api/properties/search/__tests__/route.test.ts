@@ -57,3 +57,19 @@ describe('GET /api/properties/search — impossible dates (S10)', () => {
     expect(mockSearch).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/properties/search — stay limit (S10)', () => {
+  // 730 nights after 2030-03-10 is 2032-03-09
+  it('answers 400 to a stay one night over the booking limit and searches nothing', async () => {
+    const res = await get('checkIn=2030-03-10&checkOut=2032-03-10')
+
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ data: null })
+    expect(mockSearch).not.toHaveBeenCalled()
+  })
+
+  it('searches a stay of exactly the booking limit', async () => {
+    expect((await get('checkIn=2030-03-10&checkOut=2032-03-09')).status).toBe(200)
+    expect(mockSearch).toHaveBeenCalledTimes(1)
+  })
+})

@@ -8,8 +8,8 @@ import { invalid } from '@/shared/lib/apiResponse'
  * Returns ACTIVE properties available for the given dates and guest count.
  *
  * Query params:
- *   checkIn  — ISO date string (optional)
- *   checkOut — ISO date string (optional)
+ *   checkIn  — calendar day, YYYY-MM-DD (optional)
+ *   checkOut — calendar day, YYYY-MM-DD (optional, at most MAX_STAY_NIGHTS later)
  *   guests   — integer total (optional; legacy clients, read as all adults)
  *   adults   — integer >= 1 (optional, paired with children)
  *   children — integer >= 0, children up to 12 (optional)
