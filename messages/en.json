@@ -1256,6 +1256,34 @@
         "manual": "Imported by the host",
         "other": "Imported review"
       }
+    },
+    "review": {
+      "metaTitle": "Leave your review",
+      "metaDescription": "Share your stay experience.",
+      "eyebrow": "Your review",
+      "title": "How was your stay?",
+      "greeting": "Hi {name}. Thanks for staying with us.",
+      "propertyStay": "Stay at {property}",
+      "ratingLabel": "Your rating",
+      "ratingAria": "{rating} out of 5 stars",
+      "starLabel": "{rating} stars",
+      "commentLabel": "Your comment",
+      "commentPlaceholder": "Tell us about your stay...",
+      "ratingRequired": "Choose a rating from 1 to 5 stars.",
+      "commentRequired": "Please write a comment.",
+      "submit": "Submit review",
+      "submitting": "Submitting...",
+      "successTitle": "Thank you for your review!",
+      "successBody": "Your review has been received and will be published after the host reviews it.",
+      "alreadyTitle": "Review already submitted",
+      "alreadyBody": "We already received your review for this stay. Thank you!",
+      "invalidTitle": "Invalid link",
+      "invalidBody": "This review link is invalid or no longer available.",
+      "backHome": "Back to home",
+      "errorInvalid": "This link is invalid or no longer available.",
+      "errorDuplicate": "A review already exists for this booking.",
+      "errorRateLimit": "Too many requests. Please try again later.",
+      "errorGeneric": "Could not submit your review. Please try again."
     }
   },
   "Dashboard": {

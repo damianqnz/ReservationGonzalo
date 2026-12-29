@@ -15,6 +15,23 @@ export const reviewActionSchema = z.object({
   ownerReply: z.string().optional(),
 })
 
+// ─── Guest review submission (signed link) ────────────────────────────────────
+
+export const submitGuestReviewSchema = z.object({
+  bookingId: z.string().trim().min(1, 'Booking ID is required').max(100, 'Booking ID is invalid'),
+  token: z.string().trim().min(1, 'Review token is required').max(200, 'Review token is invalid'),
+  rating: z
+    .number()
+    .int('Rating must be a whole number')
+    .min(1, 'Rating must be between 1 and 5')
+    .max(5, 'Rating must be between 1 and 5'),
+  comment: z
+    .string()
+    .trim()
+    .min(1, 'Comment is required')
+    .max(2000, 'Comment is too long'),
+})
+
 // ─── Review import ────────────────────────────────────────────────────────────
 
 export const importReviewSchema = z.object({

@@ -66,7 +66,15 @@ export async function proxy(request: NextRequest) {
     return withLocaleCookie(request, NextResponse.redirect(new URL('/dashboard', request.url)))
   }
 
-  return withLocaleCookie(request, NextResponse.next())
+  const response = withLocaleCookie(request, NextResponse.next())
+
+  // The review page carries a signed token in its URL: never leak it in a Referer.
+  if (path === '/review' || path.startsWith('/review/')) {
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
+
+  return response
 }
 
 export const config = {

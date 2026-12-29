@@ -1256,6 +1256,34 @@
         "manual": "Importada pelo anfitrião",
         "other": "Avaliação importada"
       }
+    },
+    "review": {
+      "metaTitle": "Deixe a sua avaliação",
+      "metaDescription": "Partilhe a sua experiência de estadia.",
+      "eyebrow": "A sua opinião",
+      "title": "Como foi a sua estadia?",
+      "greeting": "Olá, {name}. Obrigado por ter ficado connosco.",
+      "propertyStay": "Estadia em {property}",
+      "ratingLabel": "A sua avaliação",
+      "ratingAria": "{rating} de 5 estrelas",
+      "starLabel": "{rating} estrelas",
+      "commentLabel": "O seu comentário",
+      "commentPlaceholder": "Conte-nos como foi a sua estadia...",
+      "ratingRequired": "Escolha uma avaliação de 1 a 5 estrelas.",
+      "commentRequired": "Escreva um comentário.",
+      "submit": "Enviar avaliação",
+      "submitting": "A enviar...",
+      "successTitle": "Obrigado pela sua avaliação!",
+      "successBody": "A sua avaliação foi recebida e será publicada depois de revista pelo anfitrião.",
+      "alreadyTitle": "Avaliação já enviada",
+      "alreadyBody": "Já recebemos a sua avaliação para esta estadia. Obrigado!",
+      "invalidTitle": "Ligação inválida",
+      "invalidBody": "Esta ligação de avaliação não é válida ou já não está disponível.",
+      "backHome": "Voltar ao início",
+      "errorInvalid": "Esta ligação não é válida ou já não está disponível.",
+      "errorDuplicate": "Já existe uma avaliação para esta reserva.",
+      "errorRateLimit": "Demasiados pedidos. Tente novamente mais tarde.",
+      "errorGeneric": "Não foi possível enviar a avaliação. Tente novamente."
     }
   },
   "Dashboard": {

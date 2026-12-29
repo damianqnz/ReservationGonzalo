@@ -1256,6 +1256,34 @@
         "manual": "Importada por el anfitrión",
         "other": "Valoración importada"
       }
+    },
+    "review": {
+      "metaTitle": "Deja tu valoración",
+      "metaDescription": "Comparte tu experiencia de estancia.",
+      "eyebrow": "Tu opinión",
+      "title": "¿Qué tal tu estancia?",
+      "greeting": "Hola, {name}. Gracias por alojarte con nosotros.",
+      "propertyStay": "Estancia en {property}",
+      "ratingLabel": "Tu valoración",
+      "ratingAria": "{rating} de 5 estrellas",
+      "starLabel": "{rating} estrellas",
+      "commentLabel": "Tu comentario",
+      "commentPlaceholder": "Cuéntanos cómo fue tu estancia...",
+      "ratingRequired": "Elige una valoración de 1 a 5 estrellas.",
+      "commentRequired": "Escribe un comentario.",
+      "submit": "Enviar valoración",
+      "submitting": "Enviando...",
+      "successTitle": "¡Gracias por tu valoración!",
+      "successBody": "Hemos recibido tu valoración y se publicará después de que el anfitrión la revise.",
+      "alreadyTitle": "Valoración ya enviada",
+      "alreadyBody": "Ya recibimos tu valoración para esta estancia. ¡Gracias!",
+      "invalidTitle": "Enlace no válido",
+      "invalidBody": "Este enlace de valoración no es válido o ya no está disponible.",
+      "backHome": "Volver al inicio",
+      "errorInvalid": "Este enlace no es válido o ya no está disponible.",
+      "errorDuplicate": "Ya existe una valoración para esta reserva.",
+      "errorRateLimit": "Demasiadas solicitudes. Inténtalo de nuevo más tarde.",
+      "errorGeneric": "No se pudo enviar tu valoración. Inténtalo de nuevo."
     }
   },
   "Dashboard": {
