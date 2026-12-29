@@ -638,112 +638,80 @@
   },
   "About": {
     "metadata": {
-      "title": "Sobre mim — ReservationGonzalo | Alojamento Local em Cascais",
-      "description": "Sou o Gonzalo, anfitrião da tua próxima estadia em Cascais, Portugal. Reserva diretamente comigo — sem comissões, sem intermediários, com atenção personalizada.",
-      "ogTitle": "Sobre mim — ReservationGonzalo | Alojamento Local em Cascais",
-      "ogDescription": "Sou o Gonzalo, anfitrião da tua próxima estadia em Cascais. Reserva diretamente comigo — sem comissões, com atenção personalizada.",
-      "twitterTitle": "Sobre mim — ReservationGonzalo",
-      "twitterDescription": "Alojamento local em Cascais. Reserva diretamente com o Gonzalo — sem comissões.",
-      "imageAlt": "Casa de Gonzalo em Cascais — Alojamento Local com reserva direta",
-      "jsonLdDescription": "Alojamento local em Cascais, Portugal. Casa tradicional portuguesa com piscina, jardim e terraço. Reserva direta com o anfitrião Gonzalo.",
-      "amenityPool": "Piscina exterior",
-      "amenityWifi": "WiFi alta velocidade",
-      "amenityTerrace": "Terraço exterior",
-      "amenityGarden": "Jardim privado",
-      "amenityBbq": "Área de BBQ"
+      "title": "Sobre o Gonzalo | Casa M&O em Parede, Cascais",
+      "description": "Sou o Gonzalo e trato da Casa M&O em Parede, a 400 metros da praia. A casa tem 4 quartos, 2 casas de banho, piscina e churrasqueira e recebe até 10 pessoas. Reserva diretamente comigo.",
+      "ogTitle": "Sobre o Gonzalo | Casa M&O em Parede, Cascais",
+      "ogDescription": "Casa M&O em Parede, a 400 metros da praia: 4 quartos, 2 casas de banho, piscina e churrasqueira. Reserva diretamente com o Gonzalo.",
+      "twitterTitle": "Sobre o Gonzalo | Casa M&O em Parede",
+      "twitterDescription": "Casa M&O a 400 metros da praia. Reserva diretamente com o Gonzalo.",
+      "imageAlt": "Fachada da Casa M&O com buganvílias em Parede, Cascais",
+      "jsonLdDescription": "Casa M&O, casa de férias em Parede, Cascais, a 400 metros da praia. Quatro quartos, duas casas de banho, piscina e churrasqueira. Atende o Gonzalo.",
+      "amenityPool": "Piscina",
+      "amenityBarbecue": "Churrasqueira",
+      "amenityBalcony": "Varanda",
+      "amenityLaundry": "Lavandaria"
     },
     "hero": {
-      "eyebrow": "O teu próximo refúgio em Portugal",
-      "title": "Sobre mim",
-      "subtitle": "Sou o Gonzalo, e abri as portas da minha casa em Cascais para viajantes que procuram uma experiência autêntica — longe dos hotéis sem alma e das plataformas impessoais.",
-      "location": "Cascais, Portugal",
-      "verifiedPill": "Anfitrião verificado",
-      "directPill": "Reserva direta",
-      "imageAlt": "Casa de Gonzalo em Cascais — fachada exterior com paredes amarelo-ocre e jardim com buganvílias"
+      "eyebrow": "Casa M&O em Parede",
+      "title": "Sobre o Gonzalo",
+      "subtitle": "Sou o Gonzalo e trato da Casa M&O, a casa a 400 metros da praia. Reservas diretamente comigo e respondo-te eu, sem plataforma pelo meio.",
+      "location": "Parede, Cascais, Portugal",
+      "imageAlt": "Casa M&O em Parede com fachada amarela e buganvílias"
     },
     "story": {
-      "title": "A minha história",
-      "p1": "Sempre vivi em Cascais e sempre me orgulhei desta casa — das suas paredes de ocre, do jardim com calçada portuguesa, das buganvílias que trepam pela varanda. Um dia percebi que queria partilhá-la com pessoas que soubessem apreciar tudo isso.",
-      "p2": "Comecei por estar em plataformas, mas rapidamente percebi que prefiro o contacto direto: conhecer quem vai ficar na minha casa, responder pessoalmente às perguntas e garantir que tudo está perfeito à tua chegada.",
-      "p3": "Reservar diretamente comigo significa preços mais justos para ti e uma experiência mais pessoal para ambos. É por isso que construí este site.",
-      "hostImageAlt": "Gonzalo, anfitrião da casa em Cascais",
+      "title": "Porque alugo a casa",
+      "p1": "A Casa M&O fica em Parede, a uma caminhada curta da praia. É uma casa de dois pisos com 4 quartos, 2 casas de banho, cozinha, sala, pátio, varanda, churrasqueira, lavandaria e piscina. Recebe até 10 pessoas.",
+      "p2": "O Olaf e a Mel também vivem aqui. São dois cães que recebem quem chega, por isso aviso-te desde já que a casa é partilhada com eles.",
+      "p3": "Se tiveres uma dúvida antes de reservar ou durante a estadia, escreves-me e respondo-te eu. Por isso este site te deixa reservar diretamente, sem passares por uma plataforma.",
       "hostName": "Gonzalo",
-      "hostVerified": "Anfitrião verificado · Cascais, Portugal",
-      "interiorImageAlt": "Interior da casa em Cascais — sala de estar com pavimento de madeira e decoração portuguesa"
+      "hostRole": "Anfitrião da Casa M&O",
+      "imageAlt": "Varanda da Casa M&O com redes e buganvílias"
     },
     "house": {
-      "title": "A minha casa",
-      "p1": "É uma casa portuguesa tradicional em Cascais, com as paredes de ocre que lhe dão aquele calor mediterrânico. A varanda e a piscina são o lugar perfeito para as tardes de verão — e o jardim com buganvílias cria uma atmosfera que não se inventa.",
-      "p2": "Lá dentro, misturei o conforto moderno com a alma portuguesa: pavimentos de madeira, tapetes artesanais, camas de ferro forjado e uma casa de banho em mármore com chuveiro envidraçado. Confortável sem perder o carácter.",
-      "gardenImageAlt": "Jardim e piscina exterior da casa em Cascais — área de lazer com buganvílias e mobiliário em vime",
+      "eyebrow": "A casa",
+      "title": "Como é a Casa M&O",
+      "p1": "Tem 4 quartos: um com cama de casal e três com duas camas de solteiro. A casa tem 2 casas de banho partilhadas e cabem até 10 pessoas.",
+      "p2": "Lá fora há um terreno de 10 × 40 m com pátio frontal, churrasqueira e piscina. A varanda fica para uma pausa antes de desceres para a praia, que está a 400 metros.",
       "features": {
-        "terrace": "Terraço exterior",
-        "pool": "Piscina exterior",
-        "garden": "Jardim com buganvílias",
-        "wifi": "WiFi alta velocidade",
-        "marbleBathroom": "Casa de banho em mármore",
-        "beach": "A 5 min da praia"
+        "rooms": "4 quartos",
+        "bathrooms": "2 casas de banho",
+        "guests": "Até 10 pessoas",
+        "pool": "Piscina",
+        "barbecue": "Churrasqueira",
+        "beach": "A 400 m da praia",
+        "laundry": "Lavandaria",
+        "balcony": "Varanda"
+      },
+      "photos": {
+        "pool": "Piscina da Casa M&O",
+        "barbecue": "Churrasqueira e azulejos do pátio",
+        "garden": "Jardim da Casa M&O",
+        "beach": "Praia de Parede, a 400 metros da casa"
       }
     },
     "direct": {
-      "title": "Por que reservar diretamente comigo?",
-      "subtitle": "Quando reservas comigo diretamente, ganhas muito mais do que um alojamento.",
+      "title": "Reservar diretamente comigo",
+      "subtitle": "Quando reservas neste site falas comigo, não com uma plataforma.",
       "benefits": {
-        "commission": {
-          "title": "Sem comissões",
-          "description": "Quando reservas diretamente comigo, pagas o preço real — sem taxas de serviço nem comissões de plataformas."
+        "price": {
+          "title": "Sem comissões de plataforma",
+          "description": "Pagas a tarifa da casa. Não há comissões nem taxas de serviço de uma plataforma pelo meio."
+        },
+        "secure": {
+          "title": "Reserva confirmada na hora",
+          "description": "O pagamento é processado online e a reserva fica confirmada nesse momento."
         },
         "personal": {
-          "title": "Trato pessoal",
-          "description": "Falo diretamente contigo. Sem call centers nem chatbots — sou eu que respondo às tuas perguntas."
-        },
-        "transparent": {
-          "title": "Preços transparentes",
-          "description": "O que vês é o que pagas. Desagregação completa do preço antes de confirmares a reserva."
-        },
-        "flexible": {
-          "title": "Cancelamento flexível",
-          "description": "Políticas claras e flexíveis. Se precisares de ajuda, estou aqui para encontrar uma solução."
+          "title": "Respondo-te eu",
+          "description": "Escreves-me e respondo-te eu, antes de reservares e durante a estadia."
         }
       }
-    },
-    "reviews": {
-      "title": "O que dizem os hóspedes",
-      "subtitle": "Experiências reais de quem ficou na minha casa.",
-      "items": {
-        "maria": {
-          "text": "A casa do Gonzalo é um lugar incrível. A decoração, a piscina e a simpatia do anfitrião fizeram da nossa estadia algo inesquecível.",
-          "author": "Maria S.",
-          "country": "Portugal"
-        },
-        "james": {
-          "text": "Booking directly with Gonzalo was the best decision. Clear communication, fair prices, and a house that felt like home.",
-          "author": "James & Lucy T.",
-          "country": "Reino Unido"
-        },
-        "carlos": {
-          "text": "La casa superó todas nuestras expectativas. Gonzalo estuvo siempre disponible y la ubicación en Cascais es perfecta.",
-          "author": "Carlos R.",
-          "country": "Espanha"
-        }
-      }
-    },
-    "trust": {
-      "licenseLabel": "Licença AL",
-      "licenseValue": "nº XXXXX",
-      "paymentsLabel": "Pagamentos seguros",
-      "paymentsValue": "powered by Stripe",
-      "directLabel": "Reserva direta",
-      "directValue": "sem intermediários",
-      "hostSinceLabel": "Anfitrião desde",
-      "hostSinceValue": "20XX"
     },
     "cta": {
-      "title": "Pronto para a tua próxima aventura em Portugal?",
-      "subtitle": "Espero receber-te em breve e mostrar-te o melhor de Cascais.",
-      "button": "Explorar a propriedade"
-    },
-    "starRatingAria": "{count} de 5 estrelas"
+      "title": "Vens à Casa M&O?",
+      "subtitle": "Escolhe as datas e reserva diretamente. Se tiveres dúvidas, escreve-me.",
+      "button": "Ver disponibilidade"
+    }
   },
   "Legal": {
     "privacy": {
@@ -1256,6 +1224,34 @@
         "manual": "Importada pelo anfitrião",
         "other": "Avaliação importada"
       }
+    },
+    "review": {
+      "metaTitle": "Deixe a sua avaliação",
+      "metaDescription": "Partilhe a sua experiência de estadia.",
+      "eyebrow": "A sua opinião",
+      "title": "Como foi a sua estadia?",
+      "greeting": "Olá, {name}. Obrigado por ter ficado connosco.",
+      "propertyStay": "Estadia em {property}",
+      "ratingLabel": "A sua avaliação",
+      "ratingAria": "{rating} de 5 estrelas",
+      "starLabel": "{rating} estrelas",
+      "commentLabel": "O seu comentário",
+      "commentPlaceholder": "Conte-nos como foi a sua estadia...",
+      "ratingRequired": "Escolha uma avaliação de 1 a 5 estrelas.",
+      "commentRequired": "Escreva um comentário.",
+      "submit": "Enviar avaliação",
+      "submitting": "A enviar...",
+      "successTitle": "Obrigado pela sua avaliação!",
+      "successBody": "A sua avaliação foi recebida e será publicada depois de revista pelo anfitrião.",
+      "alreadyTitle": "Avaliação já enviada",
+      "alreadyBody": "Já recebemos a sua avaliação para esta estadia. Obrigado!",
+      "invalidTitle": "Ligação inválida",
+      "invalidBody": "Esta ligação de avaliação não é válida ou já não está disponível.",
+      "backHome": "Voltar ao início",
+      "errorInvalid": "Esta ligação não é válida ou já não está disponível.",
+      "errorDuplicate": "Já existe uma avaliação para esta reserva.",
+      "errorRateLimit": "Demasiados pedidos. Tente novamente mais tarde.",
+      "errorGeneric": "Não foi possível enviar a avaliação. Tente novamente."
     }
   },
   "Dashboard": {

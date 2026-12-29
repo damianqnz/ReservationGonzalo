@@ -6,6 +6,7 @@ import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from '@/i18
 import { NotificationType } from '@/generated/prisma/client'
 import { shouldEmailBookingOwner } from '@/domains/notification/services/notificationService'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import { createReviewInviteToken } from '@/domains/review/services/guestReviewService'
 import { logError } from '@/shared/lib/logger'
 import {
   CheckInInstructionsEmail,
@@ -523,8 +524,11 @@ function CheckOutReminderOwnerEmail({ booking, t, locale }: EmailTemplateProps) 
 
 // ── 7. Review invitation to guest ────────────────────────────────────────────
 
-function ReviewInvitationEmail({ booking, t, locale }: EmailTemplateProps) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+interface ReviewInvitationEmailProps extends EmailTemplateProps {
+  reviewUrl: string
+}
+
+function ReviewInvitationEmail({ booking, t, locale, reviewUrl }: ReviewInvitationEmailProps) {
   return (
     <Html lang={locale}>
       <Head />
@@ -560,7 +564,7 @@ function ReviewInvitationEmail({ booking, t, locale }: EmailTemplateProps) {
             <Text style={{ ...styles.text, textAlign: 'center' }}>{t('reviewInvitation.body')}</Text>
 
             <Section style={{ textAlign: 'center', marginTop: '16px' }}>
-              <Button href={`${appUrl}/review/${booking.id}`} style={styles.button}>
+              <Button href={reviewUrl} style={styles.button}>
                 {t('reviewInvitation.cta')}
               </Button>
             </Section>
@@ -755,11 +759,21 @@ export async function sendReviewInvitationToGuest(
   try {
     const resend = getResend()
     const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+    const token = createReviewInviteToken(booking.id)
+    const reviewUrl = `${appUrl}/review/${booking.id}?token=${encodeURIComponent(token)}`
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: booking.guestEmail,
       subject: t('reviewInvitation.subject'),
-      react: <ReviewInvitationEmail booking={booking} t={t} locale={resolvedLocale} />,
+      react: (
+        <ReviewInvitationEmail
+          booking={booking}
+          t={t}
+          locale={resolvedLocale}
+          reviewUrl={reviewUrl}
+        />
+      ),
     })
     if (error) {
       logError('emailService sendReviewInvitationToGuest', error)
