@@ -33,12 +33,30 @@ export function resolveGuestBreakdown(
 }
 
 /**
- * True when the supplied `guestCount` equals adults + children. A legacy payload
- * without `adults`/`children` passes (the total is all adults).
+ * Returns the guest-breakdown violation, or null when the breakdown is valid.
+ * A legacy payload without `adults`/`children` is valid (every guest is an adult).
+ * Otherwise `guestCount` must equal adults + children and at least one adult must travel,
+ * so a payload whose children consume the whole total is rejected.
+ */
+export function guestBreakdownIssue(
+  input: GuestBreakdownInput,
+): { field: 'adults' | 'guestCount'; message: string } | null {
+  if (input.adults === undefined && input.children === undefined) return null
+  const { adults, total } = resolveGuestBreakdown(input)
+  if (total !== input.guestCount) {
+    return { field: 'guestCount', message: 'guestCount must equal adults + children' }
+  }
+  if (adults < 1) return { field: 'adults', message: 'At least 1 adult required' }
+  return null
+}
+
+/**
+ * True when the supplied `guestCount` equals adults + children and at least one
+ * adult travels. A legacy payload without `adults`/`children` passes (the total
+ * is all adults).
  */
 export function guestCountMatchesBreakdown(input: GuestBreakdownInput): boolean {
-  if (input.adults === undefined && input.children === undefined) return true
-  return resolveGuestBreakdown(input).total === input.guestCount
+  return guestBreakdownIssue(input) === null
 }
 
 function parseIntAtLeast(value: string | undefined, min: number): number | undefined {

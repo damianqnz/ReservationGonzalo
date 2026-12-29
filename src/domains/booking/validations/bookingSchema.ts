@@ -1,17 +1,18 @@
 import { z } from 'zod'
 import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
-import { guestCountMatchesBreakdown } from '@/domains/booking/lib/guestBreakdown'
+import { guestBreakdownIssue } from '@/domains/booking/lib/guestBreakdown'
 
-/** guestCount must stay the total (adults + children); legacy payloads without a breakdown pass. */
+/** guestCount must stay the total (adults + children) with at least one adult; legacy payloads without a breakdown pass. */
 function refineGuestBreakdown(
   data: { guestCount: number; adults?: number; children?: number },
   ctx: z.RefinementCtx,
 ) {
-  if (!guestCountMatchesBreakdown(data)) {
+  const issue = guestBreakdownIssue(data)
+  if (issue) {
     ctx.addIssue({
       code: 'custom',
-      path: ['guestCount'],
-      message: 'guestCount must equal adults + children',
+      path: [issue.field],
+      message: issue.message,
     })
   }
 }

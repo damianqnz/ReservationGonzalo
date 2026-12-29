@@ -51,6 +51,15 @@ describe('createReservationSchema — guest breakdown (S5)', () => {
     expect(createReservationSchema.safeParse(guestBody).success).toBe(true)
   })
 
+  it('rejects children equal to guestCount with no adults, so no booking without an adult is accepted', () => {
+    const parsed = createReservationSchema.safeParse({ ...guestBody, children: 3 })
+    expect(parsed.success).toBe(false)
+    if (!parsed.success) {
+      expect(parsed.error.issues[0].path).toEqual(['adults'])
+      expect(parsed.error.issues[0].message).toBe('At least 1 adult required')
+    }
+  })
+
   it('rejects a non-positive adults value', () => {
     const parsed = createReservationSchema.safeParse({
       ...guestBody,
@@ -77,5 +86,14 @@ describe('createManualBookingSchema — guest breakdown (S5)', () => {
 
   it('keeps legacy payloads without a breakdown working', () => {
     expect(createManualBookingSchema.safeParse(manualBody).success).toBe(true)
+  })
+
+  it('rejects children equal to guestCount with no adults', () => {
+    const parsed = createManualBookingSchema.safeParse({ ...manualBody, children: 3 })
+    expect(parsed.success).toBe(false)
+    if (!parsed.success) {
+      expect(parsed.error.issues[0].path).toEqual(['adults'])
+      expect(parsed.error.issues[0].message).toBe('At least 1 adult required')
+    }
   })
 })
