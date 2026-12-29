@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import Navbar from "@/shared/components/layout/Navbar";
 import ScrollWorld from "@/shared/components/marketing/ScrollWorld";
 import RoomsSection from "@/domains/property/components/RoomsSection";
+import OtherProperties from "@/domains/property/components/OtherProperties";
+import { FEATURED_PROPERTY_SLUG } from "@/domains/property/lib/featuredProperty";
 import SearchCard from "@/shared/components/marketing/SearchCard";
 import TrustBadges from "@/shared/components/marketing/TrustBadges";
 import WhyBookDirect from "@/shared/components/marketing/WhyBookDirect";
@@ -10,7 +12,6 @@ import GuestReviews from "@/domains/review/components/GuestReviews";
 import Footer from "@/shared/components/layout/Footer";
 import { getActivePropertyWithRoomsBySlug } from "@/domains/property/services/propertyService";
 
-const PROPERTY_SLUG = "casa-mo";
 const OG_IMAGE = "/world/og.jpg";
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
@@ -42,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   const t = await getTranslations("Rooms");
   const tHome = await getTranslations("Home");
-  const property = await getActivePropertyWithRoomsBySlug(PROPERTY_SLUG);
+  const property = await getActivePropertyWithRoomsBySlug(FEATURED_PROPERTY_SLUG);
   const amenityNames = property?.amenities.map((a) => a.amenity.name) ?? [];
   const jsonLd = property
     ? {
@@ -94,6 +95,7 @@ export default async function Home() {
       <main id="conteudo">
         <ScrollWorld />
         <RoomsSection />
+        {property && <OtherProperties ownerId={property.ownerId} excludeId={property.id} />}
         <section
           id="reservar"
           data-spy="#reservar"

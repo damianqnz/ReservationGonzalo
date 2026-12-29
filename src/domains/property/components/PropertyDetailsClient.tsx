@@ -148,6 +148,7 @@ interface Props {
   totalPrice?: number;
   offerableRoomIds: string[];
   propertyOfferable: boolean;
+  initialRoomId?: string;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -1125,6 +1126,7 @@ export default function PropertyDetailsClient({
   totalPrice: initialTotalPrice,
   offerableRoomIds,
   propertyOfferable,
+  initialRoomId,
 }: Props) {
   const t = useTranslations("Property");
   const locale = useLocale() as SupportedLocale;
@@ -1136,7 +1138,7 @@ export default function PropertyDetailsClient({
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(initialRoomId ?? null);
 
   const propertyUrl = typeof window !== 'undefined'
     ? window.location.href
@@ -2030,6 +2032,7 @@ export default function PropertyDetailsClient({
 
                       <button
                         onClick={() => setSelectedRoomId(room.id)}
+                        aria-pressed={isSelected}
                         className={`w-full text-left flex flex-col sm:flex-row gap-4 p-4 rounded-2xl border-2 transition-all ${isSelected
                           ? "border-primary bg-surface shadow-md ring-1 ring-primary/10"
                           : "border-white/10 bg-surface hover:border-white/20"
@@ -2180,18 +2183,21 @@ export default function PropertyDetailsClient({
                   </p>
                 )}
               </>
-            ) : property.pricePerNight > 0 ? (
+            ) : currentPricePerNight > 0 ? (
               <>
-                <p className="text-[12px] text-text-muted">{t("priceFrom")}</p>
+                <p className="text-[12px] text-text-muted truncate">{selectedRoom?.name ?? t("priceFrom")}</p>
                 <div className="flex items-baseline gap-1">
                   <span className="text-[22px] font-extrabold text-text-main">
-                    {formatPrice(property.pricePerNight)}
+                    {formatPrice(currentPricePerNight)}
                   </span>
                   <span className="text-[13px] text-text-muted">{t("perNight")}</span>
                 </div>
               </>
             ) : (
-              <p className="text-[18px] font-extrabold text-text-main">{t("priceOnRequest")}</p>
+              <>
+                {selectedRoom && <p className="text-[12px] text-text-muted truncate">{selectedRoom.name}</p>}
+                <p className="text-[18px] font-extrabold text-text-main">{t("priceOnRequest")}</p>
+              </>
             )}
           </div>
 

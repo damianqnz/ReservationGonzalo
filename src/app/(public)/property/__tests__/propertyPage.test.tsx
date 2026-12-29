@@ -33,8 +33,10 @@ jest.mock('@/domains/property/components/PropertyDetailsClient', () => {
       guests?: number
       adults?: number
       childCount?: number
+      initialRoomId?: string
     }) =>
       React.createElement('div', {
+        'data-initial-room': props.initialRoomId ?? '',
         'data-offerable': (props.offerableRoomIds ?? []).join(','),
         'data-property-offerable': String(props.propertyOfferable),
         'data-guests': String(props.guests ?? ''),
@@ -105,7 +107,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
   }
 }
 
-async function renderPage(searchParams: Record<string, string> = {}) {
+async function renderPage(searchParams: Record<string, string | string[]> = {}) {
   const element = await PropertyPage({
     params: Promise.resolve({ slug: 'casa-mo' }),
     searchParams: Promise.resolve(searchParams),
@@ -203,5 +205,39 @@ describe('PropertyPage — S3 offerable units', () => {
       9,
       0,
     )
+  })
+})
+
+describe('PropertyPage — S1 preselected unit from ?roomId', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    findUnique.mockResolvedValue(fixture())
+    mockUnits.mockResolvedValue([{ id: 'r2', type: 'FAMILY', maxGuests: 4, active: true }])
+  })
+
+  it('preselects a valid, offerable room of the property', async () => {
+    const html = await renderPage({ roomId: 'r2' })
+
+    expect(attr(html, 'data-initial-room')).toBe('r2')
+  })
+
+  it.each([
+    ['an unknown id', 'nope'],
+    ['a room that is not offerable', 'r1'],
+    ['an empty value', ''],
+    ['a repeated parameter', ['r2', 'r2']],
+  ])('ignores %s without error', async (_case, roomId) => {
+    const html = await renderPage({ roomId })
+
+    expect(attr(html, 'data-initial-room')).toBe('')
+    expect(attr(html, 'data-offerable')).toBe('r2')
+  })
+
+  it('ignores roomId for a property that is not booked by rooms', async () => {
+    findUnique.mockResolvedValue(fixture({ hasRooms: false }))
+
+    const html = await renderPage({ roomId: 'r2' })
+
+    expect(attr(html, 'data-initial-room')).toBe('')
   })
 })

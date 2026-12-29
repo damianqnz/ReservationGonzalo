@@ -444,6 +444,8 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
       where: { slug, status: PropertyStatus.ACTIVE },
       select: {
         id: true,
+        slug: true,
+        ownerId: true,
         title: true,
         city: true,
         country: true,

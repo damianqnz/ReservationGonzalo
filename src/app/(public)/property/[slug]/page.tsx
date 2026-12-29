@@ -19,6 +19,7 @@ interface Props {
     guests?: string
     adults?: string
     children?: string
+    roomId?: string | string[]
   }>
 }
 
@@ -49,6 +50,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
     guests: guestsStr,
     adults: adultsStr,
     children: childrenStr,
+    roomId,
   } = await searchParams
 
   const property = await db.property.findUnique({
@@ -190,6 +192,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   const offerableRoomIds = property.hasRooms
     ? property.rooms.filter((room) => offerableUnitIds.has(room.id)).map((room) => room.id)
     : []
+  const initialRoomId = offerableRoomIds.find((id) => id === roomId)
   const propertyOfferable = !property.hasRooms && offerableUnits.length > 0
 
   // ─── Aggregate rating ───────────────────────────────────────────────────────
@@ -278,6 +281,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         totalPrice={totalPrice}
         offerableRoomIds={offerableRoomIds}
         propertyOfferable={propertyOfferable}
+        initialRoomId={initialRoomId}
       />
     </>
   )

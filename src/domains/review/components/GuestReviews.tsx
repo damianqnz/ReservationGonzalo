@@ -4,9 +4,8 @@ import { enUS, es, pt } from 'date-fns/locale'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import { getActivePropertyWithRoomsBySlug } from '@/domains/property/services/propertyService'
+import { FEATURED_PROPERTY_SLUG } from '@/domains/property/lib/featuredProperty'
 import { getPublishedReviewsForProperty, type PublicReview } from '@/domains/review/services/reviewService'
-
-const PROPERTY_SLUG = 'casa-mo'
 
 const DATE_FNS_LOCALES: Record<Locale, typeof pt> = {
   pt,
@@ -53,7 +52,7 @@ function Stars({ rating, label }: { rating: number; label: string }) {
 export default async function GuestReviews() {
   const t = await getTranslations('Guest.reviews')
   const locale = resolveLocale(await getLocale())
-  const property = await getActivePropertyWithRoomsBySlug(PROPERTY_SLUG)
+  const property = await getActivePropertyWithRoomsBySlug(FEATURED_PROPERTY_SLUG)
   const reviews: PublicReview[] = property ? await getPublishedReviewsForProperty(property.id) : []
 
   const airbnbUrl = property?.airbnbUrl?.trim() || null

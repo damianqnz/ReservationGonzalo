@@ -1,14 +1,15 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import type { ComponentType, ReactNode } from 'react'
 import { ArrowRight, Baby, Bath, BedDouble, Check, CigaretteOff, PawPrint, Users } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { RoomType } from '@/generated/prisma/client'
 import { getActivePropertyWithRoomsBySlug } from '@/domains/property/services/propertyService'
 import { resolveLocale } from '@/i18n/config'
+import { FEATURED_PROPERTY_SLUG } from '@/domains/property/lib/featuredProperty'
 import { amenityLabel } from '../lib/amenities'
 import { bedsKey, roomNameKey } from './roomLabels'
 
-const PROPERTY_SLUG = 'casa-mo'
 const WHOLE_HOUSE_POSTER = '/world/stop-0-exterior.webp'
 
 /** Stored JSON string arrays (services checklist values); non-JSON or non-array input yields []. */
@@ -69,7 +70,7 @@ function RoomPlaceholder({ label }: { label: string }) {
  * link never dead-ends.
  */
 export default async function RoomsSection() {
-  const property = await getActivePropertyWithRoomsBySlug(PROPERTY_SLUG)
+  const property = await getActivePropertyWithRoomsBySlug(FEATURED_PROPERTY_SLUG)
   const t = await getTranslations('Rooms')
   const tProperty = await getTranslations('Property')
   const locale = resolveLocale(await getLocale())
@@ -101,6 +102,8 @@ export default async function RoomsSection() {
   const houseRules = property.houseRules?.trim()
   const policy = property.cancellationPolicy
   const hasArrival = Boolean(property.checkInTime || property.checkOutTime || policy)
+
+  const detailsHref = (room: Room) => `/property/${property.slug}?roomId=${room.id}`
 
   const roomServices = (room: Room) => parseStringList(room.services).map(translateService)
 
@@ -186,12 +189,12 @@ export default async function RoomsSection() {
                 </div>
                 <div className="flex flex-col gap-5 p-8 lg:p-12">
                   {roomSummary(wholeRoom)}
-                  <a
-                    href="#reservar"
+                  <Link
+                    href={detailsHref(wholeRoom)}
                     className="mt-auto inline-flex h-12 w-fit items-center rounded-full bg-primary px-7 font-body text-sm font-medium text-background transition-opacity hover:opacity-90"
                   >
-                    {t('book')}
-                  </a>
+                    {t('viewDetails')}
+                  </Link>
                 </div>
               </article>
             )}
@@ -234,13 +237,13 @@ export default async function RoomsSection() {
                             ))}
                           </ul>
                         )}
-                        <a
-                          href="#reservar"
+                        <Link
+                          href={detailsHref(room)}
                           className="mt-auto inline-flex w-fit items-center gap-2 pt-1 font-body text-sm font-medium text-primary transition-opacity hover:opacity-80"
                         >
-                          {t('book')}
+                          {t('viewDetails')}
                           <ArrowRight size={16} aria-hidden />
-                        </a>
+                        </Link>
                       </div>
                     </li>
                   )

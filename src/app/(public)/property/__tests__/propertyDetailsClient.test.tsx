@@ -195,6 +195,7 @@ function render(props: Record<string, unknown> = {}) {
       totalPrice={props.totalPrice as number | undefined}
       offerableRoomIds={(props.offerableRoomIds as string[] | undefined) ?? ['r-whole', 'r1', 'r2']}
       propertyOfferable={(props.propertyOfferable as boolean | undefined) ?? true}
+      initialRoomId={props.initialRoomId as string | undefined}
     />,
   )
 }
@@ -305,5 +306,34 @@ describe('PropertyDetailsClient — S3 offers only available units, keeps proper
 
     expect(fetchMock).not.toHaveBeenCalled()
     Reflect.deleteProperty(globalThis, 'fetch')
+  })
+})
+
+describe('PropertyDetailsClient — S1 preselected unit', () => {
+  beforeEach(() => {
+    locale = 'pt'
+    effects.length = 0
+  })
+
+  const pressed = (html: string) =>
+    [...html.matchAll(/<button[^>]*aria-pressed="(true|false)".*?<h4[^>]*>([^<]*)<\/h4>/g)]
+      .filter((match) => match[1] === 'true')
+      .map((match) => match[2])
+  const bookingBar = (html: string) => html.slice(html.indexOf('fixed bottom-0'))
+
+  it('selects the initial room and shows its name and price in the booking bar without dates', () => {
+    const html = render({ initialRoomId: 'r2' })
+
+    expect(pressed(html)).toEqual(['Quarto 2'])
+    expect(bookingBar(html)).toContain('Quarto 2')
+    expect(bookingBar(html)).toContain('90€')
+  })
+
+  it('selects nothing and keeps the property "from" price without an initial room', () => {
+    const html = render()
+
+    expect(pressed(html)).toEqual([])
+    expect(bookingBar(html)).toContain(CATALOGS.pt.Property.priceFrom)
+    expect(bookingBar(html)).toContain('100€')
   })
 })
