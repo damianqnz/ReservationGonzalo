@@ -181,7 +181,6 @@ describe('parseICalFeed with platform feeds', () => {
   it.each([
     ['an event without DTSTART', ['UID:x']],
     ['an unreadable DTSTART', ['DTSTART:tomorrow']],
-    ['an unreadable DTEND', ['DTSTART;VALUE=DATE:20260310', 'DTEND:soon']],
   ])('counts %s and still reads the other events', (_name, bad) => {
     const result = parseICalFeed(feed(bad, event))
     expect(result.unreadable).toBe(1)
@@ -194,7 +193,8 @@ describe('parseICalFeed event length', () => {
     const content = feed(lines)
     return { unreadable: parseICalFeed(content).unreadable, nights: nights(content) }
   }
-  const unreadable = { unreadable: 1, nights: [] }
+  const nothing = { unreadable: 1, nights: [] }
+  const startNightOnly = { unreadable: 1, nights: ['2026-03-10'] }
   const blocks = (...days: string[]) => ({ unreadable: 0, nights: days })
 
   it.each([
@@ -203,8 +203,9 @@ describe('parseICalFeed event length', () => {
     ['a timed DTEND equal to DTSTART', 'DTSTART:20260310T100000Z', 'DTEND:20260310T100000Z'],
     ['a timed DTEND before DTSTART on the same day', 'DTSTART:20260310T100000', 'DTEND:20260310T090000'],
     ['an empty DTEND', 'DTSTART;VALUE=DATE:20260310', 'DTEND:'],
-  ])('cannot read %s', (_name, start, end) => {
-    expect(read(start, end)).toEqual(unreadable)
+    ['an invalid DTEND', 'DTSTART;VALUE=DATE:20260310', 'DTEND:soon'],
+  ])('blocks only the start night of %s and counts it', (_name, start, end) => {
+    expect(read(start, end)).toEqual(startNightOnly)
   })
 
   it.each([
@@ -222,11 +223,48 @@ describe('parseICalFeed event length', () => {
   })
 
   it.each(['', 'soon', 'P', 'PT', 'P1DT', 'P0D', '-P3D', 'P1W2D', 'P3H', 'P99999999999W'])(
-    'cannot read the DURATION "%s"',
+    'blocks only the start night for the DURATION "%s" and counts it',
     (duration) => {
-      expect(read('DTSTART;VALUE=DATE:20260310', `DURATION:${duration}`)).toEqual(unreadable)
+      expect(read('DTSTART;VALUE=DATE:20260310', `DURATION:${duration}`)).toEqual(startNightOnly)
     },
   )
+
+  const impossible = [
+    '20261301',
+    '20260340',
+    '20270230',
+    '20270699',
+    '20270001',
+    '20270300',
+    '20260310T250000Z',
+    '20260310T240000',
+    '20260310T106100',
+    '20260310T100061Z',
+    '20270230T100000Z',
+    '20270230T100000',
+  ]
+
+  it.each(impossible)('blocks nothing for the impossible DTSTART %s and counts it', (value) => {
+    expect(read(`DTSTART:${value}`, 'DTEND;VALUE=DATE:20270705')).toEqual(nothing)
+    expect(read(`DTSTART;TZID=Europe/Lisbon:${value}`, 'DURATION:P2D')).toEqual(nothing)
+  })
+
+  it.each(impossible)('never rolls the impossible DTEND %s over to another date', (value) => {
+    expect(read('DTSTART;VALUE=DATE:20260310', `DTEND:${value}`)).toEqual(startNightOnly)
+    expect(read('DTSTART;VALUE=DATE:20260310', `DTEND;TZID=Europe/Lisbon:${value}`)).toEqual(startNightOnly)
+  })
+
+  it('accepts a leap second without moving to the next day', () => {
+    expect(read('DTSTART:20260310T235960', 'DURATION:PT1S')).toEqual(blocks('2026-03-10'))
+    expect(read('DTSTART:20260310T100000Z', 'DTEND:20260311T235960Z')).toEqual(blocks('2026-03-10'))
+  })
+
+  it.each([
+    ['cancelled', 'STATUS:CANCELLED'],
+    ['own export', 'UID:booking-1@reservationgonzalo.pt'],
+  ])('still skips a %s event with an unusable end', (_name, line) => {
+    expect(read('DTSTART;VALUE=DATE:20260310', 'DTEND:soon', line)).toEqual(blocks())
+  })
 
   it('prefers DTEND, and ignores what an alarm inside the event says', () => {
     expect(read('DTSTART;VALUE=DATE:20260310', 'DTEND;VALUE=DATE:20260311', 'DURATION:P5D')).toEqual(blocks('2026-03-10'))

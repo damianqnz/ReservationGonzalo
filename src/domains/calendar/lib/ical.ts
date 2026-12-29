@@ -190,7 +190,8 @@ function invalidFeed(): SafeFetchError {
  * Handles folded lines, VALUE=DATE, UTC datetime, and local datetime variants.
  * Cancelled events and events this app exported are left out. Throws when the
  * body is not a complete calendar; events with unreadable dates are counted in
- * `unreadable`, so the caller knows the list may be missing reservations.
+ * `unreadable`, so the caller knows the list may be missing reservations. One
+ * with a readable start but an unreadable end is still listed for its start night.
  */
 export function parseICalFeed(icalContent: string): { events: ICalEvent[]; unreadable: number } {
   // 1. Unfold lines (RFC 5545: continuation lines start with SPACE or HT)
@@ -237,12 +238,10 @@ export function parseICalFeed(icalContent: string): { events: ICalEvent[]; unrea
 
       const start = parseICalTime(dtstart)
       const endDate = start && eventEndDay(start, dtend, duration)
-      if (!start || !endDate) {
-        unreadable++
-        continue
-      }
+      if (!endDate) unreadable++
+      if (!start) continue
 
-      events.push({ uid, summary, startDate: start.day, endDate })
+      events.push({ uid, summary, startDate: start.day, endDate: endDate ?? nextDay(start.day) })
       continue
     }
 
@@ -335,7 +334,11 @@ function parseICalTime(value: string): ICalTime | null {
   if (!match) return null
   const [, y, mo, d, h, mi, s, utc] = match
 
-  const at = Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h ?? 0), Number(mi ?? 0), Number(s ?? 0))
+  // A leap second (:60) is read as :59 so it stays on its own day
+  const wall = `${y}-${mo}-${d}T${h ?? '00'}:${mi ?? '00'}:${s === '60' ? '59' : (s ?? '00')}`
+  const at = Date.parse(`${wall}Z`)
+  // Date.parse rolls 30 February or 24:00 over to another date instead of failing
+  if (!new Date(at).toJSON()?.startsWith(wall)) return null
   return icalTime(at, !!utc, h !== undefined)
 }
 

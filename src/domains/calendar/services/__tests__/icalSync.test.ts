@@ -172,13 +172,14 @@ describe('a complete feed with one unreadable event', () => {
         'BEGIN:VCALENDAR',
         'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${ymd(5)}`, `DTEND;VALUE=DATE:${ymd(6)}`, 'END:VEVENT',
         'BEGIN:VEVENT', 'DTSTART:someday', 'END:VEVENT',
+        'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${ymd(8)}`, `DTEND;VALUE=DATE:${ymd(8)}`, 'END:VEVENT',
         'END:VCALENDAR',
       ].join('\r\n'),
     })
     const result = await sync('a', 'Airbnb')
 
-    expect(result).toMatchObject({ syncedDates: 1, unreadable: 1 })
-    expect(state()).toEqual({ 1: 'Sync: Airbnb', 2: 'Sync: Airbnb', 3: 'owner_use', 5: 'Sync: Airbnb' })
+    expect(result).toMatchObject({ syncedDates: 2, unreadable: 2 })
+    expect(state()).toEqual({ 1: 'Sync: Airbnb', 2: 'Sync: Airbnb', 3: 'owner_use', 5: 'Sync: Airbnb', 8: 'Sync: Airbnb' })
   })
 })
 
