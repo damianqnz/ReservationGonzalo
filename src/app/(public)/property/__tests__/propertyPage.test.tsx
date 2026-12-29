@@ -31,11 +31,15 @@ jest.mock('@/domains/property/components/PropertyDetailsClient', () => {
       offerableRoomIds?: string[]
       propertyOfferable?: boolean
       guests?: number
+      adults?: number
+      childCount?: number
     }) =>
       React.createElement('div', {
         'data-offerable': (props.offerableRoomIds ?? []).join(','),
         'data-property-offerable': String(props.propertyOfferable),
         'data-guests': String(props.guests ?? ''),
+        'data-adults': String(props.adults ?? ''),
+        'data-children': String(props.childCount ?? ''),
       }),
   }
 })
@@ -135,8 +139,32 @@ describe('PropertyPage — S3 offerable units', () => {
       new Date('2030-03-10'),
       new Date('2030-03-12'),
       3,
+      0,
     )
     expect(attr(html, 'data-offerable')).toBe('r2')
+    expect(attr(html, 'data-guests')).toBe('3')
+    expect(attr(html, 'data-adults')).toBe('3')
+    expect(attr(html, 'data-children')).toBe('0')
+  })
+
+  it('parses adults and children and applies children to the offerability rule (S5)', async () => {
+    const html = await renderPage({
+      checkIn: '2030-03-10',
+      checkOut: '2030-03-12',
+      adults: '2',
+      children: '1',
+    })
+
+    expect(mockUnits).toHaveBeenCalledWith(
+      db,
+      'p1',
+      new Date('2030-03-10'),
+      new Date('2030-03-12'),
+      3,
+      1,
+    )
+    expect(attr(html, 'data-adults')).toBe('2')
+    expect(attr(html, 'data-children')).toBe('1')
     expect(attr(html, 'data-guests')).toBe('3')
   })
 
@@ -146,7 +174,7 @@ describe('PropertyPage — S3 offerable units', () => {
 
     const html = await renderPage({ guests: '5' })
 
-    expect(mockUnits).toHaveBeenCalledWith(db, 'p1', null, null, 5)
+    expect(mockUnits).toHaveBeenCalledWith(db, 'p1', null, null, 5, 0)
     expect(attr(html, 'data-property-offerable')).toBe('false')
   })
 
@@ -167,6 +195,13 @@ describe('PropertyPage — S3 offerable units', () => {
     const html = await renderPage({ checkIn: '2030-03-10', checkOut: '2030-03-12', guests: '9' })
 
     expect(attr(html, 'data-offerable')).toBe('')
-    expect(mockUnits).toHaveBeenCalledWith(db, 'p1', new Date('2030-03-10'), new Date('2030-03-12'), 9)
+    expect(mockUnits).toHaveBeenCalledWith(
+      db,
+      'p1',
+      new Date('2030-03-10'),
+      new Date('2030-03-12'),
+      9,
+      0,
+    )
   })
 })

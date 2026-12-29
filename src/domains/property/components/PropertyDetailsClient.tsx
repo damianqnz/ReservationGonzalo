@@ -142,6 +142,8 @@ interface Props {
   checkIn?: string;
   checkOut?: string;
   guests?: number;
+  adults?: number;
+  childCount?: number;
   nights?: number;
   totalPrice?: number;
   offerableRoomIds: string[];
@@ -359,22 +361,28 @@ const OTHER_COUNTRY_CODES = [
 
 // ─── Guest modal schema ───────────────────────────────────────────────────────
 
-function buildGuestSchema(t: (key: string) => string) {
-  return z.object({
-    guestName: z.string().min(2, t("validation.nameMin")),
-    guestEmail: z.string().email(t("validation.emailInvalid")),
-    guestPhone: z.string().optional(),
-    guestCount: z.number().int().min(1, t("validation.guestCountMin")),
-    guestMessage: z.string().max(500, t("validation.messageMax")).optional(),
-    guestCountry: z.string().min(2, t("validation.countryRequired")),
-    acceptedTerms: z.boolean().refine((v) => v === true, {
-      message: t("validation.termsRequired"),
-    }),
-    acceptedPrivacy: z.boolean().refine((v) => v === true, {
-      message: t("validation.privacyRequired"),
-    }),
-    acceptedMarketing: z.boolean().optional(),
-  });
+function buildGuestSchema(t: (key: string, values?: Record<string, string | number>) => string, maxGuests: number) {
+  return z
+    .object({
+      guestName: z.string().min(2, t("validation.nameMin")),
+      guestEmail: z.string().email(t("validation.emailInvalid")),
+      guestPhone: z.string().optional(),
+      adults: z.number().int().min(1, t("validation.adultsMin")),
+      children: z.number().int().min(0, t("validation.childrenMin")),
+      guestMessage: z.string().max(500, t("validation.messageMax")).optional(),
+      guestCountry: z.string().min(2, t("validation.countryRequired")),
+      acceptedTerms: z.boolean().refine((v) => v === true, {
+        message: t("validation.termsRequired"),
+      }),
+      acceptedPrivacy: z.boolean().refine((v) => v === true, {
+        message: t("validation.privacyRequired"),
+      }),
+      acceptedMarketing: z.boolean().optional(),
+    })
+    .refine((values) => values.adults + values.children <= maxGuests, {
+      path: ["adults"],
+      message: t("validation.guestCountMax", { count: maxGuests }),
+    });
 }
 type GuestFormValues = z.infer<ReturnType<typeof buildGuestSchema>>;
 
@@ -425,8 +433,10 @@ const SOURCE_CLASSES: Record<string, string> = {
 interface DateRangePickerCardProps {
   localCheckIn: Date | null;
   localCheckOut: Date | null;
-  localGuests: number;
-  onGuestsChange: (guests: number) => void;
+  localAdults: number;
+  localChildren: number;
+  onAdultsChange: (adults: number) => void;
+  onChildrenChange: (children: number) => void;
   onSelect: (range: DateRange | undefined) => void;
   onConfirm: () => void;
   onClear: () => void;
@@ -435,8 +445,10 @@ interface DateRangePickerCardProps {
 function DateRangePickerCard({
   localCheckIn,
   localCheckOut,
-  localGuests,
-  onGuestsChange,
+  localAdults,
+  localChildren,
+  onAdultsChange,
+  onChildrenChange,
   onSelect,
   onConfirm,
   onClear,
@@ -486,22 +498,42 @@ function DateRangePickerCard({
       >
         {statusText}
       </p>
-      <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3">
-        <label htmlFor="property-guests" className="text-[14px] font-medium text-text-main">
-          {t("guests")}
-        </label>
-        <input
-          id="property-guests"
-          type="number"
-          min={1}
-          max={50}
-          value={localGuests}
-          onChange={(e) => {
-            const next = parseInt(e.target.value, 10);
-            onGuestsChange(!isNaN(next) && next >= 1 ? next : 1);
-          }}
-          className="w-20 h-10 rounded-lg border border-line bg-background px-3 text-center text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
-        />
+      <div className="space-y-3 rounded-xl border border-line bg-surface px-4 py-3">
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor="property-adults" className="text-[14px] font-medium text-text-main">
+            {t("adults")}
+          </label>
+          <input
+            id="property-adults"
+            type="number"
+            min={1}
+            max={50}
+            value={localAdults}
+            onChange={(e) => {
+              const next = parseInt(e.target.value, 10);
+              onAdultsChange(!isNaN(next) && next >= 1 ? next : 1);
+            }}
+            className="w-20 h-10 rounded-lg border border-line bg-background px-3 text-center text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor="property-children" className="flex flex-col text-[14px] font-medium text-text-main">
+            {t("children")}
+            <span className="text-[11px] font-normal text-text-muted">{t("childrenAge")}</span>
+          </label>
+          <input
+            id="property-children"
+            type="number"
+            min={0}
+            max={50}
+            value={localChildren}
+            onChange={(e) => {
+              const next = parseInt(e.target.value, 10);
+              onChildrenChange(!isNaN(next) && next >= 0 ? next : 0);
+            }}
+            className="w-20 h-10 rounded-lg border border-line bg-background px-3 text-center text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+        </div>
       </div>
       <div className="flex gap-3">
         <button
@@ -529,8 +561,10 @@ function DateRangePickerCard({
 function DatePickerPanel({
   localCheckIn,
   localCheckOut,
-  localGuests,
-  onGuestsChange,
+  localAdults,
+  localChildren,
+  onAdultsChange,
+  onChildrenChange,
   onSelect,
   onConfirm,
   onClear,
@@ -538,8 +572,10 @@ function DatePickerPanel({
 }: {
   localCheckIn: Date | null;
   localCheckOut: Date | null;
-  localGuests: number;
-  onGuestsChange: (guests: number) => void;
+  localAdults: number;
+  localChildren: number;
+  onAdultsChange: (adults: number) => void;
+  onChildrenChange: (children: number) => void;
   onSelect: (range: DateRange | undefined) => void;
   onConfirm: () => void;
   onClear: () => void;
@@ -570,8 +606,10 @@ function DatePickerPanel({
           <DateRangePickerCard
             localCheckIn={localCheckIn}
             localCheckOut={localCheckOut}
-            localGuests={localGuests}
-            onGuestsChange={onGuestsChange}
+            localAdults={localAdults}
+            localChildren={localChildren}
+            onAdultsChange={onAdultsChange}
+            onChildrenChange={onChildrenChange}
             onSelect={onSelect}
             onConfirm={onConfirm}
             onClear={onClear}
@@ -588,7 +626,8 @@ function GuestModal({
   property,
   checkIn,
   checkOut,
-  defaultGuests,
+  defaultAdults,
+  defaultChildren,
   maxGuests,
   selectedRoomId,
   selectedRoomName,
@@ -597,7 +636,8 @@ function GuestModal({
   property: PropertyData;
   checkIn: string;
   checkOut: string;
-  defaultGuests: number;
+  defaultAdults: number;
+  defaultChildren: number;
   maxGuests: number;
   selectedRoomId?: string;
   selectedRoomName?: string;
@@ -606,7 +646,7 @@ function GuestModal({
   const router = useRouter();
   const t = useTranslations("Property.guestForm");
   const [apiError, setApiError] = useState<string | null>(null);
-  const guestSchema = buildGuestSchema(t);
+  const guestSchema = buildGuestSchema(t, maxGuests);
 
   const {
     register,
@@ -615,7 +655,8 @@ function GuestModal({
   } = useForm<GuestFormValues>({
     resolver: zodResolver(guestSchema),
     defaultValues: {
-      guestCount: defaultGuests,
+      adults: defaultAdults,
+      children: defaultChildren,
       guestCountry: "PT",
       acceptedTerms: false,
       acceptedPrivacy: false,
@@ -636,7 +677,9 @@ function GuestModal({
           guestName: values.guestName,
           guestEmail: values.guestEmail,
           guestPhone: values.guestPhone || undefined,
-          guestCount: values.guestCount,
+          guestCount: values.adults + values.children,
+          adults: values.adults,
+          children: values.children,
           guestMessage: values.guestMessage || undefined,
           roomId: selectedRoomId,
           guestCountry: values.guestCountry,
@@ -734,24 +777,42 @@ function GuestModal({
             />
           </div>
 
-          {/* Guest count */}
-          <div>
-            <label className="block text-[13px] font-semibold text-text-main mb-1">
-              {t("guestCount")} <span className="text-primary">*</span>
-            </label>
-            <input
-              {...register("guestCount", { valueAsNumber: true })}
-              type="number"
-              min={1}
-              max={maxGuests}
-              className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
-            />
-            <p className="text-[11px] text-text-muted mt-1">
+          {/* Guest count: adults + children (<= 12) */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[13px] font-semibold text-text-main mb-1">
+                {t("adults")} <span className="text-primary">*</span>
+              </label>
+              <input
+                {...register("adults", { valueAsNumber: true })}
+                type="number"
+                min={1}
+                max={maxGuests}
+                className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              />
+              {errors.adults && (
+                <p className="text-[12px] text-red-400 mt-1">{errors.adults.message}</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-text-main mb-1">
+                {t("children")}
+              </label>
+              <input
+                {...register("children", { valueAsNumber: true })}
+                type="number"
+                min={0}
+                max={maxGuests}
+                className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
+              />
+              <p className="text-[11px] text-text-muted mt-1">{t("childrenAge")}</p>
+              {errors.children && (
+                <p className="text-[12px] text-red-400 mt-1">{errors.children.message}</p>
+              )}
+            </div>
+            <p className="col-span-2 text-[11px] text-text-muted">
               {t("maxGuests", { count: maxGuests })}
             </p>
-            {errors.guestCount && (
-              <p className="text-[12px] text-red-400 mt-1">{errors.guestCount.message}</p>
-            )}
           </div>
 
           {/* Message */}
@@ -1058,6 +1119,8 @@ export default function PropertyDetailsClient({
   checkIn,
   checkOut,
   guests,
+  adults,
+  childCount,
   nights,
   totalPrice: initialTotalPrice,
   offerableRoomIds,
@@ -1083,7 +1146,10 @@ export default function PropertyDetailsClient({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [localCheckIn, setLocalCheckIn] = useState<Date | null>(null);
   const [localCheckOut, setLocalCheckOut] = useState<Date | null>(null);
-  const [localGuests, setLocalGuests] = useState(guests ?? 1);
+  const defaultAdults = adults ?? guests ?? 1;
+  const defaultChildren = childCount ?? 0;
+  const [localAdults, setLocalAdults] = useState(defaultAdults);
+  const [localChildren, setLocalChildren] = useState(defaultChildren);
   const [showAllServices, setShowAllServices] = useState(false);
   const [hostDescExpanded, setHostDescExpanded] = useState(false);
   const [reviewsExpanded, setReviewsExpanded] = useState(false);
@@ -1110,7 +1176,8 @@ export default function PropertyDetailsClient({
   }
 
   function openDatePicker() {
-    setLocalGuests(guests ?? 1);
+    setLocalAdults(adults ?? guests ?? 1);
+    setLocalChildren(childCount ?? 0);
     const hasValidDates = !!(checkIn && checkOut && nights);
     setLocalCheckIn(hasValidDates ? parseDateParamLocal(checkIn) : null);
     setLocalCheckOut(hasValidDates ? parseDateParamLocal(checkOut) : null);
@@ -1121,8 +1188,10 @@ export default function PropertyDetailsClient({
     if (!localCheckIn || !localCheckOut) return;
     const ci = localDateStr(localCheckIn);
     const co = localDateStr(localCheckOut);
+    const nextAdults = Math.max(1, localAdults);
+    const nextChildren = Math.max(0, localChildren);
     router.push(
-      `/property/${property.slug}?checkIn=${ci}&checkOut=${co}&guests=${Math.max(1, localGuests)}`,
+      `/property/${property.slug}?checkIn=${ci}&checkOut=${co}&adults=${nextAdults}&children=${nextChildren}`,
     );
     setShowDatePicker(false);
   }
@@ -2161,7 +2230,8 @@ export default function PropertyDetailsClient({
           property={property}
           checkIn={checkIn}
           checkOut={checkOut}
-          defaultGuests={guests ?? 1}
+          defaultAdults={defaultAdults}
+          defaultChildren={defaultChildren}
           maxGuests={selectedRoom?.maxGuests ?? property.maxGuests}
           selectedRoomId={selectedRoom?.id}
           selectedRoomName={selectedRoom?.name}
@@ -2174,8 +2244,10 @@ export default function PropertyDetailsClient({
         <DatePickerPanel
           localCheckIn={localCheckIn}
           localCheckOut={localCheckOut}
-          localGuests={localGuests}
-          onGuestsChange={setLocalGuests}
+          localAdults={localAdults}
+          localChildren={localChildren}
+          onAdultsChange={setLocalAdults}
+          onChildrenChange={setLocalChildren}
           onSelect={handleRangeSelect}
           onConfirm={handleConfirmDates}
           onClear={handleClearDates}

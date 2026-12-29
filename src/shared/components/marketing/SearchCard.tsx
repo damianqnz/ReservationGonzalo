@@ -48,6 +48,21 @@ function nightsBetween(a: Date, b: Date): number {
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+/** Search API query params carrying the dates and the adult/children breakdown. */
+export function buildSearchRequestParams(
+  checkIn: Date,
+  checkOut: Date,
+  adults: number,
+  children: number,
+): URLSearchParams {
+  return new URLSearchParams({
+    checkIn: checkIn.toISOString(),
+    checkOut: checkOut.toISOString(),
+    adults: String(adults),
+    children: String(children),
+  });
+}
+
 const FIELD_CLASS =
   "flex w-full items-center gap-4 rounded-2xl border border-line bg-wash px-5 py-4 text-left transition-colors duration-300 hover:bg-wash-strong";
 
@@ -166,11 +181,12 @@ export default function SearchCard() {
 
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        checkIn: dateRange!.from!.toISOString(),
-        checkOut: dateRange!.to!.toISOString(),
-        guests: String(totalGuests),
-      });
+      const params = buildSearchRequestParams(
+        dateRange!.from!,
+        dateRange!.to!,
+        adults,
+        children,
+      );
       const res = await fetch(`/api/properties/search?${params.toString()}`);
       const data = await res.json();
       setResults(data?.data?.properties ?? []);
@@ -398,6 +414,8 @@ export default function SearchCard() {
           checkIn={dateRange?.from}
           checkOut={dateRange?.to}
           guests={totalGuests}
+          adults={adults}
+          childCount={children}
           nights={nights}
           onClose={() => setResults(null)}
           onChangeDates={() => {

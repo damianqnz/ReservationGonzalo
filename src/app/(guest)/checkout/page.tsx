@@ -9,6 +9,7 @@ import { loadStripe } from '@stripe/stripe-js'
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveLocale, type Locale } from '@/i18n/config'
+import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import { confirmationUrl } from './confirmationUrl'
 
 // ─── Stripe (singleton outside component to avoid re-instantiation) ───────────
@@ -23,6 +24,8 @@ interface Booking {
   guestEmail: string
   guestPhone: string | null
   guestCount: number
+  adults: number | null
+  children: number
   checkIn: string
   checkOut: string
   nights: number
@@ -93,6 +96,21 @@ function formatCountdown(ms: number): string {
   const m = Math.floor(total / 60)
   const s = total % 60
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+/** Property detail URL params carrying the stay dates and the guest breakdown. */
+function propertySearchParams(b: Booking): URLSearchParams {
+  const guests = resolveGuestBreakdown({
+    adults: b.adults,
+    children: b.children,
+    guestCount: b.guestCount,
+  })
+  const p = new URLSearchParams()
+  p.set('checkIn', b.checkIn.split('T')[0])
+  p.set('checkOut', b.checkOut.split('T')[0])
+  p.set('adults', String(guests.adults))
+  p.set('children', String(guests.children))
+  return p
 }
 
 /** POST /api/checkout answers: a PaymentIntent to pay, or a booking confirmed because nothing is owed. */
@@ -635,6 +653,11 @@ function SummaryPanel({
   const t = useTranslations('Guest.checkout')
   const locale = resolveLocale(useLocale())
   const { property } = booking
+  const guests = resolveGuestBreakdown({
+    adults: booking.adults,
+    children: booking.children,
+    guestCount: booking.guestCount,
+  })
   const coverImage = property?.images[0] ?? null
   const cancellationKey = property ? CANCELLATION_KEYS[property.cancellationPolicy] : undefined
   const cancellationLabel = property
@@ -701,7 +724,9 @@ function SummaryPanel({
           <div className="flex justify-between text-[14px]">
             <span className="text-text-muted">{t('summaryGuests')}</span>
             <span className="font-medium">
-              {t('personCount', { count: booking.guestCount })}
+              {booking.children > 0
+                ? t('guestsBreakdown', { adults: guests.adults, children: guests.children })
+                : t('personCount', { count: booking.guestCount })}
             </span>
           </div>
         </div>
@@ -868,10 +893,7 @@ function CheckoutInner() {
         // Already expired before loading
         if (b.expiresAt && new Date(b.expiresAt).getTime() <= Date.now()) {
           if (b.property?.slug) {
-            const p = new URLSearchParams()
-            p.set('checkIn', b.checkIn.split('T')[0])
-            p.set('checkOut', b.checkOut.split('T')[0])
-            p.set('guests', String(b.guestCount))
+            const p = propertySearchParams(b)
             router.replace(`/property/${b.property.slug}?${p.toString()}`)
           } else {
             setBookingError(t('expiredSearch'))
@@ -1028,10 +1050,7 @@ function CheckoutInner() {
                   expiresAt={booking.expiresAt}
                   redirectUrl={(() => {
                     const slug = booking.property?.slug ?? ''
-                    const p = new URLSearchParams()
-                    p.set('checkIn', booking.checkIn.split('T')[0])
-                    p.set('checkOut', booking.checkOut.split('T')[0])
-                    p.set('guests', String(booking.guestCount))
+                    const p = propertySearchParams(booking)
                     return `/property/${slug}?${p.toString()}`
                   })()}
                   onExpire={() => setExpired(true)}
@@ -1071,7 +1090,16 @@ function CheckoutInner() {
                       {t('labelGuests')}
                     </p>
                     <p className="text-[15px] font-medium text-text-main">
-                      {t('personCount', { count: booking.guestCount })}
+                      {booking.children > 0
+                        ? t('guestsBreakdown', {
+                            adults: resolveGuestBreakdown({
+                              adults: booking.adults,
+                              children: booking.children,
+                              guestCount: booking.guestCount,
+                            }).adults,
+                            children: booking.children,
+                          })
+                        : t('personCount', { count: booking.guestCount })}
                     </p>
                   </div>
                 </div>

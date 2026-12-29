@@ -210,6 +210,18 @@ describe('searchProperties — S1 offerable units', () => {
     expect(result.data?.properties[0].pricePerNight).toBe(0)
   })
 
+  it('excludes childrenAllowed=false properties from searches with children (S5), keeping them for adults only', async () => {
+    seed({
+      properties: [
+        property('p-no-kids', { childrenAllowed: false, maxGuests: 6 }),
+        property('p-kids-ok', { childrenAllowed: true, maxGuests: 6 }),
+      ],
+    })
+
+    expect(await ids({ guests: 3, children: 1 })).toEqual(['p-kids-ok'])
+    expect(await ids({ guests: 3 })).toEqual(['p-no-kids', 'p-kids-ok'])
+  })
+
   it('accepts adjacent checkout dates (half-open)', async () => {
     seed({
       properties: [property('p1')],

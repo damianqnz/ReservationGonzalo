@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { getOfferableUnits } from '@/domains/booking/services/availabilityService'
+import { parseGuestParams } from '@/domains/booking/lib/guestBreakdown'
 import { nightsBetween } from '@/shared/utils/date'
 import { resolveImageUrl, getImageUrl } from '@/shared/lib/cloudinary'
 import { getCategoryLabel } from '@/shared/utils/imageCategories'
@@ -12,7 +13,13 @@ import { resolveLocale } from '@/i18n/config'
 
 interface Props {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ checkIn?: string; checkOut?: string; guests?: string }>
+  searchParams: Promise<{
+    checkIn?: string
+    checkOut?: string
+    guests?: string
+    adults?: string
+    children?: string
+  }>
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -36,7 +43,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  */
 export default async function PropertyPage({ params, searchParams }: Props) {
   const { slug } = await params
-  const { checkIn: checkInStr, checkOut: checkOutStr, guests: guestsStr } = await searchParams
+  const {
+    checkIn: checkInStr,
+    checkOut: checkOutStr,
+    guests: guestsStr,
+    adults: adultsStr,
+    children: childrenStr,
+  } = await searchParams
 
   const property = await db.property.findUnique({
     where: { slug, status: PropertyStatus.ACTIVE },
@@ -129,9 +142,14 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   // ─── Parse search params ────────────────────────────────────────────────────
   let checkIn: Date | undefined
   let checkOut: Date | undefined
-  let guests: number | undefined
   let nights: number | undefined
   let totalPrice: number | undefined
+
+  // S5: adults/children params win; legacy URLs with only `guests` are all adults.
+  const group = parseGuestParams({ guests: guestsStr, adults: adultsStr, children: childrenStr })
+  const guests = group?.total
+  const adults = group?.adults
+  const children = group?.children ?? 0
 
   if (checkInStr) {
     const d = new Date(checkInStr)
@@ -140,10 +158,6 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   if (checkOutStr) {
     const d = new Date(checkOutStr)
     if (!isNaN(d.getTime())) checkOut = d
-  }
-  if (guestsStr) {
-    const n = parseInt(guestsStr, 10)
-    if (!isNaN(n) && n >= 1) guests = n
   }
 
   const validRange = !!(checkIn && checkOut && checkOut > checkIn)
@@ -166,6 +180,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
     validRange ? checkIn : null,
     validRange ? checkOut : null,
     guests ?? null,
+    children,
   )
   const offerableUnitIds = new Set(
     offerableUnits
@@ -257,6 +272,8 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         checkIn={checkIn?.toISOString()}
         checkOut={checkOut?.toISOString()}
         guests={guests}
+        adults={adults}
+        childCount={group ? children : undefined}
         nights={nights}
         totalPrice={totalPrice}
         offerableRoomIds={offerableRoomIds}

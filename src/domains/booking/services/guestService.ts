@@ -11,6 +11,8 @@ const guestBookingSelect = {
   guestName: true,
   guestEmail: true,
   guestCount: true,
+  adults: true,
+  children: true,
   checkIn: true,
   checkOut: true,
   nights: true,
@@ -269,6 +271,8 @@ export interface CheckoutBooking {
   guestEmail: string
   guestPhone: string | null
   guestCount: number
+  adults: number | null
+  children: number
   checkIn: Date
   checkOut: Date
   nights: number
@@ -298,6 +302,8 @@ const checkoutBookingSelect = {
   guestEmail: true,
   guestPhone: true,
   guestCount: true,
+  adults: true,
+  children: true,
   checkIn: true,
   checkOut: true,
   nights: true,
@@ -343,6 +349,8 @@ export async function findCheckoutBooking(
     guestEmail: maskEmail(booking.guestEmail),
     guestPhone: booking.guestPhone ? maskPhone(booking.guestPhone) : null,
     guestCount: booking.guestCount,
+    adults: booking.adults ?? null,
+    children: booking.children ?? 0,
     checkIn: booking.checkIn,
     checkOut: booking.checkOut,
     nights: booking.nights,

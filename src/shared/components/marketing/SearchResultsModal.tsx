@@ -77,7 +77,10 @@ interface SearchResultsModalProps {
   properties: SearchProperty[];
   checkIn?: Date;
   checkOut?: Date;
+  /** Total guests (adults + children). */
   guests?: number;
+  adults?: number;
+  childCount?: number;
   nights?: number;
   onClose: () => void;
   onChangeDates: () => void;
@@ -99,12 +102,16 @@ function PropertyCard({
   checkIn,
   checkOut,
   guests,
+  adults,
+  childCount,
   nights,
 }: {
   property: SearchProperty;
   checkIn?: Date;
   checkOut?: Date;
   guests?: number;
+  adults?: number;
+  childCount?: number;
   nights?: number;
 }) {
   const t = useTranslations("Home.results");
@@ -118,7 +125,12 @@ function PropertyCard({
     const p = new URLSearchParams();
     if (checkIn) p.set("checkIn", formatDateParam(checkIn));
     if (checkOut) p.set("checkOut", formatDateParam(checkOut));
-    if (guests) p.set("guests", String(guests));
+    if (adults !== undefined) {
+      p.set("adults", String(adults));
+      p.set("children", String(childCount ?? 0));
+    } else if (guests) {
+      p.set("guests", String(guests));
+    }
     const qs = p.toString();
     return qs ? `${base}?${qs}` : base;
   })();
@@ -248,6 +260,8 @@ export default function SearchResultsModal({
   checkIn,
   checkOut,
   guests,
+  adults,
+  childCount,
   nights,
   onClose,
   onChangeDates,
@@ -370,6 +384,8 @@ export default function SearchResultsModal({
                 checkIn={checkIn}
                 checkOut={checkOut}
                 guests={guests}
+                adults={adults}
+                childCount={childCount}
                 nights={nights}
               />
             ))

@@ -135,6 +135,8 @@ export interface SearchFilters {
   checkIn?: Date
   checkOut?: Date
   guests?: number
+  /** Children (<= 12) travelling; excludes properties where childrenAllowed is false. */
+  children?: number
 }
 
 export type CreatePricingData =
@@ -489,7 +491,7 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
 
 /** Returns ACTIVE properties matching date availability and guest count. */
 export async function searchProperties(filters: SearchFilters) {
-  const { checkIn, checkOut, guests } = filters
+  const { checkIn, checkOut, guests, children = 0 } = filters
   try {
     const properties = await db.property.findMany({
       where: {
@@ -527,7 +529,14 @@ export async function searchProperties(filters: SearchFilters) {
     // (own maxGuests, property min/max nights and free dates), using the single rule.
     const results = await Promise.all(
       properties.map(async (p) => {
-        const units = await getOfferableUnits(db, p.id, checkIn ?? null, checkOut ?? null, guests ?? null)
+        const units = await getOfferableUnits(
+          db,
+          p.id,
+          checkIn ?? null,
+          checkOut ?? null,
+          guests ?? null,
+          children,
+        )
         return units.length > 0 ? { property: p, units } : null
       }),
     )

@@ -71,6 +71,18 @@ describe('GET /api/checkout/booking/[id]', () => {
     for (const leaked of ['secret note', 'pi_123', 'RG-AAAAAA', 'o1', 'Rua 1']) expect(body).not.toContain(leaked)
   })
 
+  it('returns the adults/children breakdown for the checkout summary (S5)', async () => {
+    mockFind.mockResolvedValueOnce(row({ guestCount: 3, adults: 2, children: 1 }))
+    const { data } = await (await get()).json()
+    expect(data.adults).toBe(2)
+    expect(data.children).toBe(1)
+
+    mockFind.mockResolvedValueOnce(row({ adults: null, children: 0 }))
+    const legacy = await (await get()).json()
+    expect(legacy.data.adults).toBeNull()
+    expect(legacy.data.children).toBe(0)
+  })
+
   it('masks the guest name to first name + initial (L12 R1-001)', async () => {
     mockFind.mockResolvedValueOnce(row({ guestName: 'Ana Maria Silva' }))
     const { data } = await (await get()).json()

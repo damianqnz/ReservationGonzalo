@@ -212,6 +212,51 @@ describe('POST /api/reservations (S16 rate limit, F4 maintenance)', () => {
     expect(res.status).toBe(400)
     expect(mockCreate).not.toHaveBeenCalled()
   })
+
+  it('forwards adults and children, with guestCount as their total (S5)', async () => {
+    mockCreate.mockResolvedValue({ id: 'new' })
+    const res = await create(
+      req('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify({ ...validBody, adults: 2, children: 1, guestCount: 3 }),
+      }),
+    )
+    expect(res.status).toBe(201)
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ adults: 2, children: 1, guestCount: 3 }),
+    )
+  })
+
+  it('rejects a guestCount that is not adults + children with 400 and creates nothing', async () => {
+    const res = await create(
+      req('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify({ ...validBody, adults: 2, children: 1, guestCount: 2 }),
+      }),
+    )
+    expect(res.status).toBe(400)
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('answers a clean 400 when the property does not accept children (never a 500)', async () => {
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error('This property does not accept children'), {
+        code: 'CHILDREN_NOT_ALLOWED',
+        status: 400,
+      }),
+    )
+    const res = await create(
+      req('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify({ ...validBody, adults: 1, children: 1, guestCount: 2 }),
+      }),
+    )
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'This property does not accept children',
+    })
+  })
 })
 
 describe('reservations route failures are reported through logError (L11)', () => {

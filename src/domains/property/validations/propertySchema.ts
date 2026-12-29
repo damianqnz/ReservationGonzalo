@@ -135,11 +135,44 @@ export const updatePropertySchema = z
 
 // ─── Property search ──────────────────────────────────────────────────────────
 
-export const searchPropertySchema = z.object({
-  checkIn: z.coerce.date().optional(),
-  checkOut: z.coerce.date().optional(),
-  guests: z.coerce.number().int().min(1).max(50).optional(),
-})
+const MAX_SEARCH_GUESTS = 50
+
+export const searchPropertySchema = z
+  .object({
+    checkIn: z.coerce.date().optional(),
+    checkOut: z.coerce.date().optional(),
+    guests: z.coerce.number().int().min(1).max(MAX_SEARCH_GUESTS).optional(),
+    adults: z.coerce.number().int().min(1).max(MAX_SEARCH_GUESTS).optional(),
+    children: z.coerce.number().int().min(0).max(MAX_SEARCH_GUESTS).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const children = data.children ?? 0
+    if (data.adults === undefined) {
+      if (children > 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['adults'],
+          message: 'adults is required when children is provided',
+        })
+      }
+      return
+    }
+    const total = data.adults + children
+    if (total > MAX_SEARCH_GUESTS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['children'],
+        message: `Total guests cannot exceed ${MAX_SEARCH_GUESTS}`,
+      })
+    }
+    if (data.guests !== undefined && data.guests !== total) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['guests'],
+        message: 'guests must equal adults + children',
+      })
+    }
+  })
 
 // ─── Property images ──────────────────────────────────────────────────────────
 

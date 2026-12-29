@@ -228,7 +228,10 @@
       "clear": "Limpiar",
       "confirm": "Confirmar fechas →",
       "panelTitle": "Selecciona las fechas de tu estancia",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "adults": "Adultos",
+      "children": "Niños",
+      "childrenAge": "Hasta 12 años"
     },
     "guestForm": {
       "title": "Datos de la reserva",
@@ -261,7 +264,10 @@
         "messageMax": "Máximo 500 caracteres",
         "countryRequired": "El país de residencia es obligatorio",
         "termsRequired": "Debes aceptar los Términos y Condiciones",
-        "privacyRequired": "Debes aceptar la Política de Privacidad"
+        "privacyRequired": "Debes aceptar la Política de Privacidad",
+        "adultsMin": "Mínimo 1 adulto",
+        "childrenMin": "Mínimo 0 niños",
+        "guestCountMax": "Máximo {count, plural, =1 {# huésped} other {# huéspedes}}"
       },
       "countries": {
         "PT": "Portugal",
@@ -321,7 +327,10 @@
         "UY": "Uruguay",
         "VE": "Venezuela",
         "ZA": "Sudáfrica"
-      }
+      },
+      "adults": "Adultos",
+      "children": "Niños",
+      "childrenAge": "Hasta 12 años"
     },
     "shareModal": {
       "copiedToast": "¡Enlace copiado!",
@@ -1130,7 +1139,8 @@
       "errorCouponConflict": "Este cupón no se puede aplicar a esta reserva (ya aplicado o ya no disponible).",
       "confirmFree": "Confirmar reserva — gratis",
       "freeBookingNotice": "Esta reserva no tiene nada que pagar. Acepta los términos para confirmarla.",
-      "termsRequiredError": "Debes aceptar los términos y condiciones para confirmar esta reserva."
+      "termsRequiredError": "Debes aceptar los términos y condiciones para confirmar esta reserva.",
+      "guestsBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}"
     },
     "portal": {
       "statusConfirmed": "Confirmada",
@@ -1890,7 +1900,9 @@
           "juniorSuite": "Suite",
           "family": "Habitación familiar",
           "studio": "Estudio"
-        }
+        },
+        "adults": "Adultos",
+        "children": "Niños"
       },
       "checkIn": {
         "title": "Check-in — {name}",
@@ -1965,7 +1977,8 @@
           "studio": "Estudio",
           "room": "Habitación"
         },
-        "updateError": "No se pudo actualizar la reserva."
+        "updateError": "No se pudo actualizar la reserva.",
+        "paxBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}"
       },
       "addModal": {
         "title": "Nueva reserva manual",
@@ -2013,7 +2026,9 @@
           "createdDesc": "La reserva de {name} se ha registrado correctamente",
           "createErrorTitle": "Error al crear la reserva",
           "tryAgain": "Inténtelo de nuevo"
-        }
+        },
+        "adults": "Adultos",
+        "children": "Niños"
       }
     },
     "calendar": {
@@ -2694,7 +2709,8 @@
       "checkInDate": "Fecha de check-in",
       "checkOutDate": "Fecha de check-out",
       "checkInTime": "Hora de check-in",
-      "checkOutTime": "Hora de check-out"
+      "checkOutTime": "Hora de check-out",
+      "guests": "Huéspedes"
     },
     "common": {
       "footerDefault": "Gracias por su reserva",
@@ -2703,7 +2719,9 @@
       "footerThanks": "Gracias por haberse alojado con nosotros",
       "nightsCount": "{count, plural, one {# noche} other {# noches}}",
       "atTime": "a las {time}",
-      "guestFallbackProperty": "su reserva"
+      "guestFallbackProperty": "su reserva",
+      "guestsBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}",
+      "guestsCount": "{count, plural, =1 {# huésped} other {# huéspedes}}"
     },
     "bookingConfirmation": {
       "subject": "Reserva Confirmada - {code}",

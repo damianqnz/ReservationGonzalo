@@ -6,6 +6,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { ACTIVE_BOOKING_STATUSES, evaluateBookingOption } from '@/domains/booking/services/availabilityService'
 import type { BookingAvailabilityDecision } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
+import { guestCountMatchesBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'
 
 export type { CreateReservationInput, CreateManualBookingInput }
@@ -36,6 +37,8 @@ const BOOKING_SELECT = {
   guestName: true,
   guestEmail: true,
   guestCount: true,
+  adults: true,
+  children: true,
   totalPrice: true,
   currency: true,
   status: true,
@@ -92,6 +95,12 @@ function throwGuestAvailabilityError(decision: BookingAvailabilityDecision): nev
       throw new ReservationRuleError('ROOM_NOT_FOUND', 'Room not found in this property', 404)
     case 'room_inactive':
       throw new ReservationRuleError('ROOM_NOT_AVAILABLE', 'Room is not available for booking', 409)
+    case 'children_not_allowed':
+      throw new ReservationRuleError(
+        'CHILDREN_NOT_ALLOWED',
+        'This property does not accept children',
+        400,
+      )
     case 'invalid_range':
       throw new ReservationRuleError('INVALID_RANGE', 'Check-out must be after check-in', 400)
     case 'capacity':
@@ -134,6 +143,12 @@ function throwManualAvailabilityError(decision: BookingAvailabilityDecision): ne
       throw new ReservationRuleError('ROOM_NOT_FOUND', 'Quarto não encontrado nesta propriedade.', 404)
     case 'room_inactive':
       throw new ReservationRuleError('ROOM_NOT_AVAILABLE', 'O quarto não está disponível para reserva.', 409)
+    case 'children_not_allowed':
+      throw new ReservationRuleError(
+        'CHILDREN_NOT_ALLOWED',
+        'Esta propriedade não aceita crianças.',
+        400,
+      )
     case 'invalid_range':
       throw new ReservationRuleError('INVALID_RANGE', 'A data de check-out deve ser posterior à de check-in.', 400)
     case 'capacity':
@@ -194,6 +209,19 @@ async function lockPropertyForBooking(tx: Prisma.TransactionClient, propertyId: 
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${propertyId}))`
 }
 
+/**
+ * Enforces the S5 invariant: guestCount stays the total (adults + children).
+ * Legacy payloads without adults/children are read as all adults and pass.
+ */
+function assertGuestBreakdown(
+  input: { guestCount: number; adults?: number; children?: number },
+  message: string,
+) {
+  if (!guestCountMatchesBreakdown(input)) {
+    throw new ReservationRuleError('INVALID_GUEST_BREAKDOWN', message, 400)
+  }
+}
+
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
@@ -210,13 +238,16 @@ export async function createReservation(input: CreateReservationInput) {
     throw new ReservationRuleError('INVALID_RANGE', 'Check-out must be after check-in', 400)
   }
 
-  // Single availability rule (S1/S2/S4) — fast path before pricing.
+  assertGuestBreakdown(input, 'guestCount must equal adults + children')
+
+  // Single availability rule (S1/S2/S4/S5) — fast path before pricing.
   const decision = await evaluateBookingOption(db, {
     propertyId: input.propertyId,
     roomId: input.roomId,
     checkIn,
     checkOut,
     guestCount: input.guestCount,
+    children: input.children ?? 0,
   })
   if (!decision.available) throwGuestAvailabilityError(decision)
 
@@ -256,6 +287,7 @@ export async function createReservation(input: CreateReservationInput) {
       checkIn,
       checkOut,
       guestCount: input.guestCount,
+      children: input.children ?? 0,
     })
     if (!lockedDecision.available) throwGuestAvailabilityError(lockedDecision)
 
@@ -270,6 +302,8 @@ export async function createReservation(input: CreateReservationInput) {
         guestEmail: input.guestEmail,
         guestPhone: input.guestPhone,
         guestCount: input.guestCount,
+        adults: input.adults ?? null,
+        children: input.children ?? 0,
         guestMessage: input.guestMessage,
         checkIn,
         checkOut,
@@ -420,6 +454,7 @@ export async function updateReservation(id: string, data: Record<string, unknown
         checkIn: true,
         checkOut: true,
         guestCount: true,
+        children: true,
       },
     })
     if (!previous) {
@@ -438,6 +473,7 @@ export async function updateReservation(id: string, data: Record<string, unknown
         checkIn: previous.checkIn,
         checkOut: previous.checkOut,
         guestCount: previous.guestCount,
+        children: previous.children ?? 0,
       })
       if (!decision.available) throwGuestAvailabilityError(decision)
     }
@@ -488,13 +524,16 @@ export async function createManualBooking(input: CreateManualBookingInput) {
     )
   }
 
-  // Single availability rule (S1/S2/S4) — fast path.
+  assertGuestBreakdown(input, 'O total de hóspedes deve ser igual a adultos + crianças.')
+
+  // Single availability rule (S1/S2/S4/S5) — fast path.
   const decision = await evaluateBookingOption(db, {
     propertyId: input.propertyId,
     roomId: input.roomId,
     checkIn,
     checkOut,
     guestCount: input.guestCount,
+    children: input.children ?? 0,
   })
   if (!decision.available) throwManualAvailabilityError(decision)
 
@@ -511,6 +550,7 @@ export async function createManualBooking(input: CreateManualBookingInput) {
       checkIn,
       checkOut,
       guestCount: input.guestCount,
+      children: input.children ?? 0,
     })
     if (!lockedDecision.available) throwManualAvailabilityError(lockedDecision)
 
@@ -526,6 +566,8 @@ export async function createManualBooking(input: CreateManualBookingInput) {
         guestPhone:      input.guestPhone       ?? null,
         guestCountry:    input.guestCountry     ?? null,
         guestCount:      input.guestCount,
+        adults:          input.adults           ?? null,
+        children:        input.children         ?? 0,
         guestMessage:    input.guestMessage     ?? null,
         ownerNotes:      input.ownerNotes       ?? null,
         checkIn,

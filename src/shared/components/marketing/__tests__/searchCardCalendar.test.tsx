@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import SearchCard from '../SearchCard'
+import SearchCard, { buildSearchRequestParams } from '../SearchCard'
 import pt from '../../../../../messages/pt.json'
 
 const effects: (() => void)[] = []
@@ -80,5 +80,19 @@ describe('SearchCard home calendar (T1)', () => {
     await flush()
 
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('builds the search request with the adults and children breakdown (S5)', () => {
+    const params = buildSearchRequestParams(
+      new Date('2030-03-10T00:00:00.000Z'),
+      new Date('2030-03-12T00:00:00.000Z'),
+      2,
+      1,
+    )
+
+    expect(params.get('checkIn')).toBe('2030-03-10T00:00:00.000Z')
+    expect(params.get('checkOut')).toBe('2030-03-12T00:00:00.000Z')
+    expect(params.get('adults')).toBe('2')
+    expect(params.get('children')).toBe('1')
   })
 })

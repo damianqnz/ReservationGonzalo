@@ -28,6 +28,7 @@ interface SnapshotProperty {
   maxGuests: number
   minNights: number
   maxNights: number
+  childrenAllowed: boolean
 }
 
 interface SnapshotRoom {
@@ -72,6 +73,7 @@ export type AvailabilityFailureReason =
   | 'room_required'
   | 'room_not_found'
   | 'room_inactive'
+  | 'children_not_allowed'
   | 'invalid_range'
   | 'capacity'
   | 'min_nights'
@@ -115,6 +117,7 @@ async function loadSnapshot(
       maxGuests: true,
       minNights: true,
       maxNights: true,
+      childrenAllowed: true,
     },
   })
 
@@ -306,6 +309,7 @@ function evaluateUnit(
   unit: AvailabilityUnit,
   range: { start: Date; end: Date } | undefined,
   guests: number | undefined,
+  children = 0,
 ): BookingAvailabilityDecision {
   const property = snapshot.property
   if (!property) return { available: false, reason: 'property_not_found', unit }
@@ -313,6 +317,9 @@ function evaluateUnit(
     return { available: false, reason: 'property_inactive', unit }
   }
   if (!unit.active) return { available: false, reason: 'room_inactive', unit }
+  if (children > 0 && !property.childrenAllowed) {
+    return { available: false, reason: 'children_not_allowed', unit }
+  }
 
   if (guests !== undefined && guests > unit.maxGuests) {
     return { available: false, reason: 'capacity', limit: unit.maxGuests, unit }
@@ -351,6 +358,7 @@ export async function getOfferableUnits(
   checkIn?: Date | null,
   checkOut?: Date | null,
   guests?: number | null,
+  children = 0,
 ): Promise<AvailabilityUnit[]> {
   const range =
     checkIn && checkOut
@@ -361,7 +369,7 @@ export async function getOfferableUnits(
 
   const guestCount = guests === null || guests === undefined ? undefined : guests
   return candidateUnits(snapshot)
-    .map((unit) => evaluateUnit(snapshot, unit, range, guestCount))
+    .map((unit) => evaluateUnit(snapshot, unit, range, guestCount, children))
     .filter((decision) => decision.available && decision.unit)
     .map((decision) => decision.unit as AvailabilityUnit)
 }
@@ -379,6 +387,7 @@ export async function evaluateBookingOption(
     checkIn: Date
     checkOut: Date
     guestCount: number
+    children?: number
   },
 ): Promise<BookingAvailabilityDecision> {
   const start = normalizeDate(input.checkIn)
@@ -392,12 +401,14 @@ export async function evaluateBookingOption(
     return { available: false, reason: 'property_inactive' }
   }
 
+  const children = input.children ?? 0
+
   if (input.roomId) {
     const room = snapshot.rooms.find((r) => r.id === input.roomId)
     if (!room) return { available: false, reason: 'room_not_found' }
     const unit = roomUnit(room)
     if (!unit.active) return { available: false, reason: 'room_inactive', unit }
-    return evaluateUnit(snapshot, unit, range, input.guestCount)
+    return evaluateUnit(snapshot, unit, range, input.guestCount, children)
   }
 
   if (property.hasRooms) return { available: false, reason: 'room_required' }
@@ -408,7 +419,7 @@ export async function evaluateBookingOption(
     maxGuests: property.maxGuests,
     active: true,
   }
-  return evaluateUnit(snapshot, unit, range, input.guestCount)
+  return evaluateUnit(snapshot, unit, range, input.guestCount, children)
 }
 
 /**
@@ -420,6 +431,7 @@ export async function checkAvailability(
   startDate: Date,
   endDate: Date,
   guestCount?: number,
+  children = 0,
 ): Promise<boolean> {
   const units = await getOfferableUnits(
     db,
@@ -427,6 +439,7 @@ export async function checkAvailability(
     normalizeDate(startDate),
     normalizeDate(endDate),
     guestCount,
+    children,
   )
   return units.length > 0
 }
@@ -439,6 +452,7 @@ export async function checkRoomAvailability(
   startDate: Date,
   endDate: Date,
   guestCount?: number,
+  children = 0,
 ): Promise<boolean> {
   const room = await db.room.findUnique({
     where: { id: roomId },
@@ -454,7 +468,7 @@ export async function checkRoomAvailability(
   const target = snapshot.rooms.find((r) => r.id === roomId)
   if (!target) return false
   const unit = roomUnit(target)
-  return evaluateUnit(snapshot, unit, { start, end }, guestCount).available
+  return evaluateUnit(snapshot, unit, { start, end }, guestCount, children).available
 }
 
 /**

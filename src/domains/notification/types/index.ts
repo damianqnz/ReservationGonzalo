@@ -22,6 +22,10 @@ export type BookingWithProperty = {
   guestName: string
   guestEmail: string
   guestPhone?: string | null
+  /** Total guests (adults + children); legacy bookings may not carry a breakdown. */
+  guestCount?: number
+  adults?: number | null
+  children?: number | null
   checkIn: Date
   checkOut: Date
   nights: number

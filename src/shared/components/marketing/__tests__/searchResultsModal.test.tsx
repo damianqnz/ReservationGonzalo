@@ -80,6 +80,8 @@ function render(props: Partial<React.ComponentProps<typeof SearchResultsModal>> 
       checkIn={props.checkIn}
       checkOut={props.checkOut}
       guests={props.guests}
+      adults={props.adults}
+      childCount={props.childCount}
       nights={props.nights}
       onClose={props.onClose ?? (() => {})}
       onChangeDates={props.onChangeDates ?? (() => {})}
@@ -113,6 +115,23 @@ describe('SearchResultsModal — S6 price and detail query params', () => {
     expect(html).not.toMatch(/(?<!\d)0\s*€/)
     const href = html.match(/href="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&')
     expect(href).toBe('/property/casa-mo?checkIn=2030-03-10&checkOut=2030-03-12&guests=3')
+  })
+
+  it('carries adults and children to the detail page (S5)', () => {
+    const html = render({
+      properties: [property()],
+      checkIn: new Date(2030, 2, 10),
+      checkOut: new Date(2030, 2, 12),
+      adults: 2,
+      childCount: 1,
+      guests: 3,
+      nights: 2,
+    })
+
+    const href = html.match(/href="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&')
+    expect(href).toBe(
+      '/property/casa-mo?checkIn=2030-03-10&checkOut=2030-03-12&adults=2&children=1',
+    )
   })
 
   it.each(['pt', 'en', 'es'] as const)(

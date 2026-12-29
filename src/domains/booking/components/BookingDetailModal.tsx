@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
+import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -100,6 +101,12 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
     ? { label: t(`detail.sources.${sourceCfgRaw.key}`), cls: sourceCfgRaw.cls }
     : { label: b.source, cls: 'bg-wash text-text-main' }
 
+  const guests = resolveGuestBreakdown({
+    adults: b.adults,
+    children: b.children,
+    guestCount: b.guestCount,
+  })
+
   const unitType = b.room ? b.room.type : b.property.type
   const unitLabel = ROOM_TYPE_KEY[unitType]
     ? t(`detail.roomTypes.${ROOM_TYPE_KEY[unitType]}`)
@@ -146,6 +153,8 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
             <Row label={t('detail.checkOut')} value={t('detail.atTime', { date: fmtDate(b.checkOut, locale), time: fmtTime(b.checkOut, locale) })} />
             <Row label={t('detail.nights')}    value={String(b.nights)} />
             <Row label={t('detail.guests')} value={t('detail.pax', { count: b.guestCount })} />
+            <Row label={t('detail.adults')} value={String(guests.adults)} />
+            <Row label={t('detail.children')} value={String(guests.children)} />
           </Section>
 
           {/* ── Unidade ── */}
