@@ -43,6 +43,7 @@ jest.mock('sileo', () => ({
   },
 }))
 
+import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import ImagesClient from '@/domains/property/components/ImagesClient'
 import ImageUploader from '@/domains/property/components/ImageUploader'
 import PhotoManager from '@/domains/property/components/photos/PhotoManager'
@@ -110,8 +111,6 @@ describe('photo manager gallery (T1 S1-S4)', () => {
 
     expect(html).toContain('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 [&>*]:min-w-0')
     expect(html).toContain('min-w-0 max-w-full')
-    expect(html).toContain('overflow-x-auto')
-    expect(html).toContain('touch-pan-y')
     expect(html).toContain('shrink-0')
     expect(html).toContain('/sala.webp')
     expect(html).toContain('/kitchen.webp')
@@ -164,7 +163,6 @@ describe('photo manager gallery (T1 S1-S4)', () => {
     )
 
     expect(html).toContain('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 [&>*]:min-w-0')
-    expect(html).toContain('overflow-x-auto')
     expect(html).toContain('aria-label="Photo 1 actions"')
     expect(html).toContain('aria-label="Photo 2 actions"')
     expect(html).not.toContain('opacity-0')
@@ -186,6 +184,29 @@ describe('photo manager gallery (T1 S1-S4)', () => {
 
     expect(html).toContain('Limit of 1 photos reached.')
     expect(html).toMatch(/<button[^>]*disabled[^>]*>(?:(?!<\/button>)[\s\S])*Add photos/)
+  })
+})
+
+describe('category filters on a phone (S6)', () => {
+  const everyCategory = (Object.keys(IMAGE_CATEGORIES) as (keyof typeof IMAGE_CATEGORIES)[]).map(
+    (category, order) => ({ ...sala, id: `img-${category}`, isCover: order === 0, order, category }),
+  )
+
+  it('wraps all category chips onto rows without any horizontal scroller', () => {
+    const html = render(
+      <ImagesClient propertyId="prop-1" propertySlug="casa" initialImages={everyCategory} />,
+    )
+    const group = /<div role="group"[^>]*>/.exec(html)?.[0] ?? ''
+    const chips = html.match(/<button[^>]*aria-pressed="(?:true|false)"[^>]*>/g) ?? []
+
+    expect(group).toMatch(/class="[^"]*\bflex-wrap\b/)
+    expect(group).not.toMatch(/overflow|touch-|overscroll|-mx-|\bw-max\b/)
+    expect(html).not.toContain('w-max')
+    expect(chips).toHaveLength(everyCategory.length + 1)
+    for (const chip of chips) {
+      expect(chip).toContain('min-h-11')
+      expect(chip).toContain('min-w-11')
+    }
   })
 })
 

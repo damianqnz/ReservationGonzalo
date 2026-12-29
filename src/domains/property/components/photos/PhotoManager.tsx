@@ -255,35 +255,33 @@ export default function PhotoManager({
         <div
           role="group"
           aria-label={t('filterLabel')}
-          className="hide-scrollbar -mx-1 min-w-0 max-w-full touch-pan-y overflow-x-auto overscroll-x-contain px-1"
+          className="flex min-w-0 max-w-full flex-wrap gap-2"
         >
-          <div className="flex w-max gap-2 py-1">
-            {chips.map((chip) => {
-              const active = effectiveFilter === chip.category
-              const label =
-                chip.category === 'ALL'
-                  ? t('filterAll')
-                  : IMAGE_CATEGORIES[chip.category].label[locale]
-              return (
-                <button
-                  key={chip.category}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setActiveFilter(chip.category)}
-                  className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${
-                    active
-                      ? 'border-primary bg-primary text-background'
-                      : 'border-line bg-surface text-text-main active:bg-wash'
-                  }`}
-                >
-                  <span>{label}</span>
-                  <span className={active ? 'text-background/80' : 'text-text-muted'}>
-                    {chip.count}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+          {chips.map((chip) => {
+            const active = effectiveFilter === chip.category
+            const label =
+              chip.category === 'ALL'
+                ? t('filterAll')
+                : IMAGE_CATEGORIES[chip.category].label[locale]
+            return (
+              <button
+                key={chip.category}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setActiveFilter(chip.category)}
+                className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-primary bg-primary text-background'
+                    : 'border-line bg-surface text-text-main active:bg-wash'
+                }`}
+              >
+                <span>{label}</span>
+                <span className={active ? 'text-background/80' : 'text-text-muted'}>
+                  {chip.count}
+                </span>
+              </button>
+            )
+          })}
         </div>
       )}
 
