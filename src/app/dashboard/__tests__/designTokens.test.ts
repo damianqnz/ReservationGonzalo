@@ -33,6 +33,9 @@ const FILES = [
   'src/shared/components/layout/DashboardSidebar.tsx',
   'src/shared/components/layout/DashboardTopbar.tsx',
   'src/shared/components/layout/DashboardLayout.tsx',
+  'src/shared/components/layout/DashboardMobileDrawer.tsx',
+  'src/shared/components/layout/DashboardBottomBar.tsx',
+  'src/shared/components/layout/DashboardBrand.tsx',
   'src/shared/components/ui/ToggleSwitch.tsx',
 ]
 

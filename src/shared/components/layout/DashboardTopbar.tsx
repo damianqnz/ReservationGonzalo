@@ -7,6 +7,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
+import {
+  Bell,
+  CircleUserRound,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Search,
+} from 'lucide-react'
 import NotificationPanel from '@/domains/notification/components/NotificationPanel'
 import { fetchNotifications } from '@/domains/notification/lib/notificationClient'
 import { reservationsSearchHref } from '@/app/dashboard/reservations/searchHref'
@@ -15,26 +23,35 @@ const POLL_INTERVAL_MS = 30_000
 
 interface DashboardTopbarProps {
   unreadCount?: number
-  collapsed?:   boolean
+  collapsed?: boolean
+  onOpenMenu?: (trigger: HTMLElement | null) => void
+  drawerOpen?: boolean
+  onUnreadChange?: (count: number) => void
 }
 
-export default function DashboardTopbar({ unreadCount: initialCount = 0, collapsed = false }: DashboardTopbarProps) {
+export default function DashboardTopbar({
+  unreadCount: initialCount = 0,
+  collapsed = false,
+  onOpenMenu,
+  drawerOpen = false,
+  onUnreadChange,
+}: DashboardTopbarProps) {
   const { data: session } = useSession()
   const router = useRouter()
   const t = useTranslations('Layout.Dashboard.topbar')
+  const tMobile = useTranslations('Layout.Dashboard.mobile')
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [signingOut,   setSigningOut]   = useState(false)
-  const [bellOpen,     setBellOpen]     = useState(false)
-  const [unread,       setUnread]       = useState(initialCount)
-  const [searchText,   setSearchText]   = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
+  const [unread, setUnread] = useState(initialCount)
+  const [searchText, setSearchText] = useState('')
   const prevUnreadRef = useRef(initialCount)
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const bellRef     = useRef<HTMLDivElement>(null)
 
-  const userName  = session?.user?.name  ?? t('userFallback')
+  const userName = session?.user?.name ?? t('userFallback')
   const userEmail = session?.user?.email ?? ''
   const userImage = session?.user?.image ?? null
-  const initial   = userName.charAt(0).toUpperCase()
+  const initial = userName.charAt(0).toUpperCase()
 
   // Click-outside for profile dropdown
   useEffect(() => {
@@ -77,6 +94,7 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
 
         setUnread(unreadCount)
         prevUnreadRef.current = unreadCount
+        onUnreadChange?.(unreadCount)
       } catch (error) {
         console.error('[DashboardTopbar] unread poll failed', error)
         // One toast per outage, not one every 30 s
@@ -91,17 +109,23 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
     }
 
     void poll()
-    const id = setInterval(() => { void poll() }, POLL_INTERVAL_MS)
+    const id = setInterval(() => {
+      void poll()
+    }, POLL_INTERVAL_MS)
     return () => {
       cancelled = true
       clearInterval(id)
     }
-  }, [router, t])
+  }, [router, t, onUnreadChange])
 
-  const handleUnreadChange = useCallback((count: number) => {
-    setUnread(count)
-    prevUnreadRef.current = count
-  }, [])
+  const handleUnreadChange = useCallback(
+    (count: number) => {
+      setUnread(count)
+      prevUnreadRef.current = count
+      onUnreadChange?.(count)
+    },
+    [onUnreadChange],
+  )
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -118,40 +142,70 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
   const badgeLabel = unread > 9 ? '9+' : unread > 0 ? String(unread) : null
 
   return (
-    <header className={`fixed top-0 right-0 h-16 border-b border-line bg-surface/80 backdrop-blur-md flex justify-between items-center px-8 z-20 transition-all duration-300 ${collapsed ? 'left-16' : 'left-64'}`}>
-      <div className="flex items-center gap-4 flex-1">
+    <header
+      className={`fixed top-0 right-0 left-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 border-b border-line bg-surface/80 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:gap-3 sm:px-4 lg:px-8 ${
+        collapsed ? 'lg:left-16' : 'lg:left-64'
+      }`}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={(event) => onOpenMenu?.(event.currentTarget)}
+          aria-label={tMobile('openMenu')}
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen}
+          aria-controls="dashboard-mobile-drawer"
+          className="flex lg:hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-wash text-text-main transition-[background-color,color,transform] duration-150 hover:bg-wash-strong active:scale-[0.94]"
+        >
+          <span className="flex items-center justify-center">
+            <Menu size={20} strokeWidth={1.75} />
+          </span>
+        </button>
+
         <form
           role="search"
           onSubmit={handleSearch}
-          className="relative w-full max-w-md focus-within:ring-2 focus-within:ring-primary rounded-lg transition-all"
+          className="relative min-w-0 flex-1 max-w-md focus-within:ring-2 focus-within:ring-primary rounded-lg transition-[box-shadow]"
         >
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-xl">
-            search
-          </span>
+          <Search
+            size={16}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          />
           <input
-            className="w-full bg-wash border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-0"
+            type="search"
+            className="w-full min-w-0 rounded-lg border border-line bg-wash py-2 pl-9 pr-3 text-sm text-text-main placeholder:text-text-muted focus:outline-none"
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchPlaceholder')}
-            type="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
           />
         </form>
       </div>
 
-      <div className="flex items-center gap-6">
-        <div className="flex items-center gap-4">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           {/* Bell — toggles NotificationPanel */}
-          <div ref={bellRef} className="relative">
+          <div className="relative">
             <button
-              onClick={() => setBellOpen((v) => !v)}
+              type="button"
+              onClick={() => {
+                setDropdownOpen(false)
+                setBellOpen((v) => !v)
+              }}
               aria-label={t('notifications')}
-              className="relative p-2 hover:bg-wash rounded-full transition-all"
+              aria-expanded={bellOpen}
+              className="relative flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-[background-color,color,transform] duration-150 hover:bg-wash hover:text-text-main active:scale-[0.94]"
             >
-              <span className="material-symbols-outlined text-text-muted">notifications</span>
+              <span className="flex h-full items-center justify-center">
+                <Bell size={20} strokeWidth={1.75} />
+              </span>
               {badgeLabel && (
-                <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 bg-primary rounded-full border-2 border-background flex items-center justify-center">
-                  <span className="text-[9px] font-bold text-background px-0.5">{badgeLabel}</span>
+                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-surface bg-primary px-0.5">
+                  <span className="text-[9px] font-medium leading-none text-background">
+                    {badgeLabel}
+                  </span>
                 </span>
               )}
             </button>
@@ -165,55 +219,65 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
           </div>
 
           <button
+            type="button"
             onClick={() => window.open('https://app.tawk.to/#/inbox', '_blank')}
             title={t('openInbox')}
             aria-label={t('openInbox')}
-            className="p-2 hover:bg-wash rounded-full transition-all"
+            className="hidden sm:flex h-11 w-11 items-center justify-center rounded-lg text-text-muted transition-[background-color,color,transform] duration-150 hover:bg-wash hover:text-text-main active:scale-[0.94]"
           >
-            <span className="material-symbols-outlined text-text-muted">chat_bubble</span>
+            <MessageCircle size={20} strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="h-8 w-[1px] bg-wash-strong" />
+        <div aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
 
         {/* Profile dropdown */}
         <div ref={dropdownRef} className="relative">
           <button
-            onClick={() => setDropdownOpen((v) => !v)}
+            type="button"
+            onClick={() => {
+              setBellOpen(false)
+              setDropdownOpen((v) => !v)
+            }}
+            aria-label={userName}
             aria-haspopup="menu"
             aria-expanded={dropdownOpen}
-            className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg text-text-main transition-[color,background-color,transform] duration-150 active:scale-[0.97] sm:justify-start"
           >
-            <div className="text-right hidden sm:block">
-              <p className="text-sm font-bold text-text-main">{userName}</p>
-              <p className="text-[10px] text-text-muted">{t('roleLabel')}</p>
-            </div>
-            <div className="relative w-10 h-10 rounded-full overflow-hidden border-2 border-line flex items-center justify-center bg-primary">
+            <span className="hidden text-right sm:block">
+              <span className="block text-sm font-medium leading-tight text-text-main">
+                {userName}
+              </span>
+              <span className="block text-[10px] leading-tight text-text-muted">
+                {t('roleLabel')}
+              </span>
+            </span>
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-line bg-primary">
               {userImage ? (
                 <Image src={userImage} alt={userName} fill className="object-cover" />
               ) : (
-                <span className="text-background text-sm font-bold">{initial}</span>
+                <span className="text-sm font-medium text-background">{initial}</span>
               )}
-            </div>
+            </span>
           </button>
 
           {dropdownOpen && (
             <div
               role="menu"
-              className="absolute right-0 mt-2 w-56 bg-surface border border-line rounded-xl shadow-lg py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150"
+              className="rg-menu-pop absolute right-0 z-50 mt-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-xl border border-line bg-surface py-1 shadow-soft"
             >
-              <div className="px-4 py-3 border-b border-line">
-                <p className="text-sm font-semibold text-text-main truncate">{userName}</p>
-                <p className="text-xs text-text-muted truncate">{userEmail}</p>
+              <div className="border-b border-line px-4 py-3">
+                <p className="truncate text-sm font-medium text-text-main">{userName}</p>
+                <p className="truncate text-xs font-normal text-text-muted">{userEmail}</p>
               </div>
 
               <Link
                 href="/dashboard/settings"
                 role="menuitem"
                 onClick={() => setDropdownOpen(false)}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm text-text-main hover:bg-wash transition-colors"
+                className="flex min-h-11 items-center gap-2 px-4 text-sm font-normal text-text-main transition-colors hover:bg-wash"
               >
-                <span className="material-symbols-outlined text-[18px] text-text-muted">manage_accounts</span>
+                <CircleUserRound size={18} strokeWidth={1.75} className="text-text-muted" />
                 {t('profile')}
               </Link>
 
@@ -221,26 +285,27 @@ export default function DashboardTopbar({ unreadCount: initialCount = 0, collaps
                 href="/dashboard/notifications"
                 role="menuitem"
                 onClick={() => setDropdownOpen(false)}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm text-text-main hover:bg-wash transition-colors"
+                className="flex min-h-11 items-center gap-2 px-4 text-sm font-normal text-text-main transition-colors hover:bg-wash"
               >
-                <span className="material-symbols-outlined text-[18px] text-text-muted">notifications</span>
+                <Bell size={18} strokeWidth={1.75} className="text-text-muted" />
                 {t('notifications')}
                 {unread > 0 && (
-                  <span className="ml-auto text-[10px] font-bold bg-primary text-background px-1.5 py-0.5 rounded-full">
+                  <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-medium leading-none text-background">
                     {unread > 9 ? '9+' : unread}
                   </span>
                 )}
               </Link>
 
-              <div className="border-t border-line my-1" />
+              <div className="my-1 border-t border-line" />
 
               <button
+                type="button"
                 role="menuitem"
                 onClick={handleSignOut}
                 disabled={signingOut}
-                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-primary hover:bg-wash transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex min-h-11 w-full items-center gap-2 px-4 text-sm font-normal text-text-main transition-colors hover:bg-wash disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-[18px]">logout</span>
+                <LogOut size={18} strokeWidth={1.75} className="text-text-muted" />
                 {signingOut ? t('signingOut') : t('signOut')}
               </button>
             </div>

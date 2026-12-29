@@ -48,6 +48,12 @@
         "expand": "Expandir barra lateral",
         "collapse": "Recolher barra lateral",
         "portal": "Portal do Administrador",
+        "navigation": "Navegação do painel",
+        "groups": {
+          "operations": "Operações",
+          "management": "Gestão",
+          "insights": "Análises"
+        },
         "signingOut": "A sair...",
         "signOut": "Sair",
         "nav": {
@@ -62,6 +68,15 @@
           "notifications": "Notificações",
           "settings": "Configurações"
         }
+      },
+      "mobile": {
+        "openMenu": "Abrir menu de navegação",
+        "closeMenu": "Fechar menu de navegação",
+        "menuTitle": "Navegação",
+        "menuDescription": "Todas as secções do painel e ações da conta",
+        "bottomNav": "Navegação do painel",
+        "more": "Mais",
+        "morePending": "{count} pendentes"
       },
       "topbar": {
         "userFallback": "Utilizador",

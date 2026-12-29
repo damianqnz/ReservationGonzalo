@@ -48,6 +48,12 @@
         "expand": "Expand sidebar",
         "collapse": "Collapse sidebar",
         "portal": "Admin Portal",
+        "navigation": "Dashboard navigation",
+        "groups": {
+          "operations": "Operations",
+          "management": "Management",
+          "insights": "Insights"
+        },
         "signingOut": "Signing out...",
         "signOut": "Sign out",
         "nav": {
@@ -62,6 +68,15 @@
           "notifications": "Notifications",
           "settings": "Settings"
         }
+      },
+      "mobile": {
+        "openMenu": "Open navigation menu",
+        "closeMenu": "Close navigation menu",
+        "menuTitle": "Navigation",
+        "menuDescription": "All dashboard sections and account actions",
+        "bottomNav": "Dashboard navigation",
+        "more": "More",
+        "morePending": "{count} pending"
       },
       "topbar": {
         "userFallback": "User",

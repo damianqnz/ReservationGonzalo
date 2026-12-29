@@ -156,12 +156,11 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
     <>
       <div
         ref={panelRef}
-        className="absolute right-0 top-full mt-2 w-96 bg-surface rounded-xl border border-line shadow-xl z-50
-          animate-in fade-in slide-in-from-top-2 duration-150 flex flex-col overflow-hidden"
-        style={{ maxHeight: 'calc(100vh - 80px)' }}
+        className="rg-menu-pop fixed inset-x-3 top-[calc(4.5rem+env(safe-area-inset-top,0px))] z-50 flex max-h-[calc(100dvh-10rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] w-auto max-w-none flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl
+          sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96 sm:max-w-[calc(100vw-1.5rem)] lg:max-h-[calc(100dvh-6rem)]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-line">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
           <h3 className="text-sm font-bold text-text-main">
             {t('panel.title')}
             {unread > 0 && (
@@ -197,7 +196,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
         )}
 
         {/* Body */}
-        <div className="overflow-y-auto flex-1">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {loading ? (
             <>
               <SkeletonRow />
@@ -249,7 +248,7 @@ export default function NotificationPanel({ onClose, onUnreadChange }: Props) {
         </div>
 
         {/* Footer */}
-        <div className="border-t border-line px-4 py-2.5">
+        <div className="shrink-0 border-t border-line px-4 py-2.5">
           <Link
             href="/dashboard/notifications"
             onClick={onClose}
