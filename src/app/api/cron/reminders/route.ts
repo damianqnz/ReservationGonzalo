@@ -14,6 +14,9 @@ import { logError } from '@/shared/lib/logger'
 import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
 import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService'
 
+// The hold sweep alone may take 40 s
+export const maxDuration = 60
+
 // ─── GET /api/cron/reminders ──────────────────────────────────────────────────
 //
 // Intended to be called daily by a cron service (e.g. Vercel Cron, GitHub Actions).
@@ -62,6 +65,7 @@ export async function GET(req: NextRequest) {
 
   let processed = 0
   let errors = 0
+  let failed = false
 
   try {
     // ── 1. Check-in reminders (checkIn = tomorrow, status CONFIRMED) ──────────
@@ -190,19 +194,20 @@ export async function GET(req: NextRequest) {
       logError('cron/reminders rateLimitCleanup', cleanupError)
     }
 
-    // ── 6. Daily backup of the abandoned-hold sweep ──────────────────────────
-    try {
-      await releaseAbandonedHolds()
-    } catch (sweepError) {
-      logError('cron/reminders holds', sweepError)
-    }
-
-    return NextResponse.json({ data: { processed, errors }, error: null })
   } catch (err) {
+    failed = true
     logError('cron/reminders', err)
-    return NextResponse.json(
-      { data: null, error: 'Internal server error.' },
-      { status: 500 },
-    )
   }
+
+  // ── 6. Daily backup of the abandoned-hold sweep, whatever happened above ───
+  try {
+    await releaseAbandonedHolds()
+  } catch (sweepError) {
+    logError('cron/reminders holds', sweepError)
+  }
+
+  if (failed) {
+    return NextResponse.json({ data: null, error: 'Internal server error.' }, { status: 500 })
+  }
+  return NextResponse.json({ data: { processed, errors }, error: null })
 }

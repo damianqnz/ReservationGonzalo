@@ -74,7 +74,8 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
     expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['processing', 'succeeded', 'requires_capture'])('keeps a %s payment', async (status) => {
+  // succeeded and requires_capture are covered in moneyEdges.test.ts
+  it.each(['processing'])('keeps a %s payment', async (status) => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ status })
     expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 1, failed: 0 })
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()

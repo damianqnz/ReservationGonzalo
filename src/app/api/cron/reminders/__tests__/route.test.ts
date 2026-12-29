@@ -158,3 +158,16 @@ describe('GET /api/cron/reminders — daily backup of the hold sweep (S6)', () =
     expect(loggedScopes()).toEqual(['cron/reminders holds'])
   })
 })
+
+describe('GET /api/cron/reminders — a failing reminder step', () => {
+  it('still runs the sweep and reports both errors', async () => {
+    mockDb.booking.findMany.mockRejectedValue(new Error('db down'))
+    ;(releaseAbandonedHolds as jest.Mock).mockRejectedValue(new Error('stripe down'))
+
+    const res = await call()
+
+    expect(releaseAbandonedHolds).toHaveBeenCalledTimes(1)
+    expect(res.status).toBe(500)
+    expect(loggedScopes()).toEqual(['cron/reminders', 'cron/reminders holds'])
+  })
+})

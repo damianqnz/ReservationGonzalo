@@ -1,0 +1,89 @@
+import { NextRequest } from 'next/server'
+import { auth } from '@/shared/lib/auth'
+import { PATCH } from '../route'
+import { db, resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
+
+const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
+jest.mock('stripe', () => jest.fn(() => mockStripe))
+jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
+jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
+
+type Row = Record<string, unknown>
+Object.assign(db.booking, {
+  updateMany: jest.fn(async ({ where, data }: { where: Row; data: Row }) => {
+    const rows = tables.booking.filter((r) => Object.entries(where).every(([k, v]) => r[k] === v))
+    rows.forEach((r) => Object.assign(r, data))
+    return { count: rows.length }
+  }),
+})
+
+const cancel = () =>
+  PATCH(
+    new NextRequest('http://localhost/api/reservations/b1', {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'CANCELLED' }),
+    }),
+    { params: Promise.resolve({ id: 'b1' }) },
+  )
+const booking = () => tables.booking[0]
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  process.env.STRIPE_SECRET_KEY = 'sk_test_x'
+  ;(auth as unknown as jest.Mock).mockResolvedValue({ user: { id: 'o1', role: 'OWNER', email: 'o@x.com' } })
+  resetTables({
+    property: [{ id: 'p1', ownerId: 'o1' }],
+    booking: [
+      {
+        id: 'b1', propertyId: 'p1', status: 'PENDING', paymentStatus: 'UNPAID', source: 'WEBSITE',
+        paymentIntentId: 'pi_1',
+      },
+    ],
+  })
+  mockStripe.paymentIntents.retrieve.mockResolvedValue({ status: 'requires_payment_method' })
+  mockStripe.paymentIntents.cancel.mockResolvedValue({ status: 'canceled' })
+})
+
+describe('PATCH /api/reservations/[id] host cancellation (S8)', () => {
+  it('cancels the PaymentIntent first, outside any transaction, then the booking', async () => {
+    mockStripe.paymentIntents.cancel.mockImplementation(async () => {
+      expect(booking().status).toBe('PENDING')
+      expect(db.$transaction).not.toHaveBeenCalled()
+      return { status: 'canceled' }
+    })
+    expect((await cancel()).status).toBe(200)
+    expect(booking().status).toBe('CANCELLED')
+    expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_1')
+  })
+
+  it.each([
+    ['succeeded', 'PAYMENT_IN_PROGRESS'],
+    ['processing', 'PAYMENT_IN_PROGRESS'],
+  ])('refuses a %s payment with %s and changes nothing', async (status, code) => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ status })
+    const res = await cancel()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ data: null, code })
+    expect(booking().status).toBe('PENDING')
+  })
+
+  it('refuses when Stripe cannot answer', async () => {
+    mockStripe.paymentIntents.retrieve.mockRejectedValue(new Error('stripe down'))
+    const res = await cancel()
+    expect(res.status).toBe(502)
+    expect(await res.json()).toMatchObject({ code: 'PAYMENT_UNVERIFIED' })
+    expect(booking().status).toBe('PENDING')
+  })
+
+  it('refuses when checkout stored another PaymentIntent meanwhile', async () => {
+    mockStripe.paymentIntents.cancel.mockImplementation(async () => {
+      booking().paymentIntentId = 'pi_2'
+      return { status: 'canceled' }
+    })
+    const res = await cancel()
+    expect(res.status).toBe(502)
+    expect(await res.json()).toMatchObject({ code: 'PAYMENT_UNVERIFIED' })
+    expect(booking().status).toBe('PENDING')
+  })
+})

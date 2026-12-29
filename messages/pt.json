@@ -1218,6 +1218,9 @@
       "viewDetails": "Ver detalhes da reserva",
       "inactiveTitle": "Esta reserva já não está ativa",
       "inactiveDesc": "Foi cancelada ou expirou. Se o seu cartão foi cobrado, o anfitrião é avisado e irá contactá-lo para o reembolsar ou voltar a reservar a estadia.",
+      "refundedDesc": "O pagamento desta reserva foi reembolsado. Pode voltar a reservar as suas datas.",
+      "unconfirmedTitle": "Não foi possível confirmar o seu pagamento",
+      "unconfirmedDesc": "O prazo para pagar esta reserva terminou sem um pagamento confirmado. Se o seu cartão foi debitado, receberá um email de confirmação ou o anfitrião irá contactá-lo. Caso contrário, volte a reservar.",
       "bookAgain": "Reservar novamente"
     },
     "polling": {
@@ -1972,6 +1975,8 @@
           "room": "Quarto"
         },
         "updateError": "Não foi possível atualizar a reserva.",
+        "cancelRefusedPaid": "Não é possível cancelar esta reserva: o pagamento foi concluído ou está a ser processado. Aguarde a confirmação.",
+        "cancelRefusedUnverified": "O Stripe não conseguiu confirmar o estado do pagamento, por isso nada foi alterado. Tente novamente dentro de momentos.",
         "paxBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# criança} other {# crianças}}"
       },
       "addModal": {
@@ -2816,7 +2821,7 @@
     "unexpectedPayment": {
       "subject": "Pagamento inesperado na reserva {code}",
       "heading": "Pagamento a verificar",
-      "body": "Recebemos um pagamento de {amount} para a reserva {code}, que não o aguardava. Nada foi reembolsado automaticamente: reembolse o hóspede no Stripe ou combine com ele uma nova reserva."
+      "body": "Recebemos um pagamento de {amount} para a reserva {code}, mas não foi possível confirmar a reserva com ele. Nada foi reembolsado automaticamente: verifique no Stripe e reembolse o hóspede ou combine uma nova reserva."
     }
   },
   "ScrollWorld": {

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { GET } from '../route'
+import { GET, maxDuration } from '../route'
 import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService'
 
 jest.mock('@/domains/payment/services/paymentService', () => ({ releaseAbandonedHolds: jest.fn() }))
@@ -35,6 +35,15 @@ describe('GET /api/cron/holds (S6)', () => {
     const res = await call()
     expect(res.status).toBe(status)
     expect(await res.json()).toEqual({ data: { released: 2, kept: 1, failed }, error: null })
+  })
+
+  it('502 when every hold processed in the run failed', async () => {
+    mockSweep.mockResolvedValue({ released: 0, kept: 0, failed: 2 })
+    expect((await call()).status).toBe(502)
+  })
+
+  it('allows the function 60 seconds', () => {
+    expect(maxDuration).toBe(60)
   })
 
   it('500 when the sweep itself fails', async () => {

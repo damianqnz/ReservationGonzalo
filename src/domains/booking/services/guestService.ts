@@ -24,6 +24,7 @@ const guestBookingSelect = {
   currency: true,
   status: true,
   paymentStatus: true,
+  expiresAt: true,
   source: true,
   guestMessage: true,
   property: {
@@ -187,7 +188,7 @@ export async function findGuestBookingByAccessProof(
 export async function findGuestBookingByConfirmationProof(
   bookingId: string,
   proof: { paymentIntent?: string; clientSecret?: string; code?: string; accessToken?: string }
-): Promise<GuestBooking | null> {
+): Promise<(GuestBooking & { expiresAt?: Date | null }) | null> {
   const byPayment = await findGuestBookingByPaymentProof(bookingId, {
     paymentIntent: proof.paymentIntent,
     clientSecret: proof.clientSecret,

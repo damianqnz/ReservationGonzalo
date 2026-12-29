@@ -38,11 +38,12 @@ export function prefsAllow(prefs: NotificationPrefs, type: NotificationType, cha
  *
  * @param data    - Notification payload.
  * @param ownerId - Narrows the audience to this property owner plus the admins.
+ * @param mandatory - Ignores the preferences: for alerts about money.
  * @param client  - Pass the `tx` of a surrounding `$transaction` so the write joins it.
  */
 export async function notifyAllOwnerAdmins(
   data: CreateNotificationInput,
-  { ownerId, client = db }: { ownerId?: string; client?: NotificationDb } = {},
+  { ownerId, client = db, mandatory = false }: { ownerId?: string; client?: NotificationDb; mandatory?: boolean } = {},
 ) {
   try {
     const admins = await client.user.findMany({
@@ -52,8 +53,8 @@ export async function notifyAllOwnerAdmins(
       select: { id: true, notificationPrefs: true },
     })
 
-    const recipients = admins.filter((u) =>
-      prefsAllow(parseNotificationPrefs(u.notificationPrefs), data.type, 'inApp'),
+    const recipients = admins.filter(
+      (u) => mandatory || prefsAllow(parseNotificationPrefs(u.notificationPrefs), data.type, 'inApp'),
     )
     if (!recipients.length) return
 

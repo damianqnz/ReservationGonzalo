@@ -15,6 +15,7 @@ export type CheckoutErrorCode =
   | 'BELOW_MINIMUM'
   | 'COUPON_CONFLICT'
   | 'BOOKING_NOT_PAYABLE'
+  | 'PAYMENT_UNVERIFIED'
 
 /** A PaymentIntent of the booking already succeeded or is being processed: never create another. → 409 */
 export class PaymentInProgressError extends Error {
@@ -42,5 +43,14 @@ export class BookingNotPayableError extends Error {
   constructor(reason: string) {
     super(`Cannot create payment for ${reason}`)
     this.name = 'BookingNotPayableError'
+  }
+}
+
+/** Stripe could not say whether the booking's payment is dead, so nothing may be cancelled. → 502 */
+export class PaymentUnverifiedError extends Error {
+  readonly code = 'PAYMENT_UNVERIFIED' satisfies CheckoutErrorCode
+  constructor() {
+    super('The payment of this booking could not be verified with Stripe. Nothing was changed; try again.')
+    this.name = 'PaymentUnverifiedError'
   }
 }

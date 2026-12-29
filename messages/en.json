@@ -1218,6 +1218,9 @@
       "viewDetails": "View booking details",
       "inactiveTitle": "This booking is no longer active",
       "inactiveDesc": "It was cancelled or expired. If your card was charged, the host is told about it and will contact you to refund you or rebook your stay.",
+      "refundedDesc": "The payment for this booking has been refunded. You can book your dates again.",
+      "unconfirmedTitle": "We could not confirm your payment",
+      "unconfirmedDesc": "The time to pay this booking ran out without a confirmed payment. If your card was charged, you will receive a confirmation email or the host will contact you. Otherwise, please book again.",
       "bookAgain": "Book again"
     },
     "polling": {
@@ -1972,6 +1975,8 @@
           "room": "Room"
         },
         "updateError": "Could not update the reservation.",
+        "cancelRefusedPaid": "This booking cannot be cancelled: its payment succeeded or is still being processed. Wait for the confirmation.",
+        "cancelRefusedUnverified": "Stripe could not confirm the state of the payment, so nothing was changed. Try again in a moment.",
         "paxBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}"
       },
       "addModal": {
@@ -2816,7 +2821,7 @@
     "unexpectedPayment": {
       "subject": "Unexpected payment for booking {code}",
       "heading": "Payment to review",
-      "body": "We received a payment of {amount} for booking {code}, which was not awaiting it. Nothing was refunded automatically: refund the guest in Stripe, or agree a new booking with them."
+      "body": "We received a payment of {amount} for booking {code}, but the booking could not be confirmed with it. Nothing was refunded automatically: check it in Stripe, then refund the guest or agree a new booking with them."
     }
   },
   "ScrollWorld": {

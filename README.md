@@ -128,7 +128,7 @@ CRON_SECRET="..."
 
 ## Abandoned checkout holds
 
-A declined card never cancels a booking: the guest can retry until the 15-minute hold expires. `GET /api/cron/holds` then frees unpaid online holds 15 minutes past their expiry, cancelling the Stripe PaymentIntent first. The same workflow calls it every 30 minutes, and the daily `/api/cron/reminders` cron runs it as a backup. It answers counts only (`207` when some bookings could not be processed).
+A declined card never cancels a booking: the guest can retry until the 15-minute hold expires. `GET /api/cron/holds` then frees unpaid online holds 15 minutes past their expiry, cancelling the Stripe PaymentIntent first. The same workflow calls it every 30 minutes, and the daily `/api/cron/reminders` cron runs it as a backup. It answers counts only (`207` when some bookings could not be processed, `502` when none could, which fails the run). A paid hold found this way (lost webhook) is confirmed; one that cannot be confirmed alerts the owner and admins. A host cancelling an unpaid online booking cancels its PaymentIntent first and is refused if the payment succeeded, is processing or cannot be checked.
 
 The Stripe webhook endpoint must be subscribed to `payment_intent.succeeded`.
 

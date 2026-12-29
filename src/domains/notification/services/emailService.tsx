@@ -681,9 +681,6 @@ export async function sendUnexpectedPaymentToOwner(
   locale?: Locale,
 ): Promise<EmailResult> {
   try {
-    if (!(await shouldEmailBookingOwner(booking.id, NotificationType.PAYMENT_RECEIVED))) {
-      return { success: true, skipped: true }
-    }
     const ownerEmail = process.env.OWNER_EMAIL
     if (!ownerEmail) {
       logError('emailService', new Error('OWNER_EMAIL is not set'))

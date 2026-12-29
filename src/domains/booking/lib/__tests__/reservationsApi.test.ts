@@ -30,6 +30,13 @@ describe('patchReservation (S22)', () => {
     await expect(patchReservation('b1', { action: 'checkout' }, 'fallback')).rejects.toThrow('fallback')
   })
 
+  it('keeps the server error code so the caller can translate it', async () => {
+    reply(409, { data: null, error: 'Payment already in progress or completed', code: 'PAYMENT_IN_PROGRESS' })
+    await expect(patchReservation('b1', { status: 'CANCELLED' }, 'fallback')).rejects.toMatchObject({
+      code: 'PAYMENT_IN_PROGRESS',
+    })
+  })
+
   it('propagates network errors', async () => {
     fetchMock.mockRejectedValue(new TypeError('offline'))
     await expect(patchReservation('b1', { action: 'checkin' }, 'fallback')).rejects.toThrow('offline')

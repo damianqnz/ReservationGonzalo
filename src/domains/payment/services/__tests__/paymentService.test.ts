@@ -414,7 +414,7 @@ describe('updatePaymentIntentAmount (used by /api/coupons/apply)', () => {
 
 // ─── processStripeEvent (S6) ──────────────────────────────────────────────
 
-type FakeBooking = { id: string; status: string; paymentStatus: string; paymentIntentId: string | null; confirmationCode: string }
+type FakeBooking = { id: string; status: string; paymentStatus: string; paymentIntentId: string | null; confirmationCode: string; totalPrice: number; discountAmount: number }
 
 /** In-memory fake of the tables the webhook touches, with an ordered call log. */
 function makeWorld(booking: FakeBooking | null, seenEvents: string[] = []) {
@@ -458,6 +458,8 @@ function makeWorld(booking: FakeBooking | null, seenEvents: string[] = []) {
           id: b.id,
           status: b.status,
           paymentStatus: b.paymentStatus,
+          totalPrice: b.totalPrice,
+          discountAmount: b.discountAmount,
           paymentIntentId: b.paymentIntentId,
           confirmationCode: b.confirmationCode,
           property: { ownerId: 'owner-1' },
@@ -489,10 +491,12 @@ const pendingBooking = (): FakeBooking => ({
   paymentStatus: 'PENDING',
   paymentIntentId: 'pi_1',
   confirmationCode: 'RG-ABC123',
+  totalPrice: 80,
+  discountAmount: 0,
 })
 
 const succeeded = (id = 'evt_1') =>
-  ({ id, type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', metadata: { bookingId: 'b1' } } } }) as unknown as Stripe.Event
+  ({ id, type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', amount: 8000, currency: 'eur', metadata: { bookingId: 'b1' } } } }) as unknown as Stripe.Event
 const failed = (id = 'evt_2') =>
   ({ id, type: 'payment_intent.payment_failed', data: { object: { id: 'pi_1', metadata: { bookingId: 'b1' } } } }) as unknown as Stripe.Event
 
@@ -603,20 +607,13 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     errorSpy.mockRestore()
   })
 
-  it('a failing reconciliation signal is only logged: the event stays acknowledged', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+  it('throws when the owner alert cannot be stored, so Stripe retries', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
     makeWorld(null)
     mockNotifyOwners.mockRejectedValue(new Error('notify down'))
 
-    await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
-
-    expect(loggedEntries(errorSpy)).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ scope: 'paymentService webhook' }),
-        expect.objectContaining({ scope: 'paymentService webhook reconciliation', message: 'notify down' }),
-      ]),
-    )
-    errorSpy.mockRestore()
+    await expect(processStripeEvent(succeeded())).rejects.toThrow('notify down')
+    jest.restoreAllMocks()
   })
 
   it('keeps throwing for a transient failure so Stripe retries (L13 R4-003)', async () => {
@@ -698,7 +695,7 @@ describe('processStripeEvent — payment_intent.succeeded falls back to metadata
   it('acknowledges when the event has no bookingId metadata and no booking has the PaymentIntent', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     makeWorld({ ...pendingBooking(), paymentIntentId: null })
-    const evt = { id: 'evt_5', type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', metadata: {} } } } as unknown as Stripe.Event
+    const evt = { id: 'evt_5', type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', amount: 8000, currency: 'eur', metadata: {} } } } as unknown as Stripe.Event
 
     await expect(processStripeEvent(evt)).resolves.toBeUndefined()
 
@@ -735,7 +732,7 @@ describe('processStripeEvent — payment_intent.payment_failed (S1, S5)', () => 
 
 describe('processStripeEvent — money for a booking that is not awaiting it (S4)', () => {
   const paid = (id = 'evt_1') =>
-    ({ id, type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', amount: 8000, metadata: { bookingId: 'b1' } } } }) as unknown as Stripe.Event
+    ({ id, type: 'payment_intent.succeeded', data: { object: { id: 'pi_1', amount: 8000, currency: 'eur', metadata: { bookingId: 'b1' } } } }) as unknown as Stripe.Event
 
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {})
@@ -761,7 +758,7 @@ describe('processStripeEvent — money for a booking that is not awaiting it (S4
         message: expect.stringContaining('€80.00'),
         data: expect.objectContaining({ bookingId: 'b1', paymentIntentId: 'pi_1' }),
       }),
-      { ownerId: 'owner-1', client: tx },
+      { ownerId: 'owner-1', client: tx, mandatory: true },
     )
     expect(sendUnexpectedPaymentToOwner).toHaveBeenCalledTimes(1)
     expect(sendUnexpectedPaymentToOwner).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }), 8000)
