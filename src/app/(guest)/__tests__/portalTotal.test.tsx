@@ -14,9 +14,9 @@ jest.mock('next-intl/server', () => ({
 }))
 jest.mock('next/headers', () => ({ cookies: jest.fn(async () => ({ get: () => undefined })) }))
 
-async function render(discountAmount: number | null) {
+async function render(discountAmount: number | null, paymentStatus = 'PAID') {
   ;(findGuestBookingWithAccess as jest.Mock).mockResolvedValue({
-    id: 'b1', confirmationCode: 'RG-AAAAAA', status: 'CONFIRMED', paymentStatus: 'PAID',
+    id: 'b1', confirmationCode: 'RG-AAAAAA', status: 'CONFIRMED', paymentStatus,
     checkIn: new Date('2027-06-01'), checkOut: new Date('2027-06-08'), nights: 7, guestCount: 2,
     pricePerNight: 100, cleaningFee: 30, securityDeposit: 40, totalPrice: 770, discountAmount,
     currency: 'EUR', room: null,
@@ -44,5 +44,11 @@ describe('portal total', () => {
     expect(out).toContain('|totalPaid|€770.00 EUR|')
     expect(out).not.toContain('|discount|')
     expect(out).not.toContain('|0|')
+  })
+
+  it.each(['UNPAID', 'PARTIAL', 'REFUNDED'])('does not call the total paid when the payment is %s', async (status) => {
+    const out = text(await render(690, status))
+    expect(out).toContain('|total|€80.00 EUR|')
+    expect(out).not.toContain('totalPaid')
   })
 })

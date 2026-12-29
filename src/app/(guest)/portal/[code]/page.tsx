@@ -293,7 +293,7 @@ async function BookingDetail({ booking }: { booking: GuestBooking }) {
               )}
               <div className="pt-2 border-t border-white/10">
                 <PriceRow
-                  label={t('totalPaid')}
+                  label={t(booking.paymentStatus === 'PAID' ? 'totalPaid' : 'total')}
                   value={`${formatEUR(getFinalPrice(booking), locale)} ${booking.currency}`}
                   bold
                 />

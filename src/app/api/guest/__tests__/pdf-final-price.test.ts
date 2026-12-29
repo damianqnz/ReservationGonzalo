@@ -96,6 +96,19 @@ describe('GET /api/guest/bookings/[id]/pdf — final price (S4)', () => {
     expect(numeric(total!.replace(/ EUR$/, ''))).toBe('100,00')
   })
 
+  it('says "Total pago" for a paid booking', async () => {
+    const lines = await render({ paymentStatus: 'PAID' })
+    expect(lines).toContain('Total pago')
+    expect(lines).not.toContain('Total')
+  })
+
+  it.each(['UNPAID', 'PARTIAL', 'REFUNDED'])('says "Total" when the payment is %s', async (paymentStatus) => {
+    const lines = await render({ paymentStatus, discountAmount: 30 })
+    expect(lines).toContain('Total')
+    expect(lines).not.toContain('Total pago')
+    expect(numeric(lines.find((l) => l.endsWith(' EUR'))!.replace(/ EUR$/, ''))).toBe('70,00')
+  })
+
   it('keeps the route\'s select projection honest: it selects every field the PDF renders (L14 R3-002)', async () => {
     await render({ totalPrice: 100, discountAmount: 30 })
 

@@ -1187,6 +1187,7 @@
       "cleaning": "Cleaning",
       "securityDeposit": "Security deposit",
       "discount": "Discount",
+      "total": "Total",
       "totalPaid": "Total paid",
       "paymentStatus": "Payment status",
       "cancellationPolicy": "Cancellation policy",

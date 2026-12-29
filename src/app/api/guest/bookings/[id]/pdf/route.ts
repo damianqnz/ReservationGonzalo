@@ -246,7 +246,7 @@ export async function GET(
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
-    doc.text('Total pago', margin, y)
+    doc.text(booking.paymentStatus === 'PAID' ? 'Total pago' : 'Total', margin, y)
     doc.text(
       `${formatEUR(getFinalPrice(booking))} ${booking.currency}`,
       W - margin,

@@ -9,6 +9,7 @@ import {
   format,
 } from 'date-fns'
 import CalendarClient from '@/domains/calendar/components/CalendarClient'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 
 // ─── Types exported to client ─────────────────────────────────────────────────
 
@@ -138,6 +139,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
       checkOut: true,
       nights: true,
       totalPrice: true,
+      discountAmount: true,
       status: true,
       propertyId: true,
       property: { select: { title: true } },
@@ -192,7 +194,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     checkIn: format(b.checkIn, 'yyyy-MM-dd'),
     checkOut: format(b.checkOut, 'yyyy-MM-dd'),
     nights: b.nights,
-    totalPrice: b.totalPrice,
+    totalPrice: getFinalPrice(b),
     status: b.status,
     propertyId: b.propertyId,
     propertyTitle: b.property.title,

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import CalendarPage from '../page'
 import { auth } from '@/shared/lib/auth'
-import { resetTables } from '@/shared/lib/__tests__/helpers/fakeDb'
+import { db, resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
@@ -51,5 +51,22 @@ describe('host calendar data', () => {
   it('gives an owner nothing from another owner property or room in the URL', async () => {
     const props = await load({ propertyId: 'p2', roomId: 'x' })
     expect(props).toMatchObject({ bookings: [], blockedDates: [], rooms: [] })
+  })
+})
+
+describe('host calendar booking total', () => {
+  it.each([
+    [30, 70],
+    [null, 100],
+    [150, 0],
+  ])('with a stored discount of %s shows %s of a 100 total', async (discountAmount, total) => {
+    tables.booking.push({
+      id: 'mine', propertyId: 'p1', roomId: null, status: 'CONFIRMED', property: { title: 'Mine' }, room: null,
+      checkIn: date, checkOut: new Date('2027-03-12T00:00:00Z'), totalPrice: 100, discountAmount,
+    })
+    const props = await load({ propertyId: 'p1' })
+    expect(props.bookings).toEqual([expect.objectContaining({ id: 'mine', totalPrice: total })])
+    // the fake returns full rows, so the projection is checked separately
+    expect((db.booking.findMany as jest.Mock).mock.calls.at(-1)![0].select).toHaveProperty('discountAmount', true)
   })
 })
