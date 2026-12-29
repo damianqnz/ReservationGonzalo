@@ -91,7 +91,7 @@ export default function ScrollWorld() {
     >
       <div
         data-stage
-        className="sticky top-0 h-lvh overflow-hidden bg-foreground group-data-[mode=static]/world:relative group-data-[mode=static]/world:h-[60lvh]"
+        className="sticky top-0 h-lvh overflow-hidden bg-background group-data-[mode=static]/world:relative group-data-[mode=static]/world:h-[60lvh]"
       >
         {SCROLL_WORLD_STOPS.map((stop, i) => (
           <div
@@ -114,15 +114,15 @@ export default function ScrollWorld() {
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-foreground/70 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-background/70 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-foreground/85 via-foreground/40 to-transparent lg:h-1/3 lg:from-foreground/50 lg:via-foreground/15"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-background/85 via-background/40 to-transparent lg:h-1/3 lg:from-background/50 lg:via-background/15"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 hidden lg:block lg:bg-gradient-to-r lg:from-foreground/85 lg:via-foreground/35 lg:via-35% lg:to-transparent lg:to-65%"
+          className="pointer-events-none absolute inset-0 hidden lg:block lg:bg-gradient-to-r lg:from-background/85 lg:via-background/35 lg:via-35% lg:to-transparent lg:to-65%"
         />
 
         <nav
