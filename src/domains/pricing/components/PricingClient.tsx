@@ -183,7 +183,10 @@ export default function PricingClient({
       const json = await res.json()
 
       if (!res.ok) {
-        setFormError(typeof json.error === 'string' ? json.error : t('errors.saveSeason'))
+        setFormError(
+          res.status === 409 ? t('errors.overlap')
+            : typeof json.error === 'string' ? json.error : t('errors.saveSeason'),
+        )
         return
       }
 
@@ -411,6 +414,7 @@ export default function PricingClient({
                   onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
                   className="appearance-none block min-h-10 [&::-webkit-date-and-time-value]:text-left w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
+                <p className="text-xs text-text-muted mt-1">{t('endDateHint')}</p>
               </div>
             </div>
 
@@ -440,6 +444,7 @@ export default function PricingClient({
                   onChange={(e) => setForm((p) => ({ ...p, minNights: e.target.value }))}
                   className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
+                <p className="text-xs text-text-muted mt-1">{t('minNightsHint')}</p>
               </div>
             </div>
 

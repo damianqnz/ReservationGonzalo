@@ -3,6 +3,9 @@ import { PricingRuleType } from '@/generated/prisma/client'
 
 /** Upper bound for any euro amount or percentage an owner types. */
 const MAX_AMOUNT = 100_000
+
+/** Longest stay that is priced or booked: pricing and room blocking loop over every night. */
+export const MAX_STAY_NIGHTS = 730
 const amount = z.number().max(MAX_AMOUNT)
 
 // ─── Price calculation ────────────────────────────────────────────────────────
@@ -63,7 +66,7 @@ export const updatePricingRuleSchema = z.object({
 export const updatePricingEntrySchema = z
   .discriminatedUnion('kind', [updateSeasonalPriceSchema, updatePricingRuleSchema])
   .refine(
-    // Both are YYYY-MM-DD, so string order is date order
-    (d) => !(d.kind === 'seasonal' && d.startDate && d.endDate && d.endDate <= d.startDate),
-    { path: ['endDate'], message: 'End date must be after start date.' },
+    // Both are YYYY-MM-DD, so string order is date order. The end date is the last night of the season.
+    (d) => !(d.kind === 'seasonal' && d.startDate && d.endDate && d.endDate < d.startDate),
+    { path: ['endDate'], message: 'End date cannot be before start date.' },
   )

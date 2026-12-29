@@ -138,7 +138,8 @@
       "unavailableTitle": "Sem disponibilidade",
       "unavailableSubtitle": "Sem disponibilidade para as datas selecionadas",
       "changeDates": "Alterar datas",
-      "priceOnRequest": "Preço sob consulta"
+      "priceOnRequest": "Preço sob consulta",
+      "minStay": "Estadia mínima para estas datas: {count, plural, =1 {# noite} other {# noites}}"
     },
     "trustBadges": {
       "bestRate": "Melhor tarifa",
@@ -1124,7 +1125,8 @@
       "confirmFree": "Confirmar reserva — gratuita",
       "freeBookingNotice": "Esta reserva não tem nada a pagar. Aceite os termos para a confirmar.",
       "termsRequiredError": "Tem de aceitar os termos e condições para confirmar esta reserva.",
-      "guestsBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# criança} other {# crianças}}"
+      "guestsBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# criança} other {# crianças}}",
+      "couponNightsOnly": "Os cupões descontam apenas as noites. A limpeza e a caução são cobradas na totalidade."
     },
     "portal": {
       "statusConfirmed": "Confirmada",
@@ -1781,7 +1783,7 @@
       "ruleWeekendLabel": "Suplemento fim de semana",
       "ruleWeekendHint": "% ou € adicionada por noite de sexta/sábado",
       "ruleLongStayLabel": "Desconto estadia longa (7+ noites)",
-      "ruleLongStayHint": "% ou € descontados do total",
+      "ruleLongStayHint": "% do total das noites, ou um valor fixo em € descontado uma única vez",
       "ruleMinPriceLabel": "Preço mínimo por noite",
       "ruleMinPriceHint": "Preço mínimo em € por noite",
       "minValueLabel": "Valor mínimo (€)",
@@ -1808,8 +1810,11 @@
         "simulator": "Erro no simulador.",
         "deleteConfirm": "Eliminar esta temporada?",
         "deleteSeason": "Erro ao eliminar a época.",
-        "deleteRule": "Erro ao remover a regra."
-      }
+        "deleteRule": "Erro ao remover a regra.",
+        "overlap": "Estas datas sobrepõem-se a outra temporada da mesma propriedade ou quarto."
+      },
+      "endDateHint": "Última noite com este preço. Para uma só noite, use a data de início.",
+      "minNightsHint": "Aplica-se às estadias que começam dentro da temporada."
     },
     "booking": {
       "addButton": "Adicionar Reserva",
@@ -2093,7 +2098,7 @@
         "exportDesc": "Copie estes links e cole no Airbnb, Booking.com ou Google Calendar para exportar reservas e datas bloqueadas.",
         "fullProperty": "Propriedade completa",
         "importTitle": "Importar Calendário Externo",
-        "importDesc": "Adicione URLs iCal do Airbnb, Booking.com, etc. As datas bloqueadas serão sincronizadas automaticamente a cada 6 horas.",
+        "importDesc": "Adicione URLs iCal do Airbnb, Booking.com, etc. As datas bloqueadas são sincronizadas automaticamente a cada 30 minutos, aproximadamente.",
         "sourceLabel": "Fonte",
         "sourcePlaceholder": "Ex: Airbnb, Booking.com",
         "roomOptional": "Quarto (opcional)",
@@ -2110,7 +2115,7 @@
         "sync": "Sincronizar",
         "removing": "A remover...",
         "remove": "Remover",
-        "deleteConfirm": "Remover esta sincronização iCal?",
+        "deleteConfirm": "Remover esta sincronização iCal? As datas bloqueadas por este calendário serão libertadas.",
         "copied": "Copiado!",
         "copy": "Copiar",
         "copyError": "Não foi possível copiar o link.",

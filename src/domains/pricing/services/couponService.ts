@@ -1,7 +1,7 @@
 import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { CouponActor, ValidateCouponResult } from '@/domains/pricing/types'
-import { getFinalPrice, isBelowStripeMinimum } from '@/domains/pricing/services/finalPrice'
+import { getFinalPrice, getNightsTotal, isBelowStripeMinimum } from '@/domains/pricing/services/finalPrice'
 import {
   BelowMinimumAmountError,
   type CheckoutErrorCode,
@@ -12,22 +12,22 @@ export type { ValidateCouponResult }
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /**
- * Calculates the discount amount based on coupon type and total price.
+ * Calculates the discount amount based on coupon type and the stay's nights total (no fees).
  * MULTIPLE_USE: discountValue < 100 → percentage; >= 100 → fixed EUR amount.
  */
-function calculateDiscount(type: CouponType, discountValue: number, totalPrice: number): number {
+function calculateDiscount(type: CouponType, discountValue: number, nightsTotal: number): number {
   switch (type) {
     case CouponType.PERCENTAGE:
     case CouponType.FIRST_BOOKING:
-      return Math.min(Math.round(totalPrice * (discountValue / 100) * 100) / 100, totalPrice)
+      return Math.min(Math.round(nightsTotal * (discountValue / 100) * 100) / 100, nightsTotal)
 
     case CouponType.FIXED_AMOUNT:
-      return Math.min(discountValue, totalPrice)
+      return Math.min(discountValue, nightsTotal)
 
     case CouponType.MULTIPLE_USE:
       return discountValue < 100
-        ? Math.round(totalPrice * (discountValue / 100) * 100) / 100
-        : Math.min(discountValue, totalPrice)
+        ? Math.round(nightsTotal * (discountValue / 100) * 100) / 100
+        : Math.min(discountValue, nightsTotal)
   }
 }
 
@@ -82,6 +82,8 @@ export async function validateCoupon(
     where: { id: bookingId },
     select: {
       totalPrice: true,
+      cleaningFee: true,
+      securityDeposit: true,
       nights: true,
       status: true,
       couponUsage: { select: { id: true } },
@@ -128,7 +130,7 @@ export async function validateCoupon(
     if (prior) return { valid: false, error: FIRST_BOOKING_ONLY_MESSAGE }
   }
 
-  const discount = calculateDiscount(coupon.type, coupon.discountValue, booking.totalPrice)
+  const discount = calculateDiscount(coupon.type, coupon.discountValue, getNightsTotal(booking))
   const finalPrice = getFinalPrice({ totalPrice: booking.totalPrice, discountAmount: discount })
 
   // Stripe cannot charge 0 < price < €0.50, and a free booking (exactly 0) is confirmed without Stripe.

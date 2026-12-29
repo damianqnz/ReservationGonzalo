@@ -1,6 +1,7 @@
 import { db } from '@/shared/lib/db'
 import { PricingRuleType } from '@/generated/prisma/client'
 import type { SeasonalPriceInput, PricingRuleInput, PriceBreakdown, StayQuote } from '@/domains/pricing/types'
+import { MAX_STAY_NIGHTS } from '@/domains/pricing/validations/pricingSchema'
 
 export type { PriceBreakdown, StayQuote }
 
@@ -27,15 +28,27 @@ function roundCents(amount: number): number {
   return Math.round(amount * 100) / 100
 }
 
-/** Longest stay that is priced: the public price endpoints loop over every night. */
-const MAX_PRICED_NIGHTS = 730
-
 /** A date range that cannot be priced; the message is safe to show. */
 export class PricingRangeError extends Error {
+  readonly status = 400
   constructor(message: string) {
     super(message)
     this.name = 'PricingRangeError'
   }
+}
+
+/** The stay is shorter than the minimum of the season it arrives in. */
+export class SeasonMinNightsError extends PricingRangeError {
+  constructor(readonly minNights: number) {
+    super(`Minimum stay for these dates is ${minNights} nights`)
+    this.name = 'SeasonMinNightsError'
+  }
+}
+
+/** Where old data overlaps, the season created last wins (`findSeasonal` takes the first match). */
+const SEASON_QUERY = {
+  orderBy: [{ createdAt: 'desc' as const }, { id: 'desc' as const }],
+  select: { startDate: true, endDate: true, pricePerNight: true, minNights: true },
 }
 
 // ─── calculateNightlyPrice ────────────────────────────────────────────────────
@@ -97,8 +110,8 @@ export async function calculateTotalPrice(
   const nights = Math.round((co.getTime() - ci.getTime()) / (1000 * 60 * 60 * 24))
 
   if (!(nights > 0)) throw new PricingRangeError('Check-out must be after check-in')
-  if (nights > MAX_PRICED_NIGHTS) {
-    throw new PricingRangeError(`Stay cannot be longer than ${MAX_PRICED_NIGHTS} nights`)
+  if (nights > MAX_STAY_NIGHTS) {
+    throw new PricingRangeError(`Stay cannot be longer than ${MAX_STAY_NIGHTS} nights`)
   }
 
   // ── Fetch pricing data ────────────────────────────────────────────────────
@@ -106,10 +119,7 @@ export async function calculateTotalPrice(
     where: { id: propertyId },
     select: {
       pricePerNight: true,
-      seasonalPrices: {
-        where: { roomId: null },
-        select: { startDate: true, endDate: true, pricePerNight: true },
-      },
+      seasonalPrices: { where: { roomId: null }, ...SEASON_QUERY },
       pricingRules: {
         where: { roomId: null },
         select: { type: true, value: true, isPercentage: true },
@@ -126,10 +136,7 @@ export async function calculateTotalPrice(
       where: { id: roomId, propertyId },
       select: {
         pricePerNight: true,
-        seasonalPrices: {
-          where: { propertyId },
-          select: { startDate: true, endDate: true, pricePerNight: true },
-        },
+        seasonalPrices: { where: { propertyId }, ...SEASON_QUERY },
         pricingRules: {
           where: { propertyId },
           select: { type: true, value: true, isPercentage: true },
@@ -149,6 +156,9 @@ export async function calculateTotalPrice(
     // Room seasonal prices + property seasonal prices (room wins when both match a date)
     seasonalPrices = [...room.seasonalPrices, ...property.seasonalPrices]
   }
+
+  const arrivalMinNights = findSeasonal(ci, seasonalPrices)?.minNights
+  if (arrivalMinNights && nights < arrivalMinNights) throw new SeasonMinNightsError(arrivalMinNights)
 
   // ── Per-night calculation ─────────────────────────────────────────────────
   const weekendRule = pricingRules.find((r) => r.type === PricingRuleType.WEEKEND_MARKUP)
@@ -196,7 +206,7 @@ export async function calculateTotalPrice(
   if (nights >= 7 && longStayRule) {
     longStayDiscount = longStayRule.isPercentage
       ? subtotal * (longStayRule.value / 100)
-      : longStayRule.value * nights
+      : longStayRule.value
     longStayDiscount = roundCents(Math.min(longStayDiscount, subtotal))
   }
 

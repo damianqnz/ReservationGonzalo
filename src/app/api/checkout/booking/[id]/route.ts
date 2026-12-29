@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import { findCheckoutBooking } from '@/domains/booking/services/guestService'
+import { getStoredDiscount } from '@/domains/booking/services/reservationService'
 import { logError } from '@/shared/lib/logger'
 
 // ─── GET /api/checkout/booking/[id] ───────────────────────────────────────────
@@ -25,7 +26,10 @@ export async function GET(
       return NextResponse.json({ data: null, error: 'Booking not found.' }, { status: 404 })
     }
 
-    return NextResponse.json({ data: booking, error: null })
+    return NextResponse.json({
+      data: { ...booking, discountAmount: await getStoredDiscount(booking.id) },
+      error: null,
+    })
   } catch (error) {
     logError('checkout/booking/[id]:GET', error)
     return NextResponse.json({ data: null, error: 'Internal server error' }, { status: 500 })

@@ -149,3 +149,38 @@ describe('SearchResultsModal — S6 price and detail query params', () => {
     },
   )
 })
+
+describe('SearchResultsModal — quoted totals (S9/S10)', () => {
+  beforeAll(() => {
+    Object.assign(globalThis, { document: { body: null } })
+  })
+
+  afterAll(() => {
+    Reflect.deleteProperty(globalThis, 'document')
+  })
+
+  beforeEach(() => {
+    locale = 'en'
+  })
+
+  it('shows the server total, not nightly x nights plus cleaning', () => {
+    const html = render({
+      properties: [property({ pricePerNight: 62.5, cleaningFee: 30, totalPrice: 305.5 })],
+      nights: 2,
+    })
+
+    expect(html).toContain('305.50')
+    expect(html).toContain('62.50€')
+    expect(html).not.toContain('155')
+  })
+
+  it('shows the minimum stay instead of a total', () => {
+    const html = render({
+      properties: [property({ totalPrice: null, minNights: 4 })],
+      nights: 2,
+    })
+
+    expect(html).toContain(en.Home.results.minStay.split('{')[0])
+    expect(html).not.toContain('Total')
+  })
+})

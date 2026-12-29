@@ -385,6 +385,12 @@ export async function getReservation(id: string, ownerId?: string) {
   })
 }
 
+/** The coupon discount already stored on a booking: what its payment is reduced by. */
+export async function getStoredDiscount(id: string): Promise<number> {
+  const booking = await db.booking.findUnique({ where: { id }, select: { discountAmount: true } })
+  return booking?.discountAmount ?? 0
+}
+
 /**
  * Cancels a reservation.
  */

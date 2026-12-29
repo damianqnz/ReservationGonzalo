@@ -5,7 +5,9 @@ jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },
     room: { findFirst: jest.fn() },
-    seasonalPrice: { create: jest.fn(), update: jest.fn(), delete: jest.fn() },
+    seasonalPrice: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
+    $executeRaw: jest.fn(),
+    $transaction: jest.fn(),
     pricingRule: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
   },
 }))
@@ -47,6 +49,11 @@ beforeEach(() => {
   ]
   table(() => seasons, 'seasonalPrice', SEASON_FIELDS)
   table(() => rules, 'pricingRule', ['value', 'isPercentage'])
+  mockDb.seasonalPrice.findFirst.mockImplementation(async ({ where }: { where: Where }) =>
+    // Only the own-row lookup is exercised here: the overlap query (date filters) finds nothing
+    'startDate' in where ? null : (seasons.find((r) => matches(r, where)) ?? null),
+  )
+  ;(db.$transaction as jest.Mock).mockImplementation(async (run: (tx: unknown) => unknown) => run(db))
   mockDb.property.findUnique.mockResolvedValue({ ownerId: 'me' })
   mockDb.room.findFirst.mockImplementation(async ({ where }: { where: Where }) =>
     matches({ id: 'room-mine', propertyId: 'mine' }, where) ? { id: 'room-mine' } : null,
