@@ -40,7 +40,8 @@
       "contact": "Contact",
       "faq": "Support",
       "copyright": "© 2026 ReservationGonzalo. All rights reserved.",
-      "official": "Official Gonzalo page"
+      "official": "Official Gonzalo page",
+      "developedBy": "Developed by"
     },
     "Dashboard": {
       "sidebar": {
@@ -146,7 +147,11 @@
       "bestRate": "Best rate",
       "flexibleCancellation": "Flexible cancellation",
       "support": "24/7 support",
-      "ariaLabel": "Trust badges list, scroll to see more"
+      "ariaLabel": "List of guarantees"
+    },
+    "availability": {
+      "eyebrow": "Availability",
+      "title": "Choose the dates of your stay"
     },
     "whyDirect": {
       "title": "Why book with me?",
@@ -2808,6 +2813,25 @@
       "whole": "1 double bed + 3 bedrooms with 2 single beds each"
     },
     "metaTitle": "Casa M&O — a house 400 m from the beach, Parede",
-    "metaDescription": "House with 4 bedrooms, 2 bathrooms, pool and barbecue 400 metres from the beach, in Parede, Cascais. Up to 10 guests."
+    "metaDescription": "House with 4 bedrooms, 2 bathrooms, pool and barbecue 400 metres from the beach, in Parede, Cascais. Up to 10 guests.",
+    "house": {
+      "amenitiesTitle": "Amenities and services",
+      "arrivalTitle": "Arrival and policies",
+      "checkIn": "Check-in",
+      "checkInFrom": "From {time}",
+      "checkOut": "Check-out",
+      "checkOutUntil": "Until {time}",
+      "policyTitle": "Cancellation policy",
+      "rulesTitle": "House rules",
+      "pets": "Pets",
+      "petsAllowed": "Allowed",
+      "petsNotAllowed": "Not allowed",
+      "children": "Children",
+      "childrenAllowed": "Welcome",
+      "childrenNotAllowed": "Not recommended",
+      "smoking": "Smoking",
+      "smokingAllowed": "Allowed",
+      "smokingNotAllowed": "Not allowed"
+    }
   }
 }

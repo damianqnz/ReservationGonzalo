@@ -377,7 +377,7 @@ export default function LoginScreen() {
                   </p>
                   <div className="flex gap-6">
                     <a
-                      href="/faq"
+                      href="/faqs"
                       className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
                     >
                       {t('helpCenter')}

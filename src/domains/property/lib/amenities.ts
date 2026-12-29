@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/config'
+
 export const PROPERTY_SERVICES = {
   CONDICOES_GERAIS: {
     label: { pt: 'Condições Gerais', en: 'General conditions', es: 'Condiciones generales' },
@@ -92,4 +94,42 @@ export const AMENITY_TO_SERVICE_KEY: Record<string, string> = {
   'Iron': 'ferro_passar',
   'Smoke detector': 'wifi',
   'Hot water': 'agua_quente',
+}
+
+/**
+ * Display labels for the `Amenity.name` values stored in the DB (English).
+ * Public pages translate them; unknown names fall back to the raw DB value so
+ * nothing is invented.
+ */
+export const AMENITY_LABELS: Readonly<Record<string, Readonly<Record<Locale, string>>>> = {
+  'Air conditioning': { pt: 'Ar condicionado', en: 'Air conditioning', es: 'Aire acondicionado' },
+  'BBQ grill': { pt: 'Churrasqueira', en: 'BBQ grill', es: 'Barbacoa' },
+  'Bathtub': { pt: 'Banheira', en: 'Bathtub', es: 'Bañera' },
+  'Coffee maker': { pt: 'Cafeteira', en: 'Coffee maker', es: 'Cafetera' },
+  'Dishwasher': { pt: 'Máquina de lavar loiça', en: 'Dishwasher', es: 'Lavavajillas' },
+  'Fire extinguisher': { pt: 'Extintor', en: 'Fire extinguisher', es: 'Extintor' },
+  'First aid kit': { pt: 'Kit de primeiros socorros', en: 'First aid kit', es: 'Botiquín de primeros auxilios' },
+  'Free parking': { pt: 'Estacionamento gratuito', en: 'Free parking', es: 'Aparcamiento gratuito' },
+  'Full kitchen': { pt: 'Cozinha totalmente equipada', en: 'Full kitchen', es: 'Cocina totalmente equipada' },
+  'Garden': { pt: 'Jardim', en: 'Garden', es: 'Jardín' },
+  'Hair dryer': { pt: 'Secador de cabelo', en: 'Hair dryer', es: 'Secador de pelo' },
+  'Heating': { pt: 'Aquecimento', en: 'Heating', es: 'Calefacción' },
+  'Hot water': { pt: 'Água quente', en: 'Hot water', es: 'Agua caliente' },
+  'Iron': { pt: 'Ferro de engomar', en: 'Iron', es: 'Plancha' },
+  'Linens provided': { pt: 'Roupa de cama e banho', en: 'Linens provided', es: 'Ropa de cama y toallas' },
+  'Microwave': { pt: 'Micro-ondas', en: 'Microwave', es: 'Microondas' },
+  'Netflix': { pt: 'Netflix', en: 'Netflix', es: 'Netflix' },
+  'Private pool': { pt: 'Piscina privada', en: 'Private pool', es: 'Piscina privada' },
+  'Refrigerator': { pt: 'Frigorífico', en: 'Refrigerator', es: 'Frigorífico' },
+  'Smart TV': { pt: 'Smart TV', en: 'Smart TV', es: 'Smart TV' },
+  'Smoke detector': { pt: 'Detetor de fumo', en: 'Smoke detector', es: 'Detector de humo' },
+  'Terrace': { pt: 'Terraço', en: 'Terrace', es: 'Terraza' },
+  'Wardrobe': { pt: 'Roupeiro', en: 'Wardrobe', es: 'Armario' },
+  'Washing machine': { pt: 'Máquina de lavar', en: 'Washing machine', es: 'Lavadora' },
+  'WiFi': { pt: 'WiFi', en: 'WiFi', es: 'WiFi' },
+}
+
+/** Translated label for a stored `Amenity.name`, or the raw value when unknown. */
+export function amenityLabel(name: string, locale: Locale): string {
+  return AMENITY_LABELS[name]?.[locale] ?? name
 }
