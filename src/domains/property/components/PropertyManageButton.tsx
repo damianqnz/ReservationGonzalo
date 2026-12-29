@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import PropertyManageModal from './PropertyManageModal'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Settings2 } from 'lucide-react'
 
 interface Props {
   property: { id: string; title: string; slug: string }
@@ -10,23 +10,14 @@ interface Props {
 
 export default function PropertyManageButton({ property }: Props) {
   const t = useTranslations('Dashboard.property')
-  const [open, setOpen] = useState(false)
 
   return (
-    <>
-      <button
-        onClick={() => setOpen(true)}
-        className="w-full text-center text-sm font-bold text-background bg-primary rounded-xl py-2.5 hover:opacity-90 transition-all active:scale-95 flex items-center justify-center gap-2"
-      >
-        <span className="material-symbols-outlined text-base">tune</span>
-        {t('manageButton')}
-      </button>
-
-      <PropertyManageModal
-        property={property}
-        isOpen={open}
-        onClose={() => setOpen(false)}
-      />
-    </>
+    <Link
+      href={`/dashboard/properties/${property.id}`}
+      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-center text-sm font-medium text-background transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]"
+    >
+      <Settings2 aria-hidden="true" size={16} />
+      {t('manageButton')}
+    </Link>
   )
 }

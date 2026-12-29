@@ -236,7 +236,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       {!tipDismissed && hasUncategorized && images.length > 0 && (
         <div className="flex items-start gap-3 bg-blue-500/10 border border-blue-500/30 rounded-xl px-4 py-3">
           <span className="text-lg mt-0.5">💡</span>
-          <p className="text-sm text-blue-400 flex-1">
+          <p className="text-sm text-blue-400 flex-1 min-w-0 break-words">
             {t('tip')}
           </p>
           <button type="button" onClick={dismissTip} aria-label={tCommon('close')}
@@ -248,11 +248,11 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
 
       {/* ── Progress ── */}
       <div className="bg-surface rounded-2xl border border-line shadow-sm px-5 py-4 space-y-2">
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold text-text-main">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+          <span className="font-semibold text-text-main min-w-0">
             {t('sections')} <span className="text-primary">{filledSections}</span> / {ORDERED_CATEGORIES.length}
           </span>
-          <span className="text-text-muted text-xs">{progressText(filledSections)}</span>
+          <span className="text-text-muted text-xs min-w-0 break-words">{progressText(filledSections)}</span>
         </div>
         <div className="h-2 bg-wash rounded-full overflow-hidden">
           <div
@@ -265,7 +265,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
       {/* ── Empty state (no images at all) ── */}
       {images.length === 0 && (
         <div
-          className="bg-surface rounded-2xl border-2 border-dashed border-line p-12 text-center cursor-pointer hover:border-primary/40 hover:bg-wash transition-colors"
+          className="bg-surface rounded-2xl border-2 border-dashed border-line p-6 sm:p-12 text-center cursor-pointer hover:border-primary/40 hover:bg-wash transition-colors"
           onClick={() => openFilePicker('SALA')}
           onDragOver={e => e.preventDefault()}
           onDrop={e => handleSectionDrop(e, 'SALA')}
@@ -303,13 +303,13 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
             {/* Section header */}
             <button
               type="button"
-              className="w-full flex items-center justify-between px-5 py-4 hover:bg-wash transition-colors"
+              className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-4 hover:bg-wash transition-colors"
               onClick={() => setExpanded(prev => ({ ...prev, [cat]: !open }))}
             >
-              <div className="flex items-center gap-3">
-                <span className="text-xl">{cfg.icon}</span>
-                <span className="text-sm font-bold text-text-main">{cfg.label[locale]}</span>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="text-xl shrink-0">{cfg.icon}</span>
+                <span className="text-sm font-bold text-text-main truncate">{cfg.label[locale]}</span>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${
                   count > 0
                     ? 'bg-green-500/15 text-green-400'
                     : 'bg-wash text-text-muted'
@@ -319,17 +319,17 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
               </div>
               <ChevronDown
                 size={18}
-                className={`text-text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+                className={`shrink-0 text-text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
               />
             </button>
 
             {/* Section body */}
             {open && (
-              <div className="border-t border-line px-5 pb-5 pt-4 space-y-4">
+              <div className="border-t border-line px-4 sm:px-5 pb-5 pt-4 space-y-4 min-w-0">
 
                 {/* Image grid */}
                 {imgs.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 [&>*]:min-w-0">
                     {imgs.map(img => (
                       <ImageCard
                         key={img.id}
@@ -362,7 +362,7 @@ export default function ImagesClient({ propertyId, propertySlug, initialImages }
                   ) : (
                     <div className="flex items-center justify-center gap-2 text-text-muted select-none">
                       <Upload size={16} className="text-text-muted" />
-                      <span className="text-xs">
+                      <span className="text-xs break-words">
                         {t('clickOrDrag', { category: cfg.label[locale] }).split(cfg.label[locale])[0]}<strong>{cfg.label[locale]}</strong>{t('clickOrDrag', { category: cfg.label[locale] }).split(cfg.label[locale])[1] ?? ''}
                       </span>
                     </div>
@@ -405,7 +405,7 @@ function ImageCard({
   const t = useTranslations('Dashboard.property.images')
   const locale = resolveLocale(useLocale())
   return (
-    <div className="group relative rounded-xl overflow-hidden border-2 border-transparent hover:border-line transition-all aspect-[4/3] bg-wash">
+    <div className="group relative min-w-0 rounded-xl overflow-hidden border-2 border-transparent hover:border-line transition-all aspect-[4/3] bg-wash">
 
       {/* Image */}
       {image.url ? (
@@ -448,7 +448,7 @@ function ImageCard({
             <button
               type="button"
               onClick={onSetCover}
-              className="bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-wash flex items-center gap-1 transition-colors"
+              className="shrink-0 bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-wash flex items-center gap-1 transition-colors"
               title={t('setCover')}
             >
               <Star size={10} />
@@ -459,7 +459,7 @@ function ImageCard({
             value={currentCategory}
             onChange={e => onMove(e.target.value as ImageCategory)}
             onClick={e => e.stopPropagation()}
-            className="flex-1 text-[10px] bg-surface/90 border border-line rounded-lg px-1.5 py-1 text-text-main outline-none cursor-pointer truncate"
+            className="flex-1 min-w-0 max-w-full text-[10px] bg-surface/90 border border-line rounded-lg px-1.5 py-1 text-text-main outline-none cursor-pointer truncate"
             title={t('moveCategory')}
           >
             {ORDERED_CATEGORIES.map(cat => (

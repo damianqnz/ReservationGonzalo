@@ -2,7 +2,6 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
-import StatCard from '@/domains/analytics/components/StatCard'
 import Link from 'next/link'
 import SparklineSection from '@/domains/analytics/components/SparklineSection'
 import { getLocale, getTranslations } from 'next-intl/server'
@@ -23,6 +22,52 @@ function fmtDate(date: Date, locale: Locale): string {
 
 function fmtCurrency(amount: number, locale: Locale): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
+}
+
+function OverviewStatCard({
+  title,
+  value,
+  icon,
+  accent = false,
+}: {
+  title: string
+  value: string
+  icon: string
+  accent?: boolean
+}) {
+  return (
+    <div className="bg-surface rounded-lg border border-line p-4 sm:p-6 shadow-sm relative overflow-hidden min-w-0">
+      <div className="mb-3 flex items-start justify-between gap-2 sm:mb-4">
+        <div
+          className={`shrink-0 rounded-lg p-1.5 sm:p-2 ${
+            accent ? 'bg-primary/10 text-primary' : 'bg-wash text-text-main'
+          }`}
+        >
+          <span className="material-symbols-outlined block text-[20px] leading-none sm:text-[24px]">
+            {icon}
+          </span>
+        </div>
+      </div>
+      <p className="break-words text-xs font-medium text-text-muted sm:text-sm">{title}</p>
+      <h3 className="mt-1 break-words text-xl font-medium leading-tight tracking-tight text-text-main sm:text-2xl">
+        {value}
+      </h3>
+      <div
+        aria-hidden="true"
+        className="mt-3 flex h-8 w-full items-end gap-0.5 sm:mt-4 sm:h-12 sm:gap-1"
+      >
+        {[40, 60, 50, 80, 70, 90].map((h, i) => (
+          <div
+            key={i}
+            className={`flex-1 rounded-t-sm ${
+              accent ? 'bg-primary/15' : 'bg-wash-strong'
+            }`}
+            style={{ height: `${h}%` }}
+          />
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function initials(name: string): string {
@@ -207,37 +252,27 @@ export default async function DashboardPage() {
 
       {/* Stat Cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
-        <StatCard
+        <OverviewStatCard
           title={t('totalBookings')}
           value={activeBookings.toLocaleString(locale)}
-          change={t('totalBookingsChange')}
-          isPositive={activeBookings > 0}
           icon="event_available"
-          color="primary"
         />
-        <StatCard
+        <OverviewStatCard
           title={t('monthRevenue')}
           value={fmtCurrency(monthRevenue, locale)}
-          change={`${now.toLocaleDateString(locale, { month: 'long', year: 'numeric' })}`}
-          isPositive={monthRevenue > 0}
           icon="payments"
-          color="accent"
+          accent
         />
-        <StatCard
+        <OverviewStatCard
           title={t('checkInsToday')}
           value={checkInsToday.toLocaleString(locale)}
-          change={checkInsToday > 0 ? t('checkInsArrived') : t('noCheckIns')}
-          isPositive={checkInsToday > 0}
           icon="login"
-          color="primary"
         />
-        <StatCard
+        <OverviewStatCard
           title={t('occupancyRate')}
           value={`${occupancyRate}%`}
-          change={t('occupancyMonth', { month: now.toLocaleDateString(locale, { month: 'long' }) })}
-          isPositive={occupancyRate >= 50}
           icon="hotel"
-          color="accent"
+          accent
         />
       </div>
 

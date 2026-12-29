@@ -1,5 +1,6 @@
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
+import { ArrowLeft, ArrowRight, BedDouble } from 'lucide-react'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
@@ -60,22 +61,22 @@ export default async function PropertyImagesPage({ params }: Props) {
   }))
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <Link
-          href="/dashboard/properties"
-          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
+          href={`/dashboard/properties/${id}`}
+          className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
           aria-label={tCommon('back')}
         >
-          <span className="material-symbols-outlined text-lg">arrow_back</span>
+          <ArrowLeft aria-hidden="true" size={18} />
         </Link>
-        <div>
-          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">
+        <div className="min-w-0">
+          <h2 className="font-display text-2xl text-text-main tracking-tight break-words">
             {t('imagesTitle', { title: property.title })}
           </h2>
-          <p className="text-text-muted text-sm mt-0.5">
+          <p className="text-text-muted text-sm mt-0.5 break-words">
             {t('imagesSubtitle')}
           </p>
         </div>
@@ -90,22 +91,24 @@ export default async function PropertyImagesPage({ params }: Props) {
 
       {/* Rooms section (if property has rooms) */}
       {property.hasRooms && property.rooms.length > 0 && (
-        <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 min-w-0">
           <h3 className="text-base font-bold text-text-main mb-4">{t('imagesRoomsTitle')}</h3>
           <div className="space-y-2">
             {property.rooms.map((room) => (
               <Link
                 key={room.id}
                 href={`/dashboard/properties/${property.id}/rooms/${room.id}/images`}
-                className="flex items-center justify-between px-4 py-3 rounded-xl border border-line hover:border-primary/30 hover:bg-wash transition-all group"
+                className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-line hover:border-primary/30 hover:bg-wash transition-all group min-w-0"
               >
-                <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-text-muted text-lg">bed</span>
-                  <span className="text-sm font-medium text-text-main">{room.name}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <BedDouble aria-hidden="true" size={18} className="shrink-0 text-text-muted" />
+                  <span className="text-sm font-medium text-text-main truncate">{room.name}</span>
                 </div>
-                <span className="material-symbols-outlined text-text-muted group-hover:text-primary text-lg transition-colors">
-                  arrow_forward
-                </span>
+                <ArrowRight
+                  aria-hidden="true"
+                  size={18}
+                  className="shrink-0 text-text-muted transition-colors group-hover:text-primary"
+                />
               </Link>
             ))}
           </div>

@@ -7,6 +7,7 @@ import { sileo } from 'sileo'
 import BedPicker from '@/domains/room/components/BedPicker'
 import ServicesChecklist from '@/domains/room/components/ServicesChecklist'
 import { useTranslations } from 'next-intl'
+import { Bath, BedDouble, CheckCircle2, Info, type LucideIcon } from 'lucide-react'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -149,10 +150,10 @@ export default function RoomEditForm({ propertyId, room }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-6 min-w-0">
 
       {/* ── Informações gerais ──────────────────────────────────────── */}
-      <Section title={t('generalTitle')} icon="info">
+      <Section title={t('generalTitle')} icon={Info}>
 
         <div>
           <Label required>{t('nameLabel')}</Label>
@@ -175,7 +176,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label required>{t('typeLabel')}</Label>
             <select
@@ -203,7 +204,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label required>{t('maxGuestsLabel')}</Label>
             <input
@@ -230,7 +231,7 @@ export default function RoomEditForm({ propertyId, room }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label>{t('bedroomsLabel')}</Label>
             <input
@@ -256,8 +257,8 @@ export default function RoomEditForm({ propertyId, room }: Props) {
       </Section>
 
       {/* ── Casa de banho ───────────────────────────────────────────── */}
-      <Section title={t('bathroomTitle')} icon="bathtub">
-        <div className="grid grid-cols-2 gap-4">
+      <Section title={t('bathroomTitle')} icon={Bath}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label required>{t('typeLabel')}</Label>
             <select
@@ -286,27 +287,31 @@ export default function RoomEditForm({ propertyId, room }: Props) {
       </Section>
 
       {/* ── Camas ───────────────────────────────────────────────────── */}
-      <Section title={t('bedsTitle')} icon="bed">
-        <BedPicker value={bedsList} onChange={setBedsList} />
+      <Section title={t('bedsTitle')} icon={BedDouble}>
+        <div className="min-w-0 [&_select]:min-w-0">
+          <BedPicker value={bedsList} onChange={setBedsList} />
+        </div>
       </Section>
 
       {/* ── Serviços incluídos ──────────────────────────────────────── */}
-      <Section title={t('servicesTitle')} icon="check_circle">
-        <ServicesChecklist value={services} onChange={setServices} />
+      <Section title={t('servicesTitle')} icon={CheckCircle2}>
+        <div className="min-w-0 [&_select]:min-w-0">
+          <ServicesChecklist value={services} onChange={setServices} />
+        </div>
       </Section>
 
       {/* Footer */}
-      <div className="flex gap-3 pb-8">
+      <div className="flex flex-wrap gap-3 pb-8">
         <button
           type="submit"
           disabled={loading}
-          className="bg-primary text-background px-8 py-2.5 rounded-xl font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+          className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-medium text-background transition-[opacity,transform] hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {loading ? tCommon('saving') : tRoom('editForm.saveChanges')}
         </button>
         <Link
           href={`/dashboard/properties/${propertyId}/rooms`}
-          className="px-6 py-2.5 rounded-xl font-semibold text-text-main border border-line hover:bg-wash transition-colors text-sm"
+          className="flex min-h-11 items-center justify-center rounded-xl border border-line px-6 py-2.5 text-sm font-medium text-text-main transition-colors hover:bg-wash"
         >
           {tCommon('cancel')}
         </Link>
@@ -318,11 +323,11 @@ export default function RoomEditForm({ propertyId, room }: Props) {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full border border-line rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+  'w-full min-w-0 max-w-full min-h-11 border border-line rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="block text-sm font-semibold text-text-main mb-1.5">
+    <label className="mb-1.5 block break-words text-sm font-medium text-text-main">
       {children}
       {required && <span className="text-red-400 ml-0.5">*</span>}
     </label>
@@ -330,17 +335,17 @@ function Label({ children, required }: { children: React.ReactNode; required?: b
 }
 
 function Section({
-  title, icon, children,
+  title, icon: Icon, children,
 }: {
-  title: string; icon: string; children: React.ReactNode
+  title: string; icon: LucideIcon; children: React.ReactNode
 }) {
   return (
-    <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
-      <h3 className="font-bold text-text-main flex items-center gap-2 text-sm uppercase tracking-wider">
-        <span className="material-symbols-outlined text-primary text-lg">{icon}</span>
+    <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
+      <h3 className="flex items-center gap-2 font-display text-lg text-text-main break-words">
+        <Icon aria-hidden="true" size={18} className="text-primary shrink-0" />
         {title}
       </h3>
       {children}
-    </div>
+    </section>
   )
 }

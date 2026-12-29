@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { AlertTriangle, Loader2, Trash2, X } from 'lucide-react'
 import { sileo } from 'sileo'
 import { useTranslations } from 'next-intl'
 
@@ -66,47 +66,48 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
       onClick={(e) => { if (e.target === e.currentTarget && !loading) onClose() }}
     >
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[420px]">
+      <div className="max-h-[90dvh] w-full max-w-[420px] overflow-y-auto rounded-2xl bg-surface shadow-2xl min-w-0">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <h2 className="text-lg font-extrabold text-text-main tracking-tight">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+          <h2 className="min-w-0 break-words font-display text-lg text-text-main tracking-tight">
             {t('title')}
           </h2>
           <button
+            type="button"
             onClick={onClose}
             aria-label={tCommon('close')}
             disabled={loading}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors disabled:opacity-40"
+            className="shrink-0 rounded-lg p-2 text-text-muted transition-colors hover:bg-wash hover:text-text-main disabled:opacity-40"
           >
-            <span className="material-symbols-outlined text-xl">close</span>
+            <X aria-hidden="true" size={18} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 space-y-4">
+        <div className="space-y-4 px-4 py-5 sm:px-6 min-w-0">
 
           {/* Icon */}
           <div className="flex justify-center">
-            <div className="w-14 h-14 rounded-full bg-red-500/10 flex items-center justify-center">
-              <Trash2 size={24} className="text-red-400" />
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10">
+              <Trash2 aria-hidden="true" size={24} className="text-red-400" />
             </div>
           </div>
 
           {/* Warning text */}
-          <div className="text-sm text-text-main text-center space-y-1">
+          <div className="space-y-1 text-center text-sm text-text-main min-w-0 break-words">
             <p>
               {t('confirm')}{' '}
-              <span className="font-bold text-text-main">&ldquo;{room.name}&rdquo;</span>{t('question')}
+              <span className="font-medium text-text-main">&ldquo;{room.name}&rdquo;</span>{t('question')}
             </p>
             <p className="text-xs text-text-muted">
               {t('desc')}
             </p>
           </div>
 
-          <div className="flex items-start gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-4 py-3 text-amber-300">
-            <span className="material-symbols-outlined text-base shrink-0 mt-0.5">warning</span>
-            <p className="text-xs">
+          <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-amber-300 min-w-0">
+            <AlertTriangle aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
+            <p className="min-w-0 break-words text-xs">
               {t('warningBefore')} <strong>{t('warningStrong')}</strong>{t('warningAfter')}
             </p>
           </div>
@@ -114,12 +115,12 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-line gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-4 sm:px-6">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-5 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash transition-colors disabled:opacity-40"
+            className="min-h-11 rounded-xl border border-line px-5 py-2 text-sm font-medium text-text-main transition-colors hover:bg-wash disabled:opacity-40"
           >
             {tCommon('cancel')}
           </button>
@@ -127,16 +128,16 @@ export default function DeleteRoomModal({ room, isOpen, onClose, onDeleted }: Pr
             type="button"
             onClick={handleDelete}
             disabled={loading}
-            className="flex items-center gap-2 px-5 py-2 bg-red-600 text-text-main text-sm font-bold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2 text-sm font-medium text-text-main transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {loading ? (
               <>
-                <span className="material-symbols-outlined text-base animate-spin">progress_activity</span>
+                <Loader2 aria-hidden="true" size={16} className="animate-spin" />
                 {t('deleting')}
               </>
             ) : (
               <>
-                <Trash2 size={14} />
+                <Trash2 aria-hidden="true" size={14} />
                 {t('deleteButton')}
               </>
             )}

@@ -43,23 +43,23 @@ export default async function EditRoomPage({ params }: Props) {
   if (room.property.ownerId !== session.user.id && session.user.role !== 'ADMIN') redirect('/dashboard')
 
   return (
-    <div className="space-y-8 max-w-2xl">
+    <div className="space-y-8 max-w-2xl min-w-0">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <Link
           href={`/dashboard/properties/${id}/rooms`}
-          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
+          className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
           aria-label={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5 break-words">
             {room.property.title}
           </p>
-          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('editTitle')}</h2>
-          <p className="text-text-muted text-sm mt-0.5">{room.name}</p>
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">{t('editTitle')}</h2>
+          <p className="text-text-muted text-sm mt-0.5 break-words">{room.name}</p>
         </div>
       </div>
 

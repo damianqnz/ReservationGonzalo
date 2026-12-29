@@ -2,6 +2,7 @@ import { redirect, notFound } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
 import PropertyEditForm from '@/domains/property/components/PropertyEditForm'
 import { getTranslations } from 'next-intl/server'
 
@@ -42,12 +43,6 @@ export default async function PropertyEditPage({ params }: PageProps) {
       bedsConfig:         true,
       bathroomType:       true,
       services:           true,
-      accessCode:         true,
-      wifiName:           true,
-      wifiPassword:       true,
-      floor:              true,
-      accessInstructions: true,
-      contactPhone:       true,
       latitude:           true,
       longitude:          true,
       // New fields from COMMIT 1
@@ -80,24 +75,22 @@ export default async function PropertyEditPage({ params }: PageProps) {
     redirect('/dashboard/properties')
   }
 
-  const { ownerId: _, ...propertyData } = property
+  const propertyData = property
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
+    <div className="max-w-3xl mx-auto space-y-8 min-w-0">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-text-muted">
-        <Link href="/dashboard/properties" className="hover:text-primary transition-colors">
-          {t('listTitle')}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted min-w-0">
+        <Link href={`/dashboard/properties/${id}`} className="hover:text-primary transition-colors break-words">
+          {propertyData.title}
         </Link>
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-text-main font-medium">{propertyData.title}</span>
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-text-main font-medium">{t('editBreadcrumb')}</span>
+        <ChevronRight aria-hidden="true" size={14} className="shrink-0" />
+        <span className="text-text-main font-medium break-words">{t('editBreadcrumb')}</span>
       </div>
 
       {/* Page title */}
-      <div>
-        <h1 className="text-3xl font-extrabold text-text-main tracking-tight">
+      <div className="min-w-0">
+        <h1 className="font-display text-3xl text-text-main tracking-tight break-words">
           {t('editTitle')}
         </h1>
         <p className="text-text-muted mt-1">
@@ -106,7 +99,7 @@ export default async function PropertyEditPage({ params }: PageProps) {
       </div>
 
       {/* Form */}
-      <div className="bg-surface rounded-xl shadow-sm border border-line p-8">
+      <div className="bg-surface rounded-xl shadow-sm border border-line p-4 sm:p-8">
         <PropertyEditForm property={propertyData} />
       </div>
     </div>

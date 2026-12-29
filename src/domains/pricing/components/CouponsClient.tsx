@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Tag, Plus, Trash2, X, Check } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -49,11 +49,17 @@ const TYPE_LABEL_KEY: Record<CouponType, 'typePercentage' | 'typeFixed' | 'typeF
 }
 
 const TYPE_COLORS: Record<CouponType, string> = {
-  PERCENTAGE: 'bg-blue-500/15 text-blue-400',
-  FIXED_AMOUNT: 'bg-purple-500/15 text-purple-400',
-  FIRST_BOOKING: 'bg-amber-500/15 text-amber-400',
-  MULTIPLE_USE: 'bg-teal-500/15 text-teal-400',
+  PERCENTAGE: 'bg-primary/15 text-primary',
+  FIXED_AMOUNT: 'bg-wash-strong text-text-main',
+  FIRST_BOOKING: 'bg-emerald-500/10 text-emerald-400',
+  MULTIPLE_USE: 'bg-wash text-text-muted',
 }
+
+const LABEL_CLASS = 'mb-1 block text-[11px] font-medium uppercase tracking-wider text-text-muted'
+const FIELD_CLASS =
+  'h-11 w-full min-w-0 rounded-lg border border-line bg-surface px-3 text-base text-text-main placeholder:text-text-muted transition-[border-color,box-shadow] duration-150 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 sm:text-sm'
+const PRIMARY_BUTTON_CLASS =
+  'inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-background transition-[opacity,transform] duration-150 ease-[var(--ease-out)] hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100'
 
 function formatDiscount(type: CouponType, value: number): string {
   if (type === 'FIXED_AMOUNT') return `€${value.toFixed(0)}`
@@ -94,6 +100,14 @@ function CreateModal({
   const [form, setForm] = useState<CreateForm>(BLANK_FORM)
   const [saving, setSaving] = useState(false)
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   function set(key: keyof CreateForm, value: string) {
     setForm((f) => ({ ...f, [key]: value }))
   }
@@ -119,9 +133,9 @@ function CreateModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      
+
       const json = await res.json() as { data: { coupon: Coupon } | null; error: unknown }
-      
+
       if (!res.ok || json.error || !json.data) {
         throw new Error(typeof json.error === 'string' ? json.error : t('createErrorFallback'))
       }
@@ -139,9 +153,9 @@ function CreateModal({
 
     sileo.promise(createPromise(), {
       loading: { title: t('creating') },
-      success: { 
-        title: t('createdTitle'), 
-        description: t('createdDescription', { code: form.code.toUpperCase() }) 
+      success: {
+        title: t('createdTitle'),
+        description: t('createdDescription', { code: form.code.toUpperCase() })
       },
       error: (err: unknown) => ({
         title: t('createError'),
@@ -152,163 +166,184 @@ function CreateModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-      <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between p-6 border-b border-line">
-          <h2 className="text-[17px] font-bold text-text-main">{t('createTitle')}</h2>
-          <button onClick={onClose} aria-label={tCommon('close')} className="text-text-muted hover:text-text-main transition-colors">
-            <X size={20} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-3 pb-[calc(4rem+env(safe-area-inset-bottom,0px)+0.75rem)] backdrop-blur-sm sm:items-center sm:p-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="coupon-create-title"
+        className="flex max-h-[calc(100dvh-6rem-env(safe-area-inset-bottom,0px))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl sm:max-h-[90vh]"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-4 sm:px-6">
+          <h2 id="coupon-create-title" className="font-display text-xl text-text-main">
+            {t('createTitle')}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={tCommon('close')}
+            className="-mr-1 flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors duration-150 hover:bg-wash hover:text-text-main active:scale-[0.97] motion-reduce:active:scale-100"
+          >
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {/* Code */}
-          <div>
-            <label htmlFor="couponsclient-1" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-              {t('codeLabel')}
-            </label>
-            <input id="couponsclient-1"
-              type="text"
-              value={form.code}
-              onChange={(e) => set('code', e.target.value.toUpperCase())}
-              placeholder={t('codePlaceholder')}
-              required
-              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] font-mono focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-            />
-          </div>
-
-          {/* Type */}
-          <div>
-            <label htmlFor="couponsclient-2" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-              {t('typeLabel')}
-            </label>
-            <select id="couponsclient-2"
-              value={form.type}
-              onChange={(e) => set('type', e.target.value as CouponType)}
-              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-            >
-              <option value="PERCENTAGE">{t('typeOptionPercentage')}</option>
-              <option value="FIXED_AMOUNT">{t('typeOptionFixed')}</option>
-              <option value="FIRST_BOOKING">{t('typeOptionFirst')}</option>
-              <option value="MULTIPLE_USE">{t('typeOptionMultiple')}</option>
-            </select>
-          </div>
-
-          {/* Discount value */}
-          <div>
-            <label htmlFor="couponsclient-3" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-              {t('discountValueLabel')}
-              {(form.type === 'PERCENTAGE' || form.type === 'FIRST_BOOKING') && t('discountValuePercentSuffix')}
-              {form.type === 'FIXED_AMOUNT' && t('discountValueEuroSuffix')}
-              {form.type === 'MULTIPLE_USE' && t('discountValueMultipleSuffix')}
-            </label>
-            <input id="couponsclient-3"
-              type="number"
-              value={form.discountValue}
-              onChange={(e) => set('discountValue', e.target.value)}
-              placeholder={t('discountPlaceholder')}
-              required
-              min="0.01"
-              step="0.01"
-              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-            />
-          </div>
-
-          {/* Description */}
-          <div>
-            <label htmlFor="couponsclient-4" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-              {t('descriptionLabel')}
-            </label>
-            <input id="couponsclient-4"
-              type="text"
-              value={form.description}
-              onChange={(e) => set('description', e.target.value)}
-              placeholder={t('descriptionPlaceholder')}
-              maxLength={200}
-              className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-            />
-          </div>
-
-          {/* Optional fields row */}
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
+            {/* Code */}
             <div>
-              <label htmlFor="couponsclient-5" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-                {t('maxUsesLabel')}
+              <label htmlFor="couponsclient-1" className={LABEL_CLASS}>
+                {t('codeLabel')}
               </label>
-              <input id="couponsclient-5"
-                type="number"
-                value={form.maxUses}
-                onChange={(e) => set('maxUses', e.target.value)}
-                placeholder={t('unlimitedPlaceholder')}
-                min="1"
-                step="1"
-                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              <input
+                id="couponsclient-1"
+                type="text"
+                value={form.code}
+                onChange={(e) => set('code', e.target.value.toUpperCase())}
+                placeholder={t('codePlaceholder')}
+                required
+                className={`${FIELD_CLASS} font-mono uppercase`}
               />
             </div>
-            <div>
-              <label htmlFor="couponsclient-6" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-                {t('minNightsLabel')}
-              </label>
-              <input id="couponsclient-6"
-                type="number"
-                value={form.minNights}
-                onChange={(e) => set('minNights', e.target.value)}
-                placeholder={t('noMinPlaceholder')}
-                min="1"
-                step="1"
-                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
-              />
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
+            {/* Type */}
             <div>
-              <label htmlFor="couponsclient-7" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-                {t('minOrderLabel')}
+              <label htmlFor="couponsclient-2" className={LABEL_CLASS}>
+                {t('typeLabel')}
               </label>
-              <input id="couponsclient-7"
+              <select
+                id="couponsclient-2"
+                value={form.type}
+                onChange={(e) => set('type', e.target.value as CouponType)}
+                className={`${FIELD_CLASS} [color-scheme:dark]`}
+              >
+                <option value="PERCENTAGE">{t('typeOptionPercentage')}</option>
+                <option value="FIXED_AMOUNT">{t('typeOptionFixed')}</option>
+                <option value="FIRST_BOOKING">{t('typeOptionFirst')}</option>
+                <option value="MULTIPLE_USE">{t('typeOptionMultiple')}</option>
+              </select>
+            </div>
+
+            {/* Discount value */}
+            <div>
+              <label htmlFor="couponsclient-3" className={LABEL_CLASS}>
+                {t('discountValueLabel')}
+                {(form.type === 'PERCENTAGE' || form.type === 'FIRST_BOOKING') && t('discountValuePercentSuffix')}
+                {form.type === 'FIXED_AMOUNT' && t('discountValueEuroSuffix')}
+                {form.type === 'MULTIPLE_USE' && t('discountValueMultipleSuffix')}
+              </label>
+              <input
+                id="couponsclient-3"
                 type="number"
-                value={form.minOrderAmount}
-                onChange={(e) => set('minOrderAmount', e.target.value)}
-                placeholder={t('noMinPlaceholder')}
+                inputMode="decimal"
+                value={form.discountValue}
+                onChange={(e) => set('discountValue', e.target.value)}
+                placeholder={t('discountPlaceholder')}
+                required
                 min="0.01"
                 step="0.01"
-                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+                className={FIELD_CLASS}
               />
             </div>
+
+            {/* Description */}
             <div>
-              <label htmlFor="couponsclient-8" className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1 block">
-                {t('expiresLabel')}
+              <label htmlFor="couponsclient-4" className={LABEL_CLASS}>
+                {t('descriptionLabel')}
               </label>
-              <input id="couponsclient-8"
-                type="date"
-                value={form.expiresAt}
-                onChange={(e) => set('expiresAt', e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-line text-[14px] bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition"
+              <input
+                id="couponsclient-4"
+                type="text"
+                value={form.description}
+                onChange={(e) => set('description', e.target.value)}
+                placeholder={t('descriptionPlaceholder')}
+                maxLength={200}
+                className={FIELD_CLASS}
               />
+            </div>
+
+            {/* Optional fields */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="couponsclient-5" className={LABEL_CLASS}>
+                  {t('maxUsesLabel')}
+                </label>
+                <input
+                  id="couponsclient-5"
+                  type="number"
+                  inputMode="numeric"
+                  value={form.maxUses}
+                  onChange={(e) => set('maxUses', e.target.value)}
+                  placeholder={t('unlimitedPlaceholder')}
+                  min="1"
+                  step="1"
+                  className={FIELD_CLASS}
+                />
+              </div>
+              <div>
+                <label htmlFor="couponsclient-6" className={LABEL_CLASS}>
+                  {t('minNightsLabel')}
+                </label>
+                <input
+                  id="couponsclient-6"
+                  type="number"
+                  inputMode="numeric"
+                  value={form.minNights}
+                  onChange={(e) => set('minNights', e.target.value)}
+                  placeholder={t('noMinPlaceholder')}
+                  min="1"
+                  step="1"
+                  className={FIELD_CLASS}
+                />
+              </div>
+              <div>
+                <label htmlFor="couponsclient-7" className={LABEL_CLASS}>
+                  {t('minOrderLabel')}
+                </label>
+                <input
+                  id="couponsclient-7"
+                  type="number"
+                  inputMode="decimal"
+                  value={form.minOrderAmount}
+                  onChange={(e) => set('minOrderAmount', e.target.value)}
+                  placeholder={t('noMinPlaceholder')}
+                  min="0.01"
+                  step="0.01"
+                  className={FIELD_CLASS}
+                />
+              </div>
+              <div>
+                <label htmlFor="couponsclient-8" className={LABEL_CLASS}>
+                  {t('expiresLabel')}
+                </label>
+                <input
+                  id="couponsclient-8"
+                  type="date"
+                  value={form.expiresAt}
+                  onChange={(e) => set('expiresAt', e.target.value)}
+                  className={`${FIELD_CLASS} [color-scheme:dark]`}
+                />
+              </div>
             </div>
           </div>
 
-          {/* error box removed — replaced by sileo */}
-
-          <div className="flex gap-3 pt-2">
+          <div className="flex shrink-0 gap-3 border-t border-line bg-surface px-4 py-3 sm:px-6 sm:py-4">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 h-11 rounded-xl border border-line text-[14px] font-semibold text-text-main hover:bg-wash transition"
+              className="h-11 flex-1 rounded-xl border border-line text-sm font-medium text-text-main transition-colors duration-150 hover:bg-wash active:scale-[0.98] motion-reduce:active:scale-100"
             >
               {tCommon('cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 h-11 rounded-xl bg-primary text-background text-[14px] font-bold hover:bg-primary/90 transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className={`${PRIMARY_BUTTON_CLASS} flex-1`}
             >
               {saving ? (
-                <span className="w-4 h-4 border-2 border-line-strong border-t-white rounded-full animate-spin" />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-background/30 border-t-background" />
               ) : (
                 <>
-                  <Check size={16} />
+                  <Check size={16} aria-hidden="true" />
                   {t('create')}
                 </>
               )}
@@ -378,11 +413,11 @@ export default function CouponsClient({
     const deletePromise = async () => {
       const res = await fetch(`/api/coupons/${id}`, { method: 'DELETE' })
       const json = await res.json() as { data: unknown; error: string | null }
-      
+
       if (!res.ok || json.error) {
         throw new Error(json.error ?? t('deleteErrorFallback'))
       }
-      
+
       setCoupons((prev) => prev.filter((c) => c.id !== id))
       router.refresh()
       return true
@@ -390,9 +425,9 @@ export default function CouponsClient({
 
     sileo.promise(deletePromise(), {
       loading: { title: t('deleting') },
-      success: { 
-        title: t('deletedTitle'), 
-        description: t('deletedDescription', { code }) 
+      success: {
+        title: t('deletedTitle'),
+        description: t('deletedDescription', { code })
       },
       error: (err: unknown) => ({
         title: t('deleteErrorTitle'),
@@ -408,149 +443,177 @@ export default function CouponsClient({
   }
 
   return (
-    <div className="min-h-screen bg-wash p-8">
+    <div className="min-w-0 space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between mb-8">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Tag size={22} className="text-primary" />
-            <h1 className="text-[24px] font-bold text-text-main">{t('title')}</h1>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <Tag size={20} className="shrink-0 text-primary" aria-hidden="true" />
+            <h1 className="break-words font-display text-2xl text-text-main sm:text-3xl">
+              {t('title')}
+            </h1>
           </div>
-          <p className="text-[14px] text-text-muted">{t('subtitle')}</p>
+          <p className="mt-1 break-words text-sm text-text-muted sm:text-base">
+            {t('subtitle')}
+          </p>
         </div>
         <button
+          type="button"
           onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 h-10 px-4 rounded-xl bg-primary text-background text-[14px] font-semibold hover:bg-primary/90 transition shadow-sm"
+          className={`${PRIMARY_BUTTON_CLASS} w-full shrink-0 sm:w-auto`}
         >
-          <Plus size={16} />
+          <Plus size={16} aria-hidden="true" />
           {t('create')}
         </button>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-        <div className="bg-surface rounded-xl border border-line p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statTotal')}</p>
-          <p className="text-[28px] font-bold text-text-main">{stats.total}</p>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+        <div className="min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
+          <p className="break-words text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+            {t('statTotal')}
+          </p>
+          <p className="mt-1 break-words text-lg font-medium text-text-main sm:text-2xl">
+            {stats.total}
+          </p>
         </div>
-        <div className="bg-surface rounded-xl border border-line p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statActive')}</p>
-          <p className="text-[28px] font-bold text-emerald-400">{stats.active}</p>
+        <div className="min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
+          <p className="break-words text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+            {t('statActive')}
+          </p>
+          <p className="mt-1 break-words text-lg font-medium text-emerald-400 sm:text-2xl">
+            {stats.active}
+          </p>
         </div>
-        <div className="bg-surface rounded-xl border border-line p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-text-muted mb-1">{t('statDiscount')}</p>
-          <p className="text-[28px] font-bold text-primary">{formatCurrency(stats.totalDiscount, locale)}</p>
+        <div className="col-span-2 sm:col-span-1 min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
+          <p className="break-words text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+            {t('statDiscount')}
+          </p>
+          <p className="mt-1 break-words text-lg font-medium text-primary sm:text-2xl">
+            {formatCurrency(stats.totalDiscount, locale)}
+          </p>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-surface rounded-2xl border border-line overflow-hidden shadow-sm">
+      {/* Coupon list */}
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         {coupons.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <Tag size={40} className="text-text-muted mb-3" />
-            <p className="text-[15px] font-medium text-text-muted">{t('emptyTitle')}</p>
-            <p className="text-[13px] text-text-muted mt-1">{t('emptySubtitle')}</p>
+          <div className="flex flex-col items-center justify-center px-4 py-16 text-center sm:py-20">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-wash text-text-muted">
+              <Tag size={26} aria-hidden="true" />
+            </div>
+            <p className="break-words text-base font-medium text-text-main">{t('emptyTitle')}</p>
+            <p className="mt-1 max-w-sm break-words text-sm text-text-muted">{t('emptySubtitle')}</p>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className={`${PRIMARY_BUTTON_CLASS} mt-6 px-5`}
+            >
+              <Plus size={16} aria-hidden="true" />
+              {t('create')}
+            </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px]">
-              <thead>
-                <tr className="border-b border-line bg-wash">
-                  <th className="text-left px-5 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thCode')}</th>
-                  <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thType')}</th>
-                  <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thDiscount')}</th>
-                  <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thUses')}</th>
-                  <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thTotalDiscount')}</th>
-                  <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thExpires')}</th>
-                  <th className="text-left px-4 py-3 font-semibold text-text-muted uppercase tracking-wider text-[11px]">{t('thStatus')}</th>
-                  <th className="px-4 py-3" />
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {coupons.map((c) => {
-                  const isExpired = c.expiresAt ? new Date(c.expiresAt) < new Date() : false
-                  const isExhausted = c.maxUses !== null && c.currentUses >= c.maxUses
-                  return (
-                    <tr key={c.id} className="hover:bg-wash transition-colors">
-                      {/* Code */}
-                      <td className="px-5 py-4">
-                        <span className="font-mono font-bold text-text-main tracking-wide">{c.code}</span>
-                        {c.description && (
-                          <p className="text-[11px] text-text-muted mt-0.5 truncate max-w-[160px]">{c.description}</p>
-                        )}
-                      </td>
-
-                      {/* Type */}
-                      <td className="px-4 py-4">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${TYPE_COLORS[c.type]}`}>
+          <ul className="divide-y divide-line">
+            {coupons.map((c) => {
+              const isExpired = c.expiresAt ? new Date(c.expiresAt) < new Date() : false
+              const isExhausted = c.maxUses !== null && c.currentUses >= c.maxUses
+              return (
+                <li key={c.id} className="p-4 transition-colors hover:bg-wash sm:p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="break-all font-mono text-base font-medium tracking-wide text-text-main">
+                          <span className="sr-only">{t('thCode')}: </span>
+                          {c.code}
+                        </span>
+                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${TYPE_COLORS[c.type]}`}>
+                          <span className="sr-only">{t('thType')}: </span>
                           {t(TYPE_LABEL_KEY[c.type])}
                         </span>
-                      </td>
+                      </div>
+                      {c.description && (
+                        <p className="mt-1 break-words text-sm text-text-muted">{c.description}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(c.id, c.code)}
+                      disabled={deleting === c.id}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-muted transition-colors duration-150 hover:bg-wash hover:text-red-400 active:scale-[0.97] disabled:opacity-50 motion-reduce:active:scale-100"
+                      title={t('deleteCoupon')}
+                      aria-label={t('deleteCoupon')}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
 
-                      {/* Discount */}
-                      <td className="px-4 py-4 font-semibold text-text-main">
+                  <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+                    <div className="min-w-0">
+                      <dt className="text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+                        {t('thStatus')}
+                      </dt>
+                      <dd className="mt-1 flex flex-wrap items-center gap-2">
+                        <ToggleSwitch
+                          label={c.code}
+                          hideLabel
+                          checked={c.isActive}
+                          disabled={toggling === c.id}
+                          onChange={(value) => { void handleToggle(c.id, value) }}
+                        />
+                        {(isExpired || isExhausted) && (
+                          <span className="text-[10px] font-medium uppercase text-red-400">
+                            {isExpired ? t('expired') : t('exhausted')}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+                        {t('thDiscount')}
+                      </dt>
+                      <dd className="mt-1 break-words text-sm font-medium text-text-main">
                         {formatDiscount(c.type, c.discountValue)}
-                      </td>
-
-                      {/* Uses */}
-                      <td className="px-4 py-4 text-text-main">
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+                        {t('thUses')}
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-text-main">
                         {c.currentUses}
                         {c.maxUses !== null && (
                           <span className="text-text-muted"> / {c.maxUses}</span>
                         )}
-                      </td>
-
-                      {/* Total discount */}
-                      <td className="px-4 py-4 text-text-main">
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+                        {t('thTotalDiscount')}
+                      </dt>
+                      <dd className="mt-1 break-words text-sm text-text-main">
                         {formatCurrency(c.totalDiscount, locale)}
-                      </td>
-
-                      {/* Expires */}
-                      <td className="px-4 py-4">
+                      </dd>
+                    </div>
+                    <div className="col-span-2 min-w-0 sm:col-span-1">
+                      <dt className="text-[10px] font-medium uppercase tracking-wider text-text-muted sm:text-[11px]">
+                        {t('thExpires')}
+                      </dt>
+                      <dd className="mt-1 break-words text-sm">
                         {c.expiresAt ? (
-                          <span className={isExpired ? 'text-red-400 font-medium' : 'text-text-main'}>
+                          <span className={isExpired ? 'font-medium text-red-400' : 'text-text-main'}>
                             {formatDate(c.expiresAt, locale)}
                           </span>
                         ) : (
                           <span className="text-text-muted">—</span>
                         )}
-                      </td>
-
-                      {/* Status toggle */}
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-2">
-                          <ToggleSwitch
-                            label={c.code}
-                            hideLabel
-                            checked={c.isActive}
-                            disabled={toggling === c.id}
-                            onChange={(value) => { void handleToggle(c.id, value) }}
-                          />
-                          {(isExpired || isExhausted) && (
-                            <span className="text-[10px] font-semibold text-red-400 uppercase">
-                              {isExpired ? t('expired') : t('exhausted')}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Delete */}
-                      <td className="px-4 py-4">
-                        <button
-                          onClick={() => handleDelete(c.id, c.code)}
-                          disabled={deleting === c.id}
-                          className="text-text-muted hover:text-red-400 transition-colors disabled:opacity-50"
-                          title={t('deleteCoupon')}
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </dd>
+                    </div>
+                  </dl>
+                </li>
+              )
+            })}
+          </ul>
         )}
       </div>
 

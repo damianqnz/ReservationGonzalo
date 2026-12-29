@@ -314,21 +314,21 @@ export default function PricingClient({
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-8 max-w-3xl">
+    <div className="space-y-8 max-w-3xl min-w-0">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <Link
           href="/dashboard/properties"
           aria-label={tCommon('back')}
-          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
+          className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5 break-words">
             {propertyTitle}
           </p>
-          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">{t('title')}</h2>
           <p className="text-text-muted text-sm mt-0.5">
             {t('basePrice', { price: fmtCurrency(basePrice, locale) })}
           </p>
@@ -336,9 +336,9 @@ export default function PricingClient({
       </div>
 
       {/* ── Section 1: Seasonal Prices ───────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
-        <div className="flex items-center justify-between">
-          <div>
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
             <h3 className="text-base font-bold text-text-main">{t('seasonalTitle')}</h3>
             <p className="text-xs text-text-muted mt-0.5">
               {t('seasonalSubtitle')}
@@ -347,7 +347,7 @@ export default function PricingClient({
           {!showForm && (
             <button
               onClick={openCreate}
-              className="flex items-center gap-1.5 text-sm font-semibold text-primary border border-primary/30 rounded-lg px-4 py-2 hover:bg-primary/5 transition-colors"
+              className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary border border-primary/30 rounded-lg px-4 py-2 hover:bg-primary/5 transition-colors"
             >
               <span className="material-symbols-outlined text-sm">add</span>
               {t('addSeasonal')}
@@ -359,7 +359,7 @@ export default function PricingClient({
         {showForm && (
           <form
             onSubmit={handleSeasonalSubmit}
-            className="border border-line rounded-xl p-5 space-y-4 bg-wash"
+            className="border border-line rounded-xl p-4 sm:p-5 space-y-4 bg-wash min-w-0"
           >
             <h4 className="text-sm font-bold text-text-main">
               {editingId ? t('editSeasonal') : t('newSeasonal')}
@@ -375,11 +375,11 @@ export default function PricingClient({
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 placeholder={t('namePlaceholder')}
-                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
               <div>
                 <label htmlFor="pricingclient-2" className="block text-xs font-semibold text-text-main mb-1">
                   {t('startDate')} <span className="text-red-400">*</span>
@@ -389,7 +389,7 @@ export default function PricingClient({
                   type="date"
                   value={form.startDate}
                   onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
               <div>
@@ -401,12 +401,12 @@ export default function PricingClient({
                   type="date"
                   value={form.endDate}
                   onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
-                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
               <div>
                 <label htmlFor="pricingclient-4" className="block text-xs font-semibold text-text-main mb-1">
                   {t('pricePerNight')} <span className="text-red-400">*</span>
@@ -418,7 +418,7 @@ export default function PricingClient({
                   step={0.01}
                   value={form.pricePerNight}
                   onChange={(e) => setForm((p) => ({ ...p, pricePerNight: e.target.value }))}
-                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
               <div>
@@ -430,7 +430,7 @@ export default function PricingClient({
                   min={1}
                   value={form.minNights}
                   onChange={(e) => setForm((p) => ({ ...p, minNights: e.target.value }))}
-                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
             </div>
@@ -443,7 +443,7 @@ export default function PricingClient({
                 <select id="pricingclient-6"
                   value={form.roomId}
                   onChange={(e) => setForm((p) => ({ ...p, roomId: e.target.value }))}
-                  className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
+                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface"
                 >
                   <option value="">{t('entireProperty')}</option>
                   {rooms.map((r) => (
@@ -457,11 +457,11 @@ export default function PricingClient({
               <p className="text-xs text-red-400">{formError}</p>
             )}
 
-            <div className="flex gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
               <button
                 type="submit"
                 disabled={formLoading}
-                className="bg-primary text-background px-6 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition disabled:opacity-50"
+                className="w-full sm:w-auto bg-primary text-background px-6 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition disabled:opacity-50"
               >
                 {formLoading ? t('saving') : editingId ? t('saveChanges') : t('createSeasonal')}
               </button>
@@ -484,8 +484,8 @@ export default function PricingClient({
         ) : (
           <div className="divide-y divide-line">
             {seasonalPrices.map((s) => (
-              <div key={s.id} className="flex items-center justify-between py-3 gap-4">
-                <div className="flex-1 min-w-0">
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <div className="basis-full sm:basis-auto flex-1 min-w-0">
                   <p className="text-sm font-semibold text-text-main truncate">{s.name}</p>
                   <p className="text-xs text-text-muted mt-0.5">
                     {fmtDate(s.startDate, locale)} — {fmtDate(s.endDate, locale)}
@@ -496,7 +496,7 @@ export default function PricingClient({
                 <p className="text-sm font-bold text-text-main shrink-0">
                   {t('perNight', { price: fmtCurrency(s.pricePerNight, locale) })}
                 </p>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1 shrink-0 ml-auto sm:ml-0">
                   <button
                     onClick={() => openEdit(s)}
                     className="p-1.5 rounded-lg hover:bg-wash transition text-text-muted hover:text-text-main"
@@ -519,7 +519,7 @@ export default function PricingClient({
       </section>
 
       {/* ── Section 2: Pricing Rules ─────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
         <div>
           <h3 className="text-base font-bold text-text-main">{t('rulesTitle')}</h3>
           <p className="text-xs text-text-muted mt-0.5">
@@ -547,8 +547,8 @@ export default function PricingClient({
                 className={`border rounded-xl p-4 transition-colors ${active ? 'border-primary/30 bg-red-500/10' : 'border-line'}`}
               >
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex-1">
-                    <p className="text-sm font-semibold text-text-main">{t(meta.labelKey)}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold text-text-main break-words">{t(meta.labelKey)}</p>
                     <p className="text-xs text-text-muted mt-0.5">{t(meta.hintKey)}</p>
                   </div>
                   {/* Toggle */}
@@ -562,8 +562,8 @@ export default function PricingClient({
                 </div>
 
                 {showFields && (
-                  <div className="mt-3 flex items-end gap-3">
-                    <div className="flex-1">
+                  <div className="mt-3 flex flex-wrap items-end gap-3">
+                    <div className="flex-1 min-w-0">
                       <label htmlFor={`rule-value-${type}`} className="block text-xs font-semibold text-text-main mb-1">
                         {isMin ? t('minValueLabel') : rv.isPercentage ? t('percentageLabel') : t('fixedValueLabel')}
                       </label>
@@ -579,7 +579,7 @@ export default function PricingClient({
                             [type]: { ...prev[type], value: e.target.value },
                           }))
                         }
-                        className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                        className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                       />
                     </div>
 
@@ -618,7 +618,7 @@ export default function PricingClient({
       </section>
 
       {/* ── Section 3: Price Simulator ───────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
         <div>
           <h3 className="text-base font-bold text-text-main">{t('simTitle')}</h3>
           <p className="text-xs text-text-muted mt-0.5">
@@ -626,18 +626,18 @@ export default function PricingClient({
           </p>
         </div>
 
-        <form onSubmit={handleSimulate} className="flex flex-wrap gap-4 items-end">
-          <div>
+        <form onSubmit={handleSimulate} className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="min-w-0">
             <label htmlFor="pricingclient-7" className="block text-xs font-semibold text-text-main mb-1">{t('checkIn')}</label>
             <input id="pricingclient-7"
               required
               type="date"
               value={simCheckIn}
               onChange={(e) => { setSimCheckIn(e.target.value); setSimResult(null) }}
-              className="border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="w-full sm:w-auto min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
-          <div>
+          <div className="min-w-0">
             <label htmlFor="pricingclient-8" className="block text-xs font-semibold text-text-main mb-1">{t('checkOut')}</label>
             <input id="pricingclient-8"
               required
@@ -645,13 +645,13 @@ export default function PricingClient({
               value={simCheckOut}
               onChange={(e) => { setSimCheckOut(e.target.value); setSimResult(null) }}
               min={simCheckIn}
-              className="border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="w-full sm:w-auto min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
           <button
             type="submit"
             disabled={simLoading}
-            className="bg-primary text-background px-6 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition disabled:opacity-50"
+            className="w-full sm:w-auto bg-primary text-background px-6 py-2 rounded-lg text-sm font-semibold hover:opacity-90 transition disabled:opacity-50"
           >
             {simLoading ? t('calculating') : t('calculate')}
           </button>
@@ -667,32 +667,32 @@ export default function PricingClient({
               {t('breakdownTitle', { nights: t('nightsCount', { count: simResult.nights }) })}
             </h4>
 
-            <div className="flex justify-between text-sm text-text-main">
-              <span>
+            <div className="flex justify-between gap-3 text-sm text-text-main">
+              <span className="min-w-0 break-words">
                 {t('nightsLine', { price: fmtCurrency(simResult.baseSubtotal / simResult.nights, locale), nights: t('nightsCount', { count: simResult.nights }) })}
               </span>
-              <span>{fmtCurrency(simResult.baseSubtotal, locale)}</span>
+              <span className="shrink-0">{fmtCurrency(simResult.baseSubtotal, locale)}</span>
             </div>
 
             {simResult.weekendMarkup > 0 && (
-              <div className="flex justify-between text-sm text-text-main">
-                <span>{t('weekendLine', { nights: t('nightsCount', { count: simResult.weekendNights }) })}</span>
-                <span>+{fmtCurrency(simResult.weekendMarkup, locale)}</span>
+              <div className="flex justify-between gap-3 text-sm text-text-main">
+                <span className="min-w-0 break-words">{t('weekendLine', { nights: t('nightsCount', { count: simResult.weekendNights }) })}</span>
+                <span className="shrink-0">+{fmtCurrency(simResult.weekendMarkup, locale)}</span>
               </div>
             )}
 
             {simResult.longStayDiscount > 0 && (
-              <div className="flex justify-between text-sm text-green-400">
-                <span>{t('longStayLine')}</span>
-                <span>−{fmtCurrency(simResult.longStayDiscount, locale)}</span>
+              <div className="flex justify-between gap-3 text-sm text-green-400">
+                <span className="min-w-0 break-words">{t('longStayLine')}</span>
+                <span className="shrink-0">−{fmtCurrency(simResult.longStayDiscount, locale)}</span>
               </div>
             )}
 
-            <div className="border-t border-line pt-2.5 flex justify-between">
-              <span className="text-sm font-bold text-text-main">
+            <div className="border-t border-line pt-2.5 flex justify-between gap-3">
+              <span className="text-sm font-bold text-text-main min-w-0 break-words">
                 {t('totalAccommodation')}
               </span>
-              <span className="text-sm font-bold text-text-main">
+              <span className="text-sm font-bold text-text-main shrink-0">
                 {fmtCurrency(simResult.totalPrice, locale)}
               </span>
             </div>

@@ -102,46 +102,46 @@ function BookingModal({ booking, onClose }: { booking: CalendarBooking; onClose:
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-4 sm:p-6 space-y-4 min-w-0"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-text-muted mb-0.5">
               {booking.confirmationCode}
             </p>
-            <h3 className="text-lg font-bold text-text-main">{booking.guestName}</h3>
-            {booking.roomName && <p className="text-sm text-text-muted">{booking.roomName}</p>}
+            <h3 className="text-lg font-bold text-text-main break-words">{booking.guestName}</h3>
+            {booking.roomName && <p className="text-sm text-text-muted break-words">{booking.roomName}</p>}
           </div>
           <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${s.bg} ${s.text}`}>
             {statusLabel}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-sm">
+        <div className="grid grid-cols-2 gap-3 text-sm [&>*]:min-w-0">
           <div className="bg-wash rounded-xl p-3">
             <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-0.5">{t('modal.checkIn')}</p>
-            <p className="font-semibold text-text-main">
+            <p className="font-semibold text-text-main break-words">
               {format(new Date(booking.checkIn + 'T00:00:00'), 'dd MMM yyyy', { locale: dfLocale })}
             </p>
           </div>
           <div className="bg-wash rounded-xl p-3">
             <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-0.5">{t('modal.checkOut')}</p>
-            <p className="font-semibold text-text-main">
+            <p className="font-semibold text-text-main break-words">
               {format(new Date(booking.checkOut + 'T00:00:00'), 'dd MMM yyyy', { locale: dfLocale })}
             </p>
           </div>
         </div>
 
         <div className="space-y-1.5 text-sm text-text-main">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm text-text-muted">mail</span>
-            {booking.guestEmail}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-sm text-text-muted shrink-0">mail</span>
+            <span className="min-w-0 break-all">{booking.guestEmail}</span>
           </div>
           {booking.guestPhone && (
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-sm text-text-muted">phone</span>
-              {booking.guestPhone}
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-sm text-text-muted shrink-0">phone</span>
+              <span className="min-w-0 break-words">{booking.guestPhone}</span>
             </div>
           )}
           <div className="flex items-center gap-2">
@@ -153,9 +153,9 @@ function BookingModal({ booking, onClose }: { booking: CalendarBooking; onClose:
             <span className="material-symbols-outlined text-sm text-text-muted">payments</span>
             {fmtCurrency(booking.totalPrice, locale)}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-sm text-text-muted">home</span>
-            {booking.propertyTitle}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-sm text-text-muted shrink-0">home</span>
+            <span className="min-w-0 break-words">{booking.propertyTitle}</span>
           </div>
         </div>
 
@@ -264,15 +264,15 @@ function BlockRangeModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-[460px] overflow-hidden"
+        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-[460px] overflow-hidden min-w-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <div>
-            <h3 className="text-lg font-bold text-text-main">{t('blockModal.title')}</h3>
+        <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-4 border-b border-line">
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold text-text-main break-words">{t('blockModal.title')}</h3>
             {count > 0 && (
-              <p className="text-xs text-text-muted mt-0.5 capitalize">
+              <p className="text-xs text-text-muted mt-0.5 capitalize break-words">
                 {fmtDate(editStart, locale, dfLocale)} → {fmtDate(editEnd, locale, dfLocale)} &middot; {t('dayCount', { count })}
               </p>
             )}
@@ -280,15 +280,15 @@ function BlockRangeModal({
           <button
             onClick={onClose}
             aria-label={tCommon('close')}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors"
+            className="p-2 shrink-0 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="px-4 sm:px-6 py-5 space-y-4">
           {/* Date range (editable — useful on mobile) */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 [&>*]:min-w-0">
             <div>
               <label htmlFor="calendarclient-1" className="block text-xs font-bold uppercase tracking-wider text-text-muted mb-1">
                 {t('blockModal.startLabel')}
@@ -386,17 +386,17 @@ function BlockRangeModal({
 
         </div>
 
-        <div className="flex gap-3 px-6 py-4 border-t border-line">
+        <div className="flex flex-wrap gap-3 px-4 sm:px-6 py-4 border-t border-line">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
+            className="flex-1 min-w-0 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
           >
             {tCommon('cancel')}
           </button>
           <button
             onClick={handleBlock}
             disabled={loading || !propId || count === 0}
-            className="flex-1 py-2.5 rounded-xl bg-primary text-background text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="flex-1 min-w-0 py-2.5 rounded-xl bg-primary text-background text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             {loading
               ? <><span className="material-symbols-outlined text-base animate-spin">progress_activity</span> {t('blockModal.blocking')}</>
@@ -459,37 +459,37 @@ function UnblockDayModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
       <div
-        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4"
+        className="relative bg-surface rounded-2xl shadow-xl w-full max-w-sm p-4 sm:p-6 space-y-4 min-w-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-text-main">{t('unblockModal.title')}</h3>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold text-text-main break-words">{t('unblockModal.title')}</h3>
             <p className="text-sm text-text-muted capitalize mt-0.5">
               {fmtDate(blocked.date, locale, dfLocale)}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-full bg-wash flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-full bg-wash flex items-center justify-center">
             <span className="material-symbols-outlined text-text-muted">lock</span>
           </div>
         </div>
 
         <div className="bg-wash rounded-xl px-4 py-3 space-y-1">
           <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{t('unblockModal.reasonLabel')}</p>
-          <p className="text-sm text-text-main">{formatBlockReason(blocked.reason, t) || '—'}</p>
+          <p className="text-sm text-text-main break-words">{formatBlockReason(blocked.reason, t) || '—'}</p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             onClick={onClose}
-            className="flex-1 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
+            className="flex-1 min-w-0 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors"
           >
             {tCommon('cancel')}
           </button>
           <button
             onClick={handleUnblock}
             disabled={loading}
-            className="flex-1 py-2.5 rounded-xl bg-red-600 text-text-main text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="flex-1 min-w-0 py-2.5 rounded-xl bg-red-600 text-text-main text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             {loading
               ? '…'
@@ -534,11 +534,11 @@ function MonthGrid({
   const effectiveEnd = rangeEnd ?? rangeHover
 
   return (
-    <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
+    <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden min-w-0">
       {/* Day headers */}
-      <div className="grid grid-cols-7 bg-wash border-b border-line">
+      <div className="grid grid-cols-7 bg-wash border-b border-line [&>*]:min-w-0">
         {dayLabels.map((label) => (
-          <div key={label} className="py-3 text-center text-[11px] font-bold text-text-muted uppercase tracking-wider">
+          <div key={label} className="py-2 sm:py-3 px-0.5 text-center text-[10px] sm:text-[11px] font-bold text-text-muted uppercase tracking-wider truncate">
             {label}
           </div>
         ))}
@@ -574,45 +574,45 @@ function MonthGrid({
               key={dateStr}
               onClick={() => onDayClick(dateStr, blocked)}
               onMouseEnter={() => onDayHover(dateStr)}
-              className={`min-h-[100px] p-1.5 border-r border-b border-line transition-colors group
+              className={`min-w-0 min-h-[72px] sm:min-h-[100px] p-0.5 sm:p-1.5 border-r border-b border-line transition-colors group
                 ${cellBg}
                 ${!isEndpoint && !isInRange && !blocked && inMonth ? 'hover:bg-wash' : ''}
                 ${cursorCls}
               `}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className={`text-sm font-bold w-7 h-7 flex items-center justify-center rounded-full ${dayNumBg}`}>
+              <div className="flex items-center justify-between gap-0.5 mb-1 min-w-0">
+                <span className={`text-[11px] sm:text-sm font-bold w-5 h-5 sm:w-7 sm:h-7 shrink-0 flex items-center justify-center rounded-full ${dayNumBg}`}>
                   {format(day, 'd')}
                 </span>
                 {blocked && !isEndpoint && (
                   <span
-                    className="material-symbols-outlined text-sm text-text-muted"
+                    className="material-symbols-outlined text-[11px] sm:text-sm shrink-0 text-text-muted"
                     title={blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
                   >
                     lock
                   </span>
                 )}
                 {isEndpoint && !rangeEnd && (
-                  <span className="material-symbols-outlined text-xs text-primary opacity-70">
+                  <span className="material-symbols-outlined text-[10px] sm:text-xs shrink-0 text-primary opacity-70">
                     radio_button_checked
                   </span>
                 )}
               </div>
 
               {blocked && !isEndpoint && !isInRange && (
-                <div className="mb-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-text-muted bg-wash-strong truncate">
+                <div className="mb-1 px-1 sm:px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold text-text-muted bg-wash-strong truncate">
                   {blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
                 </div>
               )}
 
-              <div className="space-y-0.5">
+              <div className="space-y-0.5 min-w-0">
                 {dayBkgs.slice(0, maxVisible).map((b) => {
                   const s = STATUS_STYLE[b.status] ?? STATUS_STYLE.PENDING
                   return (
                     <div
                       key={b.id}
                       onClick={(e) => { e.stopPropagation(); onBookingClick(b) }}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold truncate border-l-2 cursor-pointer
+                      className={`min-w-0 px-1 sm:px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold truncate border-l-2 cursor-pointer
                         hover:opacity-80 transition-opacity
                         ${s.bg} ${s.border} ${s.text}
                         ${s.line ? 'line-through' : ''}
@@ -625,7 +625,7 @@ function MonthGrid({
                   )
                 })}
                 {dayBkgs.length > maxVisible && (
-                  <p className="text-[10px] text-text-muted font-medium px-1">
+                  <p className="text-[9px] sm:text-[10px] text-text-muted font-medium px-0.5 sm:px-1 truncate">
                     {t('moreDays', { count: dayBkgs.length - maxVisible })}
                   </p>
                 )}
@@ -664,16 +664,16 @@ function WeekGrid({
   const effectiveEnd = rangeEnd ?? rangeHover
 
   return (
-    <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden">
-      <div className="grid grid-cols-7 bg-wash border-b border-line">
+    <div className="bg-surface rounded-2xl border border-line shadow-sm overflow-hidden min-w-0">
+      <div className="grid grid-cols-7 bg-wash border-b border-line [&>*]:min-w-0">
         {days.map((day) => {
           const today = isToday(day)
           return (
-            <div key={day.toISOString()} className={`py-3 text-center ${today ? 'bg-surface/5' : ''}`}>
-              <p className={`text-[10px] font-bold uppercase tracking-wider ${today ? 'text-text-main' : 'text-text-muted'}`}>
+            <div key={day.toISOString()} className={`min-w-0 py-2 sm:py-3 px-0.5 text-center ${today ? 'bg-surface/5' : ''}`}>
+              <p className={`text-[9px] sm:text-[10px] font-bold uppercase tracking-wider truncate ${today ? 'text-text-main' : 'text-text-muted'}`}>
                 {format(day, 'EEE', { locale: dfLocale })}
               </p>
-              <p className={`text-lg font-extrabold ${today ? 'text-primary' : 'text-text-main'}`}>
+              <p className={`text-sm sm:text-lg font-extrabold ${today ? 'text-primary' : 'text-text-main'}`}>
                 {format(day, 'd')}
               </p>
             </div>
@@ -700,30 +700,30 @@ function WeekGrid({
               key={dateStr}
               onClick={() => onDayClick(dateStr, blocked)}
               onMouseEnter={() => onDayHover(dateStr)}
-              className={`min-h-[180px] p-2 space-y-1.5 transition-colors
+              className={`min-w-0 min-h-[140px] sm:min-h-[180px] p-1 sm:p-2 space-y-1 sm:space-y-1.5 transition-colors
                 ${cellBg}
                 ${!isEndpoint && !isInRange && !blocked ? 'hover:bg-wash' : ''}
                 ${cursorCls}
               `}
             >
               {blocked && !isEndpoint && !isInRange && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-text-muted bg-wash-strong flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">lock</span>
-                  {blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
+                <div className="px-1 sm:px-2 py-1 rounded-lg text-[9px] sm:text-[11px] font-semibold text-text-muted bg-wash-strong flex items-center gap-1 min-w-0">
+                  <span className="material-symbols-outlined text-[11px] sm:text-sm shrink-0">lock</span>
+                  <span className="truncate">{blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}</span>
                 </div>
               )}
               {isEndpoint && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-background bg-primary flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">
+                <div className="px-1 sm:px-2 py-1 rounded-lg text-[9px] sm:text-[11px] font-semibold text-background bg-primary flex items-center gap-1 min-w-0">
+                  <span className="material-symbols-outlined text-[11px] sm:text-sm shrink-0">
                     {!rangeEnd ? 'radio_button_checked' : 'lock'}
                   </span>
-                  {!rangeEnd ? t('start') : t('selected')}
+                  <span className="truncate">{!rangeEnd ? t('start') : t('selected')}</span>
                 </div>
               )}
               {isInRange && (
-                <div className="px-2 py-1 rounded-lg text-[11px] font-semibold text-primary bg-primary/20 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">horizontal_rule</span>
-                  {t('selected')}
+                <div className="px-1 sm:px-2 py-1 rounded-lg text-[9px] sm:text-[11px] font-semibold text-primary bg-primary/20 flex items-center gap-1 min-w-0">
+                  <span className="material-symbols-outlined text-[11px] sm:text-sm shrink-0">horizontal_rule</span>
+                  <span className="truncate">{t('selected')}</span>
                 </div>
               )}
               {dayBkgs.map((b) => {
@@ -732,7 +732,7 @@ function WeekGrid({
                   <div
                     key={b.id}
                     onClick={(e) => { e.stopPropagation(); onBookingClick(b) }}
-                    className={`px-2 py-1.5 rounded-lg border-l-4 cursor-pointer hover:opacity-80 transition-opacity
+                    className={`min-w-0 px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-lg border-l-2 sm:border-l-4 cursor-pointer hover:opacity-80 transition-opacity
                       ${s.bg} ${s.border} ${s.text}
                     `}
                   >
@@ -771,12 +771,12 @@ function DayView({
   const displayDate = format(day, datePattern(locale, 'EEEE, d MMMM yyyy', "EEEE, d 'de' MMMM yyyy"), { locale: dfLocale })
 
   return (
-    <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-text-main capitalize">{displayDate}</h3>
+    <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-4 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-bold text-text-main capitalize min-w-0 break-words">{displayDate}</h3>
         <button
           onClick={() => onDayClick(dateStr, blocked)}
-          className="text-xs font-semibold text-text-muted border border-line rounded-lg px-3 py-1.5 hover:bg-wash transition-colors flex items-center gap-1"
+          className="text-xs font-semibold text-text-muted border border-line rounded-lg px-3 py-1.5 hover:bg-wash transition-colors flex items-center gap-1 shrink-0"
         >
           <span className="material-symbols-outlined text-sm">
             {blocked ? 'lock_open' : 'lock'}
@@ -786,9 +786,9 @@ function DayView({
       </div>
 
       {blocked && (
-        <div className="bg-wash rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm">
-          <span className="material-symbols-outlined text-sm">lock</span>
-          {t('blockedLabel', { reason: blocked.reason ? formatBlockReason(blocked.reason, t) : '—' })}
+        <div className="bg-wash rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm min-w-0">
+          <span className="material-symbols-outlined text-sm shrink-0">lock</span>
+          <span className="min-w-0 break-words">{t('blockedLabel', { reason: blocked.reason ? formatBlockReason(blocked.reason, t) : '—' })}</span>
         </div>
       )}
 
@@ -806,17 +806,17 @@ function DayView({
               className={`p-4 rounded-xl border-l-4 cursor-pointer hover:shadow-sm transition-shadow ${s.bg} ${s.border}`}
             >
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className={`font-bold text-sm ${s.text} ${s.line ? 'line-through' : ''}`}>
+                <div className="min-w-0">
+                  <p className={`font-bold text-sm break-words ${s.text} ${s.line ? 'line-through' : ''}`}>
                     {b.guestName}
                   </p>
-                  {b.roomName && <p className="text-xs text-text-muted mt-0.5">{b.roomName}</p>}
+                  {b.roomName && <p className="text-xs text-text-muted mt-0.5 break-words">{b.roomName}</p>}
                 </div>
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${s.bg} ${s.text}`}>
+                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${s.bg} ${s.text}`}>
                   {STATUS_KEY[b.status] ? t(`status.${STATUS_KEY[b.status]}`) : b.status}
                 </span>
               </div>
-              <div className="flex items-center gap-4 mt-2 text-xs text-text-muted">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-text-muted">
                 <span>{b.checkIn} → {b.checkOut}</span>
                 <span>{t('nights', { count: b.nights })}</span>
                 <span>{fmtCurrency(b.totalPrice, locale)}</span>
@@ -831,8 +831,8 @@ function DayView({
 
 // ─── Shared input classes ─────────────────────────────────────────────────────
 
-const inputCls  = 'w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
-const selectCls = 'w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
+const inputCls  = 'w-full min-w-0 max-w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+const selectCls = 'w-full min-w-0 max-w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary bg-surface'
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -982,7 +982,7 @@ export default function CalendarClient({
           </div>
 
           {/* Quick actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {selecting ? (
               <button
                 onClick={clearSelection}
@@ -1008,17 +1008,17 @@ export default function CalendarClient({
 
         {/* Selection hint banner */}
         {rangeStart && !rangeEnd && (
-          <div className="flex items-center justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
-            <div className="flex items-center gap-2 text-sm text-primary font-semibold">
-              <span className="material-symbols-outlined text-base">touch_app</span>
-              <span>
+          <div className="flex items-start justify-between gap-3 bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 min-w-0">
+            <div className="flex items-start gap-2 text-sm text-primary font-semibold min-w-0">
+              <span className="material-symbols-outlined text-base shrink-0">touch_app</span>
+              <span className="min-w-0 break-words">
                 {t('selectionHintStart')} <strong className="capitalize">{fmtDate(rangeStart, locale, dfLocale)}</strong>
                 {' '}{t('selectionHintRest')}
               </span>
             </div>
             <button
               onClick={clearSelection}
-              className="p-1 rounded-lg text-primary/60 hover:text-primary hover:bg-primary/10 transition-colors"
+              className="p-1 shrink-0 rounded-lg text-primary/60 hover:text-primary hover:bg-primary/10 transition-colors"
               title={t('cancelSelection')}
               aria-label={t('cancelSelection')}
             >
@@ -1028,16 +1028,16 @@ export default function CalendarClient({
         )}
 
         {/* Controls */}
-        <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 flex flex-wrap items-center gap-4">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-3 sm:p-4 flex flex-wrap items-center gap-4 min-w-0">
           {/* Navigation */}
-          <div className="flex items-center gap-2">
-            <button onClick={() => navigate('prev')} className="p-2 rounded-lg hover:bg-wash transition-colors">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <button onClick={() => navigate('prev')} className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors">
               <span className="material-symbols-outlined text-lg text-text-muted">chevron_left</span>
             </button>
-            <span className="text-sm font-bold text-text-main capitalize min-w-[160px] text-center">
+            <span className="min-w-0 flex-1 text-center sm:min-w-[160px] sm:flex-none text-sm font-bold text-text-main capitalize break-words">
               {focusLabel}
             </span>
-            <button onClick={() => navigate('next')} className="p-2 rounded-lg hover:bg-wash transition-colors">
+            <button onClick={() => navigate('next')} className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors">
               <span className="material-symbols-outlined text-lg text-text-muted">chevron_right</span>
             </button>
           </div>
@@ -1049,13 +1049,13 @@ export default function CalendarClient({
               setFocusDate(today)
               router.push(buildUrl({ month: format(today, 'yyyy-MM') }))
             }}
-            className="text-xs font-semibold text-text-main border border-line rounded-lg px-3 py-1.5 hover:bg-wash transition-colors"
+            className="text-xs font-semibold text-text-main border border-line rounded-lg px-3 py-1.5 hover:bg-wash transition-colors shrink-0"
           >
             {t('today')}
           </button>
 
           {/* View selector */}
-          <div className="flex rounded-lg border border-line overflow-hidden">
+          <div className="flex shrink-0 rounded-lg border border-line overflow-hidden">
             {(['month', 'week', 'day'] as ViewMode[]).map((v) => (
               <button
                 key={v}
@@ -1075,7 +1075,7 @@ export default function CalendarClient({
             <select
               value={propertyIdFilter}
               onChange={handlePropertyChange}
-              className="text-xs font-medium border border-line rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
+              className="w-full sm:w-auto min-w-0 max-w-full text-xs font-medium border border-line rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
             >
               <option value="">{t('allProperties')}</option>
               {properties.map((p) => (
@@ -1089,7 +1089,7 @@ export default function CalendarClient({
             <select
               value={roomIdFilter}
               onChange={handleRoomChange}
-              className="text-xs font-medium border border-line rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
+              className="w-full sm:w-auto min-w-0 max-w-full text-xs font-medium border border-line rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/30 bg-surface"
             >
               <option value="">{t('allRooms')}</option>
               {rooms.map((r) => (
@@ -1122,7 +1122,7 @@ export default function CalendarClient({
 
         {/* Empty state */}
         {properties.length === 0 ? (
-          <div className="bg-surface rounded-2xl border border-line p-16 text-center">
+          <div className="bg-surface rounded-2xl border border-line p-8 sm:p-16 text-center min-w-0">
             <span className="material-symbols-outlined text-4xl text-text-muted">calendar_today</span>
             <p className="text-text-muted mt-2 font-medium">{t('empty')}</p>
           </div>

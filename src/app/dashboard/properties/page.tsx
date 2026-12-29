@@ -89,16 +89,16 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="space-y-8">
-      <div className="flex justify-between items-end">
-        <div>
-          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('listTitle')}</h2>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-3xl font-extrabold text-text-main tracking-tight break-words">{t('listTitle')}</h2>
           <p className="text-text-muted mt-1">
             {t('listCount', { count: total })}
           </p>
         </div>
         <Link
           href="/dashboard/properties/new"
-          className="bg-primary text-background px-6 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95"
+          className="w-full sm:w-auto justify-center shrink-0 bg-primary text-background px-4 sm:px-6 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95"
         >
           <span className="material-symbols-outlined text-lg">add</span>
           {t('newProperty')}
@@ -106,7 +106,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
       </div>
 
       {properties.length === 0 ? (
-        <div className="bg-surface rounded-xl border border-line p-16 text-center">
+        <div className="bg-surface rounded-xl border border-line p-8 sm:p-16 text-center">
           <span className="material-symbols-outlined text-4xl text-text-muted">home_work</span>
           <p className="text-text-muted mt-2 font-medium">{t('emptyTitle')}</p>
           <p className="text-sm text-text-muted mt-1">{t('emptySubtitle')}</p>
@@ -127,7 +127,7 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
             return (
               <div
                 key={property.id}
-                className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+                className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col min-w-0"
               >
                 {/* Cover image */}
                 <div className="h-44 bg-wash relative overflow-hidden">
@@ -164,14 +164,14 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
                   </div>
 
                   {/* Stats row */}
-                  <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="grid grid-cols-3 gap-3 text-center [&>*]:min-w-0">
                     <div className="bg-wash rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statBookings')}</p>
-                      <p className="text-sm font-bold text-text-main mt-0.5">{activeBookings}</p>
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider break-words">{t('statBookings')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5 break-words">{activeBookings}</p>
                     </div>
                     <div className="bg-wash rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statRating')}</p>
-                      <p className="text-sm font-bold text-text-main mt-0.5">
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider break-words">{t('statRating')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5 break-words">
                         {avgRating ? (
                           <span className="flex items-center justify-center gap-0.5">
                             <span className="material-symbols-outlined text-amber-400 text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
@@ -183,13 +183,13 @@ export default async function PropertiesPage({ searchParams }: PageProps) {
                       </p>
                     </div>
                     <div className="bg-wash rounded-xl p-2.5">
-                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statNight')}</p>
-                      <p className="text-sm font-bold text-text-main mt-0.5">{fmtCurrency(property.pricePerNight, locale)}</p>
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider break-words">{t('statNight')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5 break-words">{fmtCurrency(property.pricePerNight, locale)}</p>
                     </div>
                   </div>
 
                   {/* Amenities row */}
-                  <div className="flex items-center gap-4 text-xs text-text-muted">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm">bed</span>
                       {t('bedrooms', { count: property.bedrooms })}

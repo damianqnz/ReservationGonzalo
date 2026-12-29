@@ -1,4 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
+import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
+import { ArrowLeft } from 'lucide-react'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import PricingClient from '@/domains/pricing/components/PricingClient'
@@ -8,6 +11,7 @@ interface Props {
 }
 
 export default async function PropertyPricingPage({ params }: Props) {
+  const tCommon = await getTranslations('Dashboard.common')
   const session = await auth()
   if (!session?.user) redirect('/login')
   if (session.user.role !== 'OWNER' && session.user.role !== 'ADMIN') redirect('/dashboard')
@@ -52,13 +56,22 @@ export default async function PropertyPricingPage({ params }: Props) {
   }))
 
   return (
-    <PricingClient
-      propertyId={id}
-      propertyTitle={property.title}
-      basePrice={property.pricePerNight}
-      initialRooms={property.rooms}
-      initialSeasonalPrices={initialSeasonalPrices}
-      initialPricingRules={property.pricingRules}
-    />
+    <div className="mx-auto max-w-3xl space-y-4 min-w-0">
+      <Link
+        href={`/dashboard/properties/${id}`}
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-text-muted transition-colors hover:text-text-main"
+      >
+        <ArrowLeft aria-hidden="true" size={16} />
+        {tCommon('back')}
+      </Link>
+      <PricingClient
+        propertyId={id}
+        propertyTitle={property.title}
+        basePrice={property.pricePerNight}
+        initialRooms={property.rooms}
+        initialSeasonalPrices={initialSeasonalPrices}
+        initialPricingRules={property.pricingRules}
+      />
+    </div>
   )
 }
