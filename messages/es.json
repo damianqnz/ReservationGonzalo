@@ -13,7 +13,7 @@
       "dashboard": "Panel",
       "profile": "Mi perfil",
       "signOut": "Cerrar sesión",
-      "about": "Sobre nosotros",
+      "about": "Sobre Casa M&O",
       "myBookings": "Mis reservas",
       "signIn": "Iniciar sesión",
       "userAvatar": "Usuario",
@@ -31,7 +31,7 @@
     "Footer": {
       "description": "Redefiniendo el lujo y la comodidad en el alquiler vacacional de alta gama.",
       "company": "Empresa",
-      "about": "Sobre mí",
+      "about": "Sobre Casa M&O",
       "legal": "Legal",
       "privacy": "Política de Privacidad",
       "terms": "Términos y Condiciones",
@@ -129,7 +129,9 @@
       "searching": "Buscando…",
       "search": "Buscar",
       "guestsWithChildren": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}",
-      "guestsOnly": "{adults, plural, =1 {# huésped} other {# huéspedes}}"
+      "guestsOnly": "{adults, plural, =1 {# huésped} other {# huéspedes}}",
+      "datePickerTitle": "Elige tus fechas",
+      "closeCalendar": "Cerrar calendario"
     },
     "results": {
       "more": "+{count} más",
@@ -1045,7 +1047,7 @@
       "footerPrivacy": "Privacidad",
       "footerTerms": "Términos",
       "footerSupport": "Soporte",
-      "footerAbout": "Sobre nosotros"
+      "footerAbout": "Sobre Casa M&O"
     }
   },
   "Guest": {

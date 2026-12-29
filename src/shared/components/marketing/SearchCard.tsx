@@ -18,6 +18,23 @@ const SearchResultsModal = dynamic(
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const DAY_PICKER_LOCALES = { pt, en: enGB, es } as const;
+const TWO_MONTH_QUERY = "(min-width: 700px)";
+const DESKTOP_PANEL_ESTIMATE = 440;
+const NAVBAR_OFFSET = 112;
+
+function useTwoMonthCalendar(): boolean {
+  const [isWide, setIsWide] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(TWO_MONTH_QUERY);
+    const update = () => setIsWide(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  return isWide;
+}
 
 function formatShortDate(d: Date, locale: string): string {
   const month = new Intl.DateTimeFormat(locale, { month: "short" })
@@ -46,8 +63,11 @@ export default function SearchCard() {
   // ── Date range state ────────────────────────────────────────────────────────
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [datePickerOpenUp, setDatePickerOpenUp] = useState(false);
   const [unavailableDates, setUnavailableDates] = useState<Date[]>([]);
   const dateRef = useRef<HTMLDivElement>(null);
+  const dateTriggerRef = useRef<HTMLButtonElement>(null);
+  const isTwoMonthCalendar = useTwoMonthCalendar();
 
   // ── Guests state ────────────────────────────────────────────────────────────
   const [adults, setAdults] = useState(1);
@@ -96,6 +116,50 @@ export default function SearchCard() {
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
+
+  // ── Close the date picker with Escape and restore focus ─────────────────────
+  useEffect(() => {
+    if (!datePickerOpen) return;
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setDatePickerOpen(false);
+        dateTriggerRef.current?.focus();
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [datePickerOpen]);
+
+  function closeDatePicker(returnFocus = false) {
+    setDatePickerOpen(false);
+    if (returnFocus) dateTriggerRef.current?.focus();
+  }
+
+  function openDatePicker() {
+    const trigger = dateTriggerRef.current;
+    if (trigger && window.innerWidth >= 700) {
+      let rect = trigger.getBoundingClientRect();
+      let spaceBelow = window.innerHeight - rect.bottom - 16;
+      let spaceAbove = rect.top - 16;
+
+      if (spaceBelow < DESKTOP_PANEL_ESTIMATE && spaceAbove < DESKTOP_PANEL_ESTIMATE) {
+        window.scrollTo({ top: window.scrollY + rect.top - NAVBAR_OFFSET, behavior: "auto" });
+        rect = trigger.getBoundingClientRect();
+        spaceBelow = window.innerHeight - rect.bottom - 16;
+        spaceAbove = rect.top - 16;
+      }
+
+      setDatePickerOpenUp(
+        spaceBelow < DESKTOP_PANEL_ESTIMATE && spaceAbove > spaceBelow,
+      );
+    } else {
+      setDatePickerOpenUp(false);
+    }
+
+    setDatePickerOpen(true);
+    setGuestsOpen(false);
+  }
 
   // ── Derived values ───────────────────────────────────────────────────────────
   // A complete range requires both dates AND they must be different days
@@ -149,10 +213,14 @@ export default function SearchCard() {
           {/* ── Dates ──────────────────────────────────────────────────── */}
           <div ref={dateRef} className="relative">
             <button
+              ref={dateTriggerRef}
               type="button"
               onClick={() => {
-                setDatePickerOpen((v) => !v);
-                setGuestsOpen(false);
+                if (datePickerOpen) {
+                  closeDatePicker();
+                } else {
+                  openDatePicker();
+                }
               }}
               aria-expanded={datePickerOpen}
               className={`${FIELD_CLASS} ${dateRange?.from ? "pr-16" : ""}`}
@@ -183,31 +251,57 @@ export default function SearchCard() {
             )}
 
             {datePickerOpen && (
-              <div className="rdp-custom absolute inset-x-0 top-full z-50 mt-3 rounded-2xl border border-line bg-surface p-4 shadow-soft">
-                <DayPicker
-                  mode="range"
-                  selected={dateRange}
-                  onSelect={(range) => {
-                    setDateRange(range);
-                    // Only close when both dates are set AND they're different days
-                    if (
-                      range?.from &&
-                      range?.to &&
-                      range.from.getTime() !== range.to.getTime()
-                    ) {
-                      setDatePickerOpen(false);
-                    }
-                  }}
-                  numberOfMonths={2}
-                  pagedNavigation
-                  locale={DAY_PICKER_LOCALES[locale] ?? pt}
-                  disabled={[
-                    { before: new Date() },
-                    ...unavailableDates,
-                  ]}
-                  showOutsideDays={false}
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={() => closeDatePicker()}
+                  className="fixed inset-0 z-[65] bg-background/70 backdrop-blur-sm min-[700px]:hidden"
                 />
-              </div>
+                <div
+                  role="dialog"
+                  aria-label={t("datePickerTitle")}
+                  className={`rdp-custom fixed inset-x-0 bottom-0 z-[70] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface p-4 pb-6 shadow-soft min-[700px]:absolute min-[700px]:inset-x-auto min-[700px]:left-1/2 min-[700px]:max-h-[calc(100dvh-6rem)] min-[700px]:w-[min(39rem,calc(100vw-2rem))] min-[700px]:-translate-x-1/2 min-[700px]:rounded-2xl min-[700px]:border min-[700px]:border-line min-[700px]:p-4 min-[700px]:pb-4 ${
+                    datePickerOpenUp
+                      ? "min-[700px]:bottom-full min-[700px]:top-auto min-[700px]:mb-3"
+                      : "min-[700px]:bottom-auto min-[700px]:top-full min-[700px]:mt-3"
+                  }`}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <p className="font-display text-base text-text-main">{t("datePickerTitle")}</p>
+                    <button
+                      type="button"
+                      onClick={() => closeDatePicker(true)}
+                      aria-label={t("closeCalendar")}
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-text-muted transition-colors hover:bg-wash hover:text-text-main"
+                    >
+                      <X size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <DayPicker
+                    mode="range"
+                    selected={dateRange}
+                    onSelect={(range) => {
+                      setDateRange(range);
+                      // Only close when both dates are set AND they're different days
+                      if (
+                        range?.from &&
+                        range?.to &&
+                        range.from.getTime() !== range.to.getTime()
+                      ) {
+                        setDatePickerOpen(false);
+                      }
+                    }}
+                    numberOfMonths={isTwoMonthCalendar ? 2 : 1}
+                    pagedNavigation
+                    locale={DAY_PICKER_LOCALES[locale] ?? pt}
+                    disabled={[
+                      { before: new Date() },
+                      ...unavailableDates,
+                    ]}
+                    showOutsideDays={false}
+                  />
+                </div>
+              </>
             )}
           </div>
 
