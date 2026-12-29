@@ -106,27 +106,6 @@
     }
   },
   "Home": {
-    "hero": {
-      "imageAlt": "Casa de férias com piscina privada perto da praia em Cascais, Portugal",
-      "reviews": "120+ avaliações",
-      "titleLine1": "Casa de férias com piscina",
-      "titleHighlight": "a 200m da praia",
-      "titleAfter": "em Cascais",
-      "subtitle1": "Reserve diretamente e poupe nas taxas.",
-      "subtitle2": "Ideal para famílias e grupos.",
-      "amenities": {
-        "beach": "200m da praia",
-        "pool": "Piscina privada",
-        "bedrooms": "4 quartos",
-        "guests": "Até 10 pessoas",
-        "bathrooms": "2 casas de banho"
-      },
-      "trust": {
-        "direct": "Reserva direta",
-        "noFees": "Sem taxas",
-        "instant": "Confirmação imediata"
-      }
-    },
     "search": {
       "dateRange": "{from} → {to} ({nights, plural, =1 {1 noite} other {# noites}})",
       "checkInOut": "Check-in / Check-out",
@@ -187,11 +166,6 @@
           "description": "Fale diretamente comigo. Estou aqui para ajudar a planear cada detalhe da sua estadia."
         }
       }
-    },
-    "featured": {
-      "title": "O meu alojamentos - Tua comodidade",
-      "subtitle": "Escolhe entre as opções disponíveis para a tua estadia, alojamento enteiro ou os diferentes tipos de quarto.",
-      "priceFrom": "Desde {price}€"
     }
   },
   "Properties": {
@@ -2383,39 +2357,6 @@
         "tryAgain": "Tente novamente"
       },
       "manageButton": "Gerir",
-      "manage": {
-        "label": "Gerir",
-        "actions": {
-          "edit": {
-            "title": "Editar Propriedade",
-            "desc": "Editar título, descrição, preços e detalhes"
-          },
-          "reservations": {
-            "title": "Ver Reservas",
-            "desc": "Ver todas as reservas desta propriedade"
-          },
-          "images": {
-            "title": "Imagens",
-            "desc": "Gerir fotos da propriedade"
-          },
-          "rooms": {
-            "title": "Quartos",
-            "desc": "Gerir quartos e tipos"
-          },
-          "pricing": {
-            "title": "Preços",
-            "desc": "Preços e temporadas"
-          },
-          "ical": {
-            "title": "iCal",
-            "desc": "Sincronizar com Airbnb/Booking"
-          },
-          "access": {
-            "title": "Acesso",
-            "desc": "Dados de acesso e WiFi"
-          }
-        }
-      },
       "edit": {
         "savingToast": "A guardar...",
         "savedTitle": "Guardado!",

@@ -61,7 +61,6 @@ jest.mock('next/link', () => ({
 import NotificationsClient from '@/domains/notification/components/NotificationsClient'
 import ReviewsClient from '@/domains/review/components/ReviewsClient'
 import SettingsClient from '@/app/dashboard/settings/SettingsClient'
-import StatCard from '@/domains/analytics/components/StatCard'
 
 function renderMarkup(node: ReactNode): string {
   mockLocale = 'pt'
@@ -151,23 +150,6 @@ describe('S11 dashboard summary cards are compact on phones', () => {
     expect(source).toMatch(/grid-cols-2[^"]*lg:grid-cols-4/)
     expect(source).toMatch(/flex-col[^"]*sm:flex-row/)
     expect(source).toContain('break-words')
-  })
-
-  it('renders compact stat cards without clipped decoration', () => {
-    const html = renderMarkup(
-      <StatCard
-        title="Ocupação"
-        value="1.234,56 €"
-        change="dezembro de 2025"
-        isPositive
-        icon="hotel"
-        color="accent"
-      />,
-    )
-    expect(html).toContain('p-4 sm:p-6')
-    expect(html).toContain('min-w-0')
-    expect(html).toContain('break-words')
-    expect(html).not.toContain('font-extrabold')
   })
 })
 

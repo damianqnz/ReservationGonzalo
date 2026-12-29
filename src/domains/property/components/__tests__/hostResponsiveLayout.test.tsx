@@ -47,7 +47,6 @@ import PropertyEditForm from '@/domains/property/components/PropertyEditForm'
 import AccessForm from '@/domains/property/components/AccessForm'
 import ImagesClient from '@/domains/property/components/ImagesClient'
 import ImageUploader from '@/domains/property/components/ImageUploader'
-import PropertyManageModal from '@/domains/property/components/PropertyManageModal'
 import DeletePropertyModal from '@/domains/property/components/DeletePropertyModal'
 import PricingClient from '@/domains/pricing/components/PricingClient'
 import ICalClient from '@/domains/calendar/components/ICalClient'
@@ -419,19 +418,7 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
     expect(calendar).toContain('flex-wrap')
   })
 
-  it('manage and delete property modals keep controls and actions inside narrow modals', () => {
-    const manage = render(
-      <PropertyManageModal
-        property={{ id: 'prop-1', title: 'Casa M&O con un título muy largo', slug: 'casa-mo' }}
-        isOpen
-        onClose={jest.fn()}
-      />,
-    )
-    expect(manage).toContain('p-4 sm:p-5 grid grid-cols-2 gap-3 [&>*]:min-w-0')
-    expect(manage).toContain('min-w-0')
-    expect(manage).toContain('break-words')
-    expect(manage).toContain('shrink-0')
-
+  it('delete property modal keeps controls and actions inside narrow modal', () => {
     const remove = render(
       <DeletePropertyModal
         property={{ id: 'prop-1', title: 'Casa M&O' }}

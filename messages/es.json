@@ -106,27 +106,6 @@
     }
   },
   "Home": {
-    "hero": {
-      "imageAlt": "Casa de vacaciones con piscina privada cerca de la playa en Cascais, Portugal",
-      "reviews": "120+ reseñas",
-      "titleLine1": "Casa de vacaciones con piscina",
-      "titleHighlight": "a 200m de la playa",
-      "titleAfter": "en Cascais",
-      "subtitle1": "Reserva directamente y ahorra en comisiones.",
-      "subtitle2": "Ideal para familias y grupos.",
-      "amenities": {
-        "beach": "A 200m de la playa",
-        "pool": "Piscina privada",
-        "bedrooms": "4 habitaciones",
-        "guests": "Hasta 10 personas",
-        "bathrooms": "2 baños"
-      },
-      "trust": {
-        "direct": "Reserva directa",
-        "noFees": "Sin comisiones",
-        "instant": "Confirmación inmediata"
-      }
-    },
     "search": {
       "dateRange": "{from} → {to} ({nights, plural, =1 {1 noche} other {# noches}})",
       "checkInOut": "Check-in / Check-out",
@@ -187,11 +166,6 @@
           "description": "Habla directamente conmigo. Estoy aquí para ayudarte a planificar cada detalle de tu estancia."
         }
       }
-    },
-    "featured": {
-      "title": "Mis alojamientos - Tu comodidad",
-      "subtitle": "Elige entre las opciones disponibles para tu estancia, alojamiento entero o los diferentes tipos de habitación.",
-      "priceFrom": "Desde {price}€"
     }
   },
   "Properties": {
@@ -2383,39 +2357,6 @@
         "tryAgain": "Inténtelo de nuevo"
       },
       "manageButton": "Gestionar",
-      "manage": {
-        "label": "Gestionar",
-        "actions": {
-          "edit": {
-            "title": "Editar propiedad",
-            "desc": "Editar título, descripción, precios y detalles"
-          },
-          "reservations": {
-            "title": "Ver reservas",
-            "desc": "Ver todas las reservas de esta propiedad"
-          },
-          "images": {
-            "title": "Imágenes",
-            "desc": "Gestionar fotos de la propiedad"
-          },
-          "rooms": {
-            "title": "Habitaciones",
-            "desc": "Gestionar habitaciones y tipos"
-          },
-          "pricing": {
-            "title": "Precios",
-            "desc": "Precios y temporadas"
-          },
-          "ical": {
-            "title": "iCal",
-            "desc": "Sincronizar con Airbnb/Booking"
-          },
-          "access": {
-            "title": "Acceso",
-            "desc": "Datos de acceso y WiFi"
-          }
-        }
-      },
       "edit": {
         "savingToast": "Guardando...",
         "savedTitle": "¡Guardado!",
