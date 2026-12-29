@@ -14,6 +14,8 @@ export type GuestBooking = {
   guestName: string
   guestEmail: string
   guestCount: number
+  adults: number | null
+  children: number
   checkIn: Date
   checkOut: Date
   nights: number
@@ -51,6 +53,8 @@ export interface CreateReservationInput {
   guestEmail: string
   guestPhone?: string
   guestCount: number
+  adults?: number
+  children?: number
   guestMessage?: string
   guestCountry?: string
   acceptedTerms?: boolean
@@ -67,6 +71,8 @@ export interface CreateManualBookingInput {
   guestPhone?:     string
   guestCountry?:   string
   guestCount:      number
+  adults?:         number
+  children?:       number
   checkIn:         Date
   checkOut:        Date
   pricePerNight:   number

@@ -1,9 +1,12 @@
 import {
   checkAvailability,
   checkRoomAvailability,
+  evaluateBookingOption,
+  getOfferableUnits,
   getUnavailableDates,
   getUnavailableDatesForRoom,
 } from '../availabilityService'
+import { db } from '@/shared/lib/db'
 import { resetTables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
@@ -483,5 +486,48 @@ describe('getUnavailableDates and getUnavailableDatesForRoom', () => {
     seed({ properties: [property({ status: 'DRAFT' })] })
     expect(await getUnavailableDates('p1')).toEqual([])
     expect(await getUnavailableDatesForRoom('missing')).toEqual([])
+  })
+})
+
+describe('childrenAllowed rule (S5)', () => {
+  const noChildren = property({ childrenAllowed: false, maxGuests: 4 })
+
+  it('offers no unit to a group with children when childrenAllowed is false', async () => {
+    seed({ properties: [noChildren] })
+
+    expect(
+      await getOfferableUnits(db, 'p1', day('2026-03-10'), day('2026-03-12'), 2, 1),
+    ).toEqual([])
+    expect(
+      await getOfferableUnits(db, 'p1', day('2026-03-10'), day('2026-03-12'), 2, 0),
+    ).toHaveLength(1)
+  })
+
+  it('applies the same rule to rooms of a hasRooms property', async () => {
+    seed({
+      properties: [property({ hasRooms: true, childrenAllowed: false, maxGuests: 10 })],
+      rooms: [room('r1', 'DOUBLE', 2)],
+    })
+
+    expect(await getOfferableUnits(db, 'p1', null, null, 2, 1)).toEqual([])
+    expect(await getOfferableUnits(db, 'p1', null, null, 2, 0)).toHaveLength(1)
+  })
+
+  it('evaluateBookingOption rejects children with children_not_allowed and accepts adults only', async () => {
+    seed({ properties: [noChildren] })
+    const base = {
+      propertyId: 'p1',
+      checkIn: day('2026-03-10'),
+      checkOut: day('2026-03-12'),
+      guestCount: 2,
+    }
+
+    expect(await evaluateBookingOption(db, { ...base, children: 1 })).toMatchObject({
+      available: false,
+      reason: 'children_not_allowed',
+    })
+    expect(await evaluateBookingOption(db, { ...base, children: 0 })).toMatchObject({
+      available: true,
+    })
   })
 })

@@ -47,6 +47,9 @@ export const EMAIL_BOOKING_SELECT = {
   guestName: true,
   guestEmail: true,
   guestPhone: true,
+  guestCount: true,
+  adults: true,
+  children: true,
   checkIn: true,
   checkOut: true,
   nights: true,
@@ -124,6 +127,20 @@ function fmtDate(date: Date, locale: Locale): string {
 
 function fmtCurrency(amount: number, locale: Locale): string {
   return new Intl.NumberFormat(INTL_LOCALES[locale], { style: 'currency', currency: 'EUR' }).format(amount)
+}
+
+/** Guest summary for emails: adults/children breakdown, or the plain total for legacy bookings. */
+function guestsSummary(booking: BookingWithProperty, t: EmailTranslator): string | null {
+  if (booking.adults !== undefined && booking.adults !== null) {
+    return t('common.guestsBreakdown', {
+      adults: booking.adults,
+      children: booking.children ?? 0,
+    })
+  }
+  if (booking.guestCount !== undefined) {
+    return t('common.guestsCount', { count: booking.guestCount })
+  }
+  return null
 }
 
 // ─── Shared styles ────────────────────────────────────────────────────────────
@@ -211,6 +228,7 @@ interface EmailTemplateProps {
 
 function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+  const guests = guestsSummary(booking, t)
   return (
     <Html lang={locale}>
       <Head />
@@ -263,6 +281,13 @@ function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
             <Text style={styles.label}>{t('labels.nights')}</Text>
             <Text style={styles.value}>{t('common.nightsCount', { count: booking.nights })}</Text>
 
+            {guests && (
+              <>
+                <Text style={styles.label}>{t('labels.guests')}</Text>
+                <Text style={styles.value}>{guests}</Text>
+              </>
+            )}
+
             <Hr style={styles.hr} />
 
             <Text style={{ ...styles.text, fontWeight: 'bold', marginBottom: '8px' }}>
@@ -313,6 +338,7 @@ function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
 
 function NewBookingNotificationEmail({ booking, t, locale }: EmailTemplateProps) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+  const guests = guestsSummary(booking, t)
   return (
     <Html lang={locale}>
       <Head />
@@ -355,6 +381,12 @@ function NewBookingNotificationEmail({ booking, t, locale }: EmailTemplateProps)
             <Text style={styles.value}>{fmtDate(booking.checkOut, locale)}</Text>
             <Text style={styles.label}>{t('labels.nights')}</Text>
             <Text style={styles.value}>{booking.nights}</Text>
+            {guests && (
+              <>
+                <Text style={styles.label}>{t('labels.guests')}</Text>
+                <Text style={styles.value}>{guests}</Text>
+              </>
+            )}
             <Text style={styles.label}>{t('labels.total')}</Text>
             <Text style={styles.value}>{fmtCurrency(getFinalPrice(booking), locale)}</Text>
 

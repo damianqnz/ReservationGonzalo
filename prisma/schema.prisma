@@ -208,6 +208,8 @@ model Booking {
   guestEmail       String
   guestPhone       String?
   guestCount       Int
+  adults           Int?
+  children         Int           @default(0)
   checkIn          DateTime
   checkOut         DateTime
   nights           Int

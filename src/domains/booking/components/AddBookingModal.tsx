@@ -43,7 +43,8 @@ interface FormState {
   guestEmail:      string
   guestPhone:      string
   guestCountry:    string
-  guestCount:      number
+  adults:          number
+  children:        number
   checkIn:         string
   checkOut:        string
   pricePerNight:   number
@@ -61,7 +62,8 @@ const EMPTY_FORM: FormState = {
   guestEmail:      '',
   guestPhone:      '',
   guestCountry:    '',
-  guestCount:      1,
+  adults:          1,
+  children:        0,
   checkIn:         '',
   checkOut:        '',
   pricePerNight:   0,
@@ -180,7 +182,9 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
           guestEmail:      form.guestEmail,
           guestPhone:      form.guestPhone      || undefined,
           guestCountry:    form.guestCountry    || undefined,
-          guestCount:      form.guestCount,
+          guestCount:      form.adults + form.children,
+          adults:          form.adults,
+          children:        form.children,
           checkIn:         form.checkIn,
           checkOut:        form.checkOut,
           pricePerNight:   form.pricePerNight,
@@ -412,14 +416,26 @@ export default function AddBookingModal({ isOpen, onClose, onCreated, properties
                 </div>
 
                 <div>
-                  <Label required>{t('addModal.guestCount')}</Label>
+                  <Label required>{t('addModal.adults')}</Label>
                   <input
                     type="number"
                     required
                     min={1}
                     max={50}
-                    value={form.guestCount}
-                    onChange={(e) => set('guestCount', Number(e.target.value))}
+                    value={form.adults}
+                    onChange={(e) => set('adults', Math.max(1, Number(e.target.value)))}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <Label>{t('addModal.children')}</Label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={form.children}
+                    onChange={(e) => set('children', Math.max(0, Number(e.target.value)))}
                     className={inputCls}
                   />
                 </div>

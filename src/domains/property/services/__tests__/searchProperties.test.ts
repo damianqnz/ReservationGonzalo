@@ -28,14 +28,14 @@ const property = (id: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-const room = (id: string, propertyId: string, type: string, maxGuests: number) => ({
+const room = (id: string, propertyId: string, type: string, maxGuests: number, pricePerNight = 50) => ({
   id,
   propertyId,
   name: id,
   type,
   status: 'ACTIVE',
   maxGuests,
-  pricePerNight: 50,
+  pricePerNight,
 })
 
 function seed(opts: {
@@ -165,6 +165,61 @@ describe('searchProperties — S1 offerable units', () => {
       ],
     })
     expect(await ids({})).toEqual(['p-active'])
+  })
+
+  it('shapes pricePerNight as the lowest price among the offerable units (S6)', async () => {
+    seed({
+      properties: [property('p1', { hasRooms: true, maxGuests: 10, pricePerNight: 999 })],
+      rooms: [
+        room('r-cheap', 'p1', 'DOUBLE', 2, 40),
+        room('r-mid', 'p1', 'TWIN', 3, 60),
+        room('r-big', 'p1', 'DOUBLE', 4, 80),
+      ],
+    })
+
+    const all = await searchProperties({})
+    expect(all.data?.properties[0].pricePerNight).toBe(40)
+
+    const three = await searchProperties({ guests: 3 })
+    expect(three.data?.properties[0].pricePerNight).toBe(60)
+
+    const four = await searchProperties({ guests: 4 })
+    expect(four.data?.properties[0].pricePerNight).toBe(80)
+  })
+
+  it('uses the whole-house price when only the ENTIRE_PLACE unit fits the group', async () => {
+    seed({
+      properties: [property('p1', { hasRooms: true, maxGuests: 10, pricePerNight: 999 })],
+      rooms: [
+        room('r-room', 'p1', 'DOUBLE', 2, 50),
+        room('r-whole', 'p1', 'ENTIRE_PLACE', 8, 200),
+      ],
+    })
+
+    expect(await ids({ guests: 6 })).toEqual(['p1'])
+    const whole = await searchProperties({ guests: 6 })
+    expect(whole.data?.properties[0].pricePerNight).toBe(200)
+  })
+
+  it('keeps a zero unit price as 0 so the UI can label it price on request (S6)', async () => {
+    seed({
+      properties: [property('p1', { pricePerNight: 0 })],
+    })
+
+    const result = await searchProperties({})
+    expect(result.data?.properties[0].pricePerNight).toBe(0)
+  })
+
+  it('excludes childrenAllowed=false properties from searches with children (S5), keeping them for adults only', async () => {
+    seed({
+      properties: [
+        property('p-no-kids', { childrenAllowed: false, maxGuests: 6 }),
+        property('p-kids-ok', { childrenAllowed: true, maxGuests: 6 }),
+      ],
+    })
+
+    expect(await ids({ guests: 3, children: 1 })).toEqual(['p-kids-ok'])
+    expect(await ids({ guests: 3 })).toEqual(['p-no-kids', 'p-kids-ok'])
   })
 
   it('accepts adjacent checkout dates (half-open)', async () => {

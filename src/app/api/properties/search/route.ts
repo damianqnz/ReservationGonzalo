@@ -10,7 +10,9 @@ import { invalid } from '@/shared/lib/apiResponse'
  * Query params:
  *   checkIn  — ISO date string (optional)
  *   checkOut — ISO date string (optional)
- *   guests   — integer (optional)
+ *   guests   — integer total (optional; legacy clients, read as all adults)
+ *   adults   — integer >= 1 (optional, paired with children)
+ *   children — integer >= 0, children up to 12 (optional)
  */
 export async function GET(req: NextRequest) {
   const params = Object.fromEntries(req.nextUrl.searchParams)
@@ -20,7 +22,7 @@ export async function GET(req: NextRequest) {
     return invalid(parsed.error)
   }
 
-  const { checkIn, checkOut, guests } = parsed.data
+  const { checkIn, checkOut, guests, adults, children } = parsed.data
 
   if ((checkIn && !checkOut) || (!checkIn && checkOut)) {
     return NextResponse.json(
@@ -36,7 +38,14 @@ export async function GET(req: NextRequest) {
     )
   }
 
-  const result = await searchProperties({ checkIn, checkOut, guests })
+  // adults/children win; a legacy `guests` param is read as that many adults.
+  const totalGuests = adults !== undefined ? adults + (children ?? 0) : guests
+  const result = await searchProperties({
+    checkIn,
+    checkOut,
+    guests: totalGuests,
+    children: children ?? 0,
+  })
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
   }

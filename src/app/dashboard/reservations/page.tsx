@@ -21,6 +21,8 @@ export interface BookingRow {
   guestPhone:       string | null
   guestCountry:     string | null
   guestCount:       number
+  adults:           number | null
+  children:         number
   checkIn:          string
   checkOut:         string
   nights:           number
@@ -129,6 +131,8 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
         guestPhone:       true,
         guestCountry:     true,
         guestCount:       true,
+        adults:           true,
+        children:         true,
         checkIn:          true,
         checkOut:         true,
         nights:           true,

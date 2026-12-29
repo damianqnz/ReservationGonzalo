@@ -107,6 +107,37 @@ describe('POST /api/reservations/manual — validation and ownership', () => {
     mockAuth.mockResolvedValue({ user: admin })
     expect((await post({ ...valid, propertyId: 'p2' })).status).toBe(201)
   })
+
+  it('forwards adults and children to the manual booking service (S5)', async () => {
+    mockAuth.mockResolvedValue({ user: owner1 })
+    const res = await post({ ...valid, adults: 2, children: 1, guestCount: 3 })
+    expect(res.status).toBe(201)
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ adults: 2, children: 1, guestCount: 3 }),
+    )
+  })
+
+  it('rejects a guestCount that is not adults + children with 400, creating nothing', async () => {
+    mockAuth.mockResolvedValue({ user: owner1 })
+    const res = await post({ ...valid, adults: 2, children: 1, guestCount: 2 })
+    expect(res.status).toBe(400)
+    expect((await res.json()).data).toBeNull()
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('answers a clean 400 when the property does not accept children, notifying nobody', async () => {
+    mockAuth.mockResolvedValue({ user: owner1 })
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error('Esta propriedade não aceita crianças.'), {
+        code: 'CHILDREN_NOT_ALLOWED',
+        status: 400,
+      }),
+    )
+    const res = await post({ ...valid, adults: 1, children: 1, guestCount: 2 })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ data: null, error: 'Esta propriedade não aceita crianças.' })
+    expect(mockNotify).not.toHaveBeenCalled()
+  })
 })
 
 describe('POST /api/reservations/manual — failures', () => {

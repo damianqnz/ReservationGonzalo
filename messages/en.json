@@ -143,7 +143,8 @@
       "close": "Close",
       "unavailableTitle": "No availability",
       "unavailableSubtitle": "No availability for the selected dates",
-      "changeDates": "Change dates"
+      "changeDates": "Change dates",
+      "priceOnRequest": "Price on request"
     },
     "trustBadges": {
       "bestRate": "Best rate",
@@ -222,11 +223,15 @@
     "datePicker": {
       "selectCheckIn": "Select check-in",
       "selectCheckOut": "Now select check-out",
+      "guests": "Guests",
       "rangeStatus": "Check-in: {from} → Check-out: {to} · {nights, plural, =1 {1 night} other {# nights}}",
       "clear": "Clear",
       "confirm": "Confirm dates →",
       "panelTitle": "Select your stay dates",
-      "close": "Close"
+      "close": "Close",
+      "adults": "Adults",
+      "children": "Children",
+      "childrenAge": "Up to 12 years"
     },
     "guestForm": {
       "title": "Booking details",
@@ -259,7 +264,10 @@
         "messageMax": "Maximum 500 characters",
         "countryRequired": "Country of residence is required",
         "termsRequired": "You must accept the Terms & Conditions",
-        "privacyRequired": "You must accept the Privacy Policy"
+        "privacyRequired": "You must accept the Privacy Policy",
+        "adultsMin": "At least 1 adult",
+        "childrenMin": "Minimum 0 children",
+        "guestCountMax": "Maximum {count, plural, =1 {# guest} other {# guests}}"
       },
       "countries": {
         "PT": "Portugal",
@@ -319,7 +327,10 @@
         "UY": "Uruguay",
         "VE": "Venezuela",
         "ZA": "South Africa"
-      }
+      },
+      "adults": "Adults",
+      "children": "Children",
+      "childrenAge": "Up to 12 years"
     },
     "shareModal": {
       "copiedToast": "Link copied!",
@@ -341,6 +352,12 @@
     "aboutTitle": "About this property",
     "bookNow": "Book now",
     "checkAvailability": "Check availability",
+    "priceOnRequest": "Price on request",
+    "availability": {
+      "noneTitle": "No options available",
+      "noneSubtitle": "No room or whole house fits the selected dates and guests.",
+      "change": "Change dates and guests"
+    },
     "source": {
       "manual": "Imported"
     },
@@ -1122,7 +1139,8 @@
       "errorCouponConflict": "This coupon can't be applied to this booking (already applied or no longer available).",
       "confirmFree": "Confirm booking — free",
       "freeBookingNotice": "This booking has nothing left to pay. Accept the terms to confirm it.",
-      "termsRequiredError": "You must accept the terms and conditions to confirm this booking."
+      "termsRequiredError": "You must accept the terms and conditions to confirm this booking.",
+      "guestsBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}"
     },
     "portal": {
       "statusConfirmed": "Confirmed",
@@ -1882,7 +1900,9 @@
           "juniorSuite": "Suite",
           "family": "Family Room",
           "studio": "Studio"
-        }
+        },
+        "adults": "Adults",
+        "children": "Children"
       },
       "checkIn": {
         "title": "Check-in — {name}",
@@ -1957,7 +1977,8 @@
           "studio": "Studio",
           "room": "Room"
         },
-        "updateError": "Could not update the reservation."
+        "updateError": "Could not update the reservation.",
+        "paxBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}"
       },
       "addModal": {
         "title": "New Manual Booking",
@@ -2005,7 +2026,9 @@
           "createdDesc": "The booking for {name} was registered successfully",
           "createErrorTitle": "Error creating booking",
           "tryAgain": "Please try again"
-        }
+        },
+        "adults": "Adults",
+        "children": "Children"
       }
     },
     "calendar": {
@@ -2686,7 +2709,8 @@
       "checkInDate": "Check-in date",
       "checkOutDate": "Check-out date",
       "checkInTime": "Check-in time",
-      "checkOutTime": "Check-out time"
+      "checkOutTime": "Check-out time",
+      "guests": "Guests"
     },
     "common": {
       "footerDefault": "Thank you for your booking",
@@ -2695,7 +2719,9 @@
       "footerThanks": "Thank you for staying with us",
       "nightsCount": "{count, plural, one {# night} other {# nights}}",
       "atTime": "at {time}",
-      "guestFallbackProperty": "your booking"
+      "guestFallbackProperty": "your booking",
+      "guestsBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}",
+      "guestsCount": "{count, plural, =1 {# guest} other {# guests}}"
     },
     "bookingConfirmation": {
       "subject": "Booking Confirmed - {code}",

@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
 import { errorMessage } from '@/shared/lib/feedback'
 import { patchReservation } from '@/domains/booking/lib/reservationsApi'
+import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import { bookingStatusBadge, CHECKED_IN_STATUS } from '@/domains/booking/lib/statusBadge'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -280,6 +281,18 @@ export default function ReservationsTable({
                     {/* Pax */}
                     <td className="px-5 py-4 text-sm text-text-main text-center">
                       {t('table.pax', { count: res.guestCount })}
+                      {res.children > 0 && (
+                        <p className="text-[11px] text-text-muted">
+                          {t('table.paxBreakdown', {
+                            adults: resolveGuestBreakdown({
+                              adults: res.adults,
+                              children: res.children,
+                              guestCount: res.guestCount,
+                            }).adults,
+                            children: res.children,
+                          })}
+                        </p>
+                      )}
                     </td>
 
                     {/* Canal */}

@@ -135,6 +135,8 @@ export interface SearchFilters {
   checkIn?: Date
   checkOut?: Date
   guests?: number
+  /** Children (<= 12) travelling; excludes properties where childrenAllowed is false. */
+  children?: number
 }
 
 export type CreatePricingData =
@@ -489,7 +491,7 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
 
 /** Returns ACTIVE properties matching date availability and guest count. */
 export async function searchProperties(filters: SearchFilters) {
-  const { checkIn, checkOut, guests } = filters
+  const { checkIn, checkOut, guests, children = 0 } = filters
   try {
     const properties = await db.property.findMany({
       where: {
@@ -527,19 +529,39 @@ export async function searchProperties(filters: SearchFilters) {
     // (own maxGuests, property min/max nights and free dates), using the single rule.
     const results = await Promise.all(
       properties.map(async (p) => {
-        const units = await getOfferableUnits(db, p.id, checkIn ?? null, checkOut ?? null, guests ?? null)
-        return units.length > 0 ? p : null
+        const units = await getOfferableUnits(
+          db,
+          p.id,
+          checkIn ?? null,
+          checkOut ?? null,
+          guests ?? null,
+          children,
+        )
+        return units.length > 0 ? { property: p, units } : null
       }),
     )
-    const available = results.filter((p): p is NonNullable<typeof p> => p !== null)
+    const available = results.filter((r): r is NonNullable<typeof r> => r !== null)
 
-    const shaped = available.map((p) => {
+    // S6: the card shows the lowest price among the offerable units only.
+    const propertyIds = available.map(({ property: p }) => p.id)
+    const roomPrices = propertyIds.length > 0
+      ? await db.room.findMany({
+          where: { propertyId: { in: propertyIds } },
+          select: { id: true, pricePerNight: true },
+        })
+      : []
+    const roomPriceById = new Map(roomPrices.map((room) => [room.id, room.pricePerNight]))
+
+    const shaped = available.map(({ property: p, units }) => {
       const avgRating =
         p.reviews.length > 0
           ? Math.round(
               (p.reviews.reduce((sum, r) => sum + r.rating, 0) / p.reviews.length) * 10
             ) / 10
           : null
+      const unitPrices = units.map((unit) =>
+        unit.id === null ? p.pricePerNight : (roomPriceById.get(unit.id) ?? p.pricePerNight),
+      )
       return {
         id: p.id,
         title: p.title,
@@ -549,7 +571,7 @@ export async function searchProperties(filters: SearchFilters) {
         maxGuests: p.maxGuests,
         bedrooms: p.bedrooms,
         bathrooms: p.bathrooms,
-        pricePerNight: p.pricePerNight,
+        pricePerNight: Math.min(...unitPrices),
         cleaningFee: p.cleaningFee,
         coverImage: p.images[0] ?? null,
         amenities: p.amenities.map((a) => a.amenity),

@@ -77,7 +77,10 @@ interface SearchResultsModalProps {
   properties: SearchProperty[];
   checkIn?: Date;
   checkOut?: Date;
+  /** Total guests (adults + children). */
   guests?: number;
+  adults?: number;
+  childCount?: number;
   nights?: number;
   onClose: () => void;
   onChangeDates: () => void;
@@ -86,7 +89,10 @@ interface SearchResultsModalProps {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function formatDateParam(d: Date): string {
-  return d.toISOString().split("T")[0];
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 // ─── Property Card ────────────────────────────────────────────────────────────
@@ -96,16 +102,21 @@ function PropertyCard({
   checkIn,
   checkOut,
   guests,
+  adults,
+  childCount,
   nights,
 }: {
   property: SearchProperty;
   checkIn?: Date;
   checkOut?: Date;
   guests?: number;
+  adults?: number;
+  childCount?: number;
   nights?: number;
 }) {
   const t = useTranslations("Home.results");
-  const totalPrice = nights
+  const hasPrice = property.pricePerNight > 0;
+  const totalPrice = nights && hasPrice
     ? property.pricePerNight * nights + property.cleaningFee
     : null;
 
@@ -114,7 +125,12 @@ function PropertyCard({
     const p = new URLSearchParams();
     if (checkIn) p.set("checkIn", formatDateParam(checkIn));
     if (checkOut) p.set("checkOut", formatDateParam(checkOut));
-    if (guests) p.set("guests", String(guests));
+    if (adults !== undefined) {
+      p.set("adults", String(adults));
+      p.set("children", String(childCount ?? 0));
+    } else if (guests) {
+      p.set("guests", String(guests));
+    }
     const qs = p.toString();
     return qs ? `${base}?${qs}` : base;
   })();
@@ -204,14 +220,20 @@ function PropertyCard({
         {/* Price + CTA */}
         <div className="flex items-end justify-between mt-3">
           <div>
-            <p className="text-[13px] font-semibold text-text-main">
-              {t("from")}{" "}
-              <span className="text-[16px] text-primary">
-                {property.pricePerNight.toFixed(0)}€
-              </span>
-              {t("perNight")}
-            </p>
-            {totalPrice !== null && nights && (
+            {hasPrice ? (
+              <p className="text-[13px] font-semibold text-text-main">
+                {t("from")}{" "}
+                <span className="text-[16px] text-primary">
+                  {property.pricePerNight.toFixed(0)}€
+                </span>
+                {t("perNight")}
+              </p>
+            ) : (
+              <p className="text-[13px] font-semibold text-text-main">
+                {t("priceOnRequest")}
+              </p>
+            )}
+            {totalPrice !== null && totalPrice > 0 && nights && (
               <p className="text-[11px] text-text-muted">
                 {t("total", { total: totalPrice.toFixed(0), nights })}
               </p>
@@ -238,6 +260,8 @@ export default function SearchResultsModal({
   checkIn,
   checkOut,
   guests,
+  adults,
+  childCount,
   nights,
   onClose,
   onChangeDates,
@@ -360,6 +384,8 @@ export default function SearchResultsModal({
                 checkIn={checkIn}
                 checkOut={checkOut}
                 guests={guests}
+                adults={adults}
+                childCount={childCount}
                 nights={nights}
               />
             ))
