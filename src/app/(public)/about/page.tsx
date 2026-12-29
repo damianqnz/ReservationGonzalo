@@ -4,11 +4,9 @@ import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
 import AboutUs from '@/shared/components/marketing/AboutUs'
 import { resolveLocale, type Locale } from '@/i18n/config'
+import { absoluteUrl, safeJson } from '@/shared/utils/jsonLd'
 
-const SITE_URL = 'https://reservationgonzalo.pt'
 const OG_IMAGE_PATH = '/world/og.jpg'
-const absoluteUrl = (path: string) => `${SITE_URL}${path}`
-const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
 
 const OG_LOCALES: Record<Locale, string> = {
   pt: 'pt_PT',
@@ -73,7 +71,7 @@ export default async function AboutPage() {
     '@type': 'LodgingBusiness',
     name: 'Casa M&O',
     description: t('jsonLdDescription'),
-    url: SITE_URL,
+    url: absoluteUrl('/'),
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Parede',
