@@ -15,10 +15,15 @@ declare global {
   }
 }
 
-const HIDDEN_PATHS = ['/dashboard', '/login']
+const HIDDEN_PATHS = ['/dashboard', '/login', '/review']
 
 function shouldHide(pathname: string) {
   return HIDDEN_PATHS.some((p) => pathname.startsWith(p))
+}
+
+// The guest review URL carries a signed token: a third-party script must never load there.
+function isReviewPath(pathname: string) {
+  return pathname === '/review' || pathname.startsWith('/review/')
 }
 
 export default function TawkChat() {
@@ -28,9 +33,10 @@ export default function TawkChat() {
   const propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID
   const widgetId   = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID
 
-  // Inject script once on mount
+  // Inject script once on mount, never on review pages
   useEffect(() => {
     if (!propertyId || !widgetId) return
+    if (isReviewPath(pathname)) return
     if (document.getElementById('tawk-script')) return
 
     window.Tawk_API        = window.Tawk_API ?? {}
@@ -43,8 +49,7 @@ export default function TawkChat() {
     s.charset = 'UTF-8'
     s.setAttribute('crossorigin', '*')
     document.head.appendChild(s)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [pathname, propertyId, widgetId])
 
   // Set visitor name/email when session is available
   useEffect(() => {
