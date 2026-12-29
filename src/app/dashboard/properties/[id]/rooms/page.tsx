@@ -82,23 +82,23 @@ export default async function PropertyRoomsPage({ params }: Props) {
   if (property.ownerId !== session.user.id && session.user.role !== 'ADMIN') redirect('/dashboard')
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4 min-w-0">
           <Link
             href="/dashboard/properties"
-            className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
+            className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
             title={tCommon('back')}
             aria-label={tCommon('back')}
           >
             <span className="material-symbols-outlined text-lg">arrow_back</span>
           </Link>
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5 break-words">
               {property.title}
             </p>
-            <h2 className="text-2xl font-extrabold text-text-main tracking-tight">
+            <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">
               {t('title')}
             </h2>
             <p className="text-text-muted text-sm mt-0.5">
@@ -108,7 +108,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
         </div>
         <Link
           href={`/dashboard/properties/${id}/rooms/new`}
-          className="bg-primary text-background px-5 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95 text-sm"
+          className="w-full sm:w-auto justify-center shrink-0 bg-primary text-background px-4 sm:px-5 py-2.5 rounded-2xl font-semibold flex items-center gap-2 shadow-lg shadow-red-900/10 hover:opacity-90 transition-all active:scale-95 text-sm"
         >
           <span className="material-symbols-outlined text-lg">add</span>
           {t('newButton')}
@@ -117,7 +117,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
 
       {/* Empty state */}
       {property.rooms.length === 0 ? (
-        <div className="bg-surface rounded-xl border border-line p-16 text-center">
+        <div className="bg-surface rounded-xl border border-line p-8 sm:p-16 text-center">
           <span className="material-symbols-outlined text-4xl text-text-muted">bed</span>
           <p className="text-text-muted mt-2 font-medium">{t('emptyTitle')}</p>
           <p className="text-sm text-text-muted mt-1">
@@ -137,7 +137,7 @@ export default async function PropertyRoomsPage({ params }: Props) {
             return (
               <div
                 key={room.id}
-                className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col"
+                className="bg-surface rounded-2xl border border-line shadow-sm hover:shadow-md transition-shadow overflow-hidden flex flex-col min-w-0"
               >
                 {/* Cover image */}
                 <div className="h-40 bg-wash relative overflow-hidden">
@@ -173,23 +173,23 @@ export default async function PropertyRoomsPage({ params }: Props) {
                   </div>
 
                   {/* Stats */}
-                  <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="grid grid-cols-3 gap-2 text-center [&>*]:min-w-0">
                     <div className="bg-wash rounded-xl p-2">
-                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statBookings')}</p>
-                      <p className="text-sm font-bold text-text-main mt-0.5">{activeBookings}</p>
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider break-words">{t('statBookings')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5 break-words">{activeBookings}</p>
                     </div>
                     <div className="bg-wash rounded-xl p-2">
-                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statNight')}</p>
-                      <p className="text-sm font-bold text-text-main mt-0.5">{fmtCurrency(room.pricePerNight, locale)}</p>
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider break-words">{t('statNight')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5 break-words">{fmtCurrency(room.pricePerNight, locale)}</p>
                     </div>
                     <div className="bg-wash rounded-xl p-2">
-                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider">{t('statGuests')}</p>
-                      <p className="text-sm font-bold text-text-main mt-0.5">{t('upToGuests', { count: room.maxGuests })}</p>
+                      <p className="text-[10px] font-bold text-text-muted uppercase tracking-wider break-words">{t('statGuests')}</p>
+                      <p className="text-sm font-bold text-text-main mt-0.5 break-words">{t('upToGuests', { count: room.maxGuests })}</p>
                     </div>
                   </div>
 
                   {/* Amenities */}
-                  <div className="flex items-center gap-3 text-xs text-text-muted">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
                     <span className="flex items-center gap-1">
                       <span className="material-symbols-outlined text-sm">bed</span>
                       {t('bedroomsShort', { count: room.bedrooms })}
@@ -208,14 +208,14 @@ export default async function PropertyRoomsPage({ params }: Props) {
                   <div className="pt-3 border-t border-line flex items-center gap-2 mt-auto">
                     <Link
                       href={`/dashboard/properties/${id}/rooms/${room.id}/images`}
-                      className="flex-1 text-center text-xs font-bold text-text-main border border-line rounded-lg py-2 hover:bg-wash transition-colors flex items-center justify-center gap-1"
+                      className="flex-1 min-w-0 text-center text-xs font-bold text-text-main border border-line rounded-lg py-2 hover:bg-wash transition-colors flex items-center justify-center gap-1"
                     >
                       <span className="material-symbols-outlined text-sm">photo_library</span>
                       {t('imagesButton')}
                     </Link>
                     <Link
                       href={`/dashboard/properties/${id}/rooms/${room.id}/edit`}
-                      className="flex-1 text-center text-xs font-bold text-primary border border-primary/30 rounded-lg py-2 hover:bg-primary/5 transition-colors flex items-center justify-center gap-1"
+                      className="flex-1 min-w-0 text-center text-xs font-bold text-primary border border-primary/30 rounded-lg py-2 hover:bg-primary/5 transition-colors flex items-center justify-center gap-1"
                     >
                       <span className="material-symbols-outlined text-sm">edit</span>
                       {t('editButton')}

@@ -93,7 +93,7 @@ export default function AccessForm({ property: initial }: Props) {
   return (
     <form onSubmit={handleSave} className="space-y-6">
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 [&>*]:min-w-0">
         {/* Access code */}
         <div>
           <Label htmlFor={fieldId('accessCode')}>{t('codeLabel')}</Label>
@@ -109,12 +109,12 @@ export default function AccessForm({ property: initial }: Props) {
         {/* WiFi password */}
         <div>
           <Label htmlFor={fieldId('wifiPassword')}>{t('wifiPasswordLabel')}</Label>
-          <div className="relative">
+          <div className="relative min-w-0">
             <input
               {...field('wifiPassword')}
               type={showWifiPass ? 'text' : 'password'}
               placeholder="••••••••"
-              className="w-full border border-line rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
+              className="w-full min-w-0 border border-line rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
             />
             <button
               type="button"
@@ -147,13 +147,13 @@ export default function AccessForm({ property: initial }: Props) {
             {...field('accessInstructions')}
             rows={4}
             placeholder={t('instructionsPlaceholder')}
-            className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+            className="w-full min-w-0 border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
           />
         </div>
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-4 border-t border-line">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
         <button
           type="button"
           onClick={() => router.push('/dashboard/properties')}
@@ -178,7 +178,7 @@ export default function AccessForm({ property: initial }: Props) {
 
 function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor: string }) {
   return (
-    <label htmlFor={htmlFor} className="block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5">
+    <label htmlFor={htmlFor} className="block text-xs font-bold uppercase tracking-widest text-text-muted mb-1.5 break-words">
       {children}
     </label>
   )
@@ -188,7 +188,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+      className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
     />
   )
 }

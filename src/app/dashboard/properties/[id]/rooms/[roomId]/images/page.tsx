@@ -61,32 +61,32 @@ export default async function RoomImagesPage({ params }: Props) {
   const folder = `properties/${room.property.slug}/rooms/${room.id}`
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <Link
           href={`/dashboard/properties/${propertyId}/images`}
-          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
+          className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
           aria-label={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-0.5 break-words">
             {room.property.title}
           </p>
-          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">
             {t('imagesTitle', { name: room.name })}
           </h2>
-          <p className="text-text-muted text-sm mt-0.5">
+          <p className="text-text-muted text-sm mt-0.5 break-words">
             {t('imagesSubtitle')}
           </p>
         </div>
       </div>
 
       {/* Uploader */}
-      <div className="bg-surface rounded-2xl border border-line shadow-sm p-6">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6">
         <ImageUploader
           folder={folder}
           initialImages={images}

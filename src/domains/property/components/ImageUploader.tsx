@@ -232,7 +232,7 @@ export default function ImageUploader({
       {/* Drop zone */}
       {canUploadMore && (
         <div
-          className={`border-2 border-dashed rounded-xl p-10 text-center cursor-pointer transition-colors ${
+          className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center cursor-pointer transition-colors ${
             dragActive
               ? 'border-primary bg-primary/5'
               : 'border-line hover:border-primary/40 hover:bg-wash'
@@ -292,7 +292,7 @@ export default function ImageUploader({
           <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
             {t('imagesCount', { count: images.length })}
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
             {images.map((img, index) => {
               const catConfig = img.category ? IMAGE_CATEGORIES[img.category] : null
               return (
@@ -302,7 +302,7 @@ export default function ImageUploader({
                   onDragStart={() => handleDragStart(index)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => handleDrop(index)}
-                  className={`group relative rounded-xl overflow-hidden border-2 transition-all ${
+                  className={`group relative min-w-0 rounded-xl overflow-hidden border-2 transition-all ${
                     img.isCover
                       ? 'border-primary'
                       : 'border-transparent hover:border-line'
@@ -363,7 +363,7 @@ export default function ImageUploader({
                     <select
                       value={img.category ?? 'OUTRO'}
                       onChange={(e) => handleCategoryChange(img, e.target.value as ImageCategory)}
-                      className="w-full text-[11px] text-text-main bg-wash border border-line rounded px-1.5 py-1 focus:ring-primary focus:border-primary outline-none cursor-pointer"
+                      className="w-full min-w-0 max-w-full text-[11px] text-text-main bg-wash border border-line rounded px-1.5 py-1 focus:ring-primary focus:border-primary outline-none cursor-pointer"
                       title={t('imageCategory')}
                     >
                       {Object.entries(IMAGE_CATEGORIES)

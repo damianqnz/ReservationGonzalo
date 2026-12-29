@@ -115,20 +115,20 @@ export default function NewRoomPage() {
   }
 
   return (
-    <div className="space-y-8 max-w-2xl">
+    <div className="space-y-8 max-w-2xl min-w-0">
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 min-w-0">
         <Link
           href={`/dashboard/properties/${propertyId}/rooms`}
-          className="p-2 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
+          className="p-2 shrink-0 rounded-lg hover:bg-wash transition-colors text-text-muted hover:text-text-main"
           title={tCommon('back')}
           aria-label={tCommon('back')}
         >
           <span className="material-symbols-outlined text-lg">arrow_back</span>
         </Link>
-        <div>
-          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('newTitle')}</h2>
-          <p className="text-text-muted text-sm mt-0.5">{t('newSubtitle')}</p>
+        <div className="min-w-0">
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">{t('newTitle')}</h2>
+          <p className="text-text-muted text-sm mt-0.5 break-words">{t('newSubtitle')}</p>
         </div>
       </div>
 
@@ -163,7 +163,7 @@ export default function NewRoomPage() {
           </div>
 
           {/* Type + Status */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
             <div>
               <Label required>{t('typeLabel')}</Label>
               <select
@@ -192,7 +192,7 @@ export default function NewRoomPage() {
           </div>
 
           {/* Guests + Price */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
             <div>
               <Label required>{t('maxGuestsLabel')}</Label>
               <input
@@ -220,7 +220,7 @@ export default function NewRoomPage() {
           </div>
 
           {/* Bedrooms + Order */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
             <div>
               <Label>{t('bedroomsLabel')}</Label>
               <input
@@ -247,7 +247,7 @@ export default function NewRoomPage() {
 
         {/* ── WC ──────────────────────────────────────────────────────── */}
         <Section title={t('bathroomTitle')} icon="bathtub">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
             <div>
               <Label required>{t('bathroomTypeLabel')}</Label>
               <select
@@ -277,12 +277,16 @@ export default function NewRoomPage() {
 
         {/* ── Camas ───────────────────────────────────────────────────── */}
         <Section title={t('bedsTitle')} icon="bed">
-          <BedPicker value={bedsList} onChange={setBedsList} />
+          <div className="min-w-0 [&_select]:min-w-0">
+            <BedPicker value={bedsList} onChange={setBedsList} />
+          </div>
         </Section>
 
         {/* ── Serviços incluídos ──────────────────────────────────────── */}
         <Section title={t('servicesTitle')} icon="check_circle">
-          <ServicesChecklist value={services} onChange={setServices} />
+          <div className="min-w-0">
+            <ServicesChecklist value={services} onChange={setServices} />
+          </div>
         </Section>
 
         {/* Error */}
@@ -293,7 +297,7 @@ export default function NewRoomPage() {
         )}
 
         {/* Submit */}
-        <div className="flex gap-3 pb-8">
+        <div className="flex flex-wrap gap-3 pb-8">
           <button
             type="submit"
             disabled={loading}
@@ -316,11 +320,11 @@ export default function NewRoomPage() {
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 const inputCls =
-  'w-full border border-line rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+  'w-full min-w-0 max-w-full border border-line rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
-    <label className="block text-sm font-semibold text-text-main mb-1.5">
+    <label className="block text-sm font-semibold text-text-main mb-1.5 break-words">
       {children}
       {required && <span className="text-red-400 ml-0.5">*</span>}
     </label>
@@ -333,9 +337,9 @@ function Section({
   title: string; icon: string; children: React.ReactNode
 }) {
   return (
-    <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
-      <h3 className="font-bold text-text-main flex items-center gap-2 text-sm uppercase tracking-wider">
-        <span className="material-symbols-outlined text-primary text-lg">{icon}</span>
+    <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
+      <h3 className="font-bold text-text-main flex items-center gap-2 text-sm uppercase tracking-wider break-words">
+        <span className="material-symbols-outlined text-primary text-lg shrink-0">{icon}</span>
         {title}
       </h3>
       {children}

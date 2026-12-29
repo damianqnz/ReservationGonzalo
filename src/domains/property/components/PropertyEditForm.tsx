@@ -224,12 +224,12 @@ export default function PropertyEditForm({ property: initial }: Props) {
   }
 
   return (
-    <form onSubmit={handleSave} className="space-y-8">
+    <form onSubmit={handleSave} className="space-y-8 min-w-0">
 
       {/* ── Informações Gerais ─────────────────────────────────────────────── */}
       <section>
         <h2 className="text-lg font-bold text-text-main mb-4">{t('generalTitle')}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div className="md:col-span-2">
             <Label htmlFor={fieldId('title')}>{t('titleLabel')}</Label>
             <Input {...field('title')} required />
@@ -240,7 +240,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('description')}
               rows={4}
               required
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
           </div>
           <div>
@@ -264,7 +264,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
             <Input {...field('cleaningFee')} type="number" min="0" step="0.01" />
           </div>
         </div>
-        <div className="grid grid-cols-3 gap-4 mt-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 [&>*]:min-w-0">
           <div>
             <Label htmlFor={fieldId('maxGuests')}>{t('maxGuestsLabel')}</Label>
             <Input {...field('maxGuests')} type="number" min="1" required />
@@ -283,7 +283,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       {/* ── Estadia ─────────────────────────────────────────────────────── */}
       <section>
         <h2 className="text-lg font-bold text-text-main mb-4">{t('stayTitle')}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label htmlFor={fieldId('checkInTime')}>{t('checkInLabel')}</Label>
             <Input {...field('checkInTime')} type="time" required />
@@ -311,7 +311,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
                   cancellationPolicy: e.target.value as PropertyData['cancellationPolicy'],
                 }))
               }
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none bg-surface"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none bg-surface"
             >
               <option value="FLEXIBLE">{tPolicy('flexibleTitle')}</option>
               <option value="MODERATE">{tPolicy('moderateTitle')}</option>
@@ -326,13 +326,13 @@ export default function PropertyEditForm({ property: initial }: Props) {
       </section>
 
       {/* ── Detalhes do espaço ───────────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-6">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-6 min-w-0">
         <h2 className="text-lg font-bold text-text-main">{t('spaceDetailsTitle')}</h2>
         
         <div className="space-y-4">
           <Label id={fieldId('arrivalType-label')}>{t('arrivalTypeLabel')}</Label>
           <div role="radiogroup" aria-labelledby={fieldId('arrivalType-label')} className="flex flex-wrap gap-4">
-            <label className="flex-1 min-w-[200px] cursor-pointer group">
+            <label className="w-full sm:w-auto sm:flex-1 min-w-0 cursor-pointer group">
               <input
                 type="radio"
                 name="arrivalType"
@@ -349,7 +349,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
                 <p className="text-xs text-text-muted mt-1">{t('arrivalAutonomousDesc')}</p>
               </div>
             </label>
-            <label className="flex-1 min-w-[200px] cursor-pointer group">
+            <label className="w-full sm:w-auto sm:flex-1 min-w-0 cursor-pointer group">
               <input
                 type="radio"
                 name="arrivalType"
@@ -369,7 +369,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 [&>*]:min-w-0">
           <div>
             <Label htmlFor={fieldId('floors')}>{t('floorsLabel')}</Label>
             <input
@@ -378,12 +378,12 @@ export default function PropertyEditForm({ property: initial }: Props) {
               min="1"
               max="20"
               placeholder="1"
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('floorsHint')}</p>
           </div>
           
-          <div className="flex items-center">
+          <div className="flex items-center min-w-0">
             {Number(form.floors) > 1 && (
               <ToggleSwitch
                 checked={form.hasElevator}
@@ -394,7 +394,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 pt-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 pt-2 [&>*]:min-w-0">
           <ToggleSwitch
             checked={form.towelsIncluded}
             onChange={(v) => setForm(prev => ({ ...prev, towelsIncluded: v }))}
@@ -421,7 +421,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       </section>
 
       {/* ── Informação para hóspedes ──────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-6">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-6 min-w-0">
         <h2 className="text-lg font-bold text-text-main">{t('guestInfoTitle')}</h2>
         
         <div className="space-y-4">
@@ -431,7 +431,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('spaceDescription')}
               rows={4}
               placeholder={t('spaceDescriptionPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('spaceDescriptionHint')}</p>
           </div>
@@ -442,7 +442,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('accessInfo')}
               rows={3}
               placeholder={t('accessInfoPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('accessInfoHint')}</p>
           </div>
@@ -453,7 +453,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('interactionInfo')}
               rows={3}
               placeholder={t('interactionPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('interactionHint')}</p>
           </div>
@@ -464,7 +464,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('additionalInfo')}
               rows={3}
               placeholder={t('additionalPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('additionalHint')}</p>
           </div>
@@ -472,7 +472,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       </section>
 
       {/* ── Regras da casa ────────────────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-6">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-6 min-w-0">
         <h2 className="text-lg font-bold text-text-main">{t('rulesTitle')}</h2>
         
         <div className="space-y-4">
@@ -482,7 +482,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('parkingInfo')}
               rows={2}
               placeholder={t('parkingPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
           </div>
           
@@ -492,7 +492,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('extraServices')}
               rows={2}
               placeholder={t('extraServicesPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
           </div>
           
@@ -502,7 +502,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('houseRules')}
               rows={3}
               placeholder={t('houseRulesPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
           </div>
           
@@ -514,7 +514,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               min="0"
               max="365"
               placeholder="0"
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('cancellationDaysHint')}</p>
           </div>
@@ -522,7 +522,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       </section>
 
       {/* ── Sobre el anfitrión ────────────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-6">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-6 min-w-0">
         <h2 className="text-lg font-bold text-text-main">{t('hostTitle')}</h2>
         
         <div className="space-y-4">
@@ -532,7 +532,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('licenseNumber')}
               type="text"
               placeholder="AL-XXXXX/XXXX"
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('licenseHint')}</p>
           </div>
@@ -543,7 +543,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('hostDescription')}
               rows={4}
               placeholder={t('hostDescriptionPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('hostDescriptionHint')}</p>
           </div>
@@ -551,7 +551,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       </section>
 
       {/* ── Perfis nas plataformas ────────────────────────────────────────── */}
-      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-6">
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-6 min-w-0">
         <h2 className="text-lg font-bold text-text-main">{t('listingTitle')}</h2>
 
         <div className="space-y-4">
@@ -596,7 +596,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
                 id={fieldId('bathroomType')}
                 value={bathroomType}
                 onChange={(e) => setBathroomType(e.target.value)}
-                className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none bg-surface"
+                className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none bg-surface"
               >
                 <option value="private">{t('bathroomPrivate')}</option>
                 <option value="shared">{t('bathroomShared')}</option>
@@ -606,14 +606,14 @@ export default function PropertyEditForm({ property: initial }: Props) {
 
             <div>
               <Label id={fieldId('beds-label')}>{t('bedsLabel')}</Label>
-              <div role="group" aria-labelledby={fieldId('beds-label')}>
+              <div role="group" aria-labelledby={fieldId('beds-label')} className="min-w-0 [&_select]:min-w-0">
                 <BedPicker value={bedsList} onChange={setBedsList} />
               </div>
             </div>
 
             <div>
               <Label id={fieldId('services-label')}>{t('servicesLabel')}</Label>
-              <div role="group" aria-labelledby={fieldId('services-label')}>
+              <div role="group" aria-labelledby={fieldId('services-label')} className="min-w-0">
                 <ServicesChecklist value={services} onChange={setServices} />
               </div>
             </div>
@@ -630,7 +630,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
         <p className="text-sm text-text-muted mb-6">
           {t('accessSubtitle')}
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 [&>*]:min-w-0">
           <div>
             <Label htmlFor={fieldId('accessCode')}>{tAccess('codeLabel')}</Label>
             <Input {...field('accessCode')} placeholder={tAccess('codePlaceholder')} />
@@ -646,7 +646,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
                 {...field('wifiPassword')}
                 type={showWifiPass ? 'text' : 'password'}
                 placeholder="••••••••"
-                className="w-full border border-line rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
+                className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 pr-10 text-sm focus:ring-primary focus:border-primary outline-none"
               />
               <button
                 type="button"
@@ -673,7 +673,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               {...field('accessInstructions')}
               rows={4}
               placeholder={tAccess('instructionsPlaceholder')}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
           </div>
         </div>
@@ -688,7 +688,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
         <p className="text-sm text-text-muted mb-6">
           {t('locationSubtitle')}
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 [&>*]:min-w-0">
           <div>
             <Label htmlFor={fieldId('latitude')}>{t('latitudeLabel')}</Label>
             <input
@@ -698,7 +698,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               readOnly
               value={form.latitude ?? ''}
               placeholder="38.7169"
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm bg-wash text-text-muted outline-none cursor-not-allowed"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm bg-wash text-text-muted outline-none cursor-not-allowed"
             />
           </div>
           <div>
@@ -710,7 +710,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
               readOnly
               value={form.longitude ?? ''}
               placeholder="-9.1399"
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm bg-wash text-text-muted outline-none cursor-not-allowed"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm bg-wash text-text-muted outline-none cursor-not-allowed"
             />
           </div>
         </div>
@@ -734,7 +734,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
       </section>
 
       {/* ── Submit ─────────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between pt-4 border-t border-line">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
         <button
           type="button"
           onClick={() => router.back()}
@@ -774,7 +774,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
+      className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none"
     />
   )
 }

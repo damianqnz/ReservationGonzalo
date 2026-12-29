@@ -144,7 +144,7 @@ const STEP1_INITIAL: Step1State = {
 // ─── Shared UI helpers ────────────────────────────────────────────────────────
 
 const INPUT =
-  'w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition'
+  'w-full min-w-0 max-w-full h-10 px-3 rounded-lg border border-line bg-surface text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition'
 const SELECT = INPUT + ' cursor-pointer'
 
 function Field({
@@ -157,8 +157,8 @@ function Field({
   children: React.ReactNode
 }) {
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between">
+    <div className="space-y-1.5 min-w-0">
+      <div className="flex items-center justify-between gap-2">
         <label className="text-xs font-bold text-text-main uppercase tracking-wider flex items-center gap-1">
           {label}
           {required && <span className="text-red-400">*</span>}
@@ -173,10 +173,10 @@ function Field({
 
 function Card({ title, icon, children }: { title: string; icon?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-5">
+    <section className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-5 min-w-0">
       <div className="flex items-center gap-2 mb-1">
-        {icon && <span className="material-symbols-outlined text-primary text-lg">{icon}</span>}
-        <h3 className="text-sm font-bold text-text-main uppercase tracking-wider">{title}</h3>
+        {icon && <span className="material-symbols-outlined text-primary text-lg shrink-0">{icon}</span>}
+        <h3 className="text-sm font-bold text-text-main uppercase tracking-wider break-words">{title}</h3>
       </div>
       {children}
     </section>
@@ -293,7 +293,7 @@ function Step1({
           />
         </Field>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
           <Field label={t('typeLabel')}>
             <select className={SELECT} value={form.type} onChange={(e) => set('type', e.target.value)}>
               <option value="APARTMENT">{t('typeApartment')}</option>
@@ -311,7 +311,7 @@ function Step1({
           <input className={INPUT} placeholder={t('addressPlaceholder')}
             value={form.address} onChange={(e) => set('address', e.target.value)} />
         </Field>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
           <Field label={t('cityLabel')} required error={errors.city}>
             <input className={INPUT} placeholder={t('cityPlaceholder')}
               value={form.city} onChange={(e) => set('city', e.target.value)} />
@@ -324,7 +324,7 @@ function Step1({
       </Card>
 
       <Card title={t('detailsTitle')} icon="home">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 [&>*]:min-w-0">
           <Field label={t('maxGuestsLabel')} required error={errors.maxGuests}>
             <input className={INPUT} type="number" min={1} value={form.maxGuests}
               onChange={(e) => set('maxGuests', e.target.value)} />
@@ -352,7 +352,7 @@ function Step1({
       <Card title={t('spaceDetailsTitle')} icon="architecture">
         <Field label={t('arrivalTypeLabel')}>
           <div className="flex flex-wrap gap-4 mt-2">
-            <label className="flex-1 min-w-[200px] cursor-pointer group">
+            <label className="w-full sm:w-auto sm:flex-1 min-w-0 cursor-pointer group">
               <input type="radio" name="arrivalType" className="sr-only"
                 checked={form.arrivalType === 'autonomous'} onChange={() => set('arrivalType', 'autonomous')} />
               <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'autonomous' ? 'border-primary bg-primary/5' : 'border-line hover:border-line'}`}>
@@ -360,7 +360,7 @@ function Step1({
                 <p className="text-xs text-text-muted mt-1">{t('arrivalAutonomousDesc')}</p>
               </div>
             </label>
-            <label className="flex-1 min-w-[200px] cursor-pointer group">
+            <label className="w-full sm:w-auto sm:flex-1 min-w-0 cursor-pointer group">
               <input type="radio" name="arrivalType" className="sr-only"
                 checked={form.arrivalType === 'guided'} onChange={() => set('arrivalType', 'guided')} />
               <div className={`p-4 rounded-xl border-2 transition-all ${form.arrivalType === 'guided' ? 'border-primary bg-primary/5' : 'border-line hover:border-line'}`}>
@@ -371,20 +371,20 @@ function Step1({
           </div>
         </Field>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 [&>*]:min-w-0">
           <Field label={t('floorsLabel')}>
             <input className={INPUT} type="number" min="1" max="20" value={form.floors}
               onChange={(e) => set('floors', e.target.value)} />
             <p className="text-[11px] text-text-muted mt-1">{t('floorsHint')}</p>
           </Field>
-          <div className="flex items-center">
+          <div className="flex items-center min-w-0">
             {Number(form.floors) > 1 && (
               <ToggleSwitch checked={form.hasElevator} onChange={(v) => set('hasElevator', v)} label={t('elevatorLabel')} />
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 pt-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 pt-2 [&>*]:min-w-0">
           <ToggleSwitch checked={form.towelsIncluded} onChange={(v) => set('towelsIncluded', v)} label={t('towelsLabel')} helper={t('towelsHelper')} />
           <ToggleSwitch checked={form.petsAllowed} onChange={(v) => set('petsAllowed', v)} label={t('petsLabel')} />
           <ToggleSwitch checked={form.childrenAllowed} onChange={(v) => set('childrenAllowed', v)} label={t('childrenLabel')} helper={t('childrenHelper')} />
@@ -452,7 +452,7 @@ function Step1({
       </Card>
 
       <Card title={t('pricingTitle')} icon="payments">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 [&>*]:min-w-0">
           <Field label={t('priceLabel')} required error={errors.pricePerNight}>
             <input className={INPUT} type="number" min={0} step="0.01" value={form.pricePerNight}
               onChange={(e) => set('pricePerNight', e.target.value)} />
@@ -466,7 +466,7 @@ function Step1({
               onChange={(e) => set('securityDeposit', e.target.value)} />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
           <Field label={t('checkIn')}>
             <input className={INPUT} type="time" value={form.checkInTime}
               onChange={(e) => set('checkInTime', e.target.value)} />
@@ -476,7 +476,7 @@ function Step1({
               onChange={(e) => set('checkOutTime', e.target.value)} />
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
           <Field label={t('minNightsLabel')}>
             <input className={INPUT} type="number" min={1} value={form.minNights}
               onChange={(e) => set('minNights', e.target.value)} />
@@ -540,17 +540,21 @@ function Step1({
           </Card>
 
           <Card title={t('bedsCardTitle')} icon="bed">
-            <BedPicker
-              value={spaceConfig.bedsList}
-              onChange={(v) => setSpaceConfig((p) => ({ ...p, bedsList: v }))}
-            />
+            <div className="min-w-0 [&_select]:min-w-0">
+              <BedPicker
+                value={spaceConfig.bedsList}
+                onChange={(v) => setSpaceConfig((p) => ({ ...p, bedsList: v }))}
+              />
+            </div>
           </Card>
 
           <Card title={t('servicesCardTitle')} icon="check_circle">
-            <ServicesChecklist
-              value={spaceConfig.services}
-              onChange={(v) => setSpaceConfig((p) => ({ ...p, services: v }))}
-            />
+            <div className="min-w-0 [&_select]:min-w-0">
+              <ServicesChecklist
+                value={spaceConfig.services}
+                onChange={(v) => setSpaceConfig((p) => ({ ...p, services: v }))}
+              />
+            </div>
           </Card>
         </>
       )}
@@ -563,7 +567,7 @@ function Step1({
       )}
 
       {/* ── Actions ── */}
-      <div className="flex items-center gap-3 pb-8">
+      <div className="flex flex-wrap items-center gap-3 pb-8">
         <Link href="/dashboard/properties"
           className="px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">
           {tCommon('cancel')}
@@ -571,7 +575,7 @@ function Step1({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="ml-auto px-8 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-60"
+          className="ml-auto px-4 sm:px-8 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
         >
           {isSubmitting ? (
             <><span className="w-4 h-4 border-2 border-line-strong border-t-white rounded-full animate-spin" /> {t('saving')}</>
@@ -680,13 +684,13 @@ function InlineRoomForm({
   const roomTypeLabel = roomTypeKey ? tCommon(`roomType.${roomTypeKey}`) : type
 
   return (
-    <div className="border-2 border-primary/20 rounded-2xl bg-surface p-5 space-y-4">
+    <div className="border-2 border-primary/20 rounded-2xl bg-surface p-4 sm:p-5 space-y-4 min-w-0">
       <h4 className="text-sm font-bold text-text-main flex items-center gap-2">
         <span className="material-symbols-outlined text-primary text-base">add_box</span>
         {t('newRoomTitle')}
       </h4>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 [&>*]:min-w-0">
         <Field label={t('roomNameLabel')} required>
           <input className={INPUT} placeholder={t('roomNamePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
@@ -703,7 +707,7 @@ function InlineRoomForm({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 [&>*]:min-w-0">
         <Field label={t('bedroomsLabel')}>
           <input
             className={INPUT}
@@ -735,7 +739,9 @@ function InlineRoomForm({
 
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-2">{t('bedsTitle')}</p>
-        <BedPicker value={bedsList} onChange={setBedsList} />
+        <div className="min-w-0 [&_select]:min-w-0">
+          <BedPicker value={bedsList} onChange={setBedsList} />
+        </div>
       </div>
 
       <details className="group">
@@ -746,7 +752,9 @@ function InlineRoomForm({
           {t('servicesTitle')}
         </summary>
         <div className="mt-3">
-          <ServicesChecklist value={services} onChange={setServices} />
+          <div className="min-w-0 [&_select]:min-w-0">
+            <ServicesChecklist value={services} onChange={setServices} />
+          </div>
         </div>
       </details>
 
@@ -754,7 +762,7 @@ function InlineRoomForm({
         <p className="text-xs text-red-400">{error}</p>
       )}
 
-      <div className="flex gap-3 pt-1">
+      <div className="flex flex-wrap gap-3 pt-1">
         <button type="button" onClick={onCancel} className="px-5 py-2 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">{tCommon('cancel')}</button>
         <button type="button" onClick={handleSave} disabled={saving} className="ml-auto px-6 py-2 bg-primary text-background rounded-xl text-sm font-semibold hover:opacity-90 transition-all active:scale-95 disabled:opacity-50 flex items-center gap-2">
           {saving ? <><span className="w-4 h-4 border-2 border-line-strong border-t-white rounded-full animate-spin" /> {t('saving')}</> : <><span className="material-symbols-outlined text-base">add</span> {t('addRoom', { type: roomTypeLabel })}</>}
@@ -794,7 +802,7 @@ function Step2({
         {rooms.length > 0 && (
           <div className="space-y-3">
             {rooms.map((room) => (
-              <div key={room.localId} className="bg-surface rounded-xl border border-line shadow-sm px-5 py-4 flex items-center justify-between gap-4">
+              <div key={room.localId} className="bg-surface rounded-xl border border-line shadow-sm px-4 sm:px-5 py-4 flex items-center justify-between gap-4 min-w-0">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-text-main text-sm truncate">{room.name}</span>
@@ -825,11 +833,11 @@ function Step2({
         )}
       </section>
 
-      <div className="flex items-center gap-3 pb-8 pt-4 border-t border-line">
+      <div className="flex flex-wrap items-center gap-3 pb-8 pt-4 border-t border-line">
         <button type="button" onClick={onBack} className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">
           <span className="material-symbols-outlined text-base">arrow_back</span> {tCommon('back')}
         </button>
-        <button type="button" onClick={onContinue} disabled={rooms.length === 0} className="ml-auto px-8 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-40">
+        <button type="button" onClick={onContinue} disabled={rooms.length === 0} className="ml-auto px-4 sm:px-8 py-2.5 bg-primary hover:bg-primary/90 text-background rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-40">
           {t('continue')} <span className="material-symbols-outlined text-base">arrow_forward</span>
         </button>
       </div>
@@ -876,9 +884,9 @@ function Step3({
 
   return (
     <div className="space-y-6">
-      <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-4">
+      <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-4 min-w-0">
         <h3 className="text-sm font-bold text-text-main uppercase tracking-wider">{t('propertyTitle')}</h3>
-        <p className="font-bold text-lg">{form.title}</p>
+        <p className="font-bold text-lg break-words">{form.title}</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-text-main">
           <p>{t('locationLine', { value: `${form.city}, ${form.country}` })}</p>
           <p>{t('basePriceLine', { value: t('pricePerNight', { price: String(form.pricePerNight) }) })}</p>
@@ -888,13 +896,13 @@ function Step3({
       </div>
 
       {rooms.length > 0 && (
-        <div className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-3">
+        <div className="bg-surface rounded-2xl border border-line shadow-sm p-4 sm:p-6 space-y-3 min-w-0">
           <h3 className="text-sm font-bold text-text-main uppercase tracking-wider">{t('roomsReviewTitle', { count: rooms.length })}</h3>
           <div className="divide-y divide-line">
             {rooms.map((r) => (
-              <div key={r.localId} className="py-2 flex justify-between text-sm">
-                <span>{r.name} ({ROOM_TYPE_KEY[r.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[r.type]}`) : r.type})</span>
-                <span className="font-bold">{t('pricePerNight', { price: String(r.pricePerNight) })}</span>
+              <div key={r.localId} className="py-2 flex justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words">{r.name} ({ROOM_TYPE_KEY[r.type] ? tCommon(`roomType.${ROOM_TYPE_KEY[r.type]}`) : r.type})</span>
+                <span className="font-bold shrink-0">{t('pricePerNight', { price: String(r.pricePerNight) })}</span>
               </div>
             ))}
           </div>
@@ -903,9 +911,9 @@ function Step3({
 
       {apiError && <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-sm text-red-400">{apiError}</div>}
 
-      <div className="flex items-center gap-3 pb-8 pt-4 border-t border-line">
-        <button type="button" onClick={onBack} className="px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">{tCommon('back')}</button>
-        <button type="button" onClick={handleFinalize} disabled={saving} className="ml-auto px-8 py-2.5 bg-primary hover:opacity-90 text-background rounded-xl text-sm font-semibold transition-all flex items-center gap-2 disabled:opacity-60">
+      <div className="flex flex-wrap items-center gap-3 pb-8 pt-4 border-t border-line">
+        <button type="button" onClick={onBack} className="px-4 sm:px-6 py-2.5 rounded-xl border border-line text-sm font-semibold text-text-main hover:bg-wash transition-colors">{tCommon('back')}</button>
+        <button type="button" onClick={handleFinalize} disabled={saving} className="ml-auto px-4 sm:px-8 py-2.5 bg-primary hover:opacity-90 text-background rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60">
           {saving ? t('publishing') : <><span className="material-symbols-outlined text-base">check</span> {t('publish')}</>}
         </button>
       </div>
@@ -1030,13 +1038,13 @@ export default function NewPropertyPage() {
   const showIndicator = form.hasRooms || step > 1
 
   return (
-    <div className="max-w-3xl pb-20">
+    <div className="max-w-3xl pb-20 min-w-0">
       <div className="flex items-center gap-4 mb-8">
         <button onClick={() => step > 1 ? setStep((s) => (s - 1) as 1 | 2) : router.back()}
-          className="p-2 rounded-xl hover:bg-wash text-text-muted transition-colors"><span className="material-symbols-outlined text-lg">arrow_back</span></button>
-        <div>
-          <h2 className="text-2xl font-extrabold text-text-main tracking-tight">{t('mainTitle')}</h2>
-          <p className="text-sm text-text-muted">{step === 1 ? t('step1Subtitle') : step === 2 ? t('step2Subtitle') : t('step3Subtitle')}</p>
+          className="p-2 shrink-0 rounded-xl hover:bg-wash text-text-muted transition-colors"><span className="material-symbols-outlined text-lg">arrow_back</span></button>
+        <div className="min-w-0">
+          <h2 className="text-2xl font-extrabold text-text-main tracking-tight break-words">{t('mainTitle')}</h2>
+          <p className="text-sm text-text-muted break-words">{step === 1 ? t('step1Subtitle') : step === 2 ? t('step2Subtitle') : t('step3Subtitle')}</p>
         </div>
       </div>
 

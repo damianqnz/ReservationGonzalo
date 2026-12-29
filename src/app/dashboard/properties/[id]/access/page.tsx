@@ -40,31 +40,31 @@ export default async function PropertyAccessPage({ params }: PageProps) {
   const { ownerId: _, ...accessData } = property
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="max-w-2xl mx-auto space-y-8 min-w-0">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-text-muted">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted min-w-0">
         <Link href="/dashboard/properties" className="hover:text-primary transition-colors">
           {t('listTitle')}
         </Link>
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-text-main font-medium">{accessData.title}</span>
-        <span className="material-symbols-outlined text-sm">chevron_right</span>
-        <span className="text-text-main font-medium">{t('accessTitle')}</span>
+        <span className="material-symbols-outlined text-sm shrink-0">chevron_right</span>
+        <span className="text-text-main font-medium break-words">{accessData.title}</span>
+        <span className="material-symbols-outlined text-sm shrink-0">chevron_right</span>
+        <span className="text-text-main font-medium break-words">{t('accessTitle')}</span>
       </div>
 
       {/* Title */}
-      <div>
-        <h1 className="text-3xl font-extrabold text-text-main tracking-tight flex items-center gap-3">
-          <span className="material-symbols-outlined text-primary text-3xl">key</span>
-          {t('accessTitle')}
+      <div className="min-w-0">
+        <h1 className="text-3xl font-extrabold text-text-main tracking-tight flex flex-wrap items-center gap-3">
+          <span className="material-symbols-outlined text-primary text-3xl shrink-0">key</span>
+          <span className="min-w-0 break-words">{t('accessTitle')}</span>
         </h1>
-        <p className="text-text-muted mt-1">
+        <p className="text-text-muted mt-1 break-words">
           {t('accessSubtitle', { title: accessData.title })}
         </p>
       </div>
 
       {/* Form */}
-      <div className="bg-surface rounded-xl shadow-sm border border-line p-8">
+      <div className="bg-surface rounded-xl shadow-sm border border-line p-4 sm:p-8">
         <AccessForm property={accessData} />
       </div>
     </div>

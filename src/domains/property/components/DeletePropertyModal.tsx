@@ -80,22 +80,22 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
       <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-[460px]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <h2 className="text-lg font-extrabold text-text-main tracking-tight">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-line">
+          <h2 className="text-lg font-extrabold text-text-main tracking-tight min-w-0 break-words">
             {t('modalTitle')}
           </h2>
           <button
             onClick={onClose}
             aria-label={tCommon('close')}
             disabled={loading}
-            className="p-2 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors disabled:opacity-40"
+            className="p-2 shrink-0 rounded-lg text-text-muted hover:text-text-main hover:bg-wash transition-colors disabled:opacity-40"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-5 space-y-5">
+        <div className="px-4 sm:px-6 py-5 space-y-5 min-w-0">
 
           {/* Icon */}
           <div className="flex justify-center">
@@ -105,7 +105,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
           </div>
 
           {/* Warning text */}
-          <div className="space-y-3 text-sm text-text-main">
+          <div className="space-y-3 text-sm text-text-main min-w-0 break-words">
             <p>
               {t('confirmBefore')}{' '}
               <span className="font-bold text-text-main">&ldquo;{property.title}&rdquo;</span>{t('question')}
@@ -147,19 +147,19 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
               onChange={(e) => setConfirmation(e.target.value)}
               placeholder={property.title}
               disabled={loading}
-              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 disabled:opacity-50"
+              className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 disabled:opacity-50"
             />
           </div>
 
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-line gap-3">
+        <div className="flex flex-wrap items-center justify-between px-4 sm:px-6 py-4 border-t border-line gap-3">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="px-5 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash transition-colors disabled:opacity-40"
+            className="px-4 sm:px-5 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash transition-colors disabled:opacity-40"
           >
             {tCommon('cancel')}
           </button>
@@ -167,7 +167,7 @@ export default function DeletePropertyModal({ property, isOpen, onClose, onDelet
             type="button"
             onClick={handleDelete}
             disabled={!canDelete || loading}
-            className="flex items-center gap-2 px-5 py-2 bg-red-600 text-text-main text-sm font-bold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-4 sm:px-5 py-2 bg-red-600 text-text-main text-sm font-bold rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>
