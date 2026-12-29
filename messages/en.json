@@ -13,7 +13,7 @@
       "dashboard": "Dashboard",
       "profile": "My profile",
       "signOut": "Sign out",
-      "about": "About us",
+      "about": "About Casa M&O",
       "myBookings": "My bookings",
       "signIn": "Sign in",
       "userAvatar": "User",
@@ -31,7 +31,7 @@
     "Footer": {
       "description": "Redefining luxury and comfort in high-end holiday rentals.",
       "company": "Company",
-      "about": "About me",
+      "about": "About Casa M&O",
       "legal": "Legal",
       "privacy": "Privacy Policy",
       "terms": "Terms & Conditions",
@@ -1047,7 +1047,7 @@
       "footerPrivacy": "Privacy",
       "footerTerms": "Terms",
       "footerSupport": "Support",
-      "footerAbout": "About"
+      "footerAbout": "About Casa M&O"
     }
   },
   "Guest": {

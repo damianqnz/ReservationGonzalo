@@ -13,7 +13,7 @@
       "dashboard": "Dashboard",
       "profile": "O meu perfil",
       "signOut": "Sair",
-      "about": "Sobre nós",
+      "about": "Sobre Casa M&O",
       "myBookings": "As minhas reservas",
       "signIn": "Iniciar sessão",
       "userAvatar": "Utilizador",
@@ -31,7 +31,7 @@
     "Footer": {
       "description": "A redefinir o luxo e o conforto no alojamento de férias de alta gama.",
       "company": "Empresa",
-      "about": "Sobre mim",
+      "about": "Sobre Casa M&O",
       "legal": "Legal",
       "privacy": "Política de Privacidade",
       "terms": "Termos e Condições",
@@ -1047,7 +1047,7 @@
       "footerPrivacy": "Privacidade",
       "footerTerms": "Termos",
       "footerSupport": "Suporte",
-      "footerAbout": "Sobre"
+      "footerAbout": "Sobre Casa M&O"
     }
   },
   "Guest": {
