@@ -16,6 +16,7 @@ export type CheckoutErrorCode =
   | 'COUPON_CONFLICT'
   | 'BOOKING_NOT_PAYABLE'
   | 'PAYMENT_UNVERIFIED'
+  | 'PAYMENT_MISMATCH'
 
 /** A PaymentIntent of the booking already succeeded or is being processed: never create another. → 409 */
 export class PaymentInProgressError extends Error {
@@ -23,6 +24,15 @@ export class PaymentInProgressError extends Error {
   constructor() {
     super('Payment already in progress or completed')
     this.name = 'PaymentInProgressError'
+  }
+}
+
+/** The payment succeeded but cannot confirm the booking: only a full refund frees it. → 409 */
+export class PaymentMismatchError extends Error {
+  readonly code = 'PAYMENT_MISMATCH' satisfies CheckoutErrorCode
+  constructor() {
+    super('The payment does not match the booking. Refund it in Stripe and then cancel.')
+    this.name = 'PaymentMismatchError'
   }
 }
 

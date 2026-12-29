@@ -55,6 +55,7 @@ beforeEach(() => {
   jest.resetAllMocks()
   process.env.STRIPE_SECRET_KEY = 'sk_test_x'
   ;(jest.requireMock('stripe') as jest.Mock).mockImplementation(() => mockStripe)
+  mockStripe.paymentIntents.retrieve.mockResolvedValue({ latest_charge: null })
   ;(sendBookingConfirmationToGuest as jest.Mock).mockResolvedValue(undefined)
   ;(sendNewBookingNotificationToOwner as jest.Mock).mockResolvedValue(undefined)
   ;(sendPushToOwner as jest.Mock).mockResolvedValue(undefined)

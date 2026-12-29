@@ -1975,6 +1975,7 @@
           "room": "Habitación"
         },
         "updateError": "No se pudo actualizar la reserva.",
+        "cancelRefusedMismatch": "Esta reserva aún no se puede cancelar: el pago no coincide con la reserva. Reembólsalo en Stripe y después cancela.",
         "cancelRefusedPaid": "Esta reserva no se puede cancelar: su pago se ha completado o se está procesando. Espera la confirmación.",
         "cancelRefusedUnverified": "Stripe no pudo confirmar el estado del pago, así que no se cambió nada. Inténtalo de nuevo en un momento.",
         "paxBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}"

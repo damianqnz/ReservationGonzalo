@@ -2,7 +2,8 @@ import Stripe from 'stripe'
 import { BookingSource, BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
-import { PaymentInProgressError, PaymentUnverifiedError } from '@/domains/payment/errors'
+import { PaymentInProgressError, PaymentMismatchError, PaymentUnverifiedError } from '@/domains/payment/errors'
+import { getFinalPrice, toStripeAmount } from '@/domains/pricing/services/finalPrice'
 
 export function getStripe(config?: ConstructorParameters<typeof Stripe>[1]): Stripe {
   if (!process.env.STRIPE_SECRET_KEY) {
@@ -21,16 +22,33 @@ export const SETTLING_PAYMENT_INTENT_STATUSES: ReadonlySet<Stripe.PaymentIntent.
   'succeeded',
 ])
 
+/** Whether the money is exactly the booking's final price in EUR: only that may confirm it. */
+export function matchesBookingPrice(
+  money: { amount: number; currency: string },
+  booking: { totalPrice: number; discountAmount: number | null },
+): boolean {
+  return money.currency === 'eur' && money.amount === toStripeAmount(getFinalPrice(booking))
+}
+
+/** The PaymentIntent with its charge, and whether that charge was refunded in full. */
+export async function retrieveWithRefund(stripe: Stripe, paymentIntentId: string) {
+  const intent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] })
+  const charge = intent.latest_charge
+  return { intent, refunded: typeof charge === 'object' && charge?.refunded === true }
+}
+
 /**
- * Makes the PaymentIntent unpayable and returns null. When money was taken or is on its
+ * Makes the PaymentIntent unpayable and returns null, or 'refunded' when all its money was
+ * given back. When money was taken or is on its
  * way it is left alone and returned. Throws on any Stripe error, including a cancel that
  * lost to a successful payment.
  */
 export async function voidPaymentIntent(
   stripe: Stripe,
   paymentIntentId: string,
-): Promise<Stripe.PaymentIntent | null> {
-  const existing = await stripe.paymentIntents.retrieve(paymentIntentId)
+): Promise<Stripe.PaymentIntent | 'refunded' | null> {
+  const { intent: existing, refunded } = await retrieveWithRefund(stripe, paymentIntentId)
+  if (existing.status === 'succeeded' && refunded) return 'refunded'
   if (existing.status === 'canceled') return null
   if (SETTLING_PAYMENT_INTENT_STATUSES.has(existing.status)) return existing
   const cancelled = await stripe.paymentIntents.cancel(paymentIntentId)
@@ -44,14 +62,15 @@ export async function voidPaymentIntent(
  * undefined when Stripe has nothing to do with it. Never call inside a database transaction.
  *
  * @throws {PaymentInProgressError} If the payment succeeded or is on its way.
+ * @throws {PaymentMismatchError} If it succeeded but cannot confirm the booking.
  * @throws {PaymentUnverifiedError} If Stripe cannot answer.
  */
 export async function voidPaymentForCancellation(
   bookingId: string,
-): Promise<{ paymentIntentId: string | null } | undefined> {
+): Promise<{ paymentIntentId: string | null; refunded?: true } | undefined> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
-    select: { status: true, paymentStatus: true, source: true, paymentIntentId: true },
+    select: { status: true, paymentStatus: true, source: true, paymentIntentId: true, totalPrice: true, discountAmount: true },
   })
   if (
     !booking ||
@@ -64,13 +83,15 @@ export async function voidPaymentForCancellation(
   }
   const { paymentIntentId } = booking
   if (paymentIntentId) {
-    let settling: Stripe.PaymentIntent | null
+    let settling: Awaited<ReturnType<typeof voidPaymentIntent>>
     try {
       settling = await voidPaymentIntent(sweepStripe(), paymentIntentId)
     } catch (error) {
       logError('paymentIntentService host cancel', error, { bookingId, paymentIntentId })
       throw new PaymentUnverifiedError()
     }
+    if (settling === 'refunded') return { paymentIntentId, refunded: true }
+    if (settling?.status === 'succeeded' && !matchesBookingPrice(settling, booking)) throw new PaymentMismatchError()
     if (settling) throw new PaymentInProgressError()
   }
   return { paymentIntentId }

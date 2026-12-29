@@ -37,7 +37,7 @@ beforeEach(() => {
     booking: [
       {
         id: 'b1', propertyId: 'p1', status: 'PENDING', paymentStatus: 'UNPAID', source: 'WEBSITE',
-        paymentIntentId: 'pi_1',
+        paymentIntentId: 'pi_1', totalPrice: 80,
       },
     ],
   })
@@ -61,11 +61,27 @@ describe('PATCH /api/reservations/[id] host cancellation (S8)', () => {
     ['succeeded', 'PAYMENT_IN_PROGRESS'],
     ['processing', 'PAYMENT_IN_PROGRESS'],
   ])('refuses a %s payment with %s and changes nothing', async (status, code) => {
-    mockStripe.paymentIntents.retrieve.mockResolvedValue({ status })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ status, amount: 8000, currency: 'eur' })
     const res = await cancel()
     expect(res.status).toBe(409)
     expect(await res.json()).toMatchObject({ data: null, code })
     expect(booking().status).toBe('PENDING')
+  })
+
+  it('cancels a booking whose payment was fully refunded, and marks it REFUNDED', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ status: 'succeeded', latest_charge: { refunded: true } })
+    expect((await cancel()).status).toBe(200)
+    expect(booking()).toMatchObject({ status: 'CANCELLED', paymentStatus: 'REFUNDED' })
+    expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledWith('pi_1', { expand: ['latest_charge'] })
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+  })
+
+  it('refuses a payment that does not match the booking with PAYMENT_MISMATCH', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue({ status: 'succeeded', amount: 100, currency: 'eur' })
+    const res = await cancel()
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ data: null, code: 'PAYMENT_MISMATCH' })
+    expect(booking()).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID' })
   })
 
   it('refuses when Stripe cannot answer', async () => {

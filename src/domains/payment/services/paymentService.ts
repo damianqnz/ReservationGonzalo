@@ -13,6 +13,8 @@ import {
 } from '@/domains/payment/errors'
 import {
   getStripe,
+  matchesBookingPrice,
+  retrieveWithRefund,
   SETTLING_PAYMENT_INTENT_STATUSES,
   sweepStripe,
   voidPaymentIntent,
@@ -286,9 +288,13 @@ async function claimOnce(tx: Prisma.TransactionClient, id: string, type: string)
  */
 export async function processStripeEvent(event: Stripe.Event): Promise<void> {
   switch (event.type) {
-    case 'payment_intent.succeeded':
-      await applySucceededPayment(event.data.object as Stripe.PaymentIntent, event)
+    case 'payment_intent.succeeded': {
+      const paymentIntent = event.data.object as Stripe.PaymentIntent
+      // A late event may describe money the host has since given back: it confirms nothing
+      if ((await retrieveWithRefund(sweepStripe(), paymentIntent.id)).refunded) break
+      await applySucceededPayment(paymentIntent, event)
       break
+    }
 
     default:
       // Ignore unhandled event types
@@ -488,7 +494,7 @@ async function confirmInTransaction(
   if (
     money &&
     booking.status === BookingStatus.PENDING &&
-    (money.currency !== 'eur' || money.amount !== toStripeAmount(getFinalPrice(booking)))
+    !matchesBookingPrice(money, booking)
   ) {
     return refuse()
   }
@@ -659,9 +665,10 @@ export async function releaseAbandonedHolds(now = new Date()) {
   for (const { id, paymentIntentId } of holds) {
     if (Date.now() >= deadline) break
     try {
+      let settling: Awaited<ReturnType<typeof voidPaymentIntent>> = null
       if (paymentIntentId) {
-        const settling = await voidPaymentIntent(sweepStripe(), paymentIntentId)
-        if (settling) {
+        settling = await voidPaymentIntent(sweepStripe(), paymentIntentId)
+        if (settling && settling !== 'refunded') {
           await settleHold(id, settling)
           counts.kept++
           await postpone(id)
@@ -670,6 +677,9 @@ export async function releaseAbandonedHolds(now = new Date()) {
       }
       const released = await db.$transaction(async (tx) => {
         if (!(await cancelPendingReservation(tx, id, { ...abandoned, paymentIntentId }))) return false
+        if (settling === 'refunded') {
+          await tx.booking.updateMany({ where: { id }, data: { paymentStatus: PaymentStatus.REFUNDED } })
+        }
         await releaseCouponUsage(tx, id)
         return true
       })

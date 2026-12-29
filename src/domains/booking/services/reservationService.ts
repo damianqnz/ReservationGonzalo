@@ -447,7 +447,7 @@ export async function cancelPendingReservation(
 export async function updateReservation(
   id: string,
   data: Record<string, unknown>,
-  voided?: { paymentIntentId: string | null },
+  voided?: { paymentIntentId: string | null; refunded?: true },
 ) {
   const existing = await db.booking.findUnique({
     where: { id },
@@ -503,7 +503,7 @@ export async function updateReservation(
       // Conditional write: it locks the row, so checkout cannot store a payable PaymentIntent after this
       const { count } = await tx.booking.updateMany({
         where: { id, paymentIntentId: voided.paymentIntentId },
-        data: { status: BookingStatus.CANCELLED },
+        data: { status: BookingStatus.CANCELLED, ...(voided.refunded && { paymentStatus: PaymentStatus.REFUNDED }) },
       })
       if (count === 0) {
         throw new PaymentUnverifiedError()

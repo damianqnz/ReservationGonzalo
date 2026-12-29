@@ -10,7 +10,7 @@ import { updateReservationSchema } from '@/domains/booking/validations/bookingSc
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
 import { voidPaymentForCancellation } from '@/domains/payment/services/paymentIntentService'
-import { PaymentInProgressError, PaymentUnverifiedError } from '@/domains/payment/errors'
+import { PaymentInProgressError, PaymentMismatchError, PaymentUnverifiedError } from '@/domains/payment/errors'
 
 // ─── GET /api/reservations/[id] ───────────────────────────────────────────────
 
@@ -90,8 +90,12 @@ export async function PATCH(
     if (error instanceof ReservationRuleError) {
       return NextResponse.json({ data: null, error: error.message }, { status: error.status })
     }
-    if (error instanceof PaymentInProgressError || error instanceof PaymentUnverifiedError) {
-      const status = error instanceof PaymentInProgressError ? 409 : 502
+    if (
+      error instanceof PaymentInProgressError ||
+      error instanceof PaymentMismatchError ||
+      error instanceof PaymentUnverifiedError
+    ) {
+      const status = error instanceof PaymentUnverifiedError ? 502 : 409
       return NextResponse.json({ data: null, error: error.message, code: error.code }, { status })
     }
 

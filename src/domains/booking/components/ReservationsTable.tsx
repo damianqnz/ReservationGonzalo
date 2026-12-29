@@ -45,6 +45,7 @@ const PROPERTY_TYPE_CONFIG: Record<string, { key: 'apartment' | 'house' | 'villa
 const REFUSAL_KEYS = {
   PAYMENT_IN_PROGRESS: 'table.cancelRefusedPaid',
   PAYMENT_UNVERIFIED: 'table.cancelRefusedUnverified',
+  PAYMENT_MISMATCH: 'table.cancelRefusedMismatch',
 } as const
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

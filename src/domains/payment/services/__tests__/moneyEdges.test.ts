@@ -1,7 +1,7 @@
 import type Stripe from 'stripe'
 import { processStripeEvent, releaseAbandonedHolds } from '../paymentService'
 import { voidPaymentForCancellation } from '../paymentIntentService'
-import { PaymentInProgressError, PaymentUnverifiedError } from '../../errors'
+import { PaymentInProgressError, PaymentMismatchError, PaymentUnverifiedError } from '../../errors'
 import {
   sendBookingConfirmationToGuest,
   sendNewBookingNotificationToOwner,
@@ -12,6 +12,7 @@ const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } 
 jest.mock('stripe', () => jest.fn())
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/shared/lib/webPush', () => ({ sendPushToOwner: jest.fn() }))
+jest.mock('@/domains/pricing/services/couponService', () => ({ releaseCouponUsage: jest.fn() }))
 jest.mock('@/domains/notification/services/emailService', () => ({
   EMAIL_BOOKING_SELECT: { id: true },
   sendBookingConfirmationToGuest: jest.fn(),
@@ -117,6 +118,7 @@ beforeEach(() => {
   jest.resetAllMocks()
   process.env.STRIPE_SECRET_KEY = 'sk_test_x'
   ;(jest.requireMock('stripe') as jest.Mock).mockImplementation(() => mockStripe)
+  mockStripe.paymentIntents.retrieve.mockResolvedValue(intent())
   Object.assign(mockState, { bookings: [hold()], events: [], notifications: [], failNotifications: false })
 })
 
@@ -230,7 +232,7 @@ describe('voidPaymentForCancellation (S8)', () => {
   })
 
   it.each(['succeeded', 'processing', 'requires_capture'])('refuses a %s payment', async (status) => {
-    mockStripe.paymentIntents.retrieve.mockResolvedValue({ status })
+    mockStripe.paymentIntents.retrieve.mockResolvedValue(intent({ status }))
     await expect(voidPaymentForCancellation('b1')).rejects.toBeInstanceOf(PaymentInProgressError)
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
   })
@@ -251,5 +253,38 @@ describe('voidPaymentForCancellation (S8)', () => {
     mockState.bookings = [hold(over)]
     expect(await voidPaymentForCancellation('b1')).toEqual(expected)
     expect(mockStripe.paymentIntents.retrieve).not.toHaveBeenCalled()
+  })
+})
+
+describe('a succeeded payment that was refunded or does not match', () => {
+  const refunded = { latest_charge: { refunded: true } }
+
+  it.each([
+    ['wrong amount', { amount: 10000 }],
+    ['wrong currency', { currency: 'usd' }],
+    ['partially refunded wrong amount', { amount: 10000, latest_charge: { refunded: false, amount_refunded: 100 } }],
+  ])('refuses to cancel a %s payment, asking for a refund', async (_name, over) => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue(intent(over))
+    await expect(voidPaymentForCancellation('b1')).rejects.toBeInstanceOf(PaymentMismatchError)
+    expect(mockState.bookings[0].status).toBe('PENDING')
+  })
+
+  it('is released by the sweep once fully refunded, and a late webhook stays silent', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue(intent(refunded))
+    expect(await releaseAbandonedHolds()).toEqual({ released: 1, kept: 0, failed: 0 })
+    await processStripeEvent(event('evt_late'))
+
+    expect(mockState.bookings[0]).toMatchObject({ status: 'CANCELLED', paymentStatus: 'REFUNDED' })
+    expect(mockState.notifications).toEqual([])
+    expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
+  })
+
+  it('is never confirmed by a late webhook while the booking is still PENDING', async () => {
+    mockStripe.paymentIntents.retrieve.mockResolvedValue(intent(refunded))
+    await processStripeEvent(event('evt_late'))
+
+    expect(mockState.bookings[0]).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID' })
+    expect(mockState.notifications).toEqual([])
+    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
   })
 })
