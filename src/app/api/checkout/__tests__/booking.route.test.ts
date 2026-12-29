@@ -71,6 +71,12 @@ describe('GET /api/checkout/booking/[id]', () => {
     for (const leaked of ['secret note', 'pi_123', 'RG-AAAAAA', 'o1', 'Rua 1']) expect(body).not.toContain(leaked)
   })
 
+  it('returns the stored coupon discount, so a reload shows the amount that will be charged', async () => {
+    mockFind.mockResolvedValue(row({ discountAmount: 25 }))
+    const { data } = await (await get()).json()
+    expect(data).toMatchObject({ totalPrice: 110, discountAmount: 25 })
+  })
+
   it('returns the adults/children breakdown for the checkout summary (S5)', async () => {
     mockFind.mockResolvedValueOnce(row({ guestCount: 3, adults: 2, children: 1 }))
     const { data } = await (await get()).json()

@@ -12,6 +12,12 @@ import {
   RoomType,
   RoomStatus,
 } from '@/generated/prisma/client'
+import type { Prisma } from '@/generated/prisma/client'
+import {
+  quoteStay,
+  PricingRangeError,
+  SeasonMinNightsError,
+} from '@/domains/pricing/services/pricingService'
 
 // ─── Result type ──────────────────────────────────────────────────────────────
 
@@ -171,6 +177,7 @@ export type UpdatePricingData =
       endDate?: string
       pricePerNight?: number
       minNights?: number | null
+      roomId?: string | null
     }
   | {
       kind: 'rule'
@@ -505,6 +512,35 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
 
 // ─── searchProperties ─────────────────────────────────────────────────────────
 
+/**
+ * The cheapest quote among the offerable units for the searched dates. When every unit is
+ * refused by a season's minimum stay, `minNights` is the shortest stay that would be accepted.
+ */
+async function cheapestQuote(
+  propertyId: string,
+  units: { id: string | null }[],
+  checkIn?: Date,
+  checkOut?: Date,
+) {
+  if (!checkIn || !checkOut) return { quote: null, minNights: null }
+  const minimums: number[] = []
+  const quotes = await Promise.all(
+    units.map(async (unit) => {
+      try {
+        return await quoteStay(propertyId, unit.id, checkIn, checkOut)
+      } catch (error) {
+        if (!(error instanceof PricingRangeError)) throw error
+        if (error instanceof SeasonMinNightsError) minimums.push(error.minNights)
+        return null
+      }
+    }),
+  )
+  const [quote = null] = quotes
+    .filter((q): q is NonNullable<typeof q> => q !== null)
+    .sort((a, b) => a.total - b.total)
+  return { quote, minNights: minimums.length > 0 ? Math.min(...minimums) : null }
+}
+
 /** Returns ACTIVE properties matching date availability and guest count. */
 export async function searchProperties(filters: SearchFilters) {
   const { checkIn, checkOut, guests, children = 0 } = filters
@@ -568,7 +604,14 @@ export async function searchProperties(filters: SearchFilters) {
       : []
     const roomPriceById = new Map(roomPrices.map((room) => [room.id, room.pricePerNight]))
 
-    const shaped = available.map(({ property: p, units }) => {
+    const quoted = await Promise.all(
+      available.map(async (entry) => ({
+        ...entry,
+        ...(await cheapestQuote(entry.property.id, entry.units, checkIn, checkOut)),
+      })),
+    )
+
+    const shaped = quoted.map(({ property: p, units, quote, minNights }) => {
       const avgRating =
         p.reviews.length > 0
           ? Math.round(
@@ -587,8 +630,10 @@ export async function searchProperties(filters: SearchFilters) {
         maxGuests: p.maxGuests,
         bedrooms: p.bedrooms,
         bathrooms: p.bathrooms,
-        pricePerNight: Math.min(...unitPrices),
+        pricePerNight: quote?.pricePerNight ?? Math.min(...unitPrices),
         cleaningFee: p.cleaningFee,
+        totalPrice: quote?.total ?? null,
+        minNights: quote ? null : minNights,
         coverImage: p.images[0] ?? null,
         amenities: p.amenities.map((a) => a.amenity),
         avgRating,
@@ -788,6 +833,37 @@ export async function listPropertyPricing(
   }
 }
 
+// ─── season overlap ───────────────────────────────────────────────────────────
+
+/** Serialises season saves of a property, so two concurrent ones cannot both pass the overlap check. */
+async function lockSeasons(tx: Prisma.TransactionClient, propertyId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`season:${propertyId}`}))`
+}
+
+/** Why a season cannot be saved, or null. Both end dates are the last night, so they are inclusive. */
+async function seasonConflict(
+  tx: Prisma.TransactionClient,
+  season: { propertyId: string; roomId: string | null; startDate: Date; endDate: Date },
+  excludeId?: string,
+) {
+  const { propertyId, roomId, startDate, endDate } = season
+  if (endDate < startDate) {
+    return { data: null, error: 'End date cannot be before start date.', status: 400 } as const
+  }
+  const other = await tx.seasonalPrice.findFirst({
+    where: {
+      propertyId,
+      roomId,
+      startDate: { lte: endDate },
+      endDate: { gte: startDate },
+      ...(excludeId ? { id: { not: excludeId } } : {}),
+    },
+    select: { name: true },
+  })
+  if (!other) return null
+  return { data: null, error: `These dates overlap the season "${other.name}".`, status: 409 } as const
+}
+
 // ─── createPricingEntry ───────────────────────────────────────────────────────
 
 /** Creates a seasonal price or pricing rule for a property. */
@@ -806,29 +882,33 @@ export async function createPricingEntry(
       return { data: null, error: 'Forbidden.', status: 403 } as const
     }
 
+    if (data.roomId) {
+      const room = await db.room.findFirst({ where: { id: data.roomId, propertyId }, select: { id: true } })
+      if (!room) return { data: null, error: 'Room not found.', status: 404 } as const
+    }
+
     if (data.kind === 'seasonal') {
       const { name, startDate, endDate, pricePerNight, minNights, roomId } = data
-      const start = new Date(startDate)
-      const end = new Date(endDate)
-      if (end <= start) {
-        return { data: null, error: 'End date must be after start date.', status: 400 } as const
+      const season = {
+        propertyId,
+        roomId: roomId ?? null,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
       }
-      const seasonal = await db.seasonalPrice.create({
-        data: {
-          propertyId,
-          roomId: roomId ?? null,
-          name,
-          startDate: start,
-          endDate: end,
-          pricePerNight,
-          minNights: minNights ?? null,
-        },
-        select: {
-          id: true, name: true, startDate: true, endDate: true,
-          pricePerNight: true, minNights: true, roomId: true,
-        },
+      return await db.$transaction(async (tx) => {
+        await lockSeasons(tx, propertyId)
+        const conflict = await seasonConflict(tx, season)
+        if (conflict) return conflict
+
+        const seasonal = await tx.seasonalPrice.create({
+          data: { ...season, name, pricePerNight, minNights: minNights ?? null },
+          select: {
+            id: true, name: true, startDate: true, endDate: true,
+            pricePerNight: true, minNights: true, roomId: true,
+          },
+        })
+        return { data: seasonal, error: null } as const
       })
-      return { data: seasonal, error: null } as const
     }
 
     // kind === 'rule' — upsert
@@ -856,6 +936,8 @@ export async function createPricingEntry(
 
 // ─── updatePricingEntry ───────────────────────────────────────────────────────
 
+class PercentageCapError extends Error {}
+
 /** Updates a seasonal price or pricing rule after verifying property ownership. */
 export async function updatePricingEntry(
   ruleId: string,
@@ -874,31 +956,70 @@ export async function updatePricingEntry(
     }
 
     if (data.kind === 'seasonal') {
-      const { startDate, endDate, ...rest } = data
-      const updated = await db.seasonalPrice.update({
-        where: { id: ruleId },
-        data: {
-          ...rest,
-          ...(startDate ? { startDate: new Date(startDate) } : {}),
-          ...(endDate ? { endDate: new Date(endDate) } : {}),
-        },
-        select: {
-          id: true, name: true, startDate: true, endDate: true,
-          pricePerNight: true, minNights: true, roomId: true,
-        },
+      const { name, startDate, endDate, pricePerNight, minNights, roomId } = data
+      if (roomId) {
+        const room = await db.room.findFirst({ where: { id: roomId, propertyId }, select: { id: true } })
+        if (!room) return { data: null, error: 'Room not found.', status: 404 } as const
+      }
+      return await db.$transaction(async (tx) => {
+        await lockSeasons(tx, propertyId)
+        const current = await tx.seasonalPrice.findFirst({
+          where: { id: ruleId, propertyId },
+          select: { roomId: true, startDate: true, endDate: true },
+        })
+        if (!current) return { data: null, error: 'Pricing entry not found.', status: 404 } as const
+        const next = {
+          propertyId,
+          roomId: roomId === undefined ? current.roomId : roomId,
+          startDate: startDate ? new Date(startDate) : current.startDate,
+          endDate: endDate ? new Date(endDate) : current.endDate,
+        }
+        // Seasons stored before overlaps were rejected must stay editable in every other field
+        const moved =
+          next.roomId !== current.roomId ||
+          next.startDate.getTime() !== current.startDate.getTime() ||
+          next.endDate.getTime() !== current.endDate.getTime()
+        const conflict = moved ? await seasonConflict(tx, next, ruleId) : null
+        if (conflict) return conflict
+
+        const updated = await tx.seasonalPrice.update({
+          where: { id: ruleId, propertyId },
+          data: {
+            name,
+            pricePerNight,
+            minNights,
+            roomId,
+            ...(startDate ? { startDate: new Date(startDate) } : {}),
+            ...(endDate ? { endDate: new Date(endDate) } : {}),
+          },
+          select: {
+            id: true, name: true, startDate: true, endDate: true,
+            pricePerNight: true, minNights: true, roomId: true,
+          },
+        })
+        return { data: updated, error: null } as const
       })
-      return { data: updated, error: null } as const
     }
 
     // kind === 'rule'
-    const { kind: _kind, ...ruleData } = data
-    const updated = await db.pricingRule.update({
-      where: { id: ruleId },
-      data: ruleData,
-      select: { id: true, type: true, value: true, isPercentage: true, roomId: true },
+    const { value, isPercentage } = data
+    const updated = await db.$transaction(async (tx) => {
+      // Checked after the write: the update locks the row, so this is what concurrent patches really leave
+      const rule = await tx.pricingRule.update({
+        where: { id: ruleId, propertyId },
+        data: { value, isPercentage },
+        select: { id: true, type: true, value: true, isPercentage: true, roomId: true },
+      })
+      if (rule.type === PricingRuleType.LONG_STAY_DISCOUNT && rule.isPercentage && rule.value > 100) {
+        throw new PercentageCapError() // rolls the write back
+      }
+      return rule
     })
     return { data: updated, error: null } as const
   } catch (error) {
+    if (error instanceof PercentageCapError) {
+      return { data: null, error: 'A percentage discount cannot exceed 100.', status: 400 } as const
+    }
     console.error('[PropertyService.updatePricingEntry]', error)
     if (isPrismaCode(error, 'P2025')) {
       return { data: null, error: 'Pricing entry not found.', status: 404 } as const
@@ -927,9 +1048,9 @@ export async function deletePricingEntry(
     }
 
     if (kind === 'seasonal') {
-      await db.seasonalPrice.delete({ where: { id: ruleId } })
+      await db.seasonalPrice.delete({ where: { id: ruleId, propertyId } })
     } else {
-      await db.pricingRule.delete({ where: { id: ruleId } })
+      await db.pricingRule.delete({ where: { id: ruleId, propertyId } })
     }
     return { data: { id: ruleId }, error: null } as const
   } catch (error) {

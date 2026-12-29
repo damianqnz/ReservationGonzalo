@@ -29,6 +29,7 @@ export interface BookingRow {
   status:           string
   source:           string
   totalPrice:       number
+  discountAmount:   number | null
   paymentStatus:    string
   guestMessage:     string | null
   couponCode:       string | null
@@ -139,6 +140,7 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
         status:           true,
         source:           true,
         totalPrice:       true,
+        discountAmount:   true,
         paymentStatus:    true,
         guestMessage:     true,
         checkedInAt:      true,

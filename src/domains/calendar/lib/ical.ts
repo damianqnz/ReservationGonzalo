@@ -1,5 +1,9 @@
 // ─── iCal generation and parsing utilities ────────────────────────────────────
 
+import { SafeFetchError } from '@/domains/calendar/lib/safeFetch'
+
+const UID_DOMAIN = '@reservationgonzalo.pt'
+
 /**
  * The public feed must not expose guest PII or confirmation codes (S25), so
  * the booking shape deliberately carries neither.
@@ -94,7 +98,7 @@ export function generateICalFeed(
     const status = booking.status === 'CONFIRMED' ? 'CONFIRMED' : 'TENTATIVE'
 
     lines.push('BEGIN:VEVENT')
-    lines.push(foldLine(`UID:booking-${booking.id}@reservationgonzalo.pt`))
+    lines.push(foldLine(`UID:booking-${booking.id}${UID_DOMAIN}`))
     lines.push(`DTSTAMP:${dtstamp}`)
     lines.push(`DTSTART;VALUE=DATE:${toICalDate(booking.checkIn)}`)
     lines.push(`DTEND;VALUE=DATE:${toICalDate(booking.checkOut)}`)
@@ -108,7 +112,7 @@ export function generateICalFeed(
     const endDate = new Date(blocked.date)
     endDate.setUTCDate(endDate.getUTCDate() + 1)
 
-    const uid = `blocked-${toICalDate(blocked.date)}@reservationgonzalo.pt`
+    const uid = `blocked-${toICalDate(blocked.date)}${UID_DOMAIN}`
 
     lines.push('BEGIN:VEVENT')
     lines.push(foldLine(`UID:${uid}`))
@@ -176,58 +180,76 @@ export function expandEventsToDates(events: ICalEvent[], now: Date = new Date())
 
 // ─── parseICalFeed ────────────────────────────────────────────────────────────
 
+/** Not a complete, readable calendar: the caller must keep what is already blocked. */
+function invalidFeed(): SafeFetchError {
+  return new SafeFetchError('The URL did not return a complete, valid iCalendar feed.', 'remote')
+}
+
 /**
  * Parses iCalendar content from Airbnb, Booking.com, or Google Calendar.
  * Handles folded lines, VALUE=DATE, UTC datetime, and local datetime variants.
+ * Cancelled events and events this app exported are left out. Throws when the
+ * body is not a complete calendar; events with unreadable dates are counted in
+ * `unreadable`, so the caller knows the list may be missing reservations. One
+ * with a readable start but an unreadable end is still listed for its start night.
  */
-export function parseICalFeed(icalContent: string): ICalEvent[] {
+export function parseICalFeed(icalContent: string): { events: ICalEvent[]; unreadable: number } {
   // 1. Unfold lines (RFC 5545: continuation lines start with SPACE or HT)
   const unfolded = icalContent
     .replace(/\r\n[ \t]/g, '')
     .replace(/\n[ \t]/g, '')
 
   const events: ICalEvent[] = []
-  const rawLines = unfolded.split(/\r?\n/)
+  let unreadable = 0
+  const rawLines = unfolded.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+
+  if (rawLines[0] !== 'BEGIN:VCALENDAR' || rawLines.at(-1) !== 'END:VCALENDAR') {
+    throw invalidFeed()
+  }
 
   let inEvent = false
   let uid = ''
   let summary = ''
+  let status = ''
   let dtstart = ''
-  let dtend = ''
+  let dtend: string | null = null
+  let duration: string | null = null
+  // Depth of components inside the event (VALARM has its own DURATION)
+  let nested = 0
 
-  for (const raw of rawLines) {
-    const line = raw.trim()
-
+  for (const line of rawLines) {
     if (line === 'BEGIN:VEVENT') {
+      if (inEvent) throw invalidFeed()
       inEvent = true
       uid = ''
       summary = ''
+      status = ''
       dtstart = ''
-      dtend = ''
+      dtend = null
+      duration = null
+      nested = 0
       continue
     }
 
     if (line === 'END:VEVENT') {
-      if (inEvent && dtstart) {
-        const startDate = parseICalDateString(dtstart)
-        // If no DTEND, treat as single day
-        const endDate = dtend
-          ? parseICalDateString(dtend)
-          : (() => {
-              const d = startDate ? new Date(startDate) : null
-              if (d) d.setUTCDate(d.getUTCDate() + 1)
-              return d
-            })()
-
-        if (startDate && endDate && endDate > startDate) {
-          events.push({ uid, summary, startDate, endDate })
-        }
-      }
+      if (!inEvent) throw invalidFeed()
       inEvent = false
+      if (status === 'CANCELLED' || uid.endsWith(UID_DOMAIN)) continue
+
+      const start = parseICalTime(dtstart)
+      const endDate = start && eventEndDay(start, dtend, duration)
+      if (!endDate) unreadable++
+      if (!start) continue
+
+      events.push({ uid, summary, startDate: start.day, endDate: endDate ?? nextDay(start.day) })
       continue
     }
 
     if (!inEvent) continue
+
+    if (line.startsWith('BEGIN:')) nested++
+    else if (line.startsWith('END:')) nested--
+    if (nested > 0) continue
 
     // Split property name from value (first colon separates them)
     const colonIdx = line.indexOf(':')
@@ -251,52 +273,104 @@ export function parseICalFeed(icalContent: string): ICalEvent[] {
           .replace(/\\\\/g, '\\')
           .trim()
         break
+      case 'STATUS':
+        status = value.trim().toUpperCase()
+        break
       case 'DTSTART':
         dtstart = value.trim()
         break
       case 'DTEND':
         dtend = value.trim()
         break
+      case 'DURATION':
+        duration = value.trim()
+        break
     }
   }
 
-  return events
+  if (inEvent) throw invalidFeed()
+
+  return { events, unreadable }
+}
+
+function nextDay(date: Date): Date {
+  return new Date(date.getTime() + DAY_MS)
+}
+
+const LISBON_DAY = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Lisbon',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+interface ICalTime {
+  /** Calendar day in Lisbon, as midnight UTC */
+  day: Date
+  /** UTC instant, or the wall-clock time read as UTC for local values */
+  at: number
+  utc: boolean
+  timed: boolean
+}
+
+function icalTime(at: number, utc: boolean, timed: boolean): ICalTime | null {
+  const instant = new Date(at)
+  if (Number.isNaN(instant.getTime())) return null
+  const isoDay = utc ? LISBON_DAY.format(instant) : instant.toISOString().slice(0, 10)
+  const day = new Date(`${isoDay}T00:00:00Z`)
+  return Number.isNaN(day.getTime()) ? null : { day, at, utc, timed }
 }
 
 /**
- * Parses a DTSTART / DTEND value string into a UTC Date.
- * Handles: YYYYMMDD (date-only), YYYYMMDDTHHMMSSZ (UTC datetime),
- * and YYYYMMDDTHHMMSS (local datetime → treated as UTC date).
+ * Parses a DTSTART / DTEND value.
+ * Handles: YYYYMMDD (date-only), YYYYMMDDTHHMMSSZ (UTC datetime → day in Lisbon),
+ * and YYYYMMDDTHHMMSS (local or TZID datetime → its own wall date).
  */
-function parseICalDateString(value: string): Date | null {
+function parseICalTime(value: string): ICalTime | null {
   // Strip timezone parameter suffix if present (e.g. value="20260101" from "DTSTART;TZID=...:20260101")
   const v = value.split(':').pop()?.trim() ?? value
 
-  // DATE only: 20260101
-  if (/^\d{8}$/.test(v)) {
-    return new Date(Date.UTC(
-      parseInt(v.substring(0, 4)),
-      parseInt(v.substring(4, 6)) - 1,
-      parseInt(v.substring(6, 8)),
-    ))
+  const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/i.exec(v)
+  if (!match) return null
+  const [, y, mo, d, h, mi, s, utc] = match
+
+  // A leap second (:60) is read as :59 so it stays on its own day
+  const wall = `${y}-${mo}-${d}T${h ?? '00'}:${mi ?? '00'}:${s === '60' ? '59' : (s ?? '00')}`
+  const at = Date.parse(`${wall}Z`)
+  // Date.parse rolls 30 February or 24:00 over to another date instead of failing
+  if (!new Date(at).toJSON()?.startsWith(wall)) return null
+  return icalTime(at, !!utc, h !== undefined)
+}
+
+/** A positive RFC 5545 DURATION in milliseconds, or null. */
+function parseICalDuration(value: string): number | null {
+  const match = /^\+?P(?:(\d+)W|(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?)$/i.exec(value)
+  if (!match) return null
+  const [w, d, h, m, s] = match.slice(1).map((n) => Number(n ?? 0))
+  const ms = (((w * 7 + d) * 24 + h) * 60 + m) * 60_000 + s * 1000
+  return ms > 0 ? ms : null
+}
+
+/**
+ * The day after the last night of an event (exclusive), or null when its length cannot
+ * be read. An end at or before the start is unreadable: importing it as empty would
+ * free the nights it used to block. Without DTEND or DURATION it lasts one day.
+ */
+function eventEndDay(start: ICalTime, dtend: string | null, duration: string | null): Date | null {
+  let end: ICalTime | null
+  if (dtend !== null) {
+    end = parseICalTime(dtend)
+  } else if (duration !== null) {
+    const ms = parseICalDuration(duration)
+    if (ms === null) return null
+    // An all-day event covers every day the duration reaches into
+    const length = start.timed ? ms : Math.ceil(ms / DAY_MS) * DAY_MS
+    end = icalTime(start.at + length, start.utc, start.timed)
+  } else {
+    return nextDay(start.day)
   }
 
-  // DATETIME UTC: 20260101T150000Z
-  if (/^\d{8}T\d{6}Z$/i.test(v)) {
-    return new Date(
-      `${v.substring(0, 4)}-${v.substring(4, 6)}-${v.substring(6, 8)}` +
-      `T${v.substring(9, 11)}:${v.substring(11, 13)}:${v.substring(13, 15)}Z`,
-    )
-  }
-
-  // DATETIME local (no Z, no TZ): 20260101T150000 — use date portion only as UTC
-  if (/^\d{8}T\d{6}$/i.test(v)) {
-    return new Date(Date.UTC(
-      parseInt(v.substring(0, 4)),
-      parseInt(v.substring(4, 6)) - 1,
-      parseInt(v.substring(6, 8)),
-    ))
-  }
-
-  return null
+  if (!end || end.at <= start.at) return null
+  // A timed event that starts and ends on the same day still occupies it
+  return end.day > start.day ? end.day : nextDay(start.day)
 }

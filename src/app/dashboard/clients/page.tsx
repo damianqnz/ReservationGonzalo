@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import ClientsClient from './ClientsClient'
 import type { ClientRow } from '@/app/api/dashboard/clients/route'
 import { computeClientStats } from '@/domains/analytics/lib/clientStats'
@@ -49,6 +50,7 @@ export default async function ClientsPage() {
       guestCountry:      true,
       acceptedMarketing: true,
       totalPrice:        true,
+      discountAmount:    true,
       checkIn:           true,
       source:            true,
       property:          { select: { title: true } },
@@ -75,7 +77,7 @@ export default async function ClientsPage() {
         guestCountry:      b.guestCountry,
         acceptedMarketing: b.acceptedMarketing,
         totalBookings:     1,
-        totalSpent:        b.totalPrice,
+        totalSpent:        getFinalPrice(b),
         lastBooking:       checkInDate,
         firstBooking:      checkInDate,
         properties:        [b.property.title],
@@ -92,7 +94,7 @@ export default async function ClientsPage() {
         existing.firstBooking = checkInDate
       }
       existing.totalBookings += 1
-      existing.totalSpent    += b.totalPrice
+      existing.totalSpent    += getFinalPrice(b)
       existing.acceptedMarketing = existing.acceptedMarketing || b.acceptedMarketing
       if (!existing.properties.includes(b.property.title)) {
         existing.properties.push(b.property.title)

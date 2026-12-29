@@ -9,7 +9,7 @@ import {
   maskEmail,
   verifyGuestAccessToken,
 } from '@/domains/booking/services/guestService'
-import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import { getFinalPrice, getNightsTotal } from '@/domains/pricing/services/finalPrice'
 import { guestBookingPdfSchema } from '@/domains/booking/validations/bookingSchema'
 import { logError } from '@/shared/lib/logger'
 
@@ -208,7 +208,7 @@ export async function GET(
     y += 6
     doc.setFont('helvetica', 'normal')
 
-    const subtotal = booking.pricePerNight * booking.nights
+    const subtotal = getNightsTotal(booking)
     doc.text(
       `${formatEUR(booking.pricePerNight)} × ${booking.nights} noites`,
       margin,
@@ -246,7 +246,7 @@ export async function GET(
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
-    doc.text('Total pago', margin, y)
+    doc.text(booking.paymentStatus === 'PAID' ? 'Total pago' : 'Total', margin, y)
     doc.text(
       `${formatEUR(getFinalPrice(booking))} ${booking.currency}`,
       W - margin,

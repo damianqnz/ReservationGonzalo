@@ -10,6 +10,7 @@ import { Elements, CardElement, useStripe, useElements } from '@stripe/react-str
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
+import { getFinalPrice, getNightsTotal } from '@/domains/pricing/services/finalPrice'
 import { confirmationUrl } from './confirmationUrl'
 
 // ─── Stripe (singleton outside component to avoid re-instantiation) ───────────
@@ -33,6 +34,7 @@ interface Booking {
   cleaningFee: number
   securityDeposit: number
   totalPrice: number
+  discountAmount: number
   currency: string
   status: string
   paymentStatus: string
@@ -371,13 +373,18 @@ function PaymentForm({
   totalPrice,
   bookingId,
   expired,
+  couponStored,
   onDiscountChange,
+  onCouponStored,
 }: {
   clientSecret: string
   totalPrice: number
   bookingId: string
   expired: boolean
-  onDiscountChange: (discount: number, finalPrice: number) => void
+  /** A coupon is already recorded on the booking: it cannot be changed or removed. */
+  couponStored: boolean
+  onDiscountChange: (discount: number) => void
+  onCouponStored: (discount: number) => void
 }) {
   const t = useTranslations('Guest.checkout')
   const locale = resolveLocale(useLocale())
@@ -429,7 +436,7 @@ function PaymentForm({
       const finalPrice = v.finalPrice ?? totalPrice
       const description = v.description ?? code
       setAppliedCoupon({ code, discount, finalPrice, description })
-      onDiscountChange(discount, finalPrice)
+      onDiscountChange(discount)
     } catch {
       setCouponError(t('connectionRetry'))
     } finally {
@@ -441,7 +448,7 @@ function PaymentForm({
     setAppliedCoupon(null)
     setCouponCode('')
     setCouponError(null)
-    onDiscountChange(0, totalPrice)
+    onDiscountChange(0)
   }
 
   async function handlePay() {
@@ -458,12 +465,15 @@ function PaymentForm({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code: appliedCoupon.code, bookingId }),
         })
-        const json = await res.json() as { data: unknown; error: string | null; code?: string }
-        if (!res.ok || json.error) {
+        const json = await res.json() as { data: { discount: number } | null; error: string | null; code?: string }
+        if (!res.ok || json.error || !json.data) {
           setPayError(messageForCode(t, json.code, json.error ?? t('couponApplyError')))
           setPaying(false)
           return
         }
+        // Recorded now: a retry after a declined card must not apply it a second time
+        onCouponStored(json.data.discount)
+        setAppliedCoupon(null)
       } catch {
         setPayError(t('couponApplyErrorRetry'))
         setPaying(false)
@@ -555,6 +565,7 @@ function PaymentForm({
       </div>
 
       {/* Coupon section */}
+      {!couponStored && (
       <div className="space-y-2">
         <label className="text-[13px] font-semibold text-text-main flex items-center gap-1.5">
           <Tag size={14} />
@@ -601,7 +612,9 @@ function PaymentForm({
         {couponError && (
           <p className="text-[12px] text-red-400">{couponError}</p>
         )}
+        <p className="text-[11px] text-text-muted">{t('couponNightsOnly')}</p>
       </div>
+      )}
 
       <TermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
 
@@ -659,6 +672,9 @@ function SummaryPanel({
     guestCount: booking.guestCount,
   })
   const coverImage = property?.images[0] ?? null
+  const nightsTotal = getNightsTotal(booking)
+  // Today's rules may differ from those the booking was priced with: split the nights only if they still match
+  const breakdown = pricing && Math.round(pricing.totalPrice * 100) === Math.round(nightsTotal * 100) ? pricing : null
   const cancellationKey = property ? CANCELLATION_KEYS[property.cancellationPolicy] : undefined
   const cancellationLabel = property
     ? (cancellationKey ? t(cancellationKey) : property.cancellationPolicy)
@@ -735,27 +751,27 @@ function SummaryPanel({
 
         {/* Price breakdown */}
         <div className="space-y-2.5">
-          {pricing ? (
+          {breakdown ? (
             <>
               <div className="flex justify-between text-[14px] text-text-muted">
                 <span>
                   {t('priceLine', {
-                    price: formatCurrency(pricing.baseSubtotal / pricing.nights, locale),
+                    price: formatCurrency(breakdown.baseSubtotal / breakdown.nights, locale),
                     count: booking.nights,
                   })}
                 </span>
-                <span>{formatCurrency(pricing.baseSubtotal, locale)}</span>
+                <span>{formatCurrency(breakdown.baseSubtotal, locale)}</span>
               </div>
-              {pricing.weekendMarkup > 0 && (
+              {breakdown.weekendMarkup > 0 && (
                 <div className="flex justify-between text-[14px] text-text-muted">
                   <span>{t('weekendSupplement')}</span>
-                  <span>+{formatCurrency(pricing.weekendMarkup, locale)}</span>
+                  <span>+{formatCurrency(breakdown.weekendMarkup, locale)}</span>
                 </div>
               )}
-              {pricing.longStayDiscount > 0 && (
+              {breakdown.longStayDiscount > 0 && (
                 <div className="flex justify-between text-[14px] text-emerald-400">
                   <span>{t('longStayDiscount')}</span>
-                  <span>−{formatCurrency(pricing.longStayDiscount, locale)}</span>
+                  <span>−{formatCurrency(breakdown.longStayDiscount, locale)}</span>
                 </div>
               )}
             </>
@@ -767,7 +783,7 @@ function SummaryPanel({
                   count: booking.nights,
                 })}
               </span>
-              <span>{formatCurrency(booking.pricePerNight * booking.nights, locale)}</span>
+              <span>{formatCurrency(nightsTotal, locale)}</span>
             </div>
           )}
           <div className="flex justify-between text-[14px] text-text-muted">
@@ -807,7 +823,7 @@ function SummaryPanel({
               <p className="text-[13px] text-text-muted line-through">{formatCurrency(booking.totalPrice, locale)}</p>
             )}
             <span className="font-bold text-[22px] text-primary">
-              {formatCurrency(Math.max(0, booking.totalPrice - discount), locale)}
+              {formatCurrency(getFinalPrice({ totalPrice: booking.totalPrice, discountAmount: discount }), locale)}
             </span>
           </div>
         </div>
@@ -950,8 +966,7 @@ function CheckoutInner() {
         }
         if (json.code === TERMS_REQUIRED) {
           // Free booking: the server refused to confirm it without accepted terms and changed nothing.
-          // Never confirm on load; show the terms + confirm step instead (the whole price is discounted).
-          setAppliedDiscount(booking.totalPrice)
+          // Never confirm on load; show the terms + confirm step instead.
           setFreeBooking(true)
           return
         }
@@ -1163,10 +1178,12 @@ function CheckoutInner() {
                   <Elements stripe={stripePromise}>
                     <PaymentForm
                       clientSecret={clientSecret}
-                      totalPrice={booking.totalPrice}
+                      totalPrice={getFinalPrice(booking)}
+                      couponStored={booking.discountAmount > 0}
                       bookingId={bookingId}
                       expired={expired}
                       onDiscountChange={(discount) => setAppliedDiscount(discount)}
+                      onCouponStored={(discount) => setBooking({ ...booking, discountAmount: discount })}
                     />
                   </Elements>
                 )}
@@ -1176,7 +1193,7 @@ function CheckoutInner() {
             {/* ── RIGHT: sticky summary ──────────────────────────────────── */}
             <div className="lg:col-span-5">
               <div className="lg:sticky lg:top-24">
-                <SummaryPanel booking={booking} discount={appliedDiscount} pricing={pricing} />
+                <SummaryPanel booking={booking} discount={booking.discountAmount || appliedDiscount} pricing={pricing} />
               </div>
             </div>
           </div>

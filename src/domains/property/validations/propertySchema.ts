@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { calendarDay } from '@/domains/booking/validations/bookingSchema'
 import { PropertyStatus, PropertyType, ImageCategory, RoomType, RoomStatus } from '@/generated/prisma/client'
+import { MAX_STAY_NIGHTS } from '@/domains/pricing/validations/pricingSchema'
 
 // ─── Property CRUD ────────────────────────────────────────────────────────────
 
@@ -156,13 +158,21 @@ const MAX_SEARCH_GUESTS = 50
 
 export const searchPropertySchema = z
   .object({
-    checkIn: z.coerce.date().optional(),
-    checkOut: z.coerce.date().optional(),
+    checkIn: calendarDay('Invalid check-in date').pipe(z.coerce.date()).optional(),
+    checkOut: calendarDay('Invalid check-out date').pipe(z.coerce.date()).optional(),
     guests: z.coerce.number().int().min(1).max(MAX_SEARCH_GUESTS).optional(),
     adults: z.coerce.number().int().min(1).max(MAX_SEARCH_GUESTS).optional(),
     children: z.coerce.number().int().min(0).max(MAX_SEARCH_GUESTS).optional(),
   })
   .superRefine((data, ctx) => {
+    const { checkIn, checkOut } = data
+    if (checkIn && checkOut && (checkOut.getTime() - checkIn.getTime()) / 86_400_000 > MAX_STAY_NIGHTS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['checkOut'],
+        message: `Stay cannot be longer than ${MAX_STAY_NIGHTS} nights`,
+      })
+    }
     const children = data.children ?? 0
     if (data.adults === undefined) {
       if (children > 0) {

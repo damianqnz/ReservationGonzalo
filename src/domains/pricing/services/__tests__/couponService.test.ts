@@ -71,6 +71,8 @@ describe('validateCoupon — final price (S4)', () => {
   it('reports finalPrice = totalPrice − discount from the shared helper', async () => {
     mockDb.booking.findUnique.mockResolvedValue({
       totalPrice: 200,
+      cleaningFee: 0,
+      securityDeposit: 0,
       nights: 3,
       status: 'PENDING',
       couponUsage: null,
@@ -98,6 +100,8 @@ describe('validateCoupon — sub-minimum final price (S4, part C)', () => {
   function givenCoupon(type: string, discountValue: number, totalPrice: number) {
     mockDb.booking.findUnique.mockResolvedValue({
       totalPrice,
+      cleaningFee: 0,
+      securityDeposit: 0,
       nights: 3,
       status: 'PENDING',
       couponUsage: null,
@@ -148,6 +152,17 @@ describe('validateCoupon — sub-minimum final price (S4, part C)', () => {
     givenCoupon('FIXED_AMOUNT', 99.7, 100)
     await validateCoupon('X', 'b1', 'a@b.c')
     expect(mockDb.$transaction).not.toHaveBeenCalled()
+  })
+})
+
+describe('validateCoupon — percentage saved above 100', () => {
+  it('never discounts more than the price', async () => {
+    mockDb.booking.findUnique.mockResolvedValue({ totalPrice: 200, cleaningFee: 0, securityDeposit: 0, nights: 2, status: 'PENDING', couponUsage: null })
+    mockDb.coupon.findFirst.mockResolvedValue({
+      id: 'c1', type: 'PERCENTAGE', discountValue: 150, description: null, isActive: true,
+      expiresAt: null, maxUses: null, currentUses: 0, minNights: null, minOrderAmount: null,
+    })
+    await expect(validateCoupon('BIG', 'b1', 'a@example.com')).resolves.toMatchObject({ discount: 200, finalPrice: 0 })
   })
 })
 

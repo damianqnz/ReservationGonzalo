@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { guestBreakdownIssue } from '@/domains/booking/lib/guestBreakdown'
+import { MAX_STAY_NIGHTS } from '@/domains/pricing/validations/pricingSchema'
 
 /** guestCount must stay the total (adults + children) with at least one adult; legacy payloads without a breakdown pass. */
 function refineGuestBreakdown(
@@ -17,13 +18,28 @@ function refineGuestBreakdown(
   }
 }
 
+/** A real calendar day, plain or with a time: `new Date` alone would turn 30 February into 2 March. */
+export const calendarDay = (message: string) =>
+  z.union([z.iso.date(), z.iso.datetime({ offset: true })], { error: message })
+
+function refineStayLength(data: { checkIn: string; checkOut: string }, ctx: z.RefinementCtx) {
+  const nights = (Date.parse(data.checkOut) - Date.parse(data.checkIn)) / (1000 * 60 * 60 * 24)
+  if (nights > MAX_STAY_NIGHTS) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['checkOut'],
+      message: `Stay cannot be longer than ${MAX_STAY_NIGHTS} nights`,
+    })
+  }
+}
+
 // ─── Availability ─────────────────────────────────────────────────────────────
 
 export const availabilityRangeSchema = z.object({
   propertyId: z.string().optional(),
   roomId: z.string().optional(),
-  startDate: z.coerce.date(),
-  endDate: z.coerce.date(),
+  startDate: calendarDay('Invalid start date').pipe(z.coerce.date()),
+  endDate: calendarDay('Invalid end date').pipe(z.coerce.date()),
   guests: z.coerce.number().int().min(1).optional(),
 })
 
@@ -37,8 +53,8 @@ export const unavailableDatesSchema = z.object({
 export const createReservationSchema = z.object({
   propertyId: z.string().min(1, 'Property ID is required'),
   roomId: z.string().optional(),
-  checkIn: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid check-in date'),
-  checkOut: z.string().refine((val) => !isNaN(Date.parse(val)), 'Invalid check-out date'),
+  checkIn: calendarDay('Invalid check-in date'),
+  checkOut: calendarDay('Invalid check-out date'),
   guestName: z.string().min(2, 'Guest name is required'),
   guestEmail: z.string().email('Invalid guest email'),
   guestPhone: z.string().optional(),
@@ -50,7 +66,7 @@ export const createReservationSchema = z.object({
   acceptedTerms: z.boolean().refine((v) => v === true, { message: 'Terms must be accepted' }),
   acceptedPrivacy: z.boolean().refine((v) => v === true, { message: 'Privacy policy must be accepted' }),
   acceptedMarketing: z.boolean().default(false),
-}).superRefine(refineGuestBreakdown)
+}).superRefine(refineGuestBreakdown).superRefine(refineStayLength)
 
 export const listReservationsQuerySchema = z.object({
   propertyId: z.string().optional(),
@@ -85,8 +101,8 @@ export const createManualBookingSchema = z
     guestCount:      z.number().int().min(1),
     adults:          z.number().int().min(1).optional(),
     children:        z.number().int().min(0).optional(),
-    checkIn:         z.string().refine((v) => !isNaN(Date.parse(v)), 'Invalid date'),
-    checkOut:        z.string().refine((v) => !isNaN(Date.parse(v)), 'Invalid date'),
+    checkIn:         calendarDay('Invalid date'),
+    checkOut:        calendarDay('Invalid date'),
     pricePerNight:   z.number().min(0),
     cleaningFee:     z.number().min(0).default(0),
     securityDeposit: z.number().min(0).default(0),
@@ -95,6 +111,7 @@ export const createManualBookingSchema = z
     ownerNotes:      z.string().max(1000).optional(),
   })
   .superRefine(refineGuestBreakdown)
+  .superRefine(refineStayLength)
 
 // ─── Checkout ─────────────────────────────────────────────────────────────────
 

@@ -36,6 +36,33 @@ export function isValidStoredBlockReason(value: string): boolean {
   return value.startsWith(`other${NOTE_SEPARATOR}`) && value.length > 'other'.length + 1
 }
 
+// One row exists per night, so an imported block lists every calendar that reports it,
+// plus the host's own block of that night when there is one: "Sync: Airbnb + Booking\nmaintenance".
+export const SYNC_PREFIX = 'Sync: '
+const OWNER_SEPARATOR = ' + '
+// A calendar name never contains a line break (see syncOwner)
+const HOST_SEPARATOR = '\n'
+
+export interface SyncClaims {
+  owners: string[]
+  /** Reason of the host's manual block ('' when none was given); null without one */
+  host: string | null
+}
+
+export function syncOwner(source: string): string {
+  return source.replaceAll(OWNER_SEPARATOR, ' & ').replace(/[\r\n]+/g, ' ')
+}
+
+export function parseSyncReason(stored: string): SyncClaims {
+  const [list, ...rest] = stored.slice(SYNC_PREFIX.length).split(HOST_SEPARATOR)
+  return { owners: list.split(OWNER_SEPARATOR), host: rest.length ? rest.join(HOST_SEPARATOR) : null }
+}
+
+export function encodeSyncReason({ owners, host }: SyncClaims): string {
+  const list = SYNC_PREFIX + owners.join(OWNER_SEPARATOR)
+  return host === null ? list : list + HOST_SEPARATOR + host
+}
+
 export interface ParsedBlockReason {
   code: BlockReasonCode | null
   note: string | null
@@ -53,7 +80,7 @@ export function parseBlockReason(stored: string | null | undefined): ParsedBlock
   }
   const legacy = LEGACY_REASONS[stored]
   if (legacy) return { code: legacy, note: null }
-  if (stored.startsWith('Sync: ')) return { code: null, note: stored }
+  if (stored.startsWith(SYNC_PREFIX)) return { code: null, note: stored }
   return { code: 'other', note: stored }
 }
 
@@ -62,6 +89,11 @@ export function formatBlockReason(
   stored: string | null | undefined,
   translate: (key: string) => string,
 ): string {
+  if (stored?.startsWith(SYNC_PREFIX)) {
+    const { owners, host } = parseSyncReason(stored)
+    const manual = host ? ` · ${formatBlockReason(host, translate)}` : ''
+    return encodeSyncReason({ owners, host: null }) + manual
+  }
   const { code, note } = parseBlockReason(stored)
   if (!code) return note ?? ''
   const label = translate(`reasons.${code}`)

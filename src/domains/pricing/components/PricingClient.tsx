@@ -73,6 +73,11 @@ type SeasonalForm = {
   pricePerNight: string; minNights: string; roomId: string
 }
 
+/** The API serialises @db.Date columns as full ISO timestamps; inputs and labels need YYYY-MM-DD. */
+function toDay(season: SeasonalPrice): SeasonalPrice {
+  return { ...season, startDate: season.startDate.slice(0, 10), endDate: season.endDate.slice(0, 10) }
+}
+
 const EMPTY_SEASONAL: SeasonalForm = {
   name: '', startDate: '', endDate: '', pricePerNight: '', minNights: '', roomId: '',
 }
@@ -113,6 +118,7 @@ export default function PricingClient({
   // Simulator
   const [simCheckIn, setSimCheckIn] = useState('')
   const [simCheckOut, setSimCheckOut] = useState('')
+  const [simRoomId, setSimRoomId] = useState('')
   const [simLoading, setSimLoading] = useState(false)
   const [simResult, setSimResult] = useState<PriceBreakdown | null>(null)
   const [simError, setSimError] = useState<string | null>(null)
@@ -157,8 +163,9 @@ export default function PricingClient({
       startDate: form.startDate,
       endDate: form.endDate,
       pricePerNight: parseFloat(form.pricePerNight),
-      ...(form.minNights ? { minNights: parseInt(form.minNights) } : {}),
-      ...(form.roomId ? { roomId: form.roomId } : {}),
+      // On edit, null clears a previously saved value; on create, the field is omitted
+      minNights: form.minNights ? parseInt(form.minNights) : editingId ? null : undefined,
+      roomId: form.roomId || (editingId ? null : undefined),
     }
 
     try {
@@ -176,14 +183,17 @@ export default function PricingClient({
       const json = await res.json()
 
       if (!res.ok) {
-        setFormError(typeof json.error === 'string' ? json.error : t('errors.saveSeason'))
+        setFormError(
+          res.status === 409 ? t('errors.overlap')
+            : typeof json.error === 'string' ? json.error : t('errors.saveSeason'),
+        )
         return
       }
 
       if (isEdit) {
-        setSeasonalPrices((prev) => prev.map((s) => (s.id === editingId ? json.data : s)))
+        setSeasonalPrices((prev) => prev.map((s) => (s.id === editingId ? toDay(json.data) : s)))
       } else {
-        setSeasonalPrices((prev) => [...prev, json.data])
+        setSeasonalPrices((prev) => [...prev, toDay(json.data)])
       }
       closeForm()
     } catch {
@@ -298,6 +308,7 @@ export default function PricingClient({
     setSimResult(null)
     try {
       const params = new URLSearchParams({ propertyId, checkIn: simCheckIn, checkOut: simCheckOut })
+      if (simRoomId) params.set('roomId', simRoomId)
       const res = await fetch(`/api/pricing?${params.toString()}`)
       const json = await res.json()
       if (!res.ok || !json.data) {
@@ -389,7 +400,7 @@ export default function PricingClient({
                   type="date"
                   value={form.startDate}
                   onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="appearance-none block min-h-10 [&::-webkit-date-and-time-value]:text-left w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
               </div>
               <div>
@@ -401,8 +412,9 @@ export default function PricingClient({
                   type="date"
                   value={form.endDate}
                   onChange={(e) => setForm((p) => ({ ...p, endDate: e.target.value }))}
-                  className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+                  className="appearance-none block min-h-10 [&::-webkit-date-and-time-value]:text-left w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
+                <p className="text-xs text-text-muted mt-1">{t('endDateHint')}</p>
               </div>
             </div>
 
@@ -432,6 +444,7 @@ export default function PricingClient({
                   onChange={(e) => setForm((p) => ({ ...p, minNights: e.target.value }))}
                   className="w-full min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
                 />
+                <p className="text-xs text-text-muted mt-1">{t('minNightsHint')}</p>
               </div>
             </div>
 
@@ -627,6 +640,22 @@ export default function PricingClient({
         </div>
 
         <form onSubmit={handleSimulate} className="flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+          {rooms.length > 0 && (
+            <div className="min-w-0">
+              <label htmlFor="pricingclient-sim-room" className="block text-xs font-semibold text-text-main mb-1">{t('applyTo')}</label>
+              <select
+                id="pricingclient-sim-room"
+                value={simRoomId}
+                onChange={(e) => { setSimRoomId(e.target.value); setSimResult(null) }}
+                className="w-full sm:w-auto min-w-0 max-w-full min-h-10 border border-line rounded-lg px-3 py-2 text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              >
+                <option value="">{t('entireProperty')}</option>
+                {rooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="min-w-0">
             <label htmlFor="pricingclient-7" className="block text-xs font-semibold text-text-main mb-1">{t('checkIn')}</label>
             <input id="pricingclient-7"
@@ -634,7 +663,7 @@ export default function PricingClient({
               type="date"
               value={simCheckIn}
               onChange={(e) => { setSimCheckIn(e.target.value); setSimResult(null) }}
-              className="w-full sm:w-auto min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="appearance-none block min-h-10 [&::-webkit-date-and-time-value]:text-left w-full sm:w-44 min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
           <div className="min-w-0">
@@ -645,7 +674,7 @@ export default function PricingClient({
               value={simCheckOut}
               onChange={(e) => { setSimCheckOut(e.target.value); setSimResult(null) }}
               min={simCheckIn}
-              className="w-full sm:w-auto min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+              className="appearance-none block min-h-10 [&::-webkit-date-and-time-value]:text-left w-full sm:w-44 min-w-0 max-w-full border border-line rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
             />
           </div>
           <button

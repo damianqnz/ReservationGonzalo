@@ -67,6 +67,10 @@ export interface SearchProperty {
   bathrooms: number;
   pricePerNight: number;
   cleaningFee: number;
+  /** Server quote for the searched dates, fees and deposit included. */
+  totalPrice?: number | null;
+  /** Set when a season's minimum stay rules out the searched dates. */
+  minNights?: number | null;
   coverImage: { url: string; alt?: string | null } | null;
   amenities: { name: string; icon?: string | null }[];
   avgRating: number | null;
@@ -95,6 +99,10 @@ function formatDateParam(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+function formatAmount(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+}
+
 // ─── Property Card ────────────────────────────────────────────────────────────
 
 function PropertyCard({
@@ -116,9 +124,7 @@ function PropertyCard({
 }) {
   const t = useTranslations("Home.results");
   const hasPrice = property.pricePerNight > 0;
-  const totalPrice = nights && hasPrice
-    ? property.pricePerNight * nights + property.cleaningFee
-    : null;
+  const totalPrice = property.totalPrice ?? null;
 
   const detailsHref = (() => {
     const base = `/property/${property.slug}`;
@@ -224,7 +230,7 @@ function PropertyCard({
               <p className="text-[13px] font-semibold text-text-main">
                 {t("from")}{" "}
                 <span className="text-[16px] text-primary">
-                  {property.pricePerNight.toFixed(0)}€
+                  {formatAmount(property.pricePerNight)}€
                 </span>
                 {t("perNight")}
               </p>
@@ -235,7 +241,12 @@ function PropertyCard({
             )}
             {totalPrice !== null && totalPrice > 0 && nights && (
               <p className="text-[11px] text-text-muted">
-                {t("total", { total: totalPrice.toFixed(0), nights })}
+                {t("total", { total: formatAmount(totalPrice), nights })}
+              </p>
+            )}
+            {property.minNights && (
+              <p className="text-[11px] text-text-muted">
+                {t("minStay", { count: property.minNights })}
               </p>
             )}
           </div>

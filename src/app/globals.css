@@ -368,6 +368,14 @@ h6,
   }
 }
 
+/* Guest stay picker: 44px day targets (7 × 44 = 308px, fits a 320px screen) */
+.rdp-custom.rdp-stay .rdp-root {
+  --rdp-day-height: 44px;
+  --rdp-day-width: 44px;
+  --rdp-day_button-height: 44px;
+  --rdp-day_button-width: 44px;
+}
+
 /* Container Utility for consistent horizontal padding */
 .container-main {
   width: 100%;

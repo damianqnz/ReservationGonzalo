@@ -83,16 +83,21 @@ describe('SearchCard home calendar (T1)', () => {
   })
 
   it('builds the search request with the adults and children breakdown (S5)', () => {
-    const params = buildSearchRequestParams(
-      new Date('2030-03-10T00:00:00.000Z'),
-      new Date('2030-03-12T00:00:00.000Z'),
-      2,
-      1,
-    )
+    const params = buildSearchRequestParams(new Date(2030, 2, 10), new Date(2030, 2, 12), 2, 1)
 
-    expect(params.get('checkIn')).toBe('2030-03-10T00:00:00.000Z')
-    expect(params.get('checkOut')).toBe('2030-03-12T00:00:00.000Z')
     expect(params.get('adults')).toBe('2')
     expect(params.get('children')).toBe('1')
+  })
+
+  // The day picker hands out local midnights; run under Europe/Lisbon, UTC and America/Argentina/Buenos_Aires
+  it.each([
+    ['summer', new Date(2030, 5, 10), new Date(2030, 5, 12), '2030-06-10', '2030-06-12'],
+    ['winter', new Date(2030, 0, 9), new Date(2030, 0, 11), '2030-01-09', '2030-01-11'],
+    ['the spring clock change', new Date(2030, 2, 31), new Date(2030, 3, 1), '2030-03-31', '2030-04-01'],
+  ])('sends the picked calendar days to the search in %s (S10)', (_, from, to, checkIn, checkOut) => {
+    const params = buildSearchRequestParams(from, to, 1, 0)
+
+    expect(params.get('checkIn')).toBe(checkIn)
+    expect(params.get('checkOut')).toBe(checkOut)
   })
 })

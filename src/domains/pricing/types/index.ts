@@ -7,6 +7,8 @@ export interface SeasonalPriceInput {
   startDate: Date
   endDate: Date
   pricePerNight: number
+  /** Applies to stays arriving within the season */
+  minNights?: number | null
 }
 
 export interface PricingRuleInput {

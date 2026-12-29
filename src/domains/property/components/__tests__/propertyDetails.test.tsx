@@ -111,3 +111,44 @@ describe('PropertyDetailsClient', () => {
     }
   })
 })
+
+describe('PropertyDetailsClient — stay limits (S9)', () => {
+  const refused = { ...dates, quotes: {} }
+  const min = (count: number) => `Property.stayLimit.min{&quot;count&quot;:${count}}`
+  const bar = (html: string) => html.slice(html.indexOf('fixed bottom-0'))
+
+  it('explains the minimum of the selected room and offers new dates instead of booking', () => {
+    const html = render({ ...refused, initialRoomId: 'a', stayLimits: { a: { kind: 'min', nights: 5 } } })
+    expect(bar(html)).toContain(min(5))
+    expect(bar(html)).toContain('Property.availability.change')
+    expect(bar(html)).not.toContain('Property.bookNow')
+    expect(bar(html)).not.toContain('Property.total')
+  })
+
+  it('leaves a bookable room alone when another one is refused', () => {
+    const html = render({ ...dates, initialRoomId: 'b', stayLimits: { a: { kind: 'min', nights: 5 } } })
+    expect(html).not.toContain('Property.stayLimit')
+    expect(bar(html)).toContain('Property.bookNow')
+    expect(bar(html)).toContain('Property.total')
+  })
+
+  it('shows the shortest accepted stay when every offered room is refused and none is chosen', () => {
+    const limits = { a: { kind: 'min' as const, nights: 7 }, b: { kind: 'min' as const, nights: 5 } }
+    const html = render({ ...refused, stayLimits: limits })
+    expect(bar(html)).toContain(min(5))
+    expect(bar(html)).not.toContain('Property.rooms.chooseRoom')
+  })
+
+  it('asks for a room while one of them can still take the stay', () => {
+    const html = render({ ...dates, stayLimits: { a: { kind: 'min', nights: 5 } } })
+    expect(html).not.toContain('Property.stayLimit')
+    expect(bar(html)).toContain('Property.rooms.chooseRoom')
+  })
+
+  it('gives the property limit as the reason when it leaves no unit to offer', () => {
+    const html = render({ ...refused, offerableRoomIds: [], stayLimits: { property: { kind: 'max', nights: 14 } } })
+    expect(bar(html)).toContain('Property.stayLimit.max{&quot;count&quot;:14}')
+    expect(html).not.toContain('Property.availability.noneSubtitle')
+    expect(bar(html)).toContain('Property.availability.change')
+  })
+})

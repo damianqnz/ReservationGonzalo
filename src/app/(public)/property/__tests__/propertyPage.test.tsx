@@ -16,6 +16,8 @@ jest.mock('@/shared/lib/cloudinary', () => ({
 }))
 jest.mock('@/domains/booking/services/availabilityService', () => ({
   getOfferableUnits: jest.fn(),
+  getUnavailableDates: jest.fn().mockResolvedValue([]),
+  getUnavailableDatesForRoom: jest.fn().mockResolvedValue([]),
 }))
 jest.mock('next-intl/server', () => ({
   getLocale: async () => 'pt',

@@ -11,6 +11,8 @@ jest.mock('@/shared/lib/db', () => ({
 }))
 jest.mock('@/domains/booking/services/availabilityService', () => ({
   getOfferableUnits: jest.fn().mockResolvedValue([{ id: 'r1' }]),
+  getUnavailableDates: jest.fn().mockResolvedValue([new Date('2027-03-10T00:00:00Z')]),
+  getUnavailableDatesForRoom: jest.fn().mockResolvedValue([new Date('2027-03-11T00:00:00Z')]),
 }))
 jest.mock('@/domains/property/components/PropertyDetailsClient', () => ({
   __esModule: true,
@@ -119,5 +121,49 @@ describe('property page', () => {
     const data = JSON.parse(jsonLd)
     expect(data.address.addressCountry).toBe('PT')
     expect(data.image[0].url).toMatch(/^https?:\/\/[^/]+\/world\/a\.webp$/)
+  })
+
+  it('sends the guest picker the unavailable nights per unit, as dates only', async () => {
+    const { props } = await renderPage()
+    expect(props.unavailableDates).toEqual({ property: ['2027-03-10'], r1: ['2027-03-11'] })
+  })
+})
+
+describe('property page — dates and stay limits (S9, S10)', () => {
+  it.each([
+    ['2027-02-30', '2027-03-05'],
+    ['garbage', '2027-03-05'],
+    ['2027-03-01', '2027-02-30'],
+    ['2027-03-05', '2027-03-01'],
+  ])('ignores the dates %s → %s', async (checkIn, checkOut) => {
+    const { props } = await renderPage({ checkIn, checkOut })
+    expect(props.checkIn).toBeUndefined()
+    expect(props.checkOut).toBeUndefined()
+    expect(props.nights).toBeUndefined()
+    expect(props.quotes).toEqual({})
+    expect(props.stayLimits).toEqual({})
+  })
+
+  it('tells the client the season minimum of a refused room instead of a quote', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    ;(db.room.findUniqueOrThrow as unknown as jest.Mock).mockResolvedValue({
+      pricePerNight: 60,
+      pricingRules: [],
+      seasonalPrices: [
+        { startDate: new Date('2027-01-01'), endDate: new Date('2027-01-31'), pricePerNight: 70, minNights: 5 },
+      ],
+    })
+    const { props } = await renderPage({ checkIn: '2027-01-11', checkOut: '2027-01-13' })
+    expect(props.quotes).toEqual({})
+    expect(props.stayLimits).toEqual({ r1: { kind: 'min', nights: 5 } })
+  })
+
+  it.each([
+    ['2027-01-13', { kind: 'min', nights: 3 }],
+    ['2027-01-31', { kind: 'max', nights: 14 }],
+  ])('names the property stay limit broken by a stay until %s', async (checkOut, limit) => {
+    findProperty.mockImplementation(async (query: Query) => project({ ...stored, minNights: 3 }, query))
+    const { props } = await renderPage({ checkIn: '2027-01-11', checkOut })
+    expect(props.stayLimits).toEqual({ property: limit })
   })
 })

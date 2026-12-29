@@ -118,6 +118,14 @@ VAPID_SUBJECT="mailto:..."
 CRON_SECRET="..."
 ```
 
+## Scheduled iCal sync
+
+`.github/workflows/ical-sync.yml` calls `GET /api/ical/sync` on production every 30 minutes to import external calendars (Airbnb, Booking). The daily cron in `vercel.json` stays as a backup. The log shows only the HTTP status code: the run fails when every feed failed (502) and shows a warning when only some failed or were partly unreadable (207).
+
+- **Secret**: the repository owner (or an admin) must add `CRON_SECRET` under **Settings > Secrets and variables > Actions**, with the same value as `CRON_SECRET` in Vercel Production. Without it, runs finish with a notice and sync nothing.
+- **Run by hand**: **Actions > iCal sync > Run workflow**, or `gh workflow run ical-sync.yml`. Both need the workflow to be on the default branch.
+- **GitHub limits**: scheduled runs may be delayed or skipped under load, and GitHub disables schedules in public repositories after 60 days without repository activity. Re-enable the workflow from the Actions tab.
+
 ## Scripts
 
 ```bash

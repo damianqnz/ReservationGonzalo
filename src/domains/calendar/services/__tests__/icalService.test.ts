@@ -10,6 +10,7 @@ jest.mock('@/shared/lib/db', () => ({
     blockedDate: { findMany: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() },
     roomBlockedDate: { findMany: jest.fn(), deleteMany: jest.fn(), createMany: jest.fn() },
     iCalSync: { update: jest.fn() },
+    $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   },
 }))
@@ -118,7 +119,7 @@ describe('syncExternalCalendar', () => {
 
     const result = await syncExternalCalendar('prop-1', null, 'https://a.test/a.ics', 'Airbnb', 'sync-1')
 
-    expect(result).toEqual({ syncedDates: 3, source: 'Airbnb' })
+    expect(result).toEqual({ syncedDates: 3, source: 'Airbnb', unreadable: 0 })
     expect(mockDb.blockedDate.createMany).toHaveBeenCalledTimes(1)
     expect(mockDb.blockedDate.createMany.mock.calls[0][0].data).toHaveLength(3)
     expect(mockDb.iCalSync.update).toHaveBeenCalledWith(

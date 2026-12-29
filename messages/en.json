@@ -138,7 +138,8 @@
       "unavailableTitle": "No availability",
       "unavailableSubtitle": "No availability for the selected dates",
       "changeDates": "Change dates",
-      "priceOnRequest": "Price on request"
+      "priceOnRequest": "Price on request",
+      "minStay": "Minimum stay for these dates: {count, plural, =1 {# night} other {# nights}}"
     },
     "trustBadges": {
       "bestRate": "Best rate",
@@ -220,7 +221,8 @@
       "close": "Close",
       "adults": "Adults",
       "children": "Children",
-      "childrenAge": "Up to 12 years"
+      "childrenAge": "Up to 12 years",
+      "unavailable": "Unavailable"
     },
     "guestForm": {
       "title": "Booking details",
@@ -495,6 +497,10 @@
     "location": {
       "title": "Location",
       "unavailable": "Location unavailable"
+    },
+    "stayLimit": {
+      "min": "Minimum stay for these dates: {count, plural, =1 {# night} other {# nights}}",
+      "max": "Maximum stay: {count, plural, =1 {# night} other {# nights}}"
     }
   },
   "Faq": {
@@ -1124,7 +1130,8 @@
       "confirmFree": "Confirm booking — free",
       "freeBookingNotice": "This booking has nothing left to pay. Accept the terms to confirm it.",
       "termsRequiredError": "You must accept the terms and conditions to confirm this booking.",
-      "guestsBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}"
+      "guestsBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}",
+      "couponNightsOnly": "Coupons discount the nights only. Cleaning fee and security deposit are charged in full."
     },
     "portal": {
       "statusConfirmed": "Confirmed",
@@ -1180,6 +1187,7 @@
       "cleaning": "Cleaning",
       "securityDeposit": "Security deposit",
       "discount": "Discount",
+      "total": "Total",
       "totalPaid": "Total paid",
       "paymentStatus": "Payment status",
       "cancellationPolicy": "Cancellation policy",
@@ -1781,9 +1789,9 @@
       "ruleWeekendLabel": "Weekend markup",
       "ruleWeekendHint": "% or € added per Friday/Saturday night",
       "ruleLongStayLabel": "Long-stay discount (7+ nights)",
-      "ruleLongStayHint": "% or € deducted from the total",
+      "ruleLongStayHint": "% of the nights total, or a fixed € amount taken once from it",
       "ruleMinPriceLabel": "Minimum price per night",
-      "ruleMinPriceHint": "Minimum price in € per night (isPercentage ignored)",
+      "ruleMinPriceHint": "Minimum price in € per night",
       "minValueLabel": "Minimum value (€)",
       "percentageLabel": "Percentage (%)",
       "fixedValueLabel": "Fixed value (€)",
@@ -1808,8 +1816,11 @@
         "simulator": "Simulator error.",
         "deleteConfirm": "Delete this season?",
         "deleteSeason": "Error deleting season.",
-        "deleteRule": "Error removing rule."
-      }
+        "deleteRule": "Error removing rule.",
+        "overlap": "These dates overlap another season for the same property or room."
+      },
+      "endDateHint": "Last night at this price. Use the start date for a single night.",
+      "minNightsHint": "Applies to stays arriving within the season."
     },
     "booking": {
       "addButton": "Add Booking",
@@ -2093,7 +2104,7 @@
         "exportDesc": "Copy these links and paste them into Airbnb, Booking.com or Google Calendar to export bookings and blocked dates.",
         "fullProperty": "Entire property",
         "importTitle": "Import External Calendar",
-        "importDesc": "Add iCal URLs from Airbnb, Booking.com, etc. Blocked dates are synced automatically every 6 hours.",
+        "importDesc": "Add iCal URLs from Airbnb, Booking.com, etc. Blocked dates are synced automatically about every 30 minutes.",
         "sourceLabel": "Source",
         "sourcePlaceholder": "e.g. Airbnb, Booking.com",
         "roomOptional": "Room (optional)",
@@ -2110,14 +2121,16 @@
         "sync": "Sync",
         "removing": "Removing...",
         "remove": "Remove",
-        "deleteConfirm": "Remove this iCal sync?",
+        "deleteConfirm": "Remove this iCal sync? The dates blocked by this calendar will be freed.",
         "copied": "Copied!",
         "copy": "Copy",
         "copyError": "Could not copy the link.",
         "copyErrorHint": "The link is selected: copy it manually.",
         "syncError": "Could not sync the calendar.",
         "removeError": "Could not remove the calendar.",
-        "removeErrorFallback": "Error removing the calendar."
+        "removeErrorFallback": "Error removing the calendar.",
+        "partialSync": "Some events could not be read. The rest were imported. Dates will not be freed automatically while that event stays in the calendar; you can unblock them by hand.",
+        "duplicateName": "A calendar with this name is already connected here. Use another name or remove the old one."
       },
       "modal": {
         "checkIn": "Check-in",

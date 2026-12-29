@@ -7,6 +7,7 @@ import {
   guestAccessCookieName,
 } from '@/domains/booking/services/guestService'
 import type { GuestBooking } from '@/domains/booking/types'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import { logError } from '@/shared/lib/logger'
 import { resolveLocale, type Locale } from '@/i18n/config'
@@ -283,17 +284,17 @@ async function BookingDetail({ booking }: { booking: GuestBooking }) {
                   value={formatEUR(booking.securityDeposit, locale)}
                 />
               )}
-              {booking.discountAmount && booking.discountAmount > 0 && (
+              {(booking.discountAmount ?? 0) > 0 && (
                 <PriceRow
                   label={t('discount')}
-                  value={`-${formatEUR(booking.discountAmount, locale)}`}
+                  value={`-${formatEUR(booking.discountAmount ?? 0, locale)}`}
                   negative
                 />
               )}
               <div className="pt-2 border-t border-white/10">
                 <PriceRow
-                  label={t('totalPaid')}
-                  value={`${formatEUR(booking.totalPrice, locale)} ${booking.currency}`}
+                  label={t(booking.paymentStatus === 'PAID' ? 'totalPaid' : 'total')}
+                  value={`${formatEUR(getFinalPrice(booking), locale)} ${booking.currency}`}
                   bold
                 />
               </div>

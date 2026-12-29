@@ -3,16 +3,27 @@ import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
-import { getOfferableUnits } from '@/domains/booking/services/availabilityService'
+import {
+  getOfferableUnits,
+  getUnavailableDates,
+  getUnavailableDatesForRoom,
+} from '@/domains/booking/services/availabilityService'
 import { parseGuestParams } from '@/domains/booking/lib/guestBreakdown'
 import { nightsBetween } from '@/shared/utils/date'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import { absoluteUrl, isoCountry, safeJson } from '@/shared/utils/jsonLd'
-import { quoteStay, type StayQuote } from '@/domains/pricing/services/pricingService'
+import {
+  PricingRangeError,
+  quoteStay,
+  SeasonMinNightsError,
+  type StayQuote,
+} from '@/domains/pricing/services/pricingService'
+import { MAX_STAY_NIGHTS } from '@/domains/pricing/validations/pricingSchema'
+import { calendarDay } from '@/domains/booking/validations/bookingSchema'
 import { getPublishedReviewsForProperty } from '@/domains/review/services/reviewService'
 import { amenityLabel } from '@/domains/property/lib/amenities'
 import { getCategoryLabel } from '@/shared/utils/imageCategories'
-import PropertyDetailsClient from '@/domains/property/components/PropertyDetailsClient'
+import PropertyDetailsClient, { type StayLimit } from '@/domains/property/components/PropertyDetailsClient'
 import { resolveLocale } from '@/i18n/config'
 
 /** Stored JSON string arrays (dashboard checklists); anything else yields []. */
@@ -157,25 +168,24 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   const adults = group?.adults
   const children = group?.children ?? 0
 
-  if (checkInStr) {
-    const d = new Date(checkInStr)
-    if (!isNaN(d.getTime())) checkIn = d
+  // An impossible or inverted range is ignored whole, never shifted to another day.
+  const day = calendarDay('Invalid date')
+  if (day.safeParse(checkInStr).success && day.safeParse(checkOutStr).success) {
+    const from = new Date(checkInStr!)
+    const to = new Date(checkOutStr!)
+    if (to > from) {
+      checkIn = from
+      checkOut = to
+      nights = nightsBetween(from, to)
+    }
   }
-  if (checkOutStr) {
-    const d = new Date(checkOutStr)
-    if (!isNaN(d.getTime())) checkOut = d
-  }
-
-  const validRange = !!(checkIn && checkOut && checkOut > checkIn)
-
-  if (validRange && checkIn && checkOut) nights = nightsBetween(checkIn, checkOut)
 
   // S3: use the single offerability rule to decide which units fit the stay/group.
   const offerableUnits = await getOfferableUnits(
     db,
     property.id,
-    validRange ? checkIn : null,
-    validRange ? checkOut : null,
+    checkIn ?? null,
+    checkOut ?? null,
     guests ?? null,
     children,
   )
@@ -192,18 +202,44 @@ export default async function PropertyPage({ params, searchParams }: Props) {
 
   // S4: one server-side price per bookable unit; the client only picks which one to show.
   const quotes: Record<string, StayQuote> = {}
-  if (validRange && checkIn && checkOut) {
+  // Why a stay cannot be booked, per unit; "property" also holds the limit of the whole property.
+  const stayLimits: Record<string, StayLimit> = {}
+  if (nights !== undefined && nights < property.minNights) {
+    stayLimits.property = { kind: 'min', nights: property.minNights }
+  } else if (nights !== undefined && nights > property.maxNights) {
+    stayLimits.property = { kind: 'max', nights: property.maxNights }
+  }
+  if (checkIn && checkOut) {
     const units = property.hasRooms ? offerableRoomIds : propertyOfferable ? ['property'] : []
     await Promise.all(
       units.map(async (unit) => {
         try {
           quotes[unit] = await quoteStay(property.id, property.hasRooms ? unit : null, checkIn, checkOut)
         } catch (error) {
-          console.error('[PropertyPage/quote]', error)
+          if (error instanceof SeasonMinNightsError) {
+            stayLimits[unit] = { kind: 'min', nights: error.minNights }
+          } else if (error instanceof PricingRangeError && nights! > MAX_STAY_NIGHTS) {
+            stayLimits[unit] = { kind: 'max', nights: MAX_STAY_NIGHTS }
+          } else {
+            console.error('[PropertyPage/quote]', error)
+          }
         }
       }),
     )
   }
+
+  // Dates only: the picker never learns why a night is taken or by whom
+  const unitKeys = ['property', ...(property.hasRooms ? property.rooms.map((room) => room.id) : [])]
+  const unavailableDates = Object.fromEntries(
+    await Promise.all(
+      unitKeys.map(async (key) => {
+        const dates = await (key === 'property'
+          ? getUnavailableDates(property.id)
+          : getUnavailableDatesForRoom(key))
+        return [key, dates.map((date) => date.toISOString().slice(0, 10))] as const
+      }),
+    ),
+  )
 
   const reviews = await getPublishedReviewsForProperty(property.id, null)
   const avgRating =
@@ -297,9 +333,11 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         childCount={group ? children : undefined}
         nights={nights}
         quotes={quotes}
+        stayLimits={stayLimits}
         offerableRoomIds={offerableRoomIds}
         propertyOfferable={propertyOfferable}
         initialRoomId={initialRoomId}
+        unavailableDates={unavailableDates}
       />
     </>
   )

@@ -13,6 +13,22 @@ export function getFinalPrice(booking: {
   return Math.max(0, cents) / 100
 }
 
+/**
+ * The accommodation part of a stored booking: its total minus the fees stored with it.
+ * Coupons discount only this; cleaning fee and deposit are always charged in full (S7).
+ */
+export function getNightsTotal(booking: {
+  totalPrice: number
+  cleaningFee: number
+  securityDeposit: number
+}): number {
+  const cents =
+    Math.round(booking.totalPrice * 100) -
+    Math.round(booking.cleaningFee * 100) -
+    Math.round(booking.securityDeposit * 100)
+  return Math.max(0, cents) / 100
+}
+
 /** Stripe's minimum chargeable amount for EUR, in integer cents. */
 export const MIN_CHARGE_CENTS = 50
 

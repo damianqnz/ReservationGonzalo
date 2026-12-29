@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole, resolvePropertyFilter } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { BookingStatus } from '@/generated/prisma/client'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { format } from 'date-fns'
 import { CSV_BOM, csvRow } from '@/app/api/dashboard/_lib/csv'
 import { exportClientsQuerySchema } from '@/domains/analytics/validations/analyticsSchema'
@@ -104,6 +105,7 @@ export async function GET(req: NextRequest) {
         guestCountry:      true,
         acceptedMarketing: true,
         totalPrice:        true,
+        discountAmount:    true,
         checkIn:           true,
         source:            true,
         property:          { select: { title: true } },
@@ -135,7 +137,7 @@ export async function GET(req: NextRequest) {
           guestCountry:      b.guestCountry,
           acceptedMarketing: b.acceptedMarketing,
           totalBookings:     1,
-          totalSpent:        b.totalPrice,
+          totalSpent:        getFinalPrice(b),
           lastBooking:       checkInDate,
           firstBooking:      checkInDate,
           _srcCounts:        { [src]: 1 },
@@ -151,7 +153,7 @@ export async function GET(req: NextRequest) {
           existing.firstBooking = checkInDate
         }
         existing.totalBookings += 1
-        existing.totalSpent    += b.totalPrice
+        existing.totalSpent    += getFinalPrice(b)
         existing.acceptedMarketing = existing.acceptedMarketing || b.acceptedMarketing
         existing._srcCounts[src] = (existing._srcCounts[src] ?? 0) + 1
       }

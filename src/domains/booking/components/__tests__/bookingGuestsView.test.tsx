@@ -59,6 +59,7 @@ function booking(overrides: Partial<BookingRow> = {}): BookingRow {
     status: 'CONFIRMED',
     source: 'WEBSITE',
     totalPrice: 200,
+    discountAmount: null,
     paymentStatus: 'PAID',
     guestMessage: null,
     couponCode: null,

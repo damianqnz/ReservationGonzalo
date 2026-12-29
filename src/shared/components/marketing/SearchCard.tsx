@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { format } from "date-fns";
 import { DayPicker, type DateRange } from "react-day-picker";
 import { enGB, es, pt } from "react-day-picker/locale";
 import { useLocale, useTranslations } from "next-intl";
@@ -56,8 +57,8 @@ export function buildSearchRequestParams(
   children: number,
 ): URLSearchParams {
   return new URLSearchParams({
-    checkIn: checkIn.toISOString(),
-    checkOut: checkOut.toISOString(),
+    checkIn: format(checkIn, "yyyy-MM-dd"),
+    checkOut: format(checkOut, "yyyy-MM-dd"),
     adults: String(adults),
     children: String(children),
   });

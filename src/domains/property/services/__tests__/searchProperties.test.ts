@@ -4,6 +4,11 @@ import { resetTables } from '@/shared/lib/__tests__/helpers/fakeDb'
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/cloudinary-server', () => ({ deleteImage: jest.fn() }))
 jest.mock('@/shared/lib/cloudinary', () => ({ getImageUrl: jest.fn() }))
+// Quoted prices are covered by searchQuotes.test.ts; here only offerability matters
+jest.mock('@/domains/pricing/services/pricingService', () => ({
+  ...jest.requireActual('@/domains/pricing/services/pricingService'),
+  quoteStay: jest.fn().mockResolvedValue({ pricePerNight: 100, total: 200 }),
+}))
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`)
 

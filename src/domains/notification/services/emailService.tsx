@@ -5,7 +5,7 @@ import { cookies } from 'next/headers'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from '@/i18n/config'
 import { NotificationType } from '@/generated/prisma/client'
 import { shouldEmailBookingOwner } from '@/domains/notification/services/notificationService'
-import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import { getFinalPrice, getNightsTotal } from '@/domains/pricing/services/finalPrice'
 import { createReviewInviteToken } from '@/domains/review/services/guestReviewService'
 import { logError } from '@/shared/lib/logger'
 import {
@@ -297,7 +297,7 @@ function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
               {t('bookingConfirmation.priceNights', {
                 price: fmtCurrency(booking.pricePerNight, locale),
                 nights: booking.nights,
-                total: fmtCurrency(booking.pricePerNight * booking.nights, locale),
+                total: fmtCurrency(getNightsTotal(booking), locale),
               })}
             </Text>
             {booking.cleaningFee > 0 && (

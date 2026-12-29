@@ -27,3 +27,17 @@ describe('searchPropertySchema — guest bounds and breakdown (S5)', () => {
     expect(searchPropertySchema.safeParse({ guests: '3' }).success).toBe(true)
   })
 })
+
+describe('searchPropertySchema — real calendar days only (S10)', () => {
+  it.each(['2027-02-30', '2027-13-01', 'garbage', '', '0'])('rejects the date %p', (value) => {
+    expect(searchPropertySchema.safeParse({ checkIn: value, checkOut: '2027-03-05' }).success).toBe(false)
+    expect(searchPropertySchema.safeParse({ checkIn: '2027-02-01', checkOut: value }).success).toBe(false)
+  })
+
+  it('still reads plain days and ISO date-times', () => {
+    const parsed = searchPropertySchema.parse({ checkIn: '2028-02-29', checkOut: '2028-03-02T00:00:00.000Z' })
+    expect(parsed.checkIn).toEqual(new Date('2028-02-29T00:00:00.000Z'))
+    expect(parsed.checkOut).toEqual(new Date('2028-03-02T00:00:00.000Z'))
+    expect(searchPropertySchema.parse({}).checkIn).toBeUndefined()
+  })
+})
