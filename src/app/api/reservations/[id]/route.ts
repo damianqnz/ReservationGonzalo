@@ -3,6 +3,7 @@ import { BookingStatus } from '@/generated/prisma/client'
 import { assertBookingAccess, isAdmin, requireRole } from '@/shared/lib/authz'
 import {
   getReservation,
+  ReservationRuleError,
   updateReservation,
 } from '@/domains/booking/services/reservationService'
 import { updateReservationSchema } from '@/domains/booking/validations/bookingSchema'
@@ -81,6 +82,22 @@ export async function PATCH(
     return NextResponse.json({ data: booking, error: null }, { status: 200 })
   } catch (error) {
     logError('reservations/[id]:PATCH', error)
+
+    if (error instanceof ReservationRuleError) {
+      return NextResponse.json({ data: null, error: error.message }, { status: error.status })
+    }
+
+    if (error && typeof error === 'object') {
+      const candidate = error as { status?: unknown; message?: unknown }
+      if (
+        typeof candidate.status === 'number' &&
+        candidate.status >= 400 &&
+        candidate.status < 500 &&
+        typeof candidate.message === 'string'
+      ) {
+        return NextResponse.json({ data: null, error: candidate.message }, { status: candidate.status })
+      }
+    }
 
     if (error instanceof Error) {
       const msg = error.message

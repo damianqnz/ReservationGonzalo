@@ -11,12 +11,13 @@ jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },
     room: { findFirst: jest.fn() },
-    booking: { update: jest.fn() },
+    booking: { findUnique: jest.fn(), update: jest.fn() },
     searchEvent: { updateMany: jest.fn() },
     $transaction: jest.fn(),
   },
 }))
 jest.mock('../availabilityService', () => ({
+  ACTIVE_BOOKING_STATUSES: ['PENDING', 'CONFIRMED'],
   evaluateBookingOption: jest.fn(),
 }))
 jest.mock('@/domains/pricing/services/pricingService', () => ({
@@ -219,8 +220,9 @@ describe('cancelling a whole-house reservation frees the sibling rooms', () => {
     const deleteMany = jest.fn()
     const update = jest.fn().mockResolvedValue(result)
     const findUnique = jest.fn().mockResolvedValue({ status: previousStatus })
+    ;(mockDb.booking.findUnique as jest.Mock).mockResolvedValue({ propertyId: 'prop-1' })
     ;(mockDb.$transaction as jest.Mock).mockImplementation((fn: (t: unknown) => unknown) =>
-      fn({ booking: { update, findUnique }, roomBlockedDate: { deleteMany } }),
+      fn({ $executeRaw: jest.fn(), booking: { update, findUnique }, roomBlockedDate: { deleteMany } }),
     )
     return { deleteMany, update, findUnique }
   }

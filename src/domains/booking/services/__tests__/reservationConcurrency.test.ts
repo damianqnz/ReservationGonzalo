@@ -1,4 +1,4 @@
-import { createReservation, createManualBooking } from '../reservationService'
+import { createReservation, createManualBooking, updateReservation } from '../reservationService'
 import { db } from '@/shared/lib/db'
 
 jest.mock('@/shared/lib/db', () => ({
@@ -26,7 +26,7 @@ const mockDb = db as unknown as {
   $transaction: jest.Mock
 }
 
-type StoredBooking = { propertyId: string; roomId: string | null; checkIn: Date; checkOut: Date; status: string }
+type StoredBooking = { id?: string; propertyId: string; roomId: string | null; checkIn: Date; checkOut: Date; status: string }
 
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
 
@@ -36,8 +36,8 @@ const tick = () => new Promise<void>((resolve) => setImmediate(resolve))
  * the event loop, so without the lock two transactions interleave between the
  * conflict check and the insert — exactly the double-booking race.
  */
-function makeFakeDatabase() {
-  const bookings: StoredBooking[] = []
+function makeFakeDatabase(initialBookings: StoredBooking[] = []) {
+  const bookings: StoredBooking[] = initialBookings.map((b) => ({ ...b }))
   const events: string[] = []
   const lockQueues = new Map<string, Promise<void>>()
   const propertyOf = (id: string) => ({
@@ -75,6 +75,9 @@ function makeFakeDatabase() {
   mockDb.booking.findMany.mockImplementation(async ({ where }: { where: Record<string, unknown> }) =>
     findOverlapping(where),
   )
+  mockDb.booking.findUnique.mockImplementation(async ({ where }: { where: { id?: string } }) =>
+    where.id ? (bookings.find((b) => b.id === where.id) ?? null) : null,
+  )
 
   mockDb.$transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
     const releases: Array<() => void> = []
@@ -111,18 +114,36 @@ function makeFakeDatabase() {
             ) ?? null
           )
         },
-        findUnique: async () => null,
+        findUnique: async ({ where }: { where: { id?: string; confirmationCode?: string } }) => {
+          await tick()
+          if (where.id) return bookings.find((b) => b.id === where.id) ?? null
+          return null
+        },
         create: async ({ data }: { data: StoredBooking & { confirmationCode: string } }) => {
           events.push('insert')
           await tick()
-          bookings.push({
+          const stored = {
+            id: `b${bookings.length + 1}`,
             propertyId: data.propertyId,
             roomId: data.roomId ?? null,
             checkIn: data.checkIn,
             checkOut: data.checkOut,
             status: data.status,
-          })
-          return { id: `b${bookings.length}`, confirmationCode: data.confirmationCode }
+          }
+          bookings.push(stored)
+          return { id: stored.id, confirmationCode: data.confirmationCode }
+        },
+        update: async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+          events.push('update')
+          await tick()
+          const stored = bookings.find((b) => b.id === where.id)
+          if (!stored) throw new Error('Record not found')
+          Object.assign(stored, data)
+          return {
+            ...stored,
+            property: { id: stored.propertyId },
+            room: stored.roomId ? { id: stored.roomId, type: stored.roomId === 'r-whole' ? 'ENTIRE_PLACE' : 'DOUBLE' } : null,
+          }
         },
       },
       room: {
@@ -130,7 +151,12 @@ function makeFakeDatabase() {
         findMany: async () => [],
       },
       blockedDate: { findMany: async () => [] },
-      roomBlockedDate: { findMany: async () => [], findFirst: async () => null },
+      roomBlockedDate: {
+        findMany: async () => [],
+        findFirst: async () => null,
+        createMany: async ({ data }: { data: unknown[] }) => ({ count: data.length }),
+        deleteMany: async () => ({ count: 0 }),
+      },
     }
     try {
       return await fn(tx)
@@ -218,6 +244,40 @@ describe('createReservation — per-property serialisation (S19)', () => {
     expect(results.every((r) => r.status === 'fulfilled')).toBe(true)
     expect(bookings.map((b) => b.propertyId).sort()).toEqual(['prop-1', 'prop-2'])
     expect(events.filter((e) => e.startsWith('lock:'))).toHaveLength(2)
+  })
+})
+
+describe('updateReservation reactivation — per-property serialisation (S4)', () => {
+  const cancelledBooking = (id: string): StoredBooking => ({
+    id,
+    propertyId: 'prop-1',
+    roomId: null,
+    checkIn: dates.checkIn,
+    checkOut: dates.checkOut,
+    status: 'CANCELLED',
+  })
+
+  it('takes pg_advisory_xact_lock(hashtext(propertyId)) before the reactivation conflict check', async () => {
+    const { events } = makeFakeDatabase([cancelledBooking('b-old')])
+
+    await updateReservation('b-old', { status: 'CONFIRMED' })
+
+    expect(events[0]).toMatch(/^lock:.*pg_advisory_xact_lock\(hashtext\(\?\)\)[\s\S]*:prop-1$/)
+    expect(events.indexOf('conflict-check')).toBeGreaterThan(0)
+  })
+
+  it('serialises a reactivation against a simultaneous overlapping creation, keeping only one active booking', async () => {
+    const { bookings } = makeFakeDatabase([cancelledBooking('b-old')])
+
+    const results = await Promise.allSettled([
+      updateReservation('b-old', { status: 'CONFIRMED' }),
+      createReservation({ ...reservationInput, guestName: 'Bia' }),
+    ])
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1)
+    const active = bookings.filter((b) => ['PENDING', 'CONFIRMED'].includes(b.status))
+    expect(active).toHaveLength(1)
   })
 })
 

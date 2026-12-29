@@ -8,7 +8,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { isDateOverlap, normalizeDate } from '@/shared/utils/date'
 
-const ACTIVE_STATUSES: BookingStatus[] = [
+export const ACTIVE_BOOKING_STATUSES: BookingStatus[] = [
   BookingStatus.PENDING,
   BookingStatus.CONFIRMED,
 ]
@@ -135,7 +135,7 @@ async function loadSnapshot(
       ? client.booking.findMany({
           where: {
             propertyId,
-            status: { in: ACTIVE_STATUSES },
+            status: { in: ACTIVE_BOOKING_STATUSES },
             ...dateFilter,
           },
           select: { id: true, roomId: true, checkIn: true, checkOut: true, status: true },

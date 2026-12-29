@@ -3,7 +3,7 @@ import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
 import { BookingStatus, BookingSource, PaymentStatus, RoomType } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
-import { evaluateBookingOption } from '@/domains/booking/services/availabilityService'
+import { ACTIVE_BOOKING_STATUSES, evaluateBookingOption } from '@/domains/booking/services/availabilityService'
 import type { BookingAvailabilityDecision } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'
@@ -394,10 +394,54 @@ export async function cancelPendingReservation(
 
 /**
  * Updates a reservation's basic fields (status, notes, etc.)
+ *
+ * Reactivating a cancelled booking back into an active status goes through the
+ * same single availability rule, inside the same per-property advisory-lock
+ * transaction as creation, and restores the whole-house sibling blocks on success.
  */
 export async function updateReservation(id: string, data: Record<string, unknown>) {
+  const existing = await db.booking.findUnique({
+    where: { id },
+    select: { propertyId: true },
+  })
+  if (!existing) {
+    throw new ReservationRuleError('NOT_FOUND', 'Reservation not found.', 404)
+  }
+
   return db.$transaction(async (tx) => {
-    const previous = await tx.booking.findUnique({ where: { id }, select: { status: true } })
+    await lockPropertyForBooking(tx, existing.propertyId)
+
+    const previous = await tx.booking.findUnique({
+      where: { id },
+      select: {
+        status: true,
+        propertyId: true,
+        roomId: true,
+        checkIn: true,
+        checkOut: true,
+        guestCount: true,
+      },
+    })
+    if (!previous) {
+      throw new ReservationRuleError('NOT_FOUND', 'Reservation not found.', 404)
+    }
+
+    const nextStatus = (data.status ?? previous.status) as BookingStatus
+    const reactivating =
+      !ACTIVE_BOOKING_STATUSES.includes(previous.status) &&
+      ACTIVE_BOOKING_STATUSES.includes(nextStatus)
+
+    if (reactivating) {
+      const decision = await evaluateBookingOption(tx, {
+        propertyId: previous.propertyId,
+        roomId: previous.roomId,
+        checkIn: previous.checkIn,
+        checkOut: previous.checkOut,
+        guestCount: previous.guestCount,
+      })
+      if (!decision.available) throwGuestAvailabilityError(decision)
+    }
+
     const booking = await tx.booking.update({
       where: { id },
       data: data as Prisma.BookingUpdateInput,
@@ -405,8 +449,19 @@ export async function updateReservation(id: string, data: Record<string, unknown
     })
 
     // Release the whole-house blocks only on the transition into CANCELLED
-    if (booking.status === BookingStatus.CANCELLED && previous?.status !== BookingStatus.CANCELLED) {
+    if (booking.status === BookingStatus.CANCELLED && previous.status !== BookingStatus.CANCELLED) {
       await releaseRoomsForCancelledBooking(tx, booking)
+    }
+
+    // Restore the sibling blocks on a legitimate reactivation, consistently with creation
+    if (reactivating && booking.room?.type === RoomType.ENTIRE_PLACE) {
+      await blockAllRoomsForDates(
+        tx,
+        booking.property.id,
+        booking.room.id,
+        booking.checkIn,
+        booking.checkOut,
+      )
     }
 
     return booking
@@ -541,14 +596,14 @@ async function blockAllRoomsForDates(
   checkIn: Date,
   checkOut: Date
 ) {
-  const rooms = await tx.room.findMany({
+  const activeRooms = await tx.room.findMany({
     where: {
       propertyId,
-      id: { not: excludeRoomId },
       status: 'ACTIVE',
     },
     select: { id: true },
   })
+  const rooms = activeRooms.filter((room) => room.id !== excludeRoomId)
 
   // Create blocks for each room for each date in range
   const blocks = []
