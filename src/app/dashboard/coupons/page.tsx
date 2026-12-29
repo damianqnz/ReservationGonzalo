@@ -49,11 +49,11 @@ export default async function CouponsPage({ searchParams }: PageProps) {
   }))
 
   return (
-    <>
+    <div className="min-w-0">
       <CouponsClient initialCoupons={serialized} stats={stats} />
-      <div className="px-8">
+      <div className="min-w-0 [&_nav]:flex-col [&_nav]:items-start [&_nav]:gap-2 [&_nav>div]:flex-wrap sm:[&_nav]:flex-row sm:[&_nav]:items-center">
         <PaginationLinks page={page} totalPages={pageCount(total, PAGE_SIZE)} total={total} />
       </div>
-    </>
+    </div>
   )
 }
