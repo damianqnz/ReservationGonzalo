@@ -1,39 +1,52 @@
 import type { Metadata } from 'next'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
 import AboutUs from '@/shared/components/marketing/AboutUs'
+import { resolveLocale, type Locale } from '@/i18n/config'
+
+const SITE_URL = 'https://reservationgonzalo.pt'
+const OG_IMAGE_PATH = '/world/og.jpg'
+const absoluteUrl = (path: string) => `${SITE_URL}${path}`
+const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
+
+const OG_LOCALES: Record<Locale, string> = {
+  pt: 'pt_PT',
+  en: 'en_US',
+  es: 'es_ES',
+}
 
 // ── SEO metadata ──────────────────────────────────────────────────────────
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('About.metadata')
+  const locale = resolveLocale(await getLocale())
+
   return {
     title: t('title'),
     description: t('description'),
     keywords: [
-      'alojamento local Cascais',
-      'aluguer temporário Cascais',
-      'reserva direta Portugal',
-      'short-term rental Cascais',
-      'férias Lisboa alojamento',
-      'casa férias Cascais',
-      'Alojamento Local Lisboa',
-      'Gonzalo anfitrião Cascais',
+      'Casa M&O',
+      'alojamento Parede Cascais',
+      'casa férias Parede',
+      'reserva direta Cascais',
+      'short-term rental Parede',
+      'Parede beach house',
+      'Gonzalo anfitrião',
     ],
     alternates: {
-      canonical: 'https://reservationgonzalo.pt/about', // TODO: Replace with production URL
+      canonical: absoluteUrl('/about'),
     },
     openGraph: {
       title: t('ogTitle'),
       description: t('ogDescription'),
-      url: 'https://reservationgonzalo.pt/about', // TODO: Replace with production URL
+      url: absoluteUrl('/about'),
       siteName: 'ReservationGonzalo',
       type: 'website',
-      locale: 'pt_PT',
+      locale: OG_LOCALES[locale],
       images: [
         {
-          url: 'https://reservationgonzalo.pt/images/balcon3.jpgs', // TODO: Replace with real OG image (1200x630)
+          url: absoluteUrl(OG_IMAGE_PATH),
           width: 1200,
           height: 630,
           alt: t('imageAlt'),
@@ -44,12 +57,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title: t('twitterTitle'),
       description: t('twitterDescription'),
-    },
-    other: {
-      'geo.region': 'PT-11',
-      'geo.placename': 'Cascais',
-      'geo.position': '38.6979;-9.4215', // TODO: Replace with exact property coordinates
-      ICBM: '38.6979, -9.4215', // TODO: Replace with exact property coordinates
+      images: [absoluteUrl(OG_IMAGE_PATH)],
     },
   }
 }
@@ -59,44 +67,40 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AboutPage() {
   const t = await getTranslations('About.metadata')
 
-  // Schema.org JSON-LD — LodgingBusiness
-  // Safe server-generated data — not user content, dangerouslySetInnerHTML is intentional here
+  // Safe server-generated JSON-LD from the house facts, not user content
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
-    name: 'ReservationGonzalo',
+    name: 'Casa M&O',
     description: t('jsonLdDescription'),
-    url: 'https://reservationgonzalo.pt', // TODO: Replace with production URL
+    url: SITE_URL,
     address: {
       '@type': 'PostalAddress',
-      addressLocality: 'Cascais',
+      addressLocality: 'Parede',
       addressRegion: 'Lisboa',
       addressCountry: 'PT',
     },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: 38.6979, // TODO: Replace with exact property coordinates
-      longitude: -9.4215, // TODO: Replace with exact property coordinates
-    },
-    image: 'https://reservationgonzalo.pt/images/og-about.jpg', // TODO: Replace with real hero image URL
-    priceRange: '€€',
-    currenciesAccepted: 'EUR',
-    paymentAccepted: 'Credit Card',
+    image: [
+      absoluteUrl('/world/stop-0-exterior.webp'),
+      absoluteUrl('/images/exterior10.webp'),
+      absoluteUrl('/world/stop-8-praia.webp'),
+    ],
+    numberOfRooms: 4,
+    maximumAttendeeCapacity: 10,
     amenityFeature: [
       { '@type': 'LocationFeatureSpecification', name: t('amenityPool'), value: true },
-      { '@type': 'LocationFeatureSpecification', name: t('amenityWifi'), value: true },
-      { '@type': 'LocationFeatureSpecification', name: t('amenityTerrace'), value: true },
-      { '@type': 'LocationFeatureSpecification', name: t('amenityGarden'), value: true },
-      { '@type': 'LocationFeatureSpecification', name: t('amenityBbq'), value: true },
+      { '@type': 'LocationFeatureSpecification', name: t('amenityBarbecue'), value: true },
+      { '@type': 'LocationFeatureSpecification', name: t('amenityBalcony'), value: true },
+      { '@type': 'LocationFeatureSpecification', name: t('amenityLaundry'), value: true },
     ],
   }
 
   return (
     <>
-      {/* eslint-disable-next-line react/no-danger -- safe: hardcoded server-side JSON-LD, not user content */}
+      {/* Safe: hardcoded server-side JSON-LD, not user content */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJson(jsonLd) }}
       />
       <Navbar />
       <div className="pt-20">
