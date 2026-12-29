@@ -165,6 +165,33 @@ describe('POST /api/reviews/submit CSRF protection', () => {
     expect(mockDb.review.create).not.toHaveBeenCalled()
   })
 
+  it('accepts a same-origin submission behind a TLS proxy (Host/x-forwarded-host/https)', async () => {
+    const res = await post(validBody(), {
+      host: 'app.example.com',
+      'x-forwarded-host': 'app.example.com',
+      'x-forwarded-proto': 'https',
+      origin: 'https://app.example.com',
+    })
+
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ data: { id: 'r1', isPublished: false }, error: null })
+    expect(mockDb.review.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a cross-origin Origin behind a TLS proxy with 403 and stores nothing', async () => {
+    const res = await post(validBody(), {
+      host: 'app.example.com',
+      'x-forwarded-host': 'app.example.com',
+      'x-forwarded-proto': 'https',
+      origin: 'https://evil.example',
+    })
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ data: null, error: 'Forbidden.' })
+    expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
+    expect(mockDb.review.create).not.toHaveBeenCalled()
+  })
+
   it('rejects a non-JSON content type with 415 and stores nothing', async () => {
     const res = await post(validBody(), { 'content-type': 'text/plain' })
     expect(res.status).toBe(415)

@@ -13,11 +13,30 @@ import {
 const INVALID_LINK = 'Review link is invalid or unavailable.'
 const DUPLICATE_REVIEW = 'A review has already been submitted for this booking.'
 
+function firstHeaderValue(value: string | null): string | null {
+  const first = value?.split(',')[0]?.trim()
+  return first ? first : null
+}
+
+function publicOrigin(req: NextRequest): string | null {
+  const proto = firstHeaderValue(req.headers.get('x-forwarded-proto')) ?? req.nextUrl.protocol.replace(/:$/, '')
+  const host =
+    firstHeaderValue(req.headers.get('x-forwarded-host')) ??
+    firstHeaderValue(req.headers.get('host')) ??
+    req.nextUrl.host
+  try {
+    return new URL(`${proto}://${host}`).origin
+  } catch {
+    return null
+  }
+}
+
 function isSameOrigin(req: NextRequest): boolean {
   const origin = req.headers.get('origin')
   if (!origin) return true
   try {
-    return new URL(origin).origin === req.nextUrl.origin
+    const expected = publicOrigin(req)
+    return expected !== null && new URL(origin).origin === expected
   } catch {
     return false
   }
