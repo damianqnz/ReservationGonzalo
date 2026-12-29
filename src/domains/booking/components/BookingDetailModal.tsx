@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -171,7 +172,7 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
 
           {/* ── Pagamento ── */}
           <Section title={t('detail.payment')}>
-            <Row label={t('detail.total')} value={fmtCurrency(b.totalPrice, locale)} bold />
+            <Row label={t('detail.total')} value={fmtCurrency(getFinalPrice(b), locale)} bold />
             <div className="flex items-start gap-3 py-1.5">
               <span className="text-xs text-text-muted font-medium w-28 shrink-0 pt-0.5">{t('detail.status')}</span>
               <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${paymentCfg.cls}`}>

@@ -32,4 +32,9 @@ describe('GET /api/pricing', () => {
     expect(res.status).toBe(400)
     await expect(res.json()).resolves.toEqual({ data: null, error: 'Stay cannot be longer than 730 nights' })
   })
+
+  it('accepts calendar days only, so a timestamp can never shift the stay', async () => {
+    const res = await get('propertyId=x&checkIn=2027-01-04T00:00:00.000Z&checkOut=2027-01-05')
+    expect(res.status).toBe(400)
+  })
 })

@@ -96,6 +96,32 @@ describe('season overlap (S9)', () => {
     await expect(update('summer', { endDate: '2027-06-30' })).resolves.toMatchObject({ status: 400 })
   })
 
+  describe('stored seasons that already overlap', () => {
+    beforeEach(() => seasons.push(row('legacy', '2027-07-05', '2027-07-15')))
+
+    it.each([
+      ['name', { name: 'Renamed' }],
+      ['price', { pricePerNight: 9 }],
+      ['minimum nights', { minNights: 3 }],
+      ['price with the unchanged dates and room resent', {
+        pricePerNight: 9, startDate: '2027-07-01', endDate: '2027-07-10', roomId: null,
+      }],
+    ])('can still change the %s', async (_name, data) => {
+      await expect(updatePricingEntry('summer', { kind: 'seasonal', ...data }, 'mine', 'me', 'OWNER'))
+        .resolves.toMatchObject({ error: null })
+      expect(mockDb.seasonalPrice.update).toHaveBeenCalled()
+    })
+
+    it.each([
+      ['dates', { endDate: '2027-07-11' }],
+      ['room, onto a season of that room', { roomId: 'room' }],
+    ])('still rejects a change of %s that overlaps', async (_name, data) => {
+      seasons.push(row('roomSeason', '2027-07-02', '2027-07-03', 'room'))
+      await expect(update('summer', data)).resolves.toMatchObject({ status: 409 })
+      expect(mockDb.seasonalPrice.update).not.toHaveBeenCalled()
+    })
+  })
+
   it('still answers 404 for an unknown season', async () => {
     await expect(update('nope', { endDate: '2027-06-30' })).resolves.toEqual({
       data: null, error: 'Pricing entry not found.', status: 404,

@@ -29,7 +29,7 @@ function table(rows: () => Row[], model: string, fields: string[]) {
     if (unknown) throw new Error(`Unknown argument \`${unknown}\``)
     const row = rows().find((r) => matches(r, where))
     if (!row) throw notFound()
-    return Object.assign(row, data)
+    return Object.assign(row, Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)))
   })
   mockDb[model].delete.mockImplementation(async ({ where }: { where: Where }) => {
     const index = rows().findIndex((r) => matches(r, where))
@@ -53,7 +53,16 @@ beforeEach(() => {
     // Only the own-row lookup is exercised here: the overlap query (date filters) finds nothing
     'startDate' in where ? null : (seasons.find((r) => matches(r, where)) ?? null),
   )
-  ;(db.$transaction as jest.Mock).mockImplementation(async (run: (tx: unknown) => unknown) => run(db))
+  // A transaction that throws leaves no trace
+  ;(db.$transaction as jest.Mock).mockImplementation(async (run: (tx: unknown) => unknown) => {
+    const before = rules.map((r) => ({ ...r }))
+    try {
+      return await run(db)
+    } catch (error) {
+      rules.splice(0, rules.length, ...before)
+      throw error
+    }
+  })
   mockDb.property.findUnique.mockResolvedValue({ ownerId: 'me' })
   mockDb.room.findFirst.mockImplementation(async ({ where }: { where: Where }) =>
     matches({ id: 'room-mine', propertyId: 'mine' }, where) ? { id: 'room-mine' } : null,
@@ -119,10 +128,27 @@ describe('own entries', () => {
     expect([seasons.length, rules.length]).toEqual([1, 1])
   })
 
-  it('cannot push a percentage long-stay discount over 100', async () => {
-    mockDb.pricingRule.findFirst.mockResolvedValue(rules[0])
-    const result = await updatePricingEntry('r-mine', { kind: 'rule', value: 150 }, 'mine', 'me', 'OWNER')
-    expect(result).toEqual({ data: null, error: 'A percentage discount cannot exceed 100.', status: 400 })
-    expect(rules[0].value).toBe(10)
+  const capped = { data: null, error: 'A percentage discount cannot exceed 100.', status: 400 }
+
+  it.each([
+    ['value alone on a percentage', { value: 10, isPercentage: true }, { value: 150 }],
+    ['isPercentage alone on a fixed 500', { value: 500, isPercentage: false }, { isPercentage: true }],
+    ['both together', { value: 10, isPercentage: false }, { value: 101, isPercentage: true }],
+  ])('cannot push a percentage long-stay discount over 100: %s', async (_name, stored, patch) => {
+    Object.assign(rules[0], stored)
+    const result = await updatePricingEntry('r-mine', { kind: 'rule', ...patch }, 'mine', 'me', 'OWNER')
+    expect(result).toEqual(capped)
+    expect(rules[0]).toMatchObject(stored)
+  })
+
+  it.each([
+    ['exactly 100 percent', { value: 10, isPercentage: true }, { value: 100 }],
+    ['a fixed amount over 100', { value: 10, isPercentage: false }, { value: 500 }],
+    ['switching a stored 500 percent to fixed', { value: 500, isPercentage: true }, { isPercentage: false }],
+  ])('allows %s', async (_name, stored, patch) => {
+    Object.assign(rules[0], stored)
+    const result = await updatePricingEntry('r-mine', { kind: 'rule', ...patch }, 'mine', 'me', 'OWNER')
+    expect(result.error).toBeNull()
+    expect(rules[0]).toMatchObject({ ...stored, ...patch })
   })
 })

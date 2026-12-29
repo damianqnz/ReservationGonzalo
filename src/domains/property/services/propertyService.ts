@@ -936,6 +936,8 @@ export async function createPricingEntry(
 
 // ─── updatePricingEntry ───────────────────────────────────────────────────────
 
+class PercentageCapError extends Error {}
+
 /** Updates a seasonal price or pricing rule after verifying property ownership. */
 export async function updatePricingEntry(
   ruleId: string,
@@ -966,16 +968,18 @@ export async function updatePricingEntry(
           select: { roomId: true, startDate: true, endDate: true },
         })
         if (!current) return { data: null, error: 'Pricing entry not found.', status: 404 } as const
-        const conflict = await seasonConflict(
-          tx,
-          {
-            propertyId,
-            roomId: roomId === undefined ? current.roomId : roomId,
-            startDate: startDate ? new Date(startDate) : current.startDate,
-            endDate: endDate ? new Date(endDate) : current.endDate,
-          },
-          ruleId,
-        )
+        const next = {
+          propertyId,
+          roomId: roomId === undefined ? current.roomId : roomId,
+          startDate: startDate ? new Date(startDate) : current.startDate,
+          endDate: endDate ? new Date(endDate) : current.endDate,
+        }
+        // Seasons stored before overlaps were rejected must stay editable in every other field
+        const moved =
+          next.roomId !== current.roomId ||
+          next.startDate.getTime() !== current.startDate.getTime() ||
+          next.endDate.getTime() !== current.endDate.getTime()
+        const conflict = moved ? await seasonConflict(tx, next, ruleId) : null
         if (conflict) return conflict
 
         const updated = await tx.seasonalPrice.update({
@@ -999,23 +1003,23 @@ export async function updatePricingEntry(
 
     // kind === 'rule'
     const { value, isPercentage } = data
-    if (value !== undefined && value > 100) {
-      // The type never changes, so reading it before the write is safe
-      const rule = await db.pricingRule.findFirst({
+    const updated = await db.$transaction(async (tx) => {
+      // Checked after the write: the update locks the row, so this is what concurrent patches really leave
+      const rule = await tx.pricingRule.update({
         where: { id: ruleId, propertyId },
-        select: { type: true, isPercentage: true },
+        data: { value, isPercentage },
+        select: { id: true, type: true, value: true, isPercentage: true, roomId: true },
       })
-      if (rule?.type === PricingRuleType.LONG_STAY_DISCOUNT && (isPercentage ?? rule.isPercentage)) {
-        return { data: null, error: 'A percentage discount cannot exceed 100.', status: 400 } as const
+      if (rule.type === PricingRuleType.LONG_STAY_DISCOUNT && rule.isPercentage && rule.value > 100) {
+        throw new PercentageCapError() // rolls the write back
       }
-    }
-    const updated = await db.pricingRule.update({
-      where: { id: ruleId, propertyId },
-      data: { value, isPercentage },
-      select: { id: true, type: true, value: true, isPercentage: true, roomId: true },
+      return rule
     })
     return { data: updated, error: null } as const
   } catch (error) {
+    if (error instanceof PercentageCapError) {
+      return { data: null, error: 'A percentage discount cannot exceed 100.', status: 400 } as const
+    }
     console.error('[PropertyService.updatePricingEntry]', error)
     if (isPrismaCode(error, 'P2025')) {
       return { data: null, error: 'Pricing entry not found.', status: 404 } as const
