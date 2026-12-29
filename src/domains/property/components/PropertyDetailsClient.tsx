@@ -17,21 +17,9 @@ import "react-day-picker/dist/style.css";
 import Image from "next/image";
 import { enUS as dfEn, es as dfEs, pt as dfPt } from "date-fns/locale";
 import {
-  Wifi,
-  Wind,
-  WashingMachine,
-  ChefHat,
-  Tv,
-  Car,
-  Waves,
-  Thermometer,
   Star,
   Check,
   Bath,
-  Lock,
-  Sun,
-  Shield,
-  ShieldAlert,
   DoorOpen,
   Users,
   Shirt,
@@ -54,9 +42,11 @@ import {
   Mail,
   Copy,
   CheckCircle2,
+  ExternalLink,
 } from "lucide-react";
 import { format } from "date-fns";
-import { PROPERTY_SERVICES, AMENITY_TO_SERVICE_KEY } from "@/domains/property/lib/amenities";
+import { formatMoney } from "@/shared/utils/money";
+import type { StayQuote } from "@/domains/pricing/types";
 import { sileo } from 'sileo';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -82,17 +72,19 @@ interface PropertyData {
   checkOutTime: string;
   cancellationPolicy: string;
   minNights: number;
+  maxNights: number;
+  currency: string;
+  airbnbUrl: string | null;
+  bookingUrl: string | null;
   images: { id: string; url: string; publicId: string; alt: string | null; order: number; isCover: boolean; category: ImageCategory }[];
-  amenities: { amenity: { name: string; icon: string | null } }[];
   reviews: {
     id: string;
     guestName: string;
     rating: number;
     comment: string | null;
     ownerReply: string | null;
-    createdAt: string;
-    source?: string;
-    stayDate?: string | null;
+    source: string;
+    date: string | null;
   }[];
   owner: { id: string; name: string | null; image: string | null; createdAt: string };
   licenseNumber: string | null;
@@ -120,7 +112,7 @@ interface PropertyData {
   childrenAllowed: boolean;
   bedsConfig: string | null;
   bathroomType: string | null;
-  services: string | null;
+  services: string[];
   rooms: {
     id: string;
     name: string;
@@ -133,6 +125,7 @@ interface PropertyData {
     pricePerNight: number;
     bedsList: string | null;
     bathroomType: string | null;
+    services: string[];
     images: { url: string; alt: string | null; isCover: boolean; category: ImageCategory }[];
   }[];
 }
@@ -145,7 +138,7 @@ interface Props {
   adults?: number;
   childCount?: number;
   nights?: number;
-  totalPrice?: number;
+  quotes: Record<string, StayQuote>;
   offerableRoomIds: string[];
   propertyOfferable: boolean;
   initialRoomId?: string;
@@ -181,8 +174,7 @@ function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function getInitials(name: string | null): string {
-  if (!name) return "G";
+function getInitials(name: string): string {
   return name
     .split(" ")
     .map((n) => n[0])
@@ -247,47 +239,6 @@ function AccordionItem({
 
 type LucideIcon = ComponentType<{ size?: number; className?: string }>;
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  // DB icon slugs (Material Symbols names stored in DB)
-  wifi: Wifi,
-  ac_unit: Wind,
-  local_laundry_service: WashingMachine,
-  kitchen: ChefHat,
-  tv: Tv,
-  local_parking: Car,
-  pool: Waves,
-  heat: Thermometer,
-  thermostat: Thermometer,
-  // Lucide slug names
-  wind: Wind,
-  thermometer: Thermometer,
-  car: Car,
-  waves: Waves,
-  bath: Bath,
-  lock: Lock,
-  sun: Sun,
-  shield: Shield,
-  "shield-alert": ShieldAlert,
-  // Amenity names (PT + EN)
-  WiFi: Wifi,
-  "Ar condicionado": Wind,
-  "Air conditioning": Wind,
-  Aquecimento: Thermometer,
-  Heating: Thermometer,
-  "Máquina de lavar": WashingMachine,
-  "Washing machine": WashingMachine,
-  Washer: WashingMachine,
-  Cozinha: ChefHat,
-  "Full kitchen": ChefHat,
-  Kitchen: ChefHat,
-  "Smart TV": Tv,
-  TV: Tv,
-  Estacionamento: Car,
-  Parking: Car,
-  Piscina: Waves,
-  Pool: Waves,
-};
-
 type SupportedLocale = "pt" | "en" | "es";
 
 const DATE_FNS_LOCALES = { pt: dfPt, en: dfEn, es: dfEs } as const;
@@ -306,12 +257,6 @@ const TYPE_LABEL_KEYS: Record<string, string> = {
   JUNIOR_SUITE: "juniorSuite",
   FAMILY: "family",
   ENTIRE_PLACE: "entirePlace",
-};
-
-const CANCELLATION_LABELS: Record<string, string> = {
-  FLEXIBLE: "Política Flexível — cancelamento gratuito até 24h antes",
-  MODERATE: "Política Moderada — reembolso parcial até 5 dias antes",
-  STRICT: "Política Estrita — não reembolsável",
 };
 
 const AVATAR_COLORS = ['var(--color-primary)', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#60a5fa'];
@@ -1123,7 +1068,7 @@ export default function PropertyDetailsClient({
   adults,
   childCount,
   nights,
-  totalPrice: initialTotalPrice,
+  quotes,
   offerableRoomIds,
   propertyOfferable,
   initialRoomId,
@@ -1202,21 +1147,29 @@ export default function PropertyDetailsClient({
   const offerableSet = new Set(offerableRoomIds);
   const displayedRooms = property.rooms.filter((room) => offerableSet.has(room.id));
   const hasOfferableUnit = property.hasRooms ? displayedRooms.length > 0 : propertyOfferable;
+  const money = (amount: number) => formatMoney(amount, property.currency, locale);
   const formatPrice = (price: number) =>
-    price > 0 ? `${price.toFixed(0)}€` : t("priceOnRequest");
+    price > 0 ? money(price) : t("priceOnRequest");
+  const tLinks = useTranslations("Guest.reviews.links");
+  const listingLinks = [
+    { key: "airbnb", href: property.airbnbUrl?.trim() },
+    { key: "booking", href: property.bookingUrl?.trim() },
+  ].filter((link): link is { key: string; href: string } => Boolean(link.href));
 
   // Derived selected room data
   const selectedRoom = displayedRooms.find((r) => r.id === selectedRoomId);
-  const currentPricePerNight = selectedRoom
-    ? selectedRoom.pricePerNight
-    : property.pricePerNight;
-
-  const totalPrice =
-    hasDates && nights
-      ? currentPricePerNight * nights +
-      property.cleaningFee +
-      property.securityDeposit
-      : initialTotalPrice;
+  const quoteKey = property.hasRooms ? selectedRoom?.id : "property";
+  const quote = hasDates && quoteKey ? quotes[quoteKey] : undefined;
+  const nightlyPrice = (room: PropertyData["rooms"][number]) =>
+    (hasDates ? quotes[room.id]?.pricePerNight : undefined) ?? room.pricePerNight;
+  // With dates but no room chosen yet, only the cheapest offered room is a real price.
+  const fromPrice =
+    hasDates && !selectedRoom && property.hasRooms && displayedRooms.length > 0
+      ? Math.min(...displayedRooms.map(nightlyPrice))
+      : undefined;
+  const currentPricePerNight =
+    quote?.pricePerNight ??
+    (selectedRoom ? nightlyPrice(selectedRoom) : (fromPrice ?? property.pricePerNight));
 
   const handleBookNow = () => {
     if (!hasOfferableUnit) {
@@ -1267,15 +1220,19 @@ export default function PropertyDetailsClient({
         {/* ── Breadcrumb ──────────────────────────────────────────────────── */}
         <div className="container-main pt-4 pb-1 flex items-center gap-1.5 text-[12px] text-text-muted flex-wrap">
           <Link href="/" className="hover:text-primary transition-colors">GonzaloReservation</Link>
-          <span className="material-symbols-outlined text-[12px]">chevron_right</span>
-          <button
-            onClick={() => {
-              document.getElementById("host-section")?.scrollIntoView({ behavior: "smooth" });
-            }}
-            className="hover:text-primary transition-colors"
-          >
-            {t("hostLabel", { name: property.owner.name ?? "Gonzalo" })}
-          </button>
+          {property.owner.name && (
+            <>
+              <span className="material-symbols-outlined text-[12px]">chevron_right</span>
+              <button
+                onClick={() => {
+                  document.getElementById("host-section")?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="hover:text-primary transition-colors"
+              >
+                {t("hostLabel", { name: property.owner.name })}
+              </button>
+            </>
+          )}
         </div>
 
         {/* ── Price Banner ────────────────────────────────────────────────── */}
@@ -1292,14 +1249,14 @@ export default function PropertyDetailsClient({
                     <span className="text-amber-300 font-medium">
                       {longStay.isPercentage
                         ? t("price.longStayPercent", { value: longStay.value })
-                        : t("price.longStayFixed", { value: longStay.value })}{" "}
+                        : t("price.longStayFixed", { value: money(longStay.value) })}{" "}
                       {t("price.longStaySuffix")}
                     </span>
                   )}
                   {weekendMarkup && (
                     <span className="text-amber-300 font-medium">
                       {t("price.weekendSpecial")}
-                      {weekendMarkup.isPercentage ? ` (+${weekendMarkup.value}%)` : ` (+€${weekendMarkup.value})`}
+                      {weekendMarkup.isPercentage ? ` (+${weekendMarkup.value}%)` : ` (+${money(weekendMarkup.value)})`}
                     </span>
                   )}
                 </div>
@@ -1337,7 +1294,8 @@ export default function PropertyDetailsClient({
             if (property.area) parts.push(`${property.area} m²`)
             parts.push(t("specs.bedrooms", { count: property.bedrooms }))
             if (property.floors) parts.push(t("specs.floors", { count: property.floors }))
-            parts.push(property.hasElevator ? t("specs.elevator") : t("specs.stairs"))
+            if (property.hasElevator) parts.push(t("specs.elevator"))
+            else if (property.floors && property.floors > 1) parts.push(t("specs.stairs"))
             return (
               <p className="text-sm text-text-muted">{parts.join(" · ")}</p>
             )
@@ -1346,8 +1304,7 @@ export default function PropertyDetailsClient({
 
         {/* ── Quick Info Cards ────────────────────────────────────────────── */}
         {(() => {
-          const servicesList = parseJsonArray(property.services)
-          const sofaService = servicesList.find(
+          const sofaService = property.services.find(
             (s) => s.toLowerCase().includes("sofá") || s.toLowerCase().includes("sofa")
           )
 
@@ -1531,24 +1488,28 @@ export default function PropertyDetailsClient({
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {/* Owner Info Card */}
             <div className="flex items-start gap-4 min-w-0">
-              <div className="relative w-16 h-16 shrink-0 rounded-full overflow-hidden bg-primary flex items-center justify-center">
-                {property.owner.image ? (
-                  <Image
-                    src={property.owner.image}
-                    alt={property.owner.name || t("host.avatarAlt")}
-                    fill
-                    className="object-cover"
-                  />
-                ) : (
-                  <span className="text-background font-bold text-xl uppercase">
-                    {getInitials(property.owner.name)}
-                  </span>
-                )}
-              </div>
+              {(property.owner.image || property.owner.name) && (
+                <div className="relative w-16 h-16 shrink-0 rounded-full overflow-hidden bg-primary flex items-center justify-center">
+                  {property.owner.image ? (
+                    <Image
+                      src={property.owner.image}
+                      alt={property.owner.name || t("host.avatarAlt")}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="text-background font-bold text-xl uppercase">
+                      {getInitials(property.owner.name ?? "")}
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="space-y-1 min-w-0">
-                <p className="text-[17px] font-bold text-text-main truncate">
-                  {property.owner.name || "Gonzalo Rodríguez"}
-                </p>
+                {property.owner.name && (
+                  <p className="text-[17px] font-bold text-text-main truncate">
+                    {property.owner.name}
+                  </p>
+                )}
                 <div className="space-y-0.5">
                   <p className="text-[13px] text-text-muted">
                     {t("host.since", { year: new Date(property.owner.createdAt).getFullYear() })}
@@ -1564,19 +1525,21 @@ export default function PropertyDetailsClient({
 
             {/* Description & Button */}
             <div className="flex-1 space-y-4">
-              <div className="space-y-2">
-                <div className={`text-[14px] text-text-main leading-relaxed ${!hostDescExpanded ? "line-clamp-3" : ""}`}>
-                  {property.hostDescription || t("host.descriptionFallback")}
+              {property.hostDescription && (
+                <div className="space-y-2">
+                  <div className={`text-[14px] text-text-main leading-relaxed ${!hostDescExpanded ? "line-clamp-3" : ""}`}>
+                    {property.hostDescription}
+                  </div>
+                  {property.hostDescription.length > 150 && (
+                    <button 
+                      onClick={() => setHostDescExpanded(!hostDescExpanded)}
+                      className="text-[13px] font-bold text-primary hover:underline"
+                    >
+                      {hostDescExpanded ? t("viewLess") : t("viewMore")}
+                    </button>
+                  )}
                 </div>
-                {property.hostDescription && property.hostDescription.length > 150 && (
-                  <button 
-                    onClick={() => setHostDescExpanded(!hostDescExpanded)}
-                    className="text-[13px] font-bold text-primary hover:underline"
-                  >
-                    {hostDescExpanded ? t("viewLess") : t("viewMore")}
-                  </button>
-                )}
-              </div>
+              )}
 
               <button 
                 onClick={() => window.Tawk_API?.toggle?.()}
@@ -1601,92 +1564,42 @@ export default function PropertyDetailsClient({
         <hr className="mx-4 border-white/10" />
 
         {/* ── Services & Amenities ────────────────────────────────────────── */}
-        {(() => {
-          const includedServicesSet = new Set([
-            ...parseJsonArray(property.services),
-            ...property.amenities
-              .map((a) => AMENITY_TO_SERVICE_KEY[a.amenity.name])
-              .filter(Boolean),
-          ]);
-
-          const allServices = Object.entries(PROPERTY_SERVICES).flatMap(([catKey, cat]) =>
-            cat.services.map((s) => ({ ...s, catKey, catLabel: cat.label[locale] }))
-          );
-
-          const displayedServices = showAllServices ? allServices : allServices.slice(0, 12);
-
-          // Group displayedServices by catKey
-          const groupedServices: Record<string, { label: string; services: typeof allServices }> = {};
-          displayedServices.forEach((s) => {
-            if (!groupedServices[s.catKey]) {
-              groupedServices[s.catKey] = { label: s.catLabel, services: [] };
-            }
-            groupedServices[s.catKey].services.push(s);
-          });
-
-          return (
-            <>
-              <section id="amenities-section" className="container-main py-8 space-y-6">
-                <h3 className="text-[18px] font-display font-bold text-text-main">
-                  {t("services.title")}
-                </h3>
-
-                <div className="space-y-8">
-                  {Object.entries(groupedServices).map(([catKey, cat]) => (
-                    <div key={catKey} className="space-y-4">
-                      <h4 className="text-[12px] font-bold text-text-muted uppercase tracking-widest">
-                        {cat.label}
-                      </h4>
-                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-8">
-                        {cat.services.map((service) => {
-                          const isIncluded = includedServicesSet.has(service.key);
-                          return (
-                            <div
-                              key={service.key}
-                              className="flex items-center gap-3 transition-all duration-200"
-                            >
-                              {isIncluded ? (
-                                <Check size={20} className="text-green-400 shrink-0" />
-                              ) : (
-                                <X size={20} className="text-text-muted shrink-0" />
-                              )}
-                              <span className={`text-[15px] ${isIncluded
-                                  ? "text-text-main"
-                                  : "text-text-muted line-through decoration-white/20"
-                                }`}>
-                                {service.label[locale]}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {allServices.length > 12 && (
-                  <button
-                    onClick={() => setShowAllServices(!showAllServices)}
-                    className="mt-6 flex items-center gap-2 px-6 py-3 border border-white/10/10 rounded-xl text-[14px] font-bold text-text-main hover:bg-surface/5 transition-all"
-                  >
-                    {showAllServices ? (
-                      <>
-                        {t("viewLess")}
-                        <span className="material-symbols-outlined text-[20px]">keyboard_arrow_up</span>
-                      </>
-                    ) : (
-                      <>
-                        {t("services.showAll", { count: allServices.length })}
-                        <span className="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
-                      </>
-                    )}
-                  </button>
-                )}
-              </section>
-              <hr className="mx-4 border-white/10" />
-            </>
-          );
-        })()}
+        {property.services.length > 0 && (
+          <>
+            <section id="amenities-section" className="container-main py-8 space-y-6">
+              <h3 className="text-[18px] font-display font-bold text-text-main">
+                {t("services.title")}
+              </h3>
+              <ul className="grid grid-cols-2 lg:grid-cols-3 gap-y-4 gap-x-8">
+                {(showAllServices ? property.services : property.services.slice(0, 12)).map((service) => (
+                  <li key={service} className="flex items-center gap-3">
+                    <Check size={20} className="text-primary shrink-0" />
+                    <span className="text-[15px] text-text-main">{service}</span>
+                  </li>
+                ))}
+              </ul>
+              {property.services.length > 12 && (
+                <button
+                  onClick={() => setShowAllServices(!showAllServices)}
+                  className="mt-6 flex items-center gap-2 px-6 py-3 border border-line rounded-xl text-[14px] font-bold text-text-main hover:bg-surface transition-all"
+                >
+                  {showAllServices ? (
+                    <>
+                      {t("viewLess")}
+                      <span className="material-symbols-outlined text-[20px]">keyboard_arrow_up</span>
+                    </>
+                  ) : (
+                    <>
+                      {t("services.showAll", { count: property.services.length })}
+                      <span className="material-symbols-outlined text-[20px]">keyboard_arrow_down</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </section>
+            <hr className="mx-4 border-white/10" />
+          </>
+        )}
 
         {/* ── Reviews Redesign ────────────────────────────────────────────── */}
         <section id="reviews-section" className="container-main py-10 space-y-8">
@@ -1707,22 +1620,6 @@ export default function PropertyDetailsClient({
                     </div>
                   </div>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-3 flex-1 max-w-xl">
-                  {[
-                    { label: t("reviews.cleanliness"), rating: property.avgRating ?? 0 },
-                    { label: t("reviews.location"), rating: (property.avgRating ?? 0) * 0.95 },
-                    { label: t("reviews.communication"), rating: Math.min(5, (property.avgRating ?? 0) * 1.02) },
-                  ].map((cat) => (
-                    <div key={cat.label} className="flex items-center justify-between gap-4">
-                      <span className="text-[13px] text-text-main font-medium">{cat.label}</span>
-                      <div className="flex items-center gap-2">
-                        <StarRating rating={cat.rating} size="sm" />
-                        <span className="text-[12px] font-bold w-6">{cat.rating.toFixed(1)}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </div>
 
               {/* Reviews List */}
@@ -1740,7 +1637,7 @@ export default function PropertyDetailsClient({
                         <div className="min-w-0">
                           <p className="font-bold text-[14px] text-text-main truncate flex items-center gap-2">
                             {r.guestName}
-                            {r.source && r.source !== "WEBSITE" && (
+                            {r.source !== "WEBSITE" && (
                               <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${SOURCE_CLASSES[r.source] ?? ""}`}>
                                 {r.source === "MANUAL"
                                   ? t("source.manual")
@@ -1748,19 +1645,23 @@ export default function PropertyDetailsClient({
                               </span>
                             )}
                           </p>
-                          <p className="text-[12px] text-text-muted">
-                            {format(new Date(r.createdAt), 'MMMM yyyy', { locale: dateFnsLocale })}
-                          </p>
+                          {r.date && (
+                            <p className="text-[12px] text-text-muted">
+                              {format(new Date(r.date), 'MMMM yyyy', { locale: dateFnsLocale })}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <StarRating rating={r.rating} size="sm" />
                     </div>
 
-                    <div className="space-y-2">
-                      <p className="text-[14px] text-text-main leading-relaxed line-clamp-3 whitespace-pre-line">
-                        &quot;{r.comment}&quot;
-                      </p>
-                    </div>
+                    {r.comment?.trim() && (
+                      <div className="space-y-2">
+                        <p className="text-[14px] text-text-main leading-relaxed line-clamp-3 whitespace-pre-line">
+                          &quot;{r.comment}&quot;
+                        </p>
+                      </div>
+                    )}
 
                     {r.ownerReply && (
                       <div className="mt-4 pl-4 border-l-2 border-primary space-y-2 bg-white/5 p-3 rounded-r-xl">
@@ -1802,9 +1703,23 @@ export default function PropertyDetailsClient({
             </div>
           )}
 
-          <p className="text-[11px] text-text-muted text-center pt-4 italic">
-            {t("reviews.disclaimer")}
-          </p>
+          {listingLinks.length > 0 && (
+            <ul className="flex flex-wrap justify-center gap-4">
+              {listingLinks.map((link) => (
+                <li key={link.key}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-primary text-primary text-sm font-bold hover:bg-primary/10 transition-colors"
+                  >
+                    {tLinks(link.key)}
+                    <ExternalLink size={16} aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <hr className="mx-4 border-white/10" />
 
@@ -1822,8 +1737,10 @@ export default function PropertyDetailsClient({
               <div className="space-y-2 pt-2">
                 <p>{t("rules.arrival.checkIn")} <b>{property.checkInTime}</b></p>
                 <p>{t("rules.arrival.checkOut")} <b>{property.checkOutTime}</b></p>
+                <p>{t("rules.arrival.minStay", { count: property.minNights })}</p>
+                <p>{t("rules.arrival.maxStay", { count: property.maxNights })}</p>
                 {property.securityDeposit > 0 && (
-                  <p>{t("rules.arrival.deposit")} <b>€{property.securityDeposit}</b> {t("rules.arrival.depositSuffix")}</p>
+                  <p>{t("rules.arrival.deposit")} <b>{money(property.securityDeposit)}</b> {t("rules.arrival.depositSuffix")}</p>
                 )}
                 {property.parkingInfo && <p>{t("rules.arrival.parking", { info: property.parkingInfo })}</p>}
                 {property.extraServices && <p>{t("rules.arrival.extraServices", { info: property.extraServices })}</p>}
@@ -1911,34 +1828,33 @@ export default function PropertyDetailsClient({
               </div>
             </AccordionItem>
 
-            <AccordionItem
-              title={t("rules.access.title")}
-              icon={Key}
-              isOpen={openFaq === "access"}
-              onClick={() => setOpenFaq(openFaq === "access" ? null : "access")}
-            >
-              <div className="space-y-3 pt-2">
-                <p>
-                  {property.arrivalType === 'autonomous'
-                    ? t("rules.access.autonomous")
-                    : property.arrivalType === 'guided'
-                    ? t("rules.access.guided")
-                    : t("rules.access.fallback")}
-                </p>
-                {property.accessInfo && <p className="pt-2 border-t border-white/10">{property.accessInfo}</p>}
-              </div>
-            </AccordionItem>
+            {(property.arrivalType || property.accessInfo) && (
+              <AccordionItem
+                title={t("rules.access.title")}
+                icon={Key}
+                isOpen={openFaq === "access"}
+                onClick={() => setOpenFaq(openFaq === "access" ? null : "access")}
+              >
+                <div className="space-y-3 pt-2">
+                  {property.arrivalType === 'autonomous' && <p>{t("rules.access.autonomous")}</p>}
+                  {property.arrivalType === 'guided' && <p>{t("rules.access.guided")}</p>}
+                  {property.accessInfo && <p className="pt-2 border-t border-white/10">{property.accessInfo}</p>}
+                </div>
+              </AccordionItem>
+            )}
 
-            <AccordionItem
-              title={t("rules.interaction.title")}
-              icon={MessageCircle}
-              isOpen={openFaq === "interaction"}
-              onClick={() => setOpenFaq(openFaq === "interaction" ? null : "interaction")}
-            >
-              <div className="pt-2">
-                {property.interactionInfo || t("rules.interaction.fallback")}
-              </div>
-            </AccordionItem>
+            {property.interactionInfo && (
+              <AccordionItem
+                title={t("rules.interaction.title")}
+                icon={MessageCircle}
+                isOpen={openFaq === "interaction"}
+                onClick={() => setOpenFaq(openFaq === "interaction" ? null : "interaction")}
+              >
+                <div className="pt-2">
+                  {property.interactionInfo}
+                </div>
+              </AccordionItem>
+            )}
 
             {property.additionalInfo && (
               <AccordionItem
@@ -2014,9 +1930,7 @@ export default function PropertyDetailsClient({
                   const isExcl = room.type === "ENTIRE_PLACE";
                   const isSelected = selectedRoomId === room.id;
                   const roomImg =
-                    room.images.find((i) => i.isCover)?.url ||
-                    room.images[0]?.url ||
-                    "/placeholder.jpg";
+                    room.images.find((i) => i.isCover)?.url ?? room.images[0]?.url;
 
                   return (
                     <div key={room.id} className="space-y-2">
@@ -2039,15 +1953,17 @@ export default function PropertyDetailsClient({
                           } ${isExcl ? "bg-amber-500/10" : ""}`}
                       >
                         {/* Room Image */}
-                        <div className="relative w-full sm:w-32 h-24 shrink-0 rounded-xl overflow-hidden bg-surface">
-                          <Image
-                            src={roomImg}
-                            alt={room.name}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 640px) 100vw, 128px"
-                          />
-                        </div>
+                        {roomImg && (
+                          <div className="relative w-full sm:w-32 h-24 shrink-0 rounded-xl overflow-hidden bg-surface">
+                            <Image
+                              src={roomImg}
+                              alt={room.name}
+                              fill
+                              className="object-cover"
+                              sizes="(max-width: 640px) 100vw, 128px"
+                            />
+                          </div>
+                        )}
 
                         {/* Room Details */}
                         <div className="flex-1 space-y-2">
@@ -2069,9 +1985,9 @@ export default function PropertyDetailsClient({
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-[16px] font-bold text-text-main">
-                                {formatPrice(room.pricePerNight)}
+                                {formatPrice(nightlyPrice(room))}
                               </p>
-                              {room.pricePerNight > 0 && (
+                              {nightlyPrice(room) > 0 && (
                                 <p className="text-[11px] text-text-muted">
                                   {t("perNight")}
                                 </p>
@@ -2104,7 +2020,20 @@ export default function PropertyDetailsClient({
                               </span>
                               {room.bathrooms}
                             </span>
+                            {room.bedrooms > 0 && (
+                              <span>{t("tags.bedrooms", { count: room.bedrooms })}</span>
+                            )}
                           </div>
+
+                          {room.services.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {room.services.map((service) => (
+                                <span key={service} className="rounded-full bg-wash px-3 py-1 text-xs text-text-muted">
+                                  {service}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </div>
 
                         {/* Selection indicator (mobile) */}
@@ -2162,6 +2091,7 @@ export default function PropertyDetailsClient({
               <p className="text-[14px] font-semibold text-text-main">{t("availability.noneTitle")}</p>
             ) : hasDates ? (
               <>
+                {fromPrice !== undefined && <p className="text-[12px] text-text-muted">{t("priceFrom")}</p>}
                 {currentPricePerNight > 0 ? (
                   <div className="flex items-baseline gap-1">
                     <span className="text-[22px] font-extrabold text-text-main">
@@ -2177,9 +2107,9 @@ export default function PropertyDetailsClient({
                   {formatShortDate(checkIn!, locale)} → {formatShortDate(checkOut!, locale)} ·{" "}
                   {t("nights", { count: nights })}
                 </p>
-                {totalPrice !== undefined && totalPrice > 0 && (
+                {quote && quote.total > 0 && (
                   <p className="text-[12px] font-semibold text-primary">
-                    {t("total", { total: totalPrice.toFixed(0) })}
+                    {t("total", { total: money(quote.total) })}
                   </p>
                 )}
               </>

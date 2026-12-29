@@ -11,12 +11,10 @@ import WhyBookDirect from "@/shared/components/marketing/WhyBookDirect";
 import GuestReviews from "@/domains/review/components/GuestReviews";
 import Footer from "@/shared/components/layout/Footer";
 import { getActivePropertyWithRoomsBySlug } from "@/domains/property/services/propertyService";
+import { resolveImageUrl } from "@/shared/lib/cloudinary";
+import { absoluteUrl, isoCountry, safeJson } from "@/shared/utils/jsonLd";
 
 const OG_IMAGE = "/world/og.jpg";
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const absoluteUrl = (path: string) => new URL(path, SITE_URL).toString();
-const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Rooms");
@@ -45,11 +43,13 @@ export default async function Home() {
   const tHome = await getTranslations("Home");
   const property = await getActivePropertyWithRoomsBySlug(FEATURED_PROPERTY_SLUG);
   const amenityNames = property?.amenities.map((a) => a.amenity.name) ?? [];
+  const country = property ? isoCountry(property.country) : undefined;
+  const images = property?.images.map((image) => absoluteUrl(resolveImageUrl(image, { width: 1200 }))) ?? [];
   const jsonLd = property
     ? {
         "@context": "https://schema.org",
         "@type": "LodgingBusiness",
-        name: "Casa M&O",
+        name: property.title,
         description: t("metaDescription"),
         url: absoluteUrl("/"),
         ...(property.city
@@ -57,16 +57,11 @@ export default async function Home() {
               address: {
                 "@type": "PostalAddress",
                 addressLocality: property.city,
-                ...(property.country ? { addressCountry: property.country } : {}),
+                ...(country ? { addressCountry: country } : {}),
               },
             }
           : {}),
-        image: [
-          "/world/stop-0-exterior.webp",
-          "/world/stop-1-sala.webp",
-          "/world/stop-7-balcao.webp",
-          "/world/stop-8-praia.webp",
-        ].map(absoluteUrl),
+        ...(images.length > 0 ? { image: images } : {}),
         numberOfRooms: property.bedrooms,
         maximumAttendeeCapacity: property.maxGuests,
         petsAllowed: property.petsAllowed,

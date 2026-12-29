@@ -5,7 +5,10 @@ import { getOfferableUnits } from '@/domains/booking/services/availabilityServic
 
 const findUnique = db.property.findUnique as unknown as jest.Mock
 jest.mock('@/shared/lib/db', () => ({
-  db: { property: { findUnique: jest.fn() } },
+  db: { property: { findUnique: jest.fn() }, review: { findMany: jest.fn().mockResolvedValue([]) } },
+}))
+jest.mock('@/domains/pricing/services/pricingService', () => ({
+  quoteStay: jest.fn().mockResolvedValue({ total: 230 }),
 }))
 jest.mock('@/shared/lib/cloudinary', () => ({
   resolveImageUrl: (img: { url: string }) => img.url,
@@ -16,7 +19,7 @@ jest.mock('@/domains/booking/services/availabilityService', () => ({
 }))
 jest.mock('next-intl/server', () => ({
   getLocale: async () => 'pt',
-  getTranslations: async () => (key: string) => key,
+  getTranslations: async () => Object.assign((key: string) => key, { raw: () => ({}) }),
 }))
 jest.mock('next/navigation', () => ({
   notFound: jest.fn(() => {

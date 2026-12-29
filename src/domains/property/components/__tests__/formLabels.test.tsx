@@ -14,6 +14,8 @@ const access = {
 
 const property = {
   ...access, description: 'd', address: 'a', city: 'Lisboa', zipCode: null,
+  securityDeposit: 0, checkInTime: '15:00', checkOutTime: '11:00', cancellationPolicy: 'FLEXIBLE' as const,
+  minNights: 1, maxNights: 365,
   pricePerNight: 100, cleaningFee: 10, maxGuests: 2, bedrooms: 1, bathrooms: 1, beds: 1,
   hasRooms: false, bedsConfig: null, bathroomType: null, services: null,
   latitude: 38.7, longitude: -9.1, arrivalType: 'autonomous', floors: 2, hasElevator: false,

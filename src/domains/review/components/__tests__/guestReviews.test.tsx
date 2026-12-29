@@ -59,7 +59,7 @@ function propertyFixture(overrides: Record<string, unknown> = {}) {
 const reviews = [
   {
     id: 'r1',
-    guestName: 'María García',
+    guestName: 'María',
     rating: 5,
     comment: 'Casa impecável e perto da praia.',
     source: 'WEBSITE',
@@ -68,7 +68,7 @@ const reviews = [
   },
   {
     id: 'r2',
-    guestName: 'John Smith',
+    guestName: 'John',
     rating: 4,
     comment: 'Great garden and pool.',
     source: 'AIRBNB',
@@ -77,7 +77,7 @@ const reviews = [
   },
   {
     id: 'r3',
-    guestName: 'Ana Silva',
+    guestName: 'Ana',
     rating: 3,
     comment: 'Boa localização.',
     source: 'MANUAL',

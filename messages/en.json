@@ -346,7 +346,7 @@
     "priceFrom": "From",
     "perNight": "/night",
     "nights": "{count, plural, =1 {1 night} other {# nights}}",
-    "total": "Total: €{total}",
+    "total": "Total: {total}",
     "viewMore": "Show more",
     "viewLess": "Show less",
     "aboutTitle": "About this property",
@@ -363,7 +363,7 @@
     },
     "price": {
       "longStayPercent": "{value}% discount",
-      "longStayFixed": "€{value} discount",
+      "longStayFixed": "{value} discount",
       "longStaySuffix": "on long stays (≥7 nights)",
       "weekendSpecial": "Special weekend price"
     },
@@ -389,14 +389,10 @@
     },
     "reviews": {
       "count": "{count, plural, =1 {# review} other {# reviews}}",
-      "cleanliness": "Cleanliness",
-      "location": "Location",
-      "communication": "Communication",
       "ownerReply": "Host reply:",
       "showAll": "Show all {count} reviews",
       "emptyTitle": "No reviews yet",
-      "emptySubtitle": "Be the first to review this stay!",
-      "disclaimer": "Reviews are collected automatically after check-out. Only verified guests can leave a review."
+      "emptySubtitle": "Be the first to review this stay!"
     },
     "tags": {
       "guests": "{count} guests",
@@ -432,7 +428,6 @@
       "avatarAlt": "Host",
       "since": "Host since {year}",
       "license": "AL licence: {number}",
-      "descriptionFallback": "The host is available to answer your questions whenever needed.",
       "sendMessage": "Send message"
     },
     "services": {
@@ -454,7 +449,9 @@
         "notAllowed": "Not allowed ✗",
         "children": "• Children: {status}",
         "childrenWelcome": "Welcome ✓",
-        "childrenNotRecommended": "Not recommended ✗"
+        "childrenNotRecommended": "Not recommended ✗",
+        "minStay": "• Minimum stay: {count, plural, =1 {# night} other {# nights}}",
+        "maxStay": "• Maximum stay: {count, plural, =1 {# night} other {# nights}}"
       },
       "cancellation": {
         "title": "Cancellation policy",
@@ -490,12 +487,10 @@
       "access": {
         "title": "Access",
         "autonomous": "Self check-in — you will receive all access instructions after the booking is confirmed.",
-        "guided": "Hosted check-in — the host will welcome you in person.",
-        "fallback": "Access information available after booking."
+        "guided": "Hosted check-in — the host will welcome you in person."
       },
       "interaction": {
-        "title": "Interaction",
-        "fallback": "The host is always available to answer your questions. For a faster reply, use the platform messaging system by clicking the chat button in the bottom right corner."
+        "title": "Interaction"
       },
       "additional": {
         "title": "Additional information"
@@ -2498,7 +2493,14 @@
         "airbnbLabel": "Airbnb link",
         "airbnbPlaceholder": "https://www.airbnb.com/rooms/...",
         "bookingLabel": "Booking.com link",
-        "bookingPlaceholder": "https://www.booking.com/hotel/pt/..."
+        "bookingPlaceholder": "https://www.booking.com/hotel/pt/...",
+        "stayTitle": "Stay and booking conditions",
+        "checkInLabel": "Check-in from",
+        "checkOutLabel": "Check-out until",
+        "minNightsLabel": "Minimum nights",
+        "maxNightsLabel": "Maximum nights",
+        "cancellationPolicyLabel": "Cancellation policy",
+        "depositLabel": "Security deposit (€)"
       },
       "uploader": {
         "maxImages": "Maximum {max} images allowed.",

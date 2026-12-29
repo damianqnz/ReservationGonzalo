@@ -346,7 +346,7 @@
     "priceFrom": "A partir de",
     "perNight": "/noite",
     "nights": "{count, plural, =1 {1 noite} other {# noites}}",
-    "total": "Total: {total}€",
+    "total": "Total: {total}",
     "viewMore": "Ver mais",
     "viewLess": "Ver menos",
     "aboutTitle": "Sobre este alojamento",
@@ -363,7 +363,7 @@
     },
     "price": {
       "longStayPercent": "{value}% de desconto",
-      "longStayFixed": "€{value} de desconto",
+      "longStayFixed": "{value} de desconto",
       "longStaySuffix": "em estadias longas (≥7 noites)",
       "weekendSpecial": "Preço especial ao fim de semana"
     },
@@ -389,14 +389,10 @@
     },
     "reviews": {
       "count": "{count, plural, =1 {# avaliação} other {# avaliações}}",
-      "cleanliness": "Limpeza",
-      "location": "Localização",
-      "communication": "Comunicação",
       "ownerReply": "Resposta do anfitrião:",
       "showAll": "Ver todas as {count} avaliações",
       "emptyTitle": "Ainda sem avaliações",
-      "emptySubtitle": "Seja o primeiro a avaliar esta estadia!",
-      "disclaimer": "As avaliações são recolhidas automaticamente após o check-out. Apenas hóspedes verificados podem avaliar."
+      "emptySubtitle": "Seja o primeiro a avaliar esta estadia!"
     },
     "tags": {
       "guests": "{count} hóspedes",
@@ -432,7 +428,6 @@
       "avatarAlt": "Anfitrião",
       "since": "Anfitrião desde {year}",
       "license": "Licença AL: {number}",
-      "descriptionFallback": "O anfitrião está disponível para responder às suas questões sempre que necessário.",
       "sendMessage": "Enviar mensagem"
     },
     "services": {
@@ -454,7 +449,9 @@
         "notAllowed": "Não permitidos ✗",
         "children": "• Crianças: {status}",
         "childrenWelcome": "Bem-vindas ✓",
-        "childrenNotRecommended": "Não recomendado ✗"
+        "childrenNotRecommended": "Não recomendado ✗",
+        "minStay": "• Estadia mínima: {count, plural, =1 {# noite} other {# noites}}",
+        "maxStay": "• Estadia máxima: {count, plural, =1 {# noite} other {# noites}}"
       },
       "cancellation": {
         "title": "Política de cancelamento",
@@ -490,12 +487,10 @@
       "access": {
         "title": "Acesso",
         "autonomous": "Chegada autónoma — receberá todas as instruções de acesso após a confirmação da reserva.",
-        "guided": "Chegada acompanhada — o anfitrião irá recebê-lo pessoalmente.",
-        "fallback": "Informação de acesso disponível após reserva."
+        "guided": "Chegada acompanhada — o anfitrião irá recebê-lo pessoalmente."
       },
       "interaction": {
-        "title": "Interação",
-        "fallback": "O anfitrião está sempre disponível para responder às suas questões. Para uma resposta mais rápida, utilize o sistema de mensagens da plataforma clicando no botão de chat no canto inferior direito."
+        "title": "Interação"
       },
       "additional": {
         "title": "Informação adicional"
@@ -2498,7 +2493,14 @@
         "airbnbLabel": "Link do Airbnb",
         "airbnbPlaceholder": "https://www.airbnb.com/rooms/...",
         "bookingLabel": "Link do Booking.com",
-        "bookingPlaceholder": "https://www.booking.com/hotel/pt/..."
+        "bookingPlaceholder": "https://www.booking.com/hotel/pt/...",
+        "stayTitle": "Estadia e condições de reserva",
+        "checkInLabel": "Check-in a partir de",
+        "checkOutLabel": "Check-out até",
+        "minNightsLabel": "Mínimo de noites",
+        "maxNightsLabel": "Máximo de noites",
+        "cancellationPolicyLabel": "Política de cancelamento",
+        "depositLabel": "Caução (€)"
       },
       "uploader": {
         "maxImages": "Máximo {max} imagens permitidas.",

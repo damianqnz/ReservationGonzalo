@@ -1,8 +1,8 @@
 import { db } from '@/shared/lib/db'
 import { PricingRuleType } from '@/generated/prisma/client'
-import type { SeasonalPriceInput, PricingRuleInput, PriceBreakdown } from '@/domains/pricing/types'
+import type { SeasonalPriceInput, PricingRuleInput, PriceBreakdown, StayQuote } from '@/domains/pricing/types'
 
-export type { PriceBreakdown }
+export type { PriceBreakdown, StayQuote }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -201,5 +201,32 @@ export async function calculateTotalPrice(
     longStayDiscount,
     totalPrice: finalTotal,
     pricePerNight: finalTotal / nights,
+  }
+}
+
+// ─── quoteStay ────────────────────────────────────────────────────────────────
+
+/** The full amount createReservation charges for a stay: accommodation + cleaning + deposit. */
+export async function quoteStay(
+  propertyId: string,
+  roomId: string | null,
+  checkIn: Date,
+  checkOut: Date
+): Promise<StayQuote> {
+  const [pricing, fees] = await Promise.all([
+    calculateTotalPrice(propertyId, roomId, checkIn, checkOut),
+    db.property.findUniqueOrThrow({
+      where: { id: propertyId },
+      select: { cleaningFee: true, securityDeposit: true, currency: true },
+    }),
+  ])
+
+  return {
+    nights: pricing.nights,
+    pricePerNight: pricing.pricePerNight,
+    cleaningFee: fees.cleaningFee,
+    securityDeposit: fees.securityDeposit,
+    total: pricing.totalPrice + fees.cleaningFee + fees.securityDeposit,
+    currency: fees.currency,
   }
 }

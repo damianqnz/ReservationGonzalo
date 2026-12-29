@@ -76,7 +76,7 @@ export interface UpdatePropertyInput {
   status?: PropertyStatus
   address?: string
   city?: string
-  zipCode?: string
+  zipCode?: string | null
   maxGuests?: number
   bedrooms?: number
   bathrooms?: number
@@ -84,8 +84,14 @@ export interface UpdatePropertyInput {
   area?: number
   pricePerNight?: number
   cleaningFee?: number
-  latitude?: number
-  longitude?: number
+  securityDeposit?: number
+  checkInTime?: string
+  checkOutTime?: string
+  cancellationPolicy?: 'FLEXIBLE' | 'MODERATE' | 'STRICT'
+  minNights?: number
+  maxNights?: number
+  latitude?: number | null
+  longitude?: number | null
   bedsConfig?: string
   bathroomType?: string
   services?: string
@@ -95,23 +101,23 @@ export interface UpdatePropertyInput {
   floor?: string | null
   accessInstructions?: string | null
   contactPhone?: string | null
-  arrivalType?: 'autonomous' | 'guided'
-  floors?: number
+  arrivalType?: 'autonomous' | 'guided' | null
+  floors?: number | null
   hasElevator?: boolean
   towelsIncluded?: boolean
   petsAllowed?: boolean
   childrenAllowed?: boolean
   smokingAllowed?: boolean
-  spaceDescription?: string
-  accessInfo?: string
-  interactionInfo?: string
-  additionalInfo?: string
-  parkingInfo?: string
-  extraServices?: string
-  houseRules?: string
+  spaceDescription?: string | null
+  accessInfo?: string | null
+  interactionInfo?: string | null
+  additionalInfo?: string | null
+  parkingInfo?: string | null
+  extraServices?: string | null
+  houseRules?: string | null
   cancellationDays?: number
-  licenseNumber?: string
-  hostDescription?: string
+  licenseNumber?: string | null
+  hostDescription?: string | null
   airbnbUrl?: string | null
   bookingUrl?: string | null
 }
@@ -350,13 +356,20 @@ export async function updateProperty(
   try {
     const existing = await db.property.findUnique({
       where: { id },
-      select: { ownerId: true },
+      select: { ownerId: true, minNights: true, maxNights: true },
     })
     if (!existing) {
       return { data: null, error: 'Property not found.', status: 404 } as const
     }
     if (existing.ownerId !== userId && userRole !== 'ADMIN') {
       return { data: null, error: 'Forbidden.', status: 403 } as const
+    }
+    const changesStayLimits = data.minNights !== undefined || data.maxNights !== undefined
+    if (
+      changesStayLimits &&
+      (data.minNights ?? existing.minNights) > (data.maxNights ?? existing.maxNights)
+    ) {
+      return { data: null, error: 'Minimum nights cannot exceed maximum nights.', status: 400 } as const
     }
     const updated = await db.property.update({
       where: { id },
@@ -461,6 +474,7 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
         houseRules: true,
         airbnbUrl: true,
         bookingUrl: true,
+        images: { orderBy: { order: 'asc' }, select: { url: true, publicId: true } },
         amenities: { select: { amenity: { select: { name: true } } } },
         rooms: {
           where: { status: RoomStatus.ACTIVE },

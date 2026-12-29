@@ -11,6 +11,7 @@ export interface PublicReview {
   guestName: string
   rating: number
   comment: string | null
+  ownerReply: string | null
   source: string
   stayDate: Date | null
   checkIn: Date | null
@@ -20,6 +21,12 @@ const REVIEW_INCLUDE = {
   property: { select: { id: true, title: true } },
   booking: { select: { guestName: true, checkIn: true, checkOut: true } },
 } satisfies Prisma.ReviewInclude
+
+/** Only the guest's first name is shown publicly. */
+function firstName(name: string): string {
+  const [first] = name.trim().split(/\s+/)
+  return first || name
+}
 
 /** Owner scope + property/source filters, shared by the list and the counters. */
 function scopeWhere(query: ListReviewsQuery): Prisma.ReviewWhereInput {
@@ -147,12 +154,12 @@ export async function updateReview(
  * Published (approved, not rejected) reviews of one property, newest first.
  *
  * @param propertyId - Property whose reviews are shown.
- * @param take - Maximum number of reviews.
+ * @param take - Maximum number of reviews; null reads them all.
  * @returns The reviews, or [] when the query fails so the public section never breaks the page.
  */
 export async function getPublishedReviewsForProperty(
   propertyId: string,
-  take = 10,
+  take: number | null = 10,
 ): Promise<PublicReview[]> {
   try {
     const rows = await db.review.findMany({
@@ -162,18 +169,20 @@ export async function getPublishedReviewsForProperty(
         guestName: true,
         rating: true,
         comment: true,
+        ownerReply: true,
         source: true,
         stayDate: true,
         booking: { select: { checkIn: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take,
+      take: take ?? undefined,
     })
     return rows.map((row) => ({
       id: row.id,
-      guestName: row.guestName,
+      guestName: firstName(row.guestName),
       rating: row.rating,
       comment: row.comment,
+      ownerReply: row.ownerReply,
       source: row.source,
       stayDate: row.stayDate,
       checkIn: row.booking?.checkIn ?? null,

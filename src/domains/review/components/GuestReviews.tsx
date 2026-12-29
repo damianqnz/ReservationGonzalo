@@ -21,12 +21,6 @@ const SOURCE_KEYS: Record<string, string> = {
   MANUAL: 'manual',
 }
 
-/** Only the guest's first name is shown publicly. */
-function firstName(name: string): string {
-  const [first] = name.trim().split(/\s+/)
-  return first || name
-}
-
 function Stars({ rating, label }: { rating: number; label: string }) {
   const filled = Math.max(0, Math.min(5, Math.round(rating)))
   return (
@@ -97,7 +91,7 @@ export default async function GuestReviews() {
                     <p className="text-pretty font-body text-base leading-relaxed text-text-main">{review.comment}</p>
                   )}
                   <footer className="mt-auto flex flex-col gap-1">
-                    <p className="font-body text-sm font-medium text-text-main">{firstName(review.guestName)}</p>
+                    <p className="font-body text-sm font-medium text-text-main">{review.guestName}</p>
                     <p className="font-body text-xs text-text-muted">
                       {stayDate
                         ? `${t('stayIn', { date: format(stayDate, 'MMMM yyyy', { locale: DATE_FNS_LOCALES[locale] }) })} · `

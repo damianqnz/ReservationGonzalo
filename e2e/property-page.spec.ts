@@ -39,3 +39,41 @@ test.describe('Home to property page', () => {
     await expect(page.locator('#room-selector button[aria-pressed="true"]')).toHaveCount(0)
   })
 })
+
+test.describe('Property page content', () => {
+  for (const slug of ['casa-mo', 'apartamento-moderno-lisboa-chiado']) {
+    for (const [device, viewport] of [
+      ['desktop', { width: 1280, height: 800 }],
+      ['mobile', { width: 390, height: 844 }],
+    ] as const) {
+      test(`${slug} on ${device}: every image loads and nothing errors`, async ({ page }) => {
+        const errors: string[] = []
+        const broken: string[] = []
+        page.on('console', (msg) => {
+          if (msg.type() === 'error') errors.push(msg.text())
+        })
+        page.on('pageerror', (error) => errors.push(error.message))
+        page.on('response', (response) => {
+          if (response.status() >= 400 && response.request().resourceType() === 'image') {
+            broken.push(response.url())
+          }
+        })
+        await page.setViewportSize(viewport)
+        const response = await page.goto(`/property/${slug}?checkIn=2027-03-08&checkOut=2027-03-12&adults=2`)
+        if (response?.status() === 404) {
+          test.skip() // Property not seeded
+          return
+        }
+
+        // Lazy images only load once scrolled into view.
+        for (const image of await page.locator('img:visible').all()) {
+          await image.scrollIntoViewIfNeeded()
+          await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
+        }
+
+        expect(broken).toEqual([])
+        expect(errors).toEqual([])
+      })
+    }
+  }
+})
