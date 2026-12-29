@@ -45,7 +45,7 @@ const NAV_ITEMS: ReadonlyArray<{
   { key: "navRooms", href: "/#habitaciones", spy: "#habitaciones" },
   { key: "navAvailability", href: "/#reservar", spy: "#reservar" },
   { key: "navReviews", href: "/#avaliacoes", spy: "#avaliacoes" },
-  { key: "navFaq", href: "/faq", path: "/faq" },
+  { key: "navFaq", href: "/faqs", path: "/faqs" },
 ];
 
 const STAGGER_DELAYS = ["delay-[100ms]", "delay-[150ms]", "delay-[200ms]", "delay-[250ms]", "delay-[300ms]"] as const;
@@ -86,14 +86,14 @@ function UserAvatar({
   }
 
   if (!role) {
-    return <UserCircle className="w-8 h-8 text-white/80" />;
+    return <UserCircle className="w-8 h-8 text-text-muted" />;
   }
 
   return (
     <span
       className={`w-8 h-8 rounded-full ${
-        isOwnerOrAdmin ? "bg-primary" : "bg-white/25"
-      } text-white text-[13px] font-bold flex items-center justify-center`}
+        isOwnerOrAdmin ? "bg-primary text-background" : "bg-wash-strong text-text-main"
+      } text-[13px] font-bold flex items-center justify-center`}
     >
       {initial}
     </span>
@@ -199,8 +199,8 @@ function UserMenu() {
   }, []);
 
   const itemClass = (danger?: boolean) =>
-    `w-full flex items-center gap-2 px-4 py-2.5 text-[14px] hover:bg-white/10 transition-colors ${
-      danger ? "text-red-300" : "text-white/90"
+    `w-full flex items-center gap-2 px-4 py-2.5 text-[14px] hover:bg-wash-strong transition-colors ${
+      danger ? "text-red-300" : "text-text-main"
     }`;
 
   return (
@@ -210,7 +210,7 @@ function UserMenu() {
         aria-label={t("userMenu")}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-full text-white hover:opacity-90 transition-opacity"
+        className="flex items-center gap-2 rounded-full text-text-main hover:opacity-90 transition-opacity"
       >
         <UserAvatar image={session?.user?.image} name={session?.user?.name} role={role} />
         {badgeLabel && (
@@ -223,17 +223,17 @@ function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-4 min-w-[200px] rounded-2xl bg-[#131209]/95 text-white ring-1 ring-white/25 backdrop-blur-xl shadow-md py-1 z-50
+          className="absolute right-0 mt-4 min-w-[200px] rounded-2xl bg-background/95 text-text-main ring-1 ring-line backdrop-blur-xl shadow-md py-1 z-50
             animate-in fade-in slide-in-from-top-1 duration-150"
         >
           {isLoggedIn && (
-            <div className="px-4 py-2 text-[12px] text-white/85 font-medium truncate border-b border-white/15">
+            <div className="px-4 py-2 text-[12px] text-text-muted font-medium truncate border-b border-line">
               {userName || userEmail}
             </div>
           )}
           {items.map((item) => (
             <div key={item.key}>
-              {item.separatorBefore && <div className="border-t border-white/10 my-1" />}
+              {item.separatorBefore && <div className="border-t border-line my-1" />}
               {item.href ? (
                 <Link
                   href={item.href}
@@ -294,7 +294,7 @@ function LanguageSelector({
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-white/80 hover:text-white transition-colors"
+        className="flex h-9 items-center gap-1 rounded-full px-2 text-[13px] font-bold text-text-muted hover:text-text-main transition-colors"
         aria-label={t("languageSelector")}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -306,7 +306,7 @@ function LanguageSelector({
       {open && (
         <ul
           role="listbox"
-          className="absolute right-0 mt-4 w-44 rounded-2xl bg-[#131209]/95 ring-1 ring-white/25 backdrop-blur-xl shadow-md py-1 z-50"
+          className="absolute right-0 mt-4 w-44 rounded-2xl bg-background/95 ring-1 ring-line backdrop-blur-xl shadow-md py-1 z-50"
         >
           {LANGUAGES.map((lang) => (
             <li key={lang.code} role="option" aria-selected={activeLang === lang.code}>
@@ -315,13 +315,13 @@ function LanguageSelector({
                   setOpen(false);
                   onSelect(lang.code);
                 }}
-                className={`w-full flex items-center gap-2 px-3 py-2 text-[14px] hover:bg-white/15 transition-colors ${
-                  activeLang === lang.code ? "font-bold text-white" : "text-white/85"
+                className={`w-full flex items-center gap-2 px-3 py-2 text-[14px] hover:bg-wash-strong transition-colors ${
+                  activeLang === lang.code ? "font-bold text-text-main" : "text-text-muted"
                 }`}
               >
                 <span>{lang.flag}</span>
                 <span>{lang.code}</span>
-                <span className="text-white/85 font-normal">— {lang.label}</span>
+                <span className="text-text-muted font-normal">— {lang.label}</span>
               </button>
             </li>
           ))}
@@ -339,15 +339,15 @@ function MobileAccount({ onNavigate }: { onNavigate: () => void }) {
   const t = useTranslations("Layout.Nav");
   const { isLoggedIn, userName, userEmail, items } = useAccount();
   const rowClass = (danger?: boolean) =>
-    `flex items-center gap-3 py-2 text-base ${danger ? "text-red-300" : "text-white/80 hover:text-white"} transition-colors`;
+    `flex items-center gap-3 py-2 text-base ${danger ? "text-red-300" : "text-text-muted hover:text-text-main"} transition-colors`;
 
   return (
     <ul className="flex flex-col">
       {isLoggedIn && (
-        <li className="py-2 text-sm text-white/85 truncate">{userName || userEmail}</li>
+        <li className="py-2 text-sm text-text-muted truncate">{userName || userEmail}</li>
       )}
       <li>
-        <Link href="/faq" onClick={onNavigate} className={rowClass()}>
+        <Link href="/faqs" onClick={onNavigate} className={rowClass()}>
           <HelpCircle size={18} />
           {t("help")}
         </Link>
@@ -525,12 +525,12 @@ export default function Navbar() {
 
       <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-6 lg:justify-start lg:px-8 xl:px-20">
         <div
-          className="pointer-events-auto flex w-max items-center gap-4 rounded-full bg-[#131209]/95 p-2 pl-5 ring-1 ring-white/25 backdrop-blur-xl lg:gap-5"
+          className="pointer-events-auto flex w-max items-center gap-4 rounded-full bg-background/95 p-2 pl-5 ring-1 ring-line backdrop-blur-xl lg:gap-5"
         >
           <Link
             href="/"
             aria-label="Casa M&O, voltar ao início"
-            className="flex h-9 items-center font-display text-lg font-bold tracking-tight text-white"
+            className="flex h-9 items-center font-display text-lg font-bold tracking-tight text-text-main"
           >
             Casa M&amp;O
           </Link>
@@ -539,7 +539,7 @@ export default function Navbar() {
             <span
               ref={indicatorRef}
               aria-hidden="true"
-              className="absolute left-0 top-0 h-9 w-0 rounded-full bg-white/[0.07] opacity-0 transition-[translate,width,opacity] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+              className="absolute left-0 top-0 h-9 w-0 rounded-full bg-wash opacity-0 transition-[translate,width,opacity] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
             />
             <ul ref={listRef} className="relative flex items-center text-sm">
               {NAV_ITEMS.map((item, i) => (
@@ -550,7 +550,7 @@ export default function Navbar() {
                     }}
                     href={item.href}
                     aria-current={activeIndex === i ? "true" : undefined}
-                    className="flex h-9 items-center rounded-full px-3 text-white/70 transition-colors duration-700 hover:text-white aria-[current=true]:text-white"
+                    className="flex h-9 items-center rounded-full px-3 text-text-muted transition-colors duration-700 hover:text-text-main aria-[current=true]:text-text-main"
                   >
                     {t(item.key)}
                   </Link>
@@ -584,13 +584,13 @@ export default function Navbar() {
             >
               <span
                 aria-hidden="true"
-                className={`absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 bg-surface transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                className={`absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 bg-text-main transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                   menuOpen ? "translate-y-0 rotate-45" : "-translate-y-[3px]"
                 }`}
               />
               <span
                 aria-hidden="true"
-                className={`absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 bg-surface transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                className={`absolute left-1/2 top-1/2 h-px w-5 -translate-x-1/2 bg-text-main transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                   menuOpen ? "translate-y-0 -rotate-45" : "translate-y-[3px]"
                 }`}
               />
@@ -606,7 +606,7 @@ export default function Navbar() {
         ref={menuRef}
         data-open={menuOpen ? "" : undefined}
         inert={!menuOpen}
-        className="group/menu invisible fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-foreground/85 px-4 pb-12 pt-32 opacity-0 backdrop-blur-3xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] data-[open]:visible data-[open]:opacity-100 lg:hidden"
+        className="group/menu invisible fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto bg-background/85 px-4 pb-12 pt-32 opacity-0 backdrop-blur-3xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] data-[open]:visible data-[open]:opacity-100 lg:hidden"
       >
         <nav aria-label={t("mainNav")}>
           <ul className="flex flex-col gap-2">
@@ -619,7 +619,7 @@ export default function Navbar() {
                   href={item.href}
                   aria-current={activeIndex === i ? "true" : undefined}
                   onClick={(e) => handleMenuLink(e, item.href)}
-                  className="block font-display text-4xl text-white/80 aria-[current=true]:text-white"
+                  className="block font-display text-4xl text-text-muted aria-[current=true]:text-text-main"
                 >
                   {t(item.key)}
                 </Link>
@@ -646,8 +646,8 @@ export default function Navbar() {
                 onClick={() => handleSelectLang(lang.code)}
                 className={`h-9 rounded-full px-4 text-sm font-bold transition-colors ${
                   activeLang === lang.code
-                    ? "bg-surface text-foreground"
-                    : "bg-white/10 text-white/80 hover:text-white"
+                    ? "bg-surface text-text-main"
+                    : "bg-wash-strong text-text-muted hover:text-text-main"
                 }`}
               >
                 {lang.code}

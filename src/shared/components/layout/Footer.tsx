@@ -14,7 +14,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="bg-surface pt-20 pb-10 border-t border-white/10">
+    <footer className="bg-surface pt-20 pb-10 border-t border-line">
       <div className="container-main space-y-16">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-12">
           {/* Logo & Description */}
@@ -80,7 +80,7 @@ export default function Footer() {
                 </button>
               </li>
               <li>
-                <Link href="/faq" className="hover:text-primary transition-colors">
+                <Link href="/faqs" className="hover:text-primary transition-colors">
                   {t('faq')}
                 </Link>
               </li>
@@ -89,9 +89,20 @@ export default function Footer() {
         </div>
 
         {/* Bottom area */}
-        <div className="pt-10 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-6">
+        <div className="pt-10 border-t border-line flex flex-col md:flex-row justify-between items-center gap-6">
           <p className="text-sm text-text-muted">
             {t('copyright')}
+          </p>
+          <p className="text-sm text-text-muted">
+            {t('developedBy')}{' '}
+            <a
+              href="https://damianbuild.pages.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-text-main hover:text-primary transition-colors underline underline-offset-2"
+            >
+              damianbuild.pages.dev
+            </a>
           </p>
           <div className="flex items-center gap-2">
             <span className="text-sm text-text-muted">

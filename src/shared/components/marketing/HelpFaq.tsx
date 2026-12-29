@@ -93,7 +93,7 @@ function WaveDivider({
 
 // ── Component ──────────────────────────────────────────────────────────────
 
-export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
+export default function HelpFaq() {
   const t = useTranslations('Faq')
   const [searchQuery, setSearchQuery] = useState('')
   const [openCat, setOpenCat] = useState<string | null>('reservas')
@@ -181,20 +181,16 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
     })
   }
 
-  const Root = embedded ? 'div' : 'main'
-
   return (
     <div className="bg-background text-text-main antialiased">
-      <Root>
+      <main>
 
-        {!embedded && (
-          <>
         {/* ── HERO ──────────────────────────────────────────────────────── */}
         <section className="bg-background py-12 md:py-16 lg:py-20">
           <div className="container-main">
             <div className="max-w-2xl mx-auto text-center space-y-6">
               <AnimatedSection>
-                <p className="text-sm font-medium text-secondary uppercase tracking-widest">
+                <p className="text-sm font-medium text-primary uppercase tracking-widest">
                   {t('hero.eyebrow')}
                 </p>
                 <h1 className="font-display font-extrabold text-[clamp(1.75rem,4vw,2.75rem)] leading-[1.1] tracking-tight text-text-main mt-2">
@@ -222,14 +218,14 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                     value={searchQuery}
                     onChange={(e) => handleSearch(e.target.value)}
                     placeholder={t('search.placeholder')}
-                    className="w-full h-12 pl-11 pr-10 bg-surface border border-white/20 rounded-xl text-base text-text-main placeholder:text-text-muted shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-shadow duration-150"
+                    className="w-full h-12 pl-11 pr-10 bg-surface border border-line-strong rounded-xl text-base text-text-main placeholder:text-text-muted shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition-shadow duration-150"
                     autoComplete="off"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => handleSearch('')}
                       aria-label={t('search.clearAria')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-muted hover:text-text-main hover:bg-white/5 transition-colors duration-150 cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-text-muted hover:text-text-main hover:bg-wash transition-colors duration-150 cursor-pointer"
                     >
                       <X size={16} />
                     </button>
@@ -241,11 +237,9 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
         </section>
 
         <WaveDivider fromBg="bg-background" toColorVar="--color-surface" />
-          </>
-        )}
 
         {/* ── CATEGORY PILLS ────────────────────────────────────────────── */}
-        <section className="bg-surface border-b border-white/10 py-4">
+        <section className="bg-surface border-b border-line py-4">
           <div className="container-main">
             <div
               className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
@@ -266,7 +260,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
                       ${isActive
                         ? 'bg-primary text-background shadow-soft'
-                        : 'bg-surface border border-white/20 text-text-muted hover:border-primary/50 hover:text-text-main hover:bg-white/5'
+                        : 'bg-surface border border-line-strong text-text-muted hover:border-primary/50 hover:text-text-main hover:bg-wash'
                       }
                     `}
                   >
@@ -298,7 +292,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
             {/* No results state */}
             {displayed.length === 0 && (
               <AnimatedSection>
-                <div className="bg-surface border border-white/10 rounded-2xl p-12 text-center space-y-3">
+                <div className="bg-surface border border-line rounded-2xl p-12 text-center space-y-3">
                   <Search size={32} className="text-text-muted mx-auto" aria-hidden="true" />
                   <p className="font-display font-semibold text-text-main">
                     {t('search.noResultsTitle')}
@@ -331,7 +325,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       transition-[border-color,box-shadow] duration-200
                       ${isCatOpen
                         ? 'border-primary/30 shadow-medium'
-                        : 'border-white/10 shadow-soft hover:border-primary/40 hover:shadow-medium'
+                        : 'border-line shadow-soft hover:border-primary/40 hover:shadow-medium'
                       }
                     `}
                   >
@@ -346,7 +340,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                         w-full flex items-center gap-4 px-5 py-4 md:px-6 md:py-5 text-left
                         transition-colors duration-150
                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset
-                        ${isSearching ? 'cursor-default' : 'cursor-pointer hover:bg-white/5'}
+                        ${isSearching ? 'cursor-default' : 'cursor-pointer hover:bg-wash'}
                         ${isCatOpen ? 'bg-primary/10' : 'bg-surface'}
                       `}
                     >
@@ -375,7 +369,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       </div>
 
                       {/* Question count badge */}
-                      <span className="text-xs font-medium text-text-muted bg-white/5 border border-white/15 px-2 py-0.5 rounded-full shrink-0 hidden sm:inline">
+                      <span className="text-xs font-medium text-text-muted bg-wash border border-line px-2 py-0.5 rounded-full shrink-0 hidden sm:inline">
                         {cat.questions.length}
                       </span>
 
@@ -401,7 +395,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
                       }`}
                     >
                       <div className="overflow-hidden">
-                        <div className="border-t border-white/10 divide-y divide-white/10">
+                        <div className="border-t border-line divide-y divide-line">
                           {cat.questions.map((item, qIdx) => {
                             const questionKey = `${cat.id}-${qIdx}`
                             const isQOpen = openQuestions.has(questionKey)
@@ -472,13 +466,13 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
           </div>
         </section>
 
-        <WaveDivider fromBg="bg-surface" toColorVar="--color-cream" />
+        <WaveDivider fromBg="bg-surface" toColorVar="--color-background" />
 
         {/* ── CONTACT CTA ───────────────────────────────────────────────── */}
         <section className="bg-background py-12 md:py-16">
           <div className="container-main max-w-3xl mx-auto">
             <AnimatedSection>
-              <div className="bg-surface border border-white/10 rounded-2xl p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6 shadow-soft">
+              <div className="bg-surface border border-line rounded-2xl p-6 md:p-8 flex flex-col sm:flex-row items-start sm:items-center gap-6 shadow-soft">
                 <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
                   <MessageCircle size={22} className="text-primary" aria-hidden="true" />
                 </div>
@@ -503,7 +497,7 @@ export default function HelpFaq({ embedded = false }: { embedded?: boolean }) {
           </div>
         </section>
 
-      </Root>
+      </main>
     </div>
   )
 }
