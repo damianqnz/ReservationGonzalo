@@ -1240,10 +1240,22 @@
       "description": "Esperando la confirmación del pago. Esta página se actualiza automáticamente."
     },
     "reviews": {
+      "eyebrow": "Opiniones",
       "title": "Lo que dicen los huéspedes",
+      "empty": "Todavía no hay valoraciones desde el sitio.",
       "stayIn": "Estancia en {date}",
-      "verifiedStay": "Estancia verificada",
-      "carouselAria": "Opiniones de huéspedes, desliza para ver más"
+      "ratingAria": "{rating} de 5 estrellas",
+      "links": {
+        "airbnb": "Ver opiniones en Airbnb",
+        "booking": "Ver opiniones en Booking.com"
+      },
+      "source": {
+        "website": "De este sitio",
+        "airbnb": "Airbnb",
+        "booking": "Booking.com",
+        "manual": "Importada por el anfitrión",
+        "other": "Valoración importada"
+      }
     }
   },
   "Dashboard": {
@@ -2459,7 +2471,13 @@
         "geocodeErrorTitle": "Error en la ubicación",
         "geocodeErrorDesc": "No se ha podido encontrar la dirección",
         "addressNotFound": "Dirección no encontrada.",
-        "saveChanges": "Guardar cambios"
+        "saveChanges": "Guardar cambios",
+        "listingTitle": "Perfiles en las plataformas",
+        "listingHint": "Se muestran en la sección de opiniones de la página de inicio mientras no haya valoraciones desde el sitio. Déjalos vacíos para ocultarlos.",
+        "airbnbLabel": "Enlace de Airbnb",
+        "airbnbPlaceholder": "https://www.airbnb.com/rooms/...",
+        "bookingLabel": "Enlace de Booking.com",
+        "bookingPlaceholder": "https://www.booking.com/hotel/pt/..."
       },
       "uploader": {
         "maxImages": "Máximo {max} imágenes permitidas.",

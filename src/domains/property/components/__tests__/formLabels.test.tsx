@@ -20,7 +20,7 @@ const property = {
   towelsIncluded: false, petsAllowed: false, childrenAllowed: false, smokingAllowed: false,
   spaceDescription: null, accessInfo: null, interactionInfo: null, additionalInfo: null,
   parkingInfo: null, extraServices: null, houseRules: null, cancellationDays: null,
-  licenseNumber: null, hostDescription: null,
+  licenseNumber: null, hostDescription: null, airbnbUrl: null, bookingUrl: null,
 }
 
 const ids = (html: string) => [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
@@ -71,5 +71,25 @@ describe('PropertyEditForm labels (S33)', () => {
   it('keeps ids unique across the form', () => {
     const all = ids(html)
     expect(new Set(all).size).toBe(all.length)
+  })
+})
+
+describe('PropertyEditForm listing URLs (S5)', () => {
+  const html = renderToStaticMarkup(
+    <PropertyEditForm
+      property={{
+        ...property,
+        airbnbUrl: 'https://www.airbnb.com/rooms/12345',
+        bookingUrl: null,
+      }}
+    />,
+  )
+
+  it('renders editable Airbnb and Booking URL inputs bound to their labels', () => {
+    expect(html).toContain('name="airbnbUrl"')
+    expect(html).toContain('value="https://www.airbnb.com/rooms/12345"')
+    expect(html).toContain('name="bookingUrl"')
+    expect(labelTargets(html)).toContain('property-edit-airbnbUrl')
+    expect(labelTargets(html)).toContain('property-edit-bookingUrl')
   })
 })

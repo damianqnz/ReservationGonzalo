@@ -1240,10 +1240,22 @@
       "description": "Waiting for payment confirmation. This page updates automatically."
     },
     "reviews": {
+      "eyebrow": "Reviews",
       "title": "What guests say",
+      "empty": "There are no ratings from the site yet.",
       "stayIn": "Stay in {date}",
-      "verifiedStay": "Verified stay",
-      "carouselAria": "Guest reviews, scroll to see more"
+      "ratingAria": "{rating} out of 5 stars",
+      "links": {
+        "airbnb": "See reviews on Airbnb",
+        "booking": "See reviews on Booking.com"
+      },
+      "source": {
+        "website": "From this site",
+        "airbnb": "Airbnb",
+        "booking": "Booking.com",
+        "manual": "Imported by the host",
+        "other": "Imported review"
+      }
     }
   },
   "Dashboard": {
@@ -2459,7 +2471,13 @@
         "geocodeErrorTitle": "Location error",
         "geocodeErrorDesc": "Could not find the address",
         "addressNotFound": "Address not found.",
-        "saveChanges": "Save changes"
+        "saveChanges": "Save changes",
+        "listingTitle": "Listing profiles",
+        "listingHint": "Shown in the home reviews section while there are no ratings from the site yet. Leave empty to hide.",
+        "airbnbLabel": "Airbnb link",
+        "airbnbPlaceholder": "https://www.airbnb.com/rooms/...",
+        "bookingLabel": "Booking.com link",
+        "bookingPlaceholder": "https://www.booking.com/hotel/pt/..."
       },
       "uploader": {
         "maxImages": "Maximum {max} images allowed.",

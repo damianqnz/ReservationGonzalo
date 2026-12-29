@@ -64,6 +64,8 @@ interface PropertyData {
   cancellationDays:   number | null
   licenseNumber:      string | null
   hostDescription:    string | null
+  airbnbUrl:          string | null
+  bookingUrl:         string | null
 }
 
 interface Props {
@@ -151,6 +153,8 @@ export default function PropertyEditForm({ property: initial }: Props) {
           cancellationDays:   form.cancellationDays ? Number(form.cancellationDays) : 0,
           licenseNumber:      form.licenseNumber || null,
           hostDescription:    form.hostDescription || null,
+          airbnbUrl:          form.airbnbUrl?.trim() || null,
+          bookingUrl:         form.bookingUrl?.trim() || null,
         }),
       })
 
@@ -484,6 +488,33 @@ export default function PropertyEditForm({ property: initial }: Props) {
               className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none resize-none"
             />
             <p className="text-[11px] text-text-muted mt-1">{t('hostDescriptionHint')}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Perfis nas plataformas ────────────────────────────────────────── */}
+      <section className="bg-surface rounded-2xl border border-line shadow-sm p-6 space-y-6">
+        <h2 className="text-lg font-bold text-text-main">{t('listingTitle')}</h2>
+
+        <div className="space-y-4">
+          <p className="text-[11px] text-text-muted">{t('listingHint')}</p>
+
+          <div>
+            <Label htmlFor={fieldId('airbnbUrl')}>{t('airbnbLabel')}</Label>
+            <Input
+              {...field('airbnbUrl')}
+              type="url"
+              placeholder={t('airbnbPlaceholder')}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor={fieldId('bookingUrl')}>{t('bookingLabel')}</Label>
+            <Input
+              {...field('bookingUrl')}
+              type="url"
+              placeholder={t('bookingPlaceholder')}
+            />
           </div>
         </div>
       </section>
