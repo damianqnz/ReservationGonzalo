@@ -33,10 +33,11 @@ export default function TawkChat() {
   const propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID
   const widgetId   = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID
 
-  // Inject script once on mount, never on review pages
+  // Inject script once on mount, never on review or hidden dashboard pages
   useEffect(() => {
     if (!propertyId || !widgetId) return
     if (isReviewPath(pathname)) return
+    if (shouldHide(pathname)) return
     if (document.getElementById('tawk-script')) return
 
     window.Tawk_API        = window.Tawk_API ?? {}

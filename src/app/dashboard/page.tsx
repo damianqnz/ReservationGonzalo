@@ -184,20 +184,20 @@ export default async function DashboardPage() {
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-8">
-      <div className="flex justify-between items-end">
-        <div>
-          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">
+    <div className="space-y-5 sm:space-y-8">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="break-words font-display text-2xl text-text-main tracking-tight sm:text-3xl">
             {t('title')}
           </h2>
-          <p className="text-text-muted mt-1">
+          <p className="mt-1 break-words text-sm text-text-muted sm:text-base">
             {t('subtitle')}
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex w-full gap-3 sm:w-auto">
           <Link
             href="/dashboard/reservations"
-            className="px-4 py-2 bg-primary text-background rounded-lg text-sm font-semibold flex items-center gap-2 hover:opacity-90 transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-90 sm:w-auto"
           >
             <span className="material-symbols-outlined text-lg">event_available</span>
             <span>{t('viewReservations')}</span>
@@ -206,7 +206,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
         <StatCard
           title={t('totalBookings')}
           value={activeBookings.toLocaleString(locale)}
@@ -243,26 +243,26 @@ export default async function DashboardPage() {
 
       {/* Upcoming check-ins/outs */}
       {(upcomingCheckIns.length > 0 || upcomingCheckOuts.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
           {/* Check-ins */}
-          <div className="bg-surface p-6 rounded-lg shadow-sm border border-line">
-            <h3 className="font-bold text-text-main mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-emerald-400 text-xl">login</span>
+          <div className="min-w-0 rounded-lg border border-line bg-surface p-4 shadow-sm sm:p-6">
+            <h3 className="mb-4 flex items-center gap-2 font-medium text-text-main">
+              <span className="material-symbols-outlined text-xl text-emerald-400">login</span>
               {t('upcomingCheckInsTitle')}
             </h3>
             {upcomingCheckIns.length === 0 ? (
-              <p className="text-sm text-text-muted italic">{t('upcomingCheckInsEmpty')}</p>
+              <p className="text-sm italic text-text-muted">{t('upcomingCheckInsEmpty')}</p>
             ) : (
               <ul className="space-y-3">
                 {upcomingCheckIns.map((b) => (
-                  <li key={b.id} className="flex items-center justify-between text-sm">
-                    <div>
-                      <p className="font-semibold text-text-main">{b.guestName}</p>
-                      <p className="text-xs text-text-muted">
+                  <li key={b.id} className="flex items-center justify-between gap-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="break-words font-medium text-text-main">{b.guestName}</p>
+                      <p className="break-words text-xs text-text-muted">
                         {b.property?.title} · {fmtDate(b.checkIn, locale)}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-full">
+                    <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-400">
                       {t('nights', { count: b.nights })}
                     </span>
                   </li>
@@ -272,24 +272,24 @@ export default async function DashboardPage() {
           </div>
 
           {/* Check-outs */}
-          <div className="bg-surface p-6 rounded-lg shadow-sm border border-line">
-            <h3 className="font-bold text-text-main mb-4 flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">logout</span>
+          <div className="min-w-0 rounded-lg border border-line bg-surface p-4 shadow-sm sm:p-6">
+            <h3 className="mb-4 flex items-center gap-2 font-medium text-text-main">
+              <span className="material-symbols-outlined text-xl text-primary">logout</span>
               {t('upcomingCheckOutsTitle')}
             </h3>
             {upcomingCheckOuts.length === 0 ? (
-              <p className="text-sm text-text-muted italic">{t('upcomingCheckOutsEmpty')}</p>
+              <p className="text-sm italic text-text-muted">{t('upcomingCheckOutsEmpty')}</p>
             ) : (
               <ul className="space-y-3">
                 {upcomingCheckOuts.map((b) => (
-                  <li key={b.id} className="flex items-center justify-between text-sm">
-                    <div>
-                      <p className="font-semibold text-text-main">{b.guestName}</p>
-                      <p className="text-xs text-text-muted">
+                  <li key={b.id} className="flex items-center justify-between gap-3 text-sm">
+                    <div className="min-w-0">
+                      <p className="break-words font-medium text-text-main">{b.guestName}</p>
+                      <p className="break-words text-xs text-text-muted">
                         {b.property?.title} · {fmtDate(b.checkOut, locale)}
                       </p>
                     </div>
-                    <span className="text-xs font-bold text-text-main bg-wash px-2 py-1 rounded-full">
+                    <span className="shrink-0 rounded-full bg-wash px-2 py-1 text-xs font-medium text-text-main">
                       {fmtCurrency(getFinalPrice(b), locale)}
                     </span>
                   </li>
@@ -304,22 +304,22 @@ export default async function DashboardPage() {
       <SparklineSection data={sparkMonths} />
 
       {/* Recent bookings table */}
-      <div className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
-        <div className="p-8 border-b border-line flex justify-between items-center">
-          <div>
-            <h3 className="text-xl font-bold text-text-main">{t('recentTitle')}</h3>
-            <p className="text-sm text-text-muted">{t('recentSubtitle')}</p>
+      <div className="min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-sm">
+        <div className="flex flex-col items-start justify-between gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:p-8">
+          <div className="min-w-0">
+            <h3 className="break-words text-lg font-medium text-text-main sm:text-xl">{t('recentTitle')}</h3>
+            <p className="break-words text-sm text-text-muted">{t('recentSubtitle')}</p>
           </div>
           <Link
             href="/dashboard/reservations"
-            className="text-primary text-sm font-bold hover:underline"
+            className="shrink-0 text-sm font-medium text-primary hover:underline"
           >
             {t('viewAll')}
           </Link>
         </div>
 
         {recentBookings.length === 0 ? (
-          <div className="p-12 text-center">
+          <div className="p-8 text-center sm:p-12">
             <span className="material-symbols-outlined text-4xl text-text-muted">
               event_busy
             </span>

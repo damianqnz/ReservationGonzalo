@@ -261,35 +261,35 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
               {/* Property Header */}
               <button 
                 onClick={() => toggleProperty(group.id)}
-                className="w-full flex items-center justify-between p-4 hover:bg-wash transition-all text-left"
+                className="w-full flex items-center justify-between gap-3 p-4 hover:bg-wash transition-colors text-left"
               >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-primary/10 text-primary rounded-lg">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="p-2 bg-primary/10 text-primary rounded-lg shrink-0">
                     <Building2 size={20} />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-text-main">{group.title}</h3>
+                  <div className="min-w-0">
+                    <h3 className="break-words font-medium text-text-main">{group.title}</h3>
                     <p className="text-xs text-text-muted">
                       {t('summary', { count: group.reviews.length, avg: (group.reviews.reduce((acc, r) => acc + r.rating, 0) / group.reviews.length).toFixed(1) })}
                     </p>
                   </div>
                 </div>
-                {expandedProperties.includes(group.id) ? <ChevronUp size={20} className="text-text-muted" /> : <ChevronDown size={20} className="text-text-muted" />}
+                {expandedProperties.includes(group.id) ? <ChevronUp size={20} className="shrink-0 text-text-muted" /> : <ChevronDown size={20} className="shrink-0 text-text-muted" />}
               </button>
 
               {/* Property Reviews List */}
               {expandedProperties.includes(group.id) && (
                 <div className="p-4 border-t border-line space-y-4 bg-wash">
                   {group.reviews.map((review, idx) => (
-                    <div key={review.id} className="bg-surface p-5 rounded-xl border border-line shadow-sm transition-all hover:border-line">
-                      <div className="flex justify-between items-start gap-4">
-                        <div className="flex gap-4">
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${getAvatarColor(review.guestName, idx)}`}>
+                    <div key={review.id} className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-sm transition-colors hover:border-line sm:p-5">
+                      <div className="flex items-start justify-between gap-3 sm:gap-4">
+                        <div className="flex min-w-0 flex-1 gap-3 sm:gap-4">
+                          <div className={`w-10 h-10 rounded-full flex items-center justify-center font-medium text-sm shrink-0 ${getAvatarColor(review.guestName, idx)}`}>
                             {review.guestName.charAt(0)}
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="font-bold text-text-main">{review.guestName}</h4>
+                              <h4 className="break-words font-medium text-text-main">{review.guestName}</h4>
                               {review.source !== 'WEBSITE' && (
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${SOURCE_COLORS[review.source]}`}>
                                   {SOURCE_KEY[review.source] ? t(`sources.${SOURCE_KEY[review.source]}`) : review.source}
@@ -312,7 +312,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
                         </div>
 
                         {/* Status Check for side badge */}
-                        <div className="flex flex-col items-end gap-2">
+                        <div className="flex shrink-0 flex-col items-end gap-2">
                           {!review.isPublished && !review.isRejected ? (
                             <span className="px-2 py-0.5 bg-orange-500/15 text-orange-400 text-[10px] font-bold rounded-full">{t('pending')}</span>
                           ) : review.isPublished ? (
@@ -333,7 +333,7 @@ export default function ReviewsClient({ initialReviews, properties, stats, filte
                         </div>
                       </div>
 
-                      <div className="mt-4 text-text-main text-sm italic leading-relaxed">
+                      <div className="mt-4 break-words text-sm italic leading-relaxed text-text-main">
                         &quot;{review.comment}&quot;
                       </div>
 
@@ -454,15 +454,15 @@ function StatCardSimple({ title, value, icon, color, badge }: { title: string, v
   }
 
   return (
-    <div className="bg-surface p-6 rounded-xl border border-line shadow-sm flex items-center gap-4 relative overflow-hidden group">
-      <div className={`p-3 rounded-xl ${colorMap[color]} shrink-0 group-hover:scale-110 transition-transform`}>
+    <div className="min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-6 shadow-sm flex items-center gap-2.5 sm:gap-4 relative overflow-hidden group">
+      <div className={`rounded-lg p-2 sm:rounded-xl sm:p-3 ${colorMap[color]} shrink-0 transition-transform group-hover:scale-110`}>
         {icon}
       </div>
-      <div>
-        <p className="text-xs font-bold text-text-muted uppercase tracking-wider">{title}</p>
+      <div className="min-w-0 flex-1">
+        <p className="break-words text-[10px] font-medium uppercase leading-tight tracking-wider text-text-muted sm:text-xs">{title}</p>
         <div className="flex items-center gap-2">
-          <h3 className="text-2xl font-black text-text-main">{value}</h3>
-          {badge && <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse"></span>}
+          <h3 className="text-xl font-medium text-text-main sm:text-2xl">{value}</h3>
+          {badge && <span className="flex h-2 w-2 shrink-0 rounded-full bg-primary animate-pulse"></span>}
         </div>
       </div>
     </div>

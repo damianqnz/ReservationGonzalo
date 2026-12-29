@@ -135,12 +135,12 @@ function KPICard({
   title, value, subtitle, change, vsLabel,
 }: { title: string; value: string; subtitle?: string; change?: { text: string; positive: boolean }; vsLabel: string }) {
   return (
-    <div className="bg-surface rounded-xl border border-line shadow-sm p-5">
-      <p className="text-xs font-semibold uppercase tracking-widest text-text-muted mb-1">{title}</p>
-      <p className="text-2xl font-extrabold text-text-main leading-none">{value}</p>
-      {subtitle && <p className="text-xs text-text-muted mt-1">{subtitle}</p>}
+    <div className="min-w-0 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+      <p className="mb-1 break-words text-[10px] font-medium uppercase tracking-widest text-text-muted sm:text-xs">{title}</p>
+      <p className="break-words text-xl font-medium leading-none text-text-main sm:text-2xl">{value}</p>
+      {subtitle && <p className="mt-1 break-words text-xs text-text-muted">{subtitle}</p>}
       {change && (
-        <p className={`text-xs font-semibold mt-2 ${change.positive ? 'text-emerald-400' : 'text-red-400'}`}>
+        <p className={`mt-2 break-words text-xs font-medium ${change.positive ? 'text-emerald-400' : 'text-red-400'}`}>
           {change.text} {vsLabel}
         </p>
       )}
@@ -150,11 +150,11 @@ function KPICard({
 
 function SectionCard({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-surface rounded-xl border border-line shadow-sm ${className}`}>
-      <div className="px-6 py-4 border-b border-line">
-        <h3 className="font-bold text-text-main text-base">{title}</h3>
+    <div className={`bg-surface rounded-xl border border-line shadow-sm min-w-0 ${className}`}>
+      <div className="border-b border-line px-4 py-3 sm:px-6 sm:py-4">
+        <h3 className="break-words text-base font-medium text-text-main">{title}</h3>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </div>
   )
 }
@@ -249,7 +249,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
         <select
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
-          className="px-3 py-2 text-sm border border-line rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full min-w-0 max-w-full sm:w-auto px-3 py-2 text-sm border border-line rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
         >
           {yearOptions.map((y) => (
             <option key={y} value={y}>{y}</option>
@@ -261,7 +261,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
           <select
             value={propertyId}
             onChange={(e) => setPropertyId(e.target.value)}
-            className="px-3 py-2 text-sm border border-line rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full min-w-0 max-w-full sm:w-auto px-3 py-2 text-sm border border-line rounded-lg bg-surface text-text-main font-medium focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             <option value="">{t('allProperties')}</option>
             {properties.map((p) => (
@@ -283,9 +283,9 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
   if (!hasBookings) {
     return (
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
-          <div className="flex items-center gap-3 flex-wrap">{selectors}</div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="min-w-0 break-words font-display text-2xl text-text-main tracking-tight sm:text-3xl">{t('title')}</h2>
+          <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">{selectors}</div>
         </div>
         {errorBanner}
         <div className="bg-surface rounded-xl border border-line p-16 text-center">
@@ -305,12 +305,12 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-extrabold text-text-main tracking-tight">{t('title')}</h2>
-          <p className="text-text-muted mt-1 text-sm">{t('subtitle')}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="break-words font-display text-2xl text-text-main tracking-tight sm:text-3xl">{t('title')}</h2>
+          <p className="mt-1 break-words text-sm text-text-muted">{t('subtitle')}</p>
         </div>
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           {selectors}
 
           {/* Export the current view (year + property) as CSV */}
@@ -318,7 +318,7 @@ export default function AnalyticsClient({ initialData, properties, initialYear }
             type="button"
             onClick={handleExport}
             disabled={exporting}
-            className="px-4 py-2 text-sm font-semibold text-text-main border border-line rounded-lg hover:bg-wash disabled:opacity-50 flex items-center gap-2"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium text-text-main hover:bg-wash disabled:opacity-50 sm:w-auto"
           >
             <span className="material-symbols-outlined text-base">download</span>
             {exporting ? t('exporting') : t('exportReport')}
