@@ -9,11 +9,10 @@ const RATINGS = [1, 2, 3, 4, 5] as const
 
 interface ReviewSubmissionFormProps {
   bookingId: string
-  token: string
 }
 
-/** Public review form: rating 1–5 + comment, submitted to the token-checked API. */
-export default function ReviewSubmissionForm({ bookingId, token }: ReviewSubmissionFormProps) {
+/** Public review form: rating 1–5 + comment, submitted to the cookie-authenticated API. */
+export default function ReviewSubmissionForm({ bookingId }: ReviewSubmissionFormProps) {
   const t = useTranslations('Guest.review')
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
@@ -39,7 +38,7 @@ export default function ReviewSubmissionForm({ bookingId, token }: ReviewSubmiss
       const res = await fetch('/api/reviews/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookingId, token, rating, comment }),
+        body: JSON.stringify({ bookingId, rating, comment }),
       })
       if (res.ok) {
         setSubmitted(true)

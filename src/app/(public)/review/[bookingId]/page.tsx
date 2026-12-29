@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { getTranslations } from 'next-intl/server'
 import { ArrowLeft } from 'lucide-react'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
 import ReviewSubmissionForm from '@/domains/review/components/ReviewSubmissionForm'
+import { reviewTokenCookieName } from '@/domains/review/lib/reviewTokenCookie'
 import {
   getReviewInviteContext,
   type ReviewInviteContext,
@@ -23,7 +25,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 interface PageProps {
   params: Promise<{ bookingId: string }>
-  searchParams: Promise<{ token?: string }>
 }
 
 function MessageCard({ title, body, backLabel }: { title: string; body: string; backLabel: string }) {
@@ -42,9 +43,10 @@ function MessageCard({ title, body, backLabel }: { title: string; body: string; 
   )
 }
 
-export default async function ReviewPage({ params, searchParams }: PageProps) {
-  const [{ bookingId }, { token }] = await Promise.all([params, searchParams])
+export default async function ReviewPage({ params }: PageProps) {
+  const [{ bookingId }, cookieStore] = await Promise.all([params, cookies()])
   const t = await getTranslations('Guest.review')
+  const token = cookieStore.get(reviewTokenCookieName(bookingId))?.value
 
   let context: ReviewInviteContext | null = null
   try {
@@ -85,7 +87,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                     backLabel={t('backHome')}
                   />
                 ) : (
-                  <ReviewSubmissionForm bookingId={context.bookingId} token={token ?? ''} />
+                  <ReviewSubmissionForm bookingId={context.bookingId} />
                 )}
               </div>
             </>

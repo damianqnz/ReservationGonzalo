@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/shared/lib/auth'
+import { REVIEW_TOKEN_MAX_AGE, reviewTokenCookieName } from '@/domains/review/lib/reviewTokenCookie'
 import {
   LOCALE_COOKIE,
   COOKIE_MAX_AGE,
@@ -50,6 +51,30 @@ export async function proxy(request: NextRequest) {
   const role = session?.user?.role
   const path = request.nextUrl.pathname
 
+  // ── Move a review token out of the URL into a booking-scoped cookie ─────────
+  const reviewMatch = path.match(/^\/review\/([^/]+)$/)
+  if (request.method === 'GET' && reviewMatch && request.nextUrl.searchParams.has('token')) {
+    const token = request.nextUrl.searchParams.get('token')?.trim() ?? ''
+    const cleanUrl = request.nextUrl.clone()
+    cleanUrl.searchParams.delete('token')
+    const redirect = withLocaleCookie(request, NextResponse.redirect(cleanUrl))
+    if (/^[A-Za-z0-9_-]{1,200}$/.test(token)) {
+      redirect.cookies.set({
+        name: reviewTokenCookieName(reviewMatch[1]),
+        value: token,
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: REVIEW_TOKEN_MAX_AGE,
+      })
+    }
+    redirect.headers.set('Referrer-Policy', 'no-referrer')
+    redirect.headers.set('Cache-Control', 'no-store')
+    redirect.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return redirect
+  }
+
   // ── Protect /dashboard and its sub-routes ──────────────────────────────────
   if (path.startsWith('/dashboard')) {
     if (!session) {
@@ -72,6 +97,7 @@ export async function proxy(request: NextRequest) {
   if (path === '/review' || path.startsWith('/review/')) {
     response.headers.set('Referrer-Policy', 'no-referrer')
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    response.headers.set('Cache-Control', 'no-store')
   }
 
   return response

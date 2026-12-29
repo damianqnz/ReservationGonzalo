@@ -3,6 +3,7 @@ import { POST } from '@/app/api/reviews/submit/route'
 import { db } from '@/shared/lib/db'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { createReviewInviteToken } from '@/domains/review/services/guestReviewService'
+import { reviewTokenCookieName } from '@/domains/review/lib/reviewTokenCookie'
 import { logError } from '@/shared/lib/logger'
 
 jest.mock('@/shared/lib/db', () => ({
@@ -39,13 +40,18 @@ const booking = {
 
 const INVALID_LINK = { data: null, error: 'Review link is invalid or unavailable.' }
 
-function post(body: unknown, headers: Record<string, string> = {}) {
+function post(
+  body: unknown,
+  headers: Record<string, string> = {},
+  cookie: string | null = `${reviewTokenCookieName('b1')}=${createReviewInviteToken('b1')}`,
+) {
   return POST(
     new NextRequest('http://localhost/api/reviews/submit', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
         'x-forwarded-for': '9.9.9.9, 203.0.113.7',
+        ...(cookie ? { cookie } : {}),
         ...headers,
       },
       body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -56,7 +62,6 @@ function post(body: unknown, headers: Record<string, string> = {}) {
 function validBody(overrides: Record<string, unknown> = {}) {
   return {
     bookingId: 'b1',
-    token: createReviewInviteToken('b1'),
     rating: 5,
     comment: 'Muito bom!',
     ...overrides,
@@ -97,28 +102,36 @@ describe('POST /api/reviews/submit rate limit', () => {
 })
 
 describe('POST /api/reviews/submit token and eligibility', () => {
-  it('rejects a forged token with the generic invalid-link answer and stores nothing', async () => {
-    const res = await post(validBody({ token: 'forged' }))
+  it('rejects a forged cookie token with the generic invalid-link answer and stores nothing', async () => {
+    const res = await post(validBody(), {}, `${reviewTokenCookieName('b1')}=forged`)
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual(INVALID_LINK)
     expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
     expect(mockDb.review.create).not.toHaveBeenCalled()
   })
 
-  it('rejects a missing token at validation and stores nothing', async () => {
-    const res = await post(validBody({ token: undefined }))
-    expect(res.status).toBe(400)
-    const body = await res.json()
-    expect(body.data).toBeNull()
-    expect(typeof body.error).toBe('string')
-    expect(body.details.token).toBeTruthy()
+  it('rejects a missing token cookie with the generic 404 and stores nothing', async () => {
+    const res = await post(validBody(), {}, null)
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual(INVALID_LINK)
     expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
+    expect(mockDb.review.create).not.toHaveBeenCalled()
+  })
+
+  it('rejects a cookie issued for another booking with the generic 404', async () => {
+    const res = await post(
+      validBody(),
+      {},
+      `${reviewTokenCookieName('b2')}=${createReviewInviteToken('b2')}`,
+    )
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual(INVALID_LINK)
     expect(mockDb.review.create).not.toHaveBeenCalled()
   })
 
   it('does not distinguish an unknown booking from a bad token', async () => {
     mockDb.booking.findUnique.mockResolvedValue(null)
-    const forged = await post(validBody({ token: 'forged' }))
+    const forged = await post(validBody(), {}, `${reviewTokenCookieName('b1')}=forged`)
     const unknown = await post(validBody())
 
     expect(unknown.status).toBe(forged.status)
@@ -139,6 +152,24 @@ describe('POST /api/reviews/submit token and eligibility', () => {
     const res = await post(validBody())
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual(INVALID_LINK)
+    expect(mockDb.review.create).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/reviews/submit CSRF protection', () => {
+  it('rejects a cross-origin Origin header with 403 and stores nothing', async () => {
+    const res = await post(validBody(), { origin: 'https://evil.example' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ data: null, error: 'Forbidden.' })
+    expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
+    expect(mockDb.review.create).not.toHaveBeenCalled()
+  })
+
+  it('rejects a non-JSON content type with 415 and stores nothing', async () => {
+    const res = await post(validBody(), { 'content-type': 'text/plain' })
+    expect(res.status).toBe(415)
+    expect(await res.json()).toEqual({ data: null, error: 'Unsupported Media Type.' })
+    expect(mockDb.booking.findUnique).not.toHaveBeenCalled()
     expect(mockDb.review.create).not.toHaveBeenCalled()
   })
 })
@@ -204,7 +235,7 @@ describe('POST /api/reviews/submit duplicates', () => {
 
 describe('POST /api/reviews/submit success and failure', () => {
   it('creates an unpublished review and returns no guest PII', async () => {
-    const res = await post(validBody({ comment: '  Muito bom!  ' }))
+    const res = await post(validBody({ comment: '  Muito bom!  ' }), { origin: 'http://localhost' })
 
     expect(res.status).toBe(201)
     const body = await res.json()
@@ -228,11 +259,11 @@ describe('POST /api/reviews/submit success and failure', () => {
   })
 
   it('fails closed with 503 and no database write when the signing secret is missing', async () => {
-    const token = createReviewInviteToken('b1')
+    const cookie = `${reviewTokenCookieName('b1')}=${createReviewInviteToken('b1')}`
     delete process.env.AUTH_SECRET
     delete process.env.NEXTAUTH_SECRET
     try {
-      const res = await post({ bookingId: 'b1', token, rating: 5, comment: 'Muito bom!' })
+      const res = await post({ bookingId: 'b1', rating: 5, comment: 'Muito bom!' }, {}, cookie)
       expect(res.status).toBe(503)
       expect(await res.json()).toEqual({ data: null, error: 'Service temporarily unavailable.' })
       expect(mockDb.booking.findUnique).not.toHaveBeenCalled()

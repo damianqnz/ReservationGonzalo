@@ -19,7 +19,6 @@ export const reviewActionSchema = z.object({
 
 export const submitGuestReviewSchema = z.object({
   bookingId: z.string().trim().min(1, 'Booking ID is required').max(100, 'Booking ID is invalid'),
-  token: z.string().trim().min(1, 'Review token is required').max(200, 'Review token is invalid'),
   rating: z
     .number()
     .int('Rating must be a whole number')

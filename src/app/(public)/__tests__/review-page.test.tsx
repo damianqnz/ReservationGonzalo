@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import ReviewPage, { generateMetadata } from '../review/[bookingId]/page'
 import { createReviewInviteToken } from '@/domains/review/services/guestReviewService'
+import { reviewTokenCookieName } from '@/domains/review/lib/reviewTokenCookie'
 import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
 import pt from '../../../../messages/pt.json'
@@ -13,6 +14,12 @@ jest.mock('@/shared/lib/db', () => ({
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/shared/components/layout/Navbar', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/shared/components/layout/Footer', () => ({ __esModule: true, default: () => null }))
+let cookieJar: Record<string, string> = {}
+jest.mock('next/headers', () => ({
+  cookies: jest.fn(async () => ({
+    get: (name: string) => (name in cookieJar ? { name, value: cookieJar[name] } : undefined),
+  })),
+}))
 
 const CATALOGS = { pt, en, es } as const
 type Locale = keyof typeof CATALOGS
@@ -70,11 +77,9 @@ const PII = ['Silva', 'ana@example.com', '+351912345678']
 const HARDCODED_COLOUR = /\b(?:bg|text|border|ring|divide)-(?:white|black|gray)(?:-|\/|\b)/
 
 async function render(bookingId = 'b1', token?: string) {
-  const searchParams = token === undefined ? {} : { token }
-  const element = await ReviewPage({
-    params: Promise.resolve({ bookingId }),
-    searchParams: Promise.resolve(searchParams),
-  })
+  if (token === undefined) delete cookieJar[reviewTokenCookieName(bookingId)]
+  else cookieJar[reviewTokenCookieName(bookingId)] = token
+  const element = await ReviewPage({ params: Promise.resolve({ bookingId }) })
   return renderToStaticMarkup(element)
 }
 
@@ -85,6 +90,7 @@ beforeAll(() => {
 beforeEach(() => {
   jest.clearAllMocks()
   locale = 'pt'
+  cookieJar = {}
   process.env.AUTH_SECRET = SECRET
   mockDb.booking.findUnique.mockResolvedValue(booking)
 })
@@ -129,12 +135,17 @@ describe('/review/[bookingId] page', () => {
     expect(await render('b1', token)).toContain(pt.Guest.review.invalidTitle)
   })
 
-  it('renders the form with only the first name, using Arko tokens', async () => {
-    const html = await render('b1', createReviewInviteToken('b1'))
+  it('renders the form from the cookie with only the first name, using Arko tokens', async () => {
+    const token = createReviewInviteToken('b1')
+    cookieJar[reviewTokenCookieName('b1')] = token
+    const element = await ReviewPage({ params: Promise.resolve({ bookingId: 'b1' }) })
+    expect(JSON.stringify(element)).not.toContain(token)
+    const html = renderToStaticMarkup(element)
 
     expect(html).toContain(pt.Guest.review.submit)
     expect(html).toContain('Ana')
     expect(html).toContain('Casa M&amp;O')
+    expect(html).not.toContain(token)
     for (const secret of PII) expect(html).not.toContain(secret)
     expect(html).toContain('bg-surface')
     expect(html).toContain('bg-primary')

@@ -4,6 +4,7 @@ import { getClientIp } from '@/shared/lib/clientIp'
 import { fail, invalid, ok } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
 import { submitGuestReviewSchema } from '@/domains/review/validations/reviewSchema'
+import { reviewTokenCookieName } from '@/domains/review/lib/reviewTokenCookie'
 import {
   ReviewInviteConfigError,
   submitGuestReview,
@@ -12,15 +13,30 @@ import {
 const INVALID_LINK = 'Review link is invalid or unavailable.'
 const DUPLICATE_REVIEW = 'A review has already been submitted for this booking.'
 
+function isSameOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get('origin')
+  if (!origin) return true
+  try {
+    return new URL(origin).origin === req.nextUrl.origin
+  } catch {
+    return false
+  }
+}
+
 /**
  * POST /api/reviews/submit
- * Public, token-authenticated guest review submission from the post-stay email.
+ * Public, cookie-authenticated guest review submission from the post-stay email.
  *
- * Body: { bookingId, token, rating, comment }
+ * Body: { bookingId, rating, comment }
+ * The signed token comes from the booking-scoped HttpOnly cookie set by /review.
  * The review is stored unpublished for dashboard approval. Invalid token,
  * unknown booking and ineligible booking all answer the same generic 404.
  */
 export async function POST(req: NextRequest) {
+  if (!isSameOrigin(req)) return fail('Forbidden.', 403)
+  const contentType = req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()
+  if (contentType !== 'application/json') return fail('Unsupported Media Type.', 415)
+
   if (!(await checkRateLimit(`review-submit:${getClientIp(req)}`, 5, 10 * 60 * 1000))) {
     return fail('Too many requests. Please try again later.', 429)
   }
@@ -36,7 +52,8 @@ export async function POST(req: NextRequest) {
   if (!result.success) return invalid(result.error)
 
   try {
-    const outcome = await submitGuestReview(result.data)
+    const token = req.cookies.get(reviewTokenCookieName(result.data.bookingId))?.value ?? ''
+    const outcome = await submitGuestReview({ ...result.data, token })
 
     if (outcome.status === 'invalid') return fail(INVALID_LINK, 404)
     if (outcome.status === 'duplicate') return fail(DUPLICATE_REVIEW, 409)
