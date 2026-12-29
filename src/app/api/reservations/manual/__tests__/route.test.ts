@@ -140,6 +140,33 @@ describe('POST /api/reservations/manual — failures', () => {
     expect(mockNotify).not.toHaveBeenCalled()
   })
 
+  it('maps a rule-conflict error to a clean 409/400 never a 500', async () => {
+    mockAuth.mockResolvedValue({ user: owner1 })
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error('É necessário selecionar um quarto.'), {
+        code: 'ROOM_REQUIRED',
+        status: 400,
+      }),
+    )
+    const res = await post()
+    expect(res.status).toBe(400)
+    expect(await res.json()).toEqual({ data: null, error: 'É necessário selecionar um quarto.' })
+    expect(mockNotify).not.toHaveBeenCalled()
+
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error('Não há disponibilidade para as datas selecionadas.'), {
+        code: 'UNAVAILABLE',
+        status: 409,
+      }),
+    )
+    const conflict = await post()
+    expect(conflict.status).toBe(409)
+    expect(await conflict.json()).toEqual({
+      data: null,
+      error: 'Não há disponibilidade para as datas selecionadas.',
+    })
+  })
+
   it('an unexpected failure answers 500 with a generic message and logs it', async () => {
     mockAuth.mockResolvedValue({ user: owner1 })
     mockCreate.mockRejectedValue(new Error('db exploded'))

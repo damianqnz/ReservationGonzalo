@@ -18,6 +18,31 @@ import {
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
 
+function ruleErrorResponse(error: unknown): NextResponse | null {
+  if (!error || typeof error !== 'object') return null
+  const candidate = error as { status?: unknown; message?: unknown }
+  if (
+    typeof candidate.status === 'number' &&
+    candidate.status >= 400 &&
+    candidate.status < 500 &&
+    typeof candidate.message === 'string'
+  ) {
+    return NextResponse.json({ data: null, error: candidate.message }, { status: candidate.status })
+  }
+  if (!(error instanceof Error)) return null
+  const message = error.message
+  if (/not available for these dates|not available for booking/i.test(message)) {
+    return NextResponse.json({ data: null, error: message }, { status: 409 })
+  }
+  if (/maximum of|Minimum stay|Maximum stay|room must be selected|Check-out must be after/i.test(message)) {
+    return NextResponse.json({ data: null, error: message }, { status: 400 })
+  }
+  if (/Property not found|Room not found/i.test(message)) {
+    return NextResponse.json({ data: null, error: message }, { status: 404 })
+  }
+  return null
+}
+
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
@@ -87,6 +112,9 @@ export async function POST(req: NextRequest) {
     if (error instanceof z.ZodError) {
       return invalid(error)
     }
+
+    const clean = ruleErrorResponse(error)
+    if (clean) return clean
 
     logError('reservations:POST', error)
     return NextResponse.json(

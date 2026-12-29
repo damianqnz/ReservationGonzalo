@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
     return invalid(result.error)
   }
 
-  const { propertyId, roomId, startDate, endDate } = result.data
+  const { propertyId, roomId, startDate, endDate, guests } = result.data
 
   if (endDate <= startDate) {
     return fail('endDate must be after startDate', 400, {
@@ -84,9 +84,9 @@ export async function GET(req: NextRequest) {
   try {
     let available = false
     if (roomId) {
-      available = await checkRoomAvailability(roomId, startDate, endDate)
+      available = await checkRoomAvailability(roomId, startDate, endDate, guests)
     } else if (propertyId) {
-      available = await checkAvailability(propertyId, startDate, endDate)
+      available = await checkAvailability(propertyId, startDate, endDate, guests)
     } else {
       return NextResponse.json(
         { data: null, error: 'propertyId or roomId required' },

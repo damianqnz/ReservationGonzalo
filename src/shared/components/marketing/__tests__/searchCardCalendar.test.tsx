@@ -1,0 +1,84 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import SearchCard from '../SearchCard'
+import pt from '../../../../../messages/pt.json'
+
+const effects: (() => void)[] = []
+
+jest.mock('react', () => ({
+  ...jest.requireActual('react'),
+  useEffect: (effect: () => void) => {
+    effects.push(effect)
+  },
+}))
+
+function lookup(ns: string, key: string, vars?: Record<string, unknown>): unknown {
+  const value = `${ns}.${key}`
+    .split('.')
+    .reduce<unknown>(
+      (node, part) =>
+        node && typeof node === 'object' && part in node
+          ? (node as Record<string, unknown>)[part]
+          : undefined,
+      pt,
+    )
+  if (typeof value !== 'string') return value
+  return value.replace(/\{(\w+)\}/g, (match, name: string) =>
+    vars && name in vars ? String(vars[name]) : match,
+  )
+}
+
+jest.mock('next-intl', () => ({
+  useLocale: () => 'pt',
+  useTranslations: (ns: string) => (key: string, vars?: Record<string, unknown>) => {
+    const value = lookup(ns, key, vars)
+    return typeof value === 'string' ? value : `${ns}.${key}`
+  },
+}))
+jest.mock('next/dynamic', () => () => () => null)
+
+const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
+
+describe('SearchCard home calendar (T1)', () => {
+  let fetchMock: jest.Mock
+
+  beforeEach(() => {
+    effects.length = 0
+    fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { properties: [{ id: 'p1' }] } }),
+    })
+    Object.assign(globalThis, { fetch: fetchMock })
+    Object.assign(globalThis, {
+      window: {
+        matchMedia: () => ({
+          matches: false,
+          addEventListener: jest.fn(),
+          removeEventListener: jest.fn(),
+        }),
+        innerWidth: 1024,
+        innerHeight: 900,
+        scrollY: 0,
+        scrollTo: jest.fn(),
+      },
+      document: {
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn(),
+      },
+    })
+  })
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'fetch')
+    Reflect.deleteProperty(globalThis, 'window')
+    Reflect.deleteProperty(globalThis, 'document')
+  })
+
+  it('does not disable dates from just the first property: mounts without fetching any property calendar', async () => {
+    renderToStaticMarkup(<SearchCard />)
+    for (const effect of [...effects]) effect()
+    await flush()
+    await flush()
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

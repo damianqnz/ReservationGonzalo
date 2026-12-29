@@ -1,9 +1,10 @@
 import { randomInt } from 'crypto'
 import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
-import { BookingStatus, BookingSource, PaymentStatus, PropertyStatus } from '@/generated/prisma/client'
+import { BookingStatus, BookingSource, PaymentStatus, RoomType } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
-import { checkAvailability, checkRoomAvailability } from '@/domains/booking/services/availabilityService'
+import { ACTIVE_BOOKING_STATUSES, evaluateBookingOption } from '@/domains/booking/services/availabilityService'
+import type { BookingAvailabilityDecision } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'
 
@@ -12,6 +13,19 @@ export type { CreateReservationInput, CreateManualBookingInput }
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const PENDING_EXPIRY_MINUTES = 15
+
+/** Clean, route-mappable booking rule error (never a 500 for capacity/dates/room rules). */
+export class ReservationRuleError extends Error {
+  readonly code: string
+  readonly status: number
+
+  constructor(code: string, message: string, status: number) {
+    super(message)
+    this.name = 'ReservationRuleError'
+    this.code = code
+    this.status = status
+  }
+}
 
 const BOOKING_SELECT = {
   id: true,
@@ -65,6 +79,90 @@ function nightsBetween(start: Date, end: Date): number {
   return Math.ceil(diff / (1000 * 60 * 60 * 24))
 }
 
+/** Translates the availability rule decision into the guest-facing clean error. */
+function throwGuestAvailabilityError(decision: BookingAvailabilityDecision): never {
+  switch (decision.reason) {
+    case 'property_not_found':
+      throw new ReservationRuleError('PROPERTY_NOT_FOUND', 'Property not found', 404)
+    case 'property_inactive':
+      throw new ReservationRuleError('PROPERTY_NOT_AVAILABLE', 'Property is not available for booking', 409)
+    case 'room_required':
+      throw new ReservationRuleError('ROOM_REQUIRED', 'A room must be selected for this property.', 400)
+    case 'room_not_found':
+      throw new ReservationRuleError('ROOM_NOT_FOUND', 'Room not found in this property', 404)
+    case 'room_inactive':
+      throw new ReservationRuleError('ROOM_NOT_AVAILABLE', 'Room is not available for booking', 409)
+    case 'invalid_range':
+      throw new ReservationRuleError('INVALID_RANGE', 'Check-out must be after check-in', 400)
+    case 'capacity':
+      throw new ReservationRuleError(
+        'CAPACITY',
+        `This option allows a maximum of ${decision.limit} guest(s)`,
+        400,
+      )
+    case 'min_nights':
+      throw new ReservationRuleError(
+        'MIN_NIGHTS',
+        `Minimum stay is ${decision.limit} night(s)`,
+        400,
+      )
+    case 'max_nights':
+      throw new ReservationRuleError(
+        'MAX_NIGHTS',
+        `Maximum stay is ${decision.limit} night(s)`,
+        400,
+      )
+    default:
+      throw new ReservationRuleError(
+        'UNAVAILABLE',
+        'The selected option is not available for these dates',
+        409,
+      )
+  }
+}
+
+/** Translates the availability rule decision into the manual-booking Portuguese clean error. */
+function throwManualAvailabilityError(decision: BookingAvailabilityDecision): never {
+  switch (decision.reason) {
+    case 'property_not_found':
+      throw new ReservationRuleError('PROPERTY_NOT_FOUND', 'Propriedade não encontrada.', 404)
+    case 'property_inactive':
+      throw new ReservationRuleError('PROPERTY_NOT_AVAILABLE', 'A propriedade não está disponível para reserva.', 409)
+    case 'room_required':
+      throw new ReservationRuleError('ROOM_REQUIRED', 'É necessário selecionar um quarto.', 400)
+    case 'room_not_found':
+      throw new ReservationRuleError('ROOM_NOT_FOUND', 'Quarto não encontrado nesta propriedade.', 404)
+    case 'room_inactive':
+      throw new ReservationRuleError('ROOM_NOT_AVAILABLE', 'O quarto não está disponível para reserva.', 409)
+    case 'invalid_range':
+      throw new ReservationRuleError('INVALID_RANGE', 'A data de check-out deve ser posterior à de check-in.', 400)
+    case 'capacity':
+      throw new ReservationRuleError(
+        'CAPACITY',
+        `Esta opção permite um máximo de ${decision.limit} hóspede(s)`,
+        400,
+      )
+    case 'min_nights':
+      throw new ReservationRuleError(
+        'MIN_NIGHTS',
+        `Estadia mínima de ${decision.limit} noite(s).`,
+        400,
+      )
+    case 'max_nights':
+      throw new ReservationRuleError(
+        'MAX_NIGHTS',
+        `Estadia máxima de ${decision.limit} noite(s).`,
+        400,
+      )
+    default:
+      throw new ReservationRuleError(
+        'UNAVAILABLE',
+        'Não há disponibilidade para as datas selecionadas.',
+        409,
+      )
+  }
+}
+
 const CONFIRMATION_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
 
 /** Generates a confirmation code in RG-XXXXXX format (6 uppercase alphanumeric chars) using the CSPRNG. */
@@ -109,59 +207,30 @@ export async function createReservation(input: CreateReservationInput) {
   const nights = nightsBetween(checkIn, checkOut)
 
   if (nights <= 0) {
-    throw new Error('Check-out must be after check-in')
+    throw new ReservationRuleError('INVALID_RANGE', 'Check-out must be after check-in', 400)
   }
 
-  // Fetch property constraints
+  // Single availability rule (S1/S2/S4) — fast path before pricing.
+  const decision = await evaluateBookingOption(db, {
+    propertyId: input.propertyId,
+    roomId: input.roomId,
+    checkIn,
+    checkOut,
+    guestCount: input.guestCount,
+  })
+  if (!decision.available) throwGuestAvailabilityError(decision)
+
+  // Property fees/currency for pricing (the rule already validated existence/status).
   const property = await db.property.findUnique({
     where: { id: input.propertyId },
     select: {
-      status: true,
-      maxGuests: true,
-      minNights: true,
-      maxNights: true,
       cleaningFee: true,
       securityDeposit: true,
       currency: true,
     },
   })
-
   if (!property) {
-    throw new Error('Property not found')
-  }
-
-  const room = input.roomId
-    ? await db.room.findFirst({ where: { id: input.roomId, propertyId: input.propertyId }, select: { id: true, maxGuests: true, type: true } })
-    : null
-
-  if (input.roomId && !room) {
-    throw new Error('Room not found in this property')
-  }
-
-  if (property.status !== PropertyStatus.ACTIVE) {
-    throw new Error('Property is not available for booking')
-  }
-
-  const maxGuests = room ? room.maxGuests : property.maxGuests
-  if (input.guestCount > maxGuests) {
-    throw new Error(`This option allows a maximum of ${maxGuests} guest(s)`)
-  }
-
-  if (nights < property.minNights) {
-    throw new Error(`Minimum stay is ${property.minNights} night(s)`)
-  }
-
-  if (nights > property.maxNights) {
-    throw new Error(`Maximum stay is ${property.maxNights} night(s)`)
-  }
-
-  // Soft availability check (outside transaction — fast path)
-  const available = input.roomId
-    ? await checkRoomAvailability(input.roomId, checkIn, checkOut)
-    : await checkAvailability(input.propertyId, checkIn, checkOut)
-
-  if (!available) {
-    throw new Error('The selected option is not available for these dates')
+    throwGuestAvailabilityError({ available: false, reason: 'property_not_found' })
   }
 
   // Pricing calculation via pricingService (handles seasonal prices, weekend markup, long-stay discount)
@@ -180,32 +249,15 @@ export async function createReservation(input: CreateReservationInput) {
   return db.$transaction(async (tx) => {
     await lockPropertyForBooking(tx, input.propertyId)
 
-    // Hard availability re-check inside transaction
-    const conflict = await tx.booking.findFirst({
-      where: {
-        ...roomConflictWhere(input.propertyId, input.roomId ?? null, room?.type ?? null),
-        status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
-        checkIn: { lt: checkOut },
-        checkOut: { gt: checkIn },
-      },
-      select: { id: true },
+    // Hard availability re-check inside the advisory-lock transaction, through the same rule.
+    const lockedDecision = await evaluateBookingOption(tx, {
+      propertyId: input.propertyId,
+      roomId: input.roomId,
+      checkIn,
+      checkOut,
+      guestCount: input.guestCount,
     })
-
-    if (conflict) {
-      throw new Error('The selected option is not available for these dates')
-    }
-
-    // S14 — a whole-house booking writes RoomBlockedDate rows on its sibling rooms;
-    // the individual-room re-check must honour them inside the transaction too.
-    if (input.roomId && room?.type !== 'ENTIRE_PLACE') {
-      const blocked = await tx.roomBlockedDate.findFirst({
-        where: { roomId: input.roomId, date: { gte: checkIn, lt: checkOut } },
-        select: { id: true },
-      })
-      if (blocked) {
-        throw new Error('The selected option is not available for these dates')
-      }
-    }
+    if (!lockedDecision.available) throwGuestAvailabilityError(lockedDecision)
 
     const confirmationCode = await generateUniqueConfirmationCode(tx)
 
@@ -239,8 +291,8 @@ export async function createReservation(input: CreateReservationInput) {
     })
 
     // If booking entire place, block all other rooms
-    if (room?.type === 'ENTIRE_PLACE') {
-      await blockAllRoomsForDates(tx, input.propertyId, room.id, checkIn, checkOut)
+    if (input.roomId && lockedDecision.unit?.type === RoomType.ENTIRE_PLACE) {
+      await blockAllRoomsForDates(tx, input.propertyId, input.roomId, checkIn, checkOut)
     }
 
     return booking
@@ -342,10 +394,54 @@ export async function cancelPendingReservation(
 
 /**
  * Updates a reservation's basic fields (status, notes, etc.)
+ *
+ * Reactivating a cancelled booking back into an active status goes through the
+ * same single availability rule, inside the same per-property advisory-lock
+ * transaction as creation, and restores the whole-house sibling blocks on success.
  */
 export async function updateReservation(id: string, data: Record<string, unknown>) {
+  const existing = await db.booking.findUnique({
+    where: { id },
+    select: { propertyId: true },
+  })
+  if (!existing) {
+    throw new ReservationRuleError('NOT_FOUND', 'Reservation not found.', 404)
+  }
+
   return db.$transaction(async (tx) => {
-    const previous = await tx.booking.findUnique({ where: { id }, select: { status: true } })
+    await lockPropertyForBooking(tx, existing.propertyId)
+
+    const previous = await tx.booking.findUnique({
+      where: { id },
+      select: {
+        status: true,
+        propertyId: true,
+        roomId: true,
+        checkIn: true,
+        checkOut: true,
+        guestCount: true,
+      },
+    })
+    if (!previous) {
+      throw new ReservationRuleError('NOT_FOUND', 'Reservation not found.', 404)
+    }
+
+    const nextStatus = (data.status ?? previous.status) as BookingStatus
+    const reactivating =
+      !ACTIVE_BOOKING_STATUSES.includes(previous.status) &&
+      ACTIVE_BOOKING_STATUSES.includes(nextStatus)
+
+    if (reactivating) {
+      const decision = await evaluateBookingOption(tx, {
+        propertyId: previous.propertyId,
+        roomId: previous.roomId,
+        checkIn: previous.checkIn,
+        checkOut: previous.checkOut,
+        guestCount: previous.guestCount,
+      })
+      if (!decision.available) throwGuestAvailabilityError(decision)
+    }
+
     const booking = await tx.booking.update({
       where: { id },
       data: data as Prisma.BookingUpdateInput,
@@ -353,8 +449,19 @@ export async function updateReservation(id: string, data: Record<string, unknown
     })
 
     // Release the whole-house blocks only on the transition into CANCELLED
-    if (booking.status === BookingStatus.CANCELLED && previous?.status !== BookingStatus.CANCELLED) {
+    if (booking.status === BookingStatus.CANCELLED && previous.status !== BookingStatus.CANCELLED) {
       await releaseRoomsForCancelledBooking(tx, booking)
+    }
+
+    // Restore the sibling blocks on a legitimate reactivation, consistently with creation
+    if (reactivating && booking.room?.type === RoomType.ENTIRE_PLACE) {
+      await blockAllRoomsForDates(
+        tx,
+        booking.property.id,
+        booking.room.id,
+        booking.checkIn,
+        booking.checkOut,
+      )
     }
 
     return booking
@@ -374,17 +481,22 @@ export async function createManualBooking(input: CreateManualBookingInput) {
   const nights   = nightsBetween(checkIn, checkOut)
 
   if (nights <= 0) {
-    throw new Error('A data de check-out deve ser posterior à de check-in.')
+    throw new ReservationRuleError(
+      'INVALID_RANGE',
+      'A data de check-out deve ser posterior à de check-in.',
+      400,
+    )
   }
 
-  // Check availability
-  const available = input.roomId
-    ? await checkRoomAvailability(input.roomId, checkIn, checkOut)
-    : await checkAvailability(input.propertyId, checkIn, checkOut)
-
-  if (!available) {
-    throw new Error('Não há disponibilidade para as datas selecionadas.')
-  }
+  // Single availability rule (S1/S2/S4) — fast path.
+  const decision = await evaluateBookingOption(db, {
+    propertyId: input.propertyId,
+    roomId: input.roomId,
+    checkIn,
+    checkOut,
+    guestCount: input.guestCount,
+  })
+  if (!decision.available) throwManualAvailabilityError(decision)
 
   const totalPrice =
     input.pricePerNight * nights + input.cleaningFee + input.securityDeposit
@@ -392,28 +504,15 @@ export async function createManualBooking(input: CreateManualBookingInput) {
   return db.$transaction(async (tx) => {
     await lockPropertyForBooking(tx, input.propertyId)
 
-    // Hard re-check inside transaction (symmetric, S14)
-    const roomType = input.roomId
-      ? ((await tx.room.findUnique({ where: { id: input.roomId }, select: { type: true } }))?.type ?? null)
-      : null
-    const conflict = await tx.booking.findFirst({
-      where: {
-        ...roomConflictWhere(input.propertyId, input.roomId ?? null, roomType),
-        status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] },
-        checkIn:  { lt: checkOut },
-        checkOut: { gt: checkIn },
-      },
-      select: { id: true },
+    // Hard re-check inside the advisory-lock transaction, through the same rule.
+    const lockedDecision = await evaluateBookingOption(tx, {
+      propertyId: input.propertyId,
+      roomId: input.roomId,
+      checkIn,
+      checkOut,
+      guestCount: input.guestCount,
     })
-    if (conflict) throw new Error('Não há disponibilidade para as datas selecionadas.')
-
-    if (input.roomId && roomType !== 'ENTIRE_PLACE') {
-      const blocked = await tx.roomBlockedDate.findFirst({
-        where: { roomId: input.roomId, date: { gte: checkIn, lt: checkOut } },
-        select: { id: true },
-      })
-      if (blocked) throw new Error('Não há disponibilidade para as datas selecionadas.')
-    }
+    if (!lockedDecision.available) throwManualAvailabilityError(lockedDecision)
 
     const confirmationCode = await generateUniqueConfirmationCode(tx)
 
@@ -457,11 +556,8 @@ export async function createManualBooking(input: CreateManualBookingInput) {
     })
 
     // Block other rooms if ENTIRE_PLACE
-    if (input.roomId) {
-      const room = await tx.room.findUnique({ where: { id: input.roomId }, select: { type: true } })
-      if (room?.type === 'ENTIRE_PLACE') {
-        await blockAllRoomsForDates(tx, input.propertyId, input.roomId, checkIn, checkOut)
-      }
+    if (input.roomId && lockedDecision.unit?.type === RoomType.ENTIRE_PLACE) {
+      await blockAllRoomsForDates(tx, input.propertyId, input.roomId, checkIn, checkOut)
     }
 
     return booking
@@ -473,30 +569,6 @@ export async function createManualBooking(input: CreateManualBookingInput) {
  * Used when the entire place is booked.
  */
 const ENTIRE_PLACE_BLOCK_REASON = 'Entire place booked'
-
-/**
- * Conflict predicate for the in-transaction hard re-check (S14).
- * A whole-house booking conflicts with its own room and with every sibling
- * room; an individual room conflicts with itself and with the whole-house
- * unit. A booking without a room conflicts on the property.
- */
-function roomConflictWhere(propertyId: string, roomId: string | null, roomType: string | null) {
-  if (!roomId) return { propertyId, roomId: null }
-  if (roomType === 'ENTIRE_PLACE') {
-    return {
-      OR: [
-        { roomId },
-        { room: { propertyId, type: { not: 'ENTIRE_PLACE' as const }, status: 'ACTIVE' as const } },
-      ],
-    }
-  }
-  return {
-    OR: [
-      { roomId },
-      { room: { propertyId, type: 'ENTIRE_PLACE' as const, status: 'ACTIVE' as const } },
-    ],
-  }
-}
 
 /**
  * Releases the room blocks created when a whole-house booking was made.
@@ -524,14 +596,14 @@ async function blockAllRoomsForDates(
   checkIn: Date,
   checkOut: Date
 ) {
-  const rooms = await tx.room.findMany({
+  const activeRooms = await tx.room.findMany({
     where: {
       propertyId,
-      id: { not: excludeRoomId },
       status: 'ACTIVE',
     },
     select: { id: true },
   })
+  const rooms = activeRooms.filter((room) => room.id !== excludeRoomId)
 
   // Create blocks for each room for each date in range
   const blocks = []
@@ -550,6 +622,7 @@ async function blockAllRoomsForDates(
   if (blocks.length > 0) {
     await tx.roomBlockedDate.createMany({
       data: blocks,
+      skipDuplicates: true,
     })
   }
 }

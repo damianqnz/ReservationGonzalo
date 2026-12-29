@@ -215,6 +215,36 @@ describe('POST /api/reservations (S16 rate limit, F4 maintenance)', () => {
 })
 
 describe('reservations route failures are reported through logError (L11)', () => {
+  it('maps an availability conflict to a clean 409 with the conflict message, never a 500', async () => {
+    mockCreate.mockRejectedValue(
+      Object.assign(new Error('The selected option is not available for these dates'), {
+        code: 'UNAVAILABLE',
+        status: 409,
+      }),
+    )
+    const res = await create(
+      req('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify({
+          propertyId: 'p1',
+          checkIn: '2026-06-01',
+          checkOut: '2026-06-03',
+          guestName: 'Ana A',
+          guestEmail: 'ana@a.com',
+          guestCount: 2,
+          guestCountry: 'PT',
+          acceptedTerms: true,
+          acceptedPrivacy: true,
+        }),
+      }),
+    )
+    expect(res.status).toBe(409)
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'The selected option is not available for these dates',
+    })
+  })
+
   it('GET: answers 500 { data, error } and logs when the listing fails', async () => {
     const failure = new Error('db down')
     mockAuth.mockResolvedValue({ user: owner1 })
