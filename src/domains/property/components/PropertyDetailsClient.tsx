@@ -144,6 +144,8 @@ interface Props {
   guests?: number;
   nights?: number;
   totalPrice?: number;
+  offerableRoomIds: string[];
+  propertyOfferable: boolean;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -334,6 +336,14 @@ function localDateStr(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+/** Parses the calendar date part of an ISO string as a local Date. */
+function parseDateParamLocal(iso: string | undefined): Date | null {
+  if (!iso) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return null;
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
 // ─── Country list ─────────────────────────────────────────────────────────────
 
 const PRIORITY_COUNTRY_CODES = [
@@ -415,7 +425,8 @@ const SOURCE_CLASSES: Record<string, string> = {
 interface DateRangePickerCardProps {
   localCheckIn: Date | null;
   localCheckOut: Date | null;
-  unavailableDates: Date[];
+  localGuests: number;
+  onGuestsChange: (guests: number) => void;
   onSelect: (range: DateRange | undefined) => void;
   onConfirm: () => void;
   onClear: () => void;
@@ -424,7 +435,8 @@ interface DateRangePickerCardProps {
 function DateRangePickerCard({
   localCheckIn,
   localCheckOut,
-  unavailableDates,
+  localGuests,
+  onGuestsChange,
   onSelect,
   onConfirm,
   onClear,
@@ -461,7 +473,7 @@ function DateRangePickerCard({
             to: localCheckOut ?? undefined,
           }}
           onSelect={onSelect}
-          disabled={[{ before: today }, ...unavailableDates]}
+          disabled={[{ before: today }]}
           locale={DAY_PICKER_LOCALES[locale]}
           showOutsideDays={false}
         />
@@ -474,6 +486,23 @@ function DateRangePickerCard({
       >
         {statusText}
       </p>
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3">
+        <label htmlFor="property-guests" className="text-[14px] font-medium text-text-main">
+          {t("guests")}
+        </label>
+        <input
+          id="property-guests"
+          type="number"
+          min={1}
+          max={50}
+          value={localGuests}
+          onChange={(e) => {
+            const next = parseInt(e.target.value, 10);
+            onGuestsChange(!isNaN(next) && next >= 1 ? next : 1);
+          }}
+          className="w-20 h-10 rounded-lg border border-line bg-background px-3 text-center text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </div>
       <div className="flex gap-3">
         <button
           type="button"
@@ -500,7 +529,8 @@ function DateRangePickerCard({
 function DatePickerPanel({
   localCheckIn,
   localCheckOut,
-  unavailableDates,
+  localGuests,
+  onGuestsChange,
   onSelect,
   onConfirm,
   onClear,
@@ -508,7 +538,8 @@ function DatePickerPanel({
 }: {
   localCheckIn: Date | null;
   localCheckOut: Date | null;
-  unavailableDates: Date[];
+  localGuests: number;
+  onGuestsChange: (guests: number) => void;
   onSelect: (range: DateRange | undefined) => void;
   onConfirm: () => void;
   onClear: () => void;
@@ -539,7 +570,8 @@ function DatePickerPanel({
           <DateRangePickerCard
             localCheckIn={localCheckIn}
             localCheckOut={localCheckOut}
-            unavailableDates={unavailableDates}
+            localGuests={localGuests}
+            onGuestsChange={onGuestsChange}
             onSelect={onSelect}
             onConfirm={onConfirm}
             onClear={onClear}
@@ -557,6 +589,7 @@ function GuestModal({
   checkIn,
   checkOut,
   defaultGuests,
+  maxGuests,
   selectedRoomId,
   selectedRoomName,
   onClose,
@@ -565,6 +598,7 @@ function GuestModal({
   checkIn: string;
   checkOut: string;
   defaultGuests: number;
+  maxGuests: number;
   selectedRoomId?: string;
   selectedRoomName?: string;
   onClose: () => void;
@@ -709,11 +743,11 @@ function GuestModal({
               {...register("guestCount", { valueAsNumber: true })}
               type="number"
               min={1}
-              max={property.maxGuests}
+              max={maxGuests}
               className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             />
             <p className="text-[11px] text-text-muted mt-1">
-              {t("maxGuests", { count: property.maxGuests })}
+              {t("maxGuests", { count: maxGuests })}
             </p>
             {errors.guestCount && (
               <p className="text-[12px] text-red-400 mt-1">{errors.guestCount.message}</p>
@@ -1026,6 +1060,8 @@ export default function PropertyDetailsClient({
   guests,
   nights,
   totalPrice: initialTotalPrice,
+  offerableRoomIds,
+  propertyOfferable,
 }: Props) {
   const t = useTranslations("Property");
   const locale = useLocale() as SupportedLocale;
@@ -1047,25 +1083,11 @@ export default function PropertyDetailsClient({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [localCheckIn, setLocalCheckIn] = useState<Date | null>(null);
   const [localCheckOut, setLocalCheckOut] = useState<Date | null>(null);
-  const [unavailableDates, setUnavailableDates] = useState<Date[]>([]);
+  const [localGuests, setLocalGuests] = useState(guests ?? 1);
   const [showAllServices, setShowAllServices] = useState(false);
   const [hostDescExpanded, setHostDescExpanded] = useState(false);
   const [reviewsExpanded, setReviewsExpanded] = useState(false);
   const [openFaq, setOpenFaq] = useState<string | null>(null);
-
-  // Fetch unavailable dates once on mount so the inline body section is ready
-  useEffect(() => {
-    fetch(`/api/availability?propertyId=${property.id}`)
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.data?.unavailableDates) {
-          setUnavailableDates(
-            (json.data.unavailableDates as string[]).map((s) => new Date(s)),
-          );
-        }
-      })
-      .catch(() => { });
-  }, [property.id]);
 
   // Close date picker panel on Escape key
   useEffect(() => {
@@ -1087,20 +1109,33 @@ export default function PropertyDetailsClient({
     setLocalCheckOut(null);
   }
 
+  function openDatePicker() {
+    setLocalGuests(guests ?? 1);
+    const hasValidDates = !!(checkIn && checkOut && nights);
+    setLocalCheckIn(hasValidDates ? parseDateParamLocal(checkIn) : null);
+    setLocalCheckOut(hasValidDates ? parseDateParamLocal(checkOut) : null);
+    setShowDatePicker(true);
+  }
+
   function handleConfirmDates() {
     if (!localCheckIn || !localCheckOut) return;
     const ci = localDateStr(localCheckIn);
     const co = localDateStr(localCheckOut);
     router.push(
-      `/property/${property.slug}?checkIn=${ci}&checkOut=${co}&guests=${guests ?? 1}`,
+      `/property/${property.slug}?checkIn=${ci}&checkOut=${co}&guests=${Math.max(1, localGuests)}`,
     );
     setShowDatePicker(false);
   }
 
   const hasDates = !!(checkIn && checkOut && nights);
+  const offerableSet = new Set(offerableRoomIds);
+  const displayedRooms = property.rooms.filter((room) => offerableSet.has(room.id));
+  const hasOfferableUnit = property.hasRooms ? displayedRooms.length > 0 : propertyOfferable;
+  const formatPrice = (price: number) =>
+    price > 0 ? `${price.toFixed(0)}€` : t("priceOnRequest");
 
   // Derived selected room data
-  const selectedRoom = property.rooms.find((r) => r.id === selectedRoomId);
+  const selectedRoom = displayedRooms.find((r) => r.id === selectedRoomId);
   const currentPricePerNight = selectedRoom
     ? selectedRoom.pricePerNight
     : property.pricePerNight;
@@ -1113,7 +1148,11 @@ export default function PropertyDetailsClient({
       : initialTotalPrice;
 
   const handleBookNow = () => {
-    if (property.hasRooms && !selectedRoomId) {
+    if (!hasOfferableUnit) {
+      openDatePicker();
+      return;
+    }
+    if (property.hasRooms && !selectedRoom) {
       const el = document.getElementById("room-selector");
       if (el) el.scrollIntoView({ behavior: "smooth" });
       return;
@@ -1845,6 +1884,28 @@ export default function PropertyDetailsClient({
 
         <hr className="mx-4 border-white/10" />
 
+        {/* ── No availability notice (properties without rooms) ────────────── */}
+        {!hasOfferableUnit && !(property.hasRooms && property.rooms.length > 0) && (
+          <section className="container-main py-6">
+            <div className="rounded-2xl border border-line bg-surface p-6 text-center space-y-3">
+              <CalendarX size={32} className="mx-auto text-primary" />
+              <p className="font-display text-[17px] font-semibold text-text-main">
+                {t("availability.noneTitle")}
+              </p>
+              <p className="text-[14px] text-text-muted">
+                {t("availability.noneSubtitle")}
+              </p>
+              <button
+                type="button"
+                onClick={openDatePicker}
+                className="inline-flex items-center justify-center rounded-xl border border-primary px-4 py-2 text-[14px] font-semibold text-primary transition-colors hover:bg-primary/10"
+              >
+                {t("availability.change")}
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* ── Room Selector (if applicable) ────────────────────────────────── */}
         {property.hasRooms && property.rooms.length > 0 && (
           <>
@@ -1859,8 +1920,26 @@ export default function PropertyDetailsClient({
                 </p>
               </div>
 
+              {displayedRooms.length === 0 ? (
+                <div className="rounded-2xl border border-line bg-surface p-6 text-center space-y-3">
+                  <CalendarX size={32} className="mx-auto text-primary" />
+                  <p className="font-display text-[17px] font-semibold text-text-main">
+                    {t("availability.noneTitle")}
+                  </p>
+                  <p className="text-[14px] text-text-muted">
+                    {t("availability.noneSubtitle")}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={openDatePicker}
+                    className="inline-flex items-center justify-center rounded-xl border border-primary px-4 py-2 text-[14px] font-semibold text-primary transition-colors hover:bg-primary/10"
+                  >
+                    {t("availability.change")}
+                  </button>
+                </div>
+              ) : (
               <div className="space-y-4">
-                {property.rooms.map((room) => {
+                {displayedRooms.map((room) => {
                   const isExcl = room.type === "ENTIRE_PLACE";
                   const isSelected = selectedRoomId === room.id;
                   const roomImg =
@@ -1918,11 +1997,13 @@ export default function PropertyDetailsClient({
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-[16px] font-bold text-text-main">
-                                {room.pricePerNight}€
+                                {formatPrice(room.pricePerNight)}
                               </p>
-                              <p className="text-[11px] text-text-muted">
-                                {t("perNight")}
-                              </p>
+                              {room.pricePerNight > 0 && (
+                                <p className="text-[11px] text-text-muted">
+                                  {t("perNight")}
+                                </p>
+                              )}
                             </div>
                           </div>
 
@@ -1972,6 +2053,7 @@ export default function PropertyDetailsClient({
                   );
                 })}
               </div>
+              )}
             </div>
           </section>
             <hr className="mx-4 border-white/10" />
@@ -2004,51 +2086,66 @@ export default function PropertyDetailsClient({
         <div className="container-main py-3">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
           <div className="min-w-0">
-            {hasDates ? (
+            {!hasOfferableUnit ? (
+              <p className="text-[14px] font-semibold text-text-main">{t("availability.noneTitle")}</p>
+            ) : hasDates ? (
               <>
-                <div className="flex items-baseline gap-1">
-                  <span className="text-[22px] font-extrabold text-text-main">
-                    {currentPricePerNight.toFixed(0)}€
-                  </span>
-                  <span className="text-[13px] text-text-muted">{t("perNight")}</span>
-                </div>
+                {currentPricePerNight > 0 ? (
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-[22px] font-extrabold text-text-main">
+                      {formatPrice(currentPricePerNight)}
+                    </span>
+                    <span className="text-[13px] text-text-muted">{t("perNight")}</span>
+                  </div>
+                ) : (
+                  <p className="text-[18px] font-extrabold text-text-main">{t("priceOnRequest")}</p>
+                )}
                 <p className="text-[12px] text-text-muted truncate">
                   {selectedRoom ? `${selectedRoom.name} · ` : ""}
                   {formatShortDate(checkIn!, locale)} → {formatShortDate(checkOut!, locale)} ·{" "}
                   {t("nights", { count: nights })}
                 </p>
-                {totalPrice !== undefined && (
+                {totalPrice !== undefined && totalPrice > 0 && (
                   <p className="text-[12px] font-semibold text-primary">
                     {t("total", { total: totalPrice.toFixed(0) })}
                   </p>
                 )}
               </>
-            ) : (
+            ) : property.pricePerNight > 0 ? (
               <>
                 <p className="text-[12px] text-text-muted">{t("priceFrom")}</p>
                 <div className="flex items-baseline gap-1">
                   <span className="text-[22px] font-extrabold text-text-main">
-                    {property.pricePerNight.toFixed(0)}€
+                    {formatPrice(property.pricePerNight)}
                   </span>
                   <span className="text-[13px] text-text-muted">{t("perNight")}</span>
                 </div>
               </>
+            ) : (
+              <p className="text-[18px] font-extrabold text-text-main">{t("priceOnRequest")}</p>
             )}
           </div>
 
-          {hasDates ? (
+          {!hasOfferableUnit ? (
+            <button
+              onClick={openDatePicker}
+              className="shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-5 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[14px]"
+            >
+              {t("availability.change")}
+            </button>
+          ) : hasDates ? (
             <button
               onClick={handleBookNow}
-              className={`shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-6 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[15px] ${property.hasRooms && !selectedRoomId ? "opacity-60" : ""
+              className={`shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-6 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[15px] ${property.hasRooms && !selectedRoom ? "opacity-60" : ""
                 }`}
             >
-              {property.hasRooms && !selectedRoomId
+              {property.hasRooms && !selectedRoom
                 ? t("rooms.chooseRoom")
                 : t("bookNow")}
             </button>
           ) : (
             <button
-              onClick={() => setShowDatePicker(true)}
+              onClick={openDatePicker}
               className="shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-5 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[14px]"
             >
               {t("checkAvailability")}
@@ -2065,7 +2162,8 @@ export default function PropertyDetailsClient({
           checkIn={checkIn}
           checkOut={checkOut}
           defaultGuests={guests ?? 1}
-          selectedRoomId={selectedRoomId || undefined}
+          maxGuests={selectedRoom?.maxGuests ?? property.maxGuests}
+          selectedRoomId={selectedRoom?.id}
           selectedRoomName={selectedRoom?.name}
           onClose={() => setModalOpen(false)}
         />
@@ -2076,7 +2174,8 @@ export default function PropertyDetailsClient({
         <DatePickerPanel
           localCheckIn={localCheckIn}
           localCheckOut={localCheckOut}
-          unavailableDates={unavailableDates}
+          localGuests={localGuests}
+          onGuestsChange={setLocalGuests}
           onSelect={handleRangeSelect}
           onConfirm={handleConfirmDates}
           onClear={handleClearDates}

@@ -143,7 +143,8 @@
       "close": "Close",
       "unavailableTitle": "No availability",
       "unavailableSubtitle": "No availability for the selected dates",
-      "changeDates": "Change dates"
+      "changeDates": "Change dates",
+      "priceOnRequest": "Price on request"
     },
     "trustBadges": {
       "bestRate": "Best rate",
@@ -222,6 +223,7 @@
     "datePicker": {
       "selectCheckIn": "Select check-in",
       "selectCheckOut": "Now select check-out",
+      "guests": "Guests",
       "rangeStatus": "Check-in: {from} → Check-out: {to} · {nights, plural, =1 {1 night} other {# nights}}",
       "clear": "Clear",
       "confirm": "Confirm dates →",
@@ -341,6 +343,12 @@
     "aboutTitle": "About this property",
     "bookNow": "Book now",
     "checkAvailability": "Check availability",
+    "priceOnRequest": "Price on request",
+    "availability": {
+      "noneTitle": "No options available",
+      "noneSubtitle": "No room or whole house fits the selected dates and guests.",
+      "change": "Change dates and guests"
+    },
     "source": {
       "manual": "Imported"
     },

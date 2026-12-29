@@ -143,7 +143,8 @@
       "close": "Cerrar",
       "unavailableTitle": "Sin disponibilidad",
       "unavailableSubtitle": "No hay disponibilidad para las fechas seleccionadas",
-      "changeDates": "Cambiar fechas"
+      "changeDates": "Cambiar fechas",
+      "priceOnRequest": "Precio bajo consulta"
     },
     "trustBadges": {
       "bestRate": "Mejor tarifa",
@@ -222,6 +223,7 @@
     "datePicker": {
       "selectCheckIn": "Selecciona el check-in",
       "selectCheckOut": "Ahora selecciona el check-out",
+      "guests": "Huéspedes",
       "rangeStatus": "Check-in: {from} → Check-out: {to} · {nights, plural, =1 {1 noche} other {# noches}}",
       "clear": "Limpiar",
       "confirm": "Confirmar fechas →",
@@ -341,6 +343,12 @@
     "aboutTitle": "Sobre este alojamiento",
     "bookNow": "Reservar ahora",
     "checkAvailability": "Comprobar disponibilidad",
+    "priceOnRequest": "Precio bajo consulta",
+    "availability": {
+      "noneTitle": "Sin opciones disponibles",
+      "noneSubtitle": "Ninguna habitación ni casa completa coincide con las fechas y huéspedes seleccionados.",
+      "change": "Cambiar fechas y huéspedes"
+    },
     "source": {
       "manual": "Importada"
     },

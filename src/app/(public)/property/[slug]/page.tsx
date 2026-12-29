@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
+import { getOfferableUnits } from '@/domains/booking/services/availabilityService'
 import { nightsBetween } from '@/shared/utils/date'
 import { resolveImageUrl, getImageUrl } from '@/shared/lib/cloudinary'
 import { getCategoryLabel } from '@/shared/utils/imageCategories'
@@ -142,10 +143,12 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   }
   if (guestsStr) {
     const n = parseInt(guestsStr, 10)
-    if (!isNaN(n) && n >= 1) guests = Math.min(n, property.maxGuests)
+    if (!isNaN(n) && n >= 1) guests = n
   }
 
-  if (checkIn && checkOut && checkOut > checkIn) {
+  const validRange = !!(checkIn && checkOut && checkOut > checkIn)
+
+  if (validRange && checkIn && checkOut) {
     try {
       nights = nightsBetween(checkIn, checkOut)
       // Basic price calculation (long-stay discount handled by pricingService at booking time)
@@ -155,6 +158,24 @@ export default async function PropertyPage({ params, searchParams }: Props) {
       // invalid range — ignore
     }
   }
+
+  // S3: use the single offerability rule to decide which units fit the stay/group.
+  const offerableUnits = await getOfferableUnits(
+    db,
+    property.id,
+    validRange ? checkIn : null,
+    validRange ? checkOut : null,
+    guests ?? null,
+  )
+  const offerableUnitIds = new Set(
+    offerableUnits
+      .map((unit) => unit.id)
+      .filter((id): id is string => id !== null),
+  )
+  const offerableRoomIds = property.hasRooms
+    ? property.rooms.filter((room) => offerableUnitIds.has(room.id)).map((room) => room.id)
+    : []
+  const propertyOfferable = !property.hasRooms && offerableUnits.length > 0
 
   // ─── Aggregate rating ───────────────────────────────────────────────────────
   const avgRating =
@@ -238,6 +259,8 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         guests={guests}
         nights={nights}
         totalPrice={totalPrice}
+        offerableRoomIds={offerableRoomIds}
+        propertyOfferable={propertyOfferable}
       />
     </>
   )
