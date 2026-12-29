@@ -207,11 +207,14 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     totalPrice: 100,
     discountAmount: 100 as number | null,
     status: 'PENDING',
+    paymentStatus: 'PENDING',
     paymentIntentId: null as string | null,
   }
 
+  const freeBooking = (): FakeBooking => ({ ...pendingBooking(), paymentIntentId: null, totalPrice: 100, discountAmount: 100 })
+
   it('final price 0: confirms the booking as PAID through the confirm transaction, never calls Stripe', async () => {
-    const { world, tx } = makeWorld({ ...pendingBooking(), paymentIntentId: null })
+    const { world, tx } = makeWorld(freeBooking())
     mockDb.booking.findUnique.mockResolvedValue(base) // after makeWorld, which stubs findUnique for the email lookup
 
     const out = await createCheckoutSession('b1', 'http://ok', 'http://cancel', true)
@@ -220,7 +223,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
     expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
     expect(tx.booking.updateMany).toHaveBeenCalledWith({
-      where: { id: 'b1', status: 'PENDING', discountAmount: base.discountAmount },
+      where: expect.objectContaining({ id: 'b1', status: 'PENDING', totalPrice: 100, discountAmount: 100 }),
       data: { status: 'CONFIRMED', paymentStatus: 'PAID' },
     })
     expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
@@ -239,7 +242,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
   })
 
   it('final price 0 with a leftover updatable PaymentIntent: cancels it first so it can never be paid', async () => {
-    makeWorld({ ...pendingBooking(), paymentIntentId: 'pi_old' })
+    makeWorld({ ...freeBooking(), paymentIntentId: 'pi_old' })
     mockDb.booking.findUnique.mockResolvedValue({ ...base, paymentIntentId: 'pi_old' })
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ id: 'pi_old', status: 'requires_payment_method' })
 
@@ -260,7 +263,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
 
   it('post-commit effects failing never turns the confirmed free booking into an error (L14 R3-003/R4-002)', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-    makeWorld({ ...pendingBooking(), paymentIntentId: null })
+    makeWorld(freeBooking())
     mockDb.booking.findUnique
       .mockResolvedValueOnce({ ...base, paymentIntentId: null })
       .mockRejectedValueOnce(new Error('effects read failed'))
@@ -437,14 +440,11 @@ function makeWorld(booking: FakeBooking | null, seenEvents: string[] = []) {
     },
     booking: {
       updateMany: jest.fn(
-        async ({ where, data }: { where: { id?: string; paymentIntentId?: string; status: string }; data: Partial<FakeBooking> }) => {
+        async ({ where, data }: { where: Partial<FakeBooking>; data: Partial<FakeBooking> }) => {
           calls.push('updateMany')
           const b = world.booking
           const matches =
-            b &&
-            b.status === where.status &&
-            (where.id === undefined || b.id === where.id) &&
-            (where.paymentIntentId === undefined || b.paymentIntentId === where.paymentIntentId)
+            b && Object.entries(where).every(([key, value]) => b[key as keyof FakeBooking] === value)
           if (!matches || !b) return { count: 0 }
           Object.assign(b, data)
           return { count: 1 }
@@ -513,7 +513,7 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
       skipDuplicates: true,
     })
     expect(tx.booking.updateMany).toHaveBeenCalledWith({
-      where: { paymentIntentId: 'pi_1', status: 'PENDING' },
+      where: { id: 'b1', status: 'PENDING', paymentStatus: 'PENDING', paymentIntentId: 'pi_1', totalPrice: 80, discountAmount: 0 },
       data: { status: 'CONFIRMED', paymentStatus: 'PAID' },
     })
     expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
@@ -646,6 +646,51 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
   })
 })
 
+describe('confirmation is conditional on the price it compared (L10)', () => {
+  /** The price changes between the confirmation's read and its write. */
+  function changeBeforeWrite(world: { booking: FakeBooking | null }, tx: ReturnType<typeof makeWorld>['tx'], change: Partial<FakeBooking>) {
+    const write = tx.booking.updateMany.getMockImplementation()!
+    tx.booking.updateMany.mockImplementationOnce(async (args) => {
+      Object.assign(world.booking!, change)
+      return write(args)
+    })
+  }
+
+  it('never confirms a different price', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const { world, tx } = makeWorld(pendingBooking())
+    changeBeforeWrite(world, tx, { totalPrice: 100 })
+
+    await processStripeEvent(succeeded())
+
+    expect(world.booking).toMatchObject({ status: 'PENDING', totalPrice: 100 })
+    expect(mockNotify).not.toHaveBeenCalled()
+    expect(mockNotifyOwners).toHaveBeenCalledTimes(1)
+    errorSpy.mockRestore()
+  })
+
+  it('re-reads and confirms a payment that still matches, without an alert', async () => {
+    const { world, tx } = makeWorld(pendingBooking())
+    changeBeforeWrite(world, tx, { totalPrice: 100, discountAmount: 20 })
+
+    await processStripeEvent(succeeded())
+
+    expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+    expect(mockNotifyOwners).not.toHaveBeenCalled()
+  })
+
+  it('gives up after a bounded number of changes, so Stripe redelivers', async () => {
+    const { world, tx } = makeWorld(pendingBooking())
+    tx.booking.updateMany.mockResolvedValue({ count: 0 })
+
+    await expect(processStripeEvent(succeeded())).rejects.toThrow('kept changing')
+
+    expect(tx.booking.updateMany).toHaveBeenCalledTimes(3)
+    expect(world.booking?.status).toBe('PENDING')
+    expect(mockNotifyOwners).not.toHaveBeenCalled()
+  })
+})
+
 describe('processStripeEvent — payment_intent.succeeded falls back to metadata.bookingId', () => {
   it('confirms the booking named in the metadata when it has no PaymentIntent stored yet, and stores it', async () => {
     const { world, tx } = makeWorld({ ...pendingBooking(), paymentIntentId: null })
@@ -653,7 +698,7 @@ describe('processStripeEvent — payment_intent.succeeded falls back to metadata
     await processStripeEvent(succeeded())
 
     expect(tx.booking.updateMany).toHaveBeenLastCalledWith({
-      where: { id: 'b1', paymentIntentId: null, status: 'PENDING' },
+      where: { id: 'b1', status: 'PENDING', paymentStatus: 'PENDING', paymentIntentId: null, totalPrice: 80, discountAmount: 0 },
       data: { status: 'CONFIRMED', paymentStatus: 'PAID', paymentIntentId: 'pi_1' },
     })
     expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID', paymentIntentId: 'pi_1' })

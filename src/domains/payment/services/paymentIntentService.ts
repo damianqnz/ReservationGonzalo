@@ -21,6 +21,11 @@ export function isStripeResourceMissing(error: unknown): boolean {
   )
 }
 
+/** A restricted key may read PaymentIntents and yet not their charges. */
+export function isStripePermissionError(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'type' in error && error.type === 'StripePermissionError'
+}
+
 /** PaymentIntent statuses in which money was taken or is on its way: never replace or free these. */
 export const SETTLING_PAYMENT_INTENT_STATUSES: ReadonlySet<Stripe.PaymentIntent.Status> = new Set([
   'processing',

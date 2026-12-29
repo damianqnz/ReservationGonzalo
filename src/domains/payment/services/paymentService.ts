@@ -13,6 +13,7 @@ import {
 } from '@/domains/payment/errors'
 import {
   getStripe,
+  isStripePermissionError,
   isStripeResourceMissing,
   matchesBookingPrice,
   retrieveWithRefund,
@@ -118,7 +119,14 @@ export async function updatePaymentIntentAmount(paymentIntentId: string, finalPr
     }
     return
   }
-  await stripe.paymentIntents.update(paymentIntentId, { amount: toStripeAmount(finalPrice) })
+  const amount = toStripeAmount(finalPrice)
+  try {
+    await stripe.paymentIntents.update(paymentIntentId, { amount })
+  } catch (error) {
+    // A timed-out update may have landed and been paid: rolling the coupon back would flag a correct payment
+    const current = await stripe.paymentIntents.retrieve(paymentIntentId)
+    if (!SETTLING_PAYMENT_INTENT_STATUSES.has(current.status) || current.amount !== amount) throw error
+  }
 }
 
 /**
@@ -225,7 +233,7 @@ export async function createCheckoutSession(
     // Release first: a refused free booking must not leave a stale PaymentIntent that could still charge the guest
     if (booking.paymentIntentId) await releasePaymentIntent(getStripe(), booking.paymentIntentId)
     if (!termsAccepted) throw new TermsRequiredError()
-    const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking.id, booking.discountAmount))
+    const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking))
     // Best-effort (L14 R3-003/R4-002): the booking is already confirmed and committed;
     // a failure in the effects is only logged, never surfaced as an error here.
     if (outcome.newlyConfirmed) await dispatchConfirmationEffects(outcome)
@@ -310,7 +318,7 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
     case 'payment_intent.succeeded': {
       const paymentIntent = event.data.object as Stripe.PaymentIntent
       // A late event may describe money the host has since given back: it confirms nothing
-      if ((await retrieveWithRefund(sweepStripe(), paymentIntent.id)).refunded) break
+      if (await isRefunded(paymentIntent.id)) break
       await applySucceededPayment(paymentIntent, event)
       break
     }
@@ -318,6 +326,17 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
     default:
       // Ignore unhandled event types
       break
+  }
+}
+
+/** False too when the key may not read charges: unknown must not block a paid booking. */
+async function isRefunded(paymentIntentId: string): Promise<boolean> {
+  try {
+    return (await retrieveWithRefund(sweepStripe(), paymentIntentId)).refunded
+  } catch (error) {
+    if (!isStripePermissionError(error)) throw error
+    logError('paymentService refund unknown', error, { paymentIntentId })
+    return false
   }
 }
 
@@ -507,9 +526,16 @@ type ConfirmResult =
   | { kind: 'matched'; outcome: ConfirmOutcome }
   | { kind: 'unmatched'; paymentIntentId: string }
 
+/** The state a confirmation was decided on: it is written only while all of it still holds. */
+function asRead(booking: Omit<ConfirmBooking, 'status' | 'confirmationCode' | 'property'>) {
+  const { id, paymentStatus, paymentIntentId, totalPrice, discountAmount } = booking
+  return { id, status: BookingStatus.PENDING, paymentStatus, paymentIntentId, totalPrice, discountAmount }
+}
+
 /**
  * Check-and-update on the caller's transaction: the booking moves PENDING → CONFIRMED/PAID
- * only if it is still PENDING and, when `money` is given, it is exactly its price in EUR.
+ * only if it is still as read and, when `money` is given, that is exactly its price in EUR.
+ * A booking that changed in between is read and judged again.
  *
  * The booking is found by its stored PaymentIntent. If none has it, the event's
  * `metadata.bookingId` is the fallback, but only for a booking that has no PaymentIntent
@@ -523,63 +549,60 @@ async function confirmInTransaction(
   metadataBookingId?: string,
   money?: ReceivedMoney,
 ): Promise<ConfirmResult> {
-  const owned = await tx.booking.findFirst({ where: { paymentIntentId }, select: CONFIRM_BOOKING_SELECT })
-  const booking =
-    owned ??
-    (metadataBookingId
-      ? await tx.booking.findFirst({ where: { id: metadataBookingId }, select: CONFIRM_BOOKING_SELECT })
-      : null)
-  if (!booking) return { kind: 'unmatched', paymentIntentId }
+  for (let attempt = 1; attempt <= MAX_PRICE_ATTEMPTS; attempt++) {
+    const owned = await tx.booking.findFirst({ where: { paymentIntentId }, select: CONFIRM_BOOKING_SELECT })
+    const booking =
+      owned ??
+      (metadataBookingId
+        ? await tx.booking.findFirst({ where: { id: metadataBookingId }, select: CONFIRM_BOOKING_SELECT })
+        : null)
+    if (!booking) return { kind: 'unmatched', paymentIntentId }
 
-  const refuse = async (): Promise<ConfirmResult> => {
-    const unexpectedPayment = await flagUnexpectedPayment(tx, booking, paymentIntentId, money?.amount)
-    return {
-      kind: 'matched',
-      outcome: { bookingId: booking.id, ownerId: booking.property.ownerId, newlyConfirmed: false, unexpectedPayment },
+    const refuse = async (): Promise<ConfirmResult> => {
+      const unexpectedPayment = await flagUnexpectedPayment(tx, booking, paymentIntentId, money?.amount)
+      return {
+        kind: 'matched',
+        outcome: { bookingId: booking.id, ownerId: booking.property.ownerId, newlyConfirmed: false, unexpectedPayment },
+      }
     }
-  }
 
-  if (!owned && booking.paymentIntentId !== null && booking.paymentIntentId !== paymentIntentId) return refuse()
-  if (
-    money &&
-    booking.status === BookingStatus.PENDING &&
-    !matchesBookingPrice(money, booking) &&
-    (await isSettledMismatch(tx, booking.id, money))
-  ) {
-    return refuse()
-  }
+    if (!owned && booking.paymentIntentId !== null && booking.paymentIntentId !== paymentIntentId) return refuse()
+    if (money && booking.status === BookingStatus.PENDING && !matchesBookingPrice(money, booking)) {
+      if (await isSettledMismatch(tx, booking.id, money)) return refuse()
+      continue
+    }
 
-  const { count } = await tx.booking.updateMany({
-    where: owned
-      ? { paymentIntentId, status: BookingStatus.PENDING }
-      : { id: booking.id, paymentIntentId: null, status: BookingStatus.PENDING },
-    data: {
-      status: BookingStatus.CONFIRMED,
-      paymentStatus: PaymentStatus.PAID,
-      ...(!owned && { paymentIntentId }),
-    },
-  })
-  // Nothing updated: read again, as a concurrent confirmation may have just recorded this payment
-  const current =
-    count === 0
-      ? ((await tx.booking.findFirst({ where: { id: booking.id }, select: CONFIRM_BOOKING_SELECT })) ?? booking)
-      : booking
-  return { kind: 'matched', outcome: await finishConfirmation(tx, count, current, paymentIntentId, money?.amount) }
+    const { count } = await tx.booking.updateMany({
+      where: asRead(booking),
+      data: {
+        status: BookingStatus.CONFIRMED,
+        paymentStatus: PaymentStatus.PAID,
+        ...(!owned && { paymentIntentId }),
+      },
+    })
+    // Nothing updated: read again, as a concurrent confirmation may have just recorded this payment
+    const current =
+      count === 0
+        ? ((await tx.booking.findFirst({ where: { id: booking.id }, select: CONFIRM_BOOKING_SELECT })) ?? booking)
+        : booking
+    if (count === 0 && current.status === BookingStatus.PENDING) continue
+    return { kind: 'matched', outcome: await finishConfirmation(tx, count, current, paymentIntentId, money?.amount) }
+  }
+  // Rolls the event claim back, so the payment is judged again later
+  throw new Error('The booking kept changing while its payment was being confirmed')
 }
 
 /** Same conditional PENDING → CONFIRMED/PAID update for a booking that owes nothing (no PaymentIntent). */
 async function confirmFreeInTransaction(
   tx: Prisma.TransactionClient,
-  bookingId: string,
-  discountAmount: number | null,
+  read: Parameters<typeof asRead>[0],
 ): Promise<ConfirmOutcome> {
-  // Only while the discount that made it free is still there
   const { count } = await tx.booking.updateMany({
-    where: { id: bookingId, status: BookingStatus.PENDING, discountAmount },
+    where: asRead(read),
     data: { status: BookingStatus.CONFIRMED, paymentStatus: PaymentStatus.PAID },
   })
-  const booking = await tx.booking.findFirst({ where: { id: bookingId }, select: CONFIRM_BOOKING_SELECT })
-  if (!booking) throw new Error(`Booking not found: ${bookingId}`)
+  const booking = await tx.booking.findFirst({ where: { id: read.id }, select: CONFIRM_BOOKING_SELECT })
+  if (!booking) throw new Error(`Booking not found: ${read.id}`)
   if (count === 0 && booking.status !== BookingStatus.CONFIRMED) {
     throw new BookingNotPayableError(`a booking with status ${booking.status}`)
   }
@@ -687,6 +710,19 @@ async function settleHold(bookingId: string, paymentIntent: Stripe.PaymentIntent
   }
 }
 
+/** The sweep still confirms taken money when the key may not read its charge; any other error stands. */
+async function succeededWithUnreadableCharge(
+  stripe: Stripe,
+  paymentIntentId: string,
+  error: unknown,
+): Promise<Stripe.PaymentIntent> {
+  if (!isStripePermissionError(error)) throw error
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+  if (paymentIntent.status !== 'succeeded') throw error
+  logError('paymentService refund unknown', error, { paymentIntentId })
+  return paymentIntent
+}
+
 /**
  * Cancels unpaid online holds whose deadline passed more than the grace period ago, freeing
  * their dates and coupon. Stripe goes first: a booking is only released once it can no longer
@@ -719,7 +755,10 @@ export async function releaseAbandonedHolds(now = new Date(), deadline = Date.no
     try {
       let settling: Awaited<ReturnType<typeof voidPaymentIntent>> = null
       if (paymentIntentId) {
-        settling = await voidPaymentIntent(sweepStripe(), paymentIntentId)
+        const stripe = sweepStripe()
+        settling = await voidPaymentIntent(stripe, paymentIntentId).catch((error: unknown) =>
+          succeededWithUnreadableCharge(stripe, paymentIntentId, error),
+        )
         if (settling && settling !== 'refunded') {
           await settleHold(id, settling)
           counts.kept++

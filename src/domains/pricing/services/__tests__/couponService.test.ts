@@ -234,8 +234,8 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
       where: { id: 'c1', currentUses: { lt: 5 } },
       data: { currentUses: { increment: 1 } },
     })
-    expect(tx.booking.update).toHaveBeenCalledWith({
-      where: { id: 'b1' },
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING', paymentStatus: 'UNPAID' },
       data: { discountAmount: 20 },
     })
   })
@@ -254,14 +254,13 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
 
   it('rejects with a 409 conflict when the last redemption was already taken, leaving the booking untouched', async () => {
     mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: 1 })
-    const tx = makeTx({ coupon: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) } as never })
+    makeTx({ coupon: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) } as never })
 
     const err = await applyCoupon('SAVE10', 'b1', 'ana@example.com', 20).catch((e: unknown) => e)
 
     expect(err).toBeInstanceOf(CouponConflictError)
     expect((err as CouponConflictError).status).toBe(409)
     expect((err as CouponConflictError).message).toMatch(/limite/)
-    expect(tx.booking.update).not.toHaveBeenCalled()
   })
 
   it('maps a duplicate use for the same booking (P2002) to 409 "Coupon already applied"', async () => {
@@ -278,14 +277,13 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
     expect((err as CouponConflictError).status).toBe(409)
     expect((err as CouponConflictError).message).toBe('Coupon already applied')
     expect(tx.coupon.updateMany).not.toHaveBeenCalled()
-    expect(tx.booking.update).not.toHaveBeenCalled()
   })
 
   it('does NOT map a P2002 from another statement (booking update) to "Coupon already applied" (L13 R4-005)', async () => {
     mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: 5 })
     makeTx({
       booking: {
-        update: jest.fn().mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' })),
+        updateMany: jest.fn().mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' })),
         findFirst: jest.fn().mockResolvedValue(null),
       } as never,
     })
@@ -326,7 +324,7 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
             return { count: 1 }
           },
         },
-        booking: { update: async () => ({}) },
+        booking: { updateMany: async () => ({ count: 1 }) },
       }
       try {
         const out = await fn(tx)
@@ -346,6 +344,25 @@ describe('applyCoupon (S5 — atomic redemption)', () => {
     expect(results.filter((r) => r.status === 'rejected')).toHaveLength(2)
     expect(state.currentUses).toBe(2)
     expect(state.usages.size).toBe(2)
+  })
+})
+
+describe('applyCoupon on a booking that stopped being payable (L10)', () => {
+  it('writes the discount only while PENDING and UNPAID, before consuming anything', async () => {
+    const tx = makeTx()
+    tx.booking.updateMany.mockResolvedValue({ count: 0 })
+    mockDb.coupon.findFirst.mockResolvedValue({ id: 'c1', maxUses: null, type: 'PERCENTAGE' })
+
+    await expect(applyCoupon('SAVE10', 'b1', 'ana@example.com', 20)).rejects.toMatchObject({
+      code: 'BOOKING_NOT_PAYABLE',
+    })
+
+    expect(tx.booking.updateMany).toHaveBeenCalledWith({
+      where: { id: 'b1', status: 'PENDING', paymentStatus: 'UNPAID' },
+      data: { discountAmount: 20 },
+    })
+    expect(tx.couponUsage.create).not.toHaveBeenCalled()
+    expect(tx.coupon.updateMany).not.toHaveBeenCalled()
   })
 })
 
@@ -408,7 +425,7 @@ describe('applyCoupon — FIRST_BOOKING eligibility inside the transaction (S5 f
       },
       select: { id: true },
     })
-    expect(tx.booking.update).toHaveBeenCalledTimes(1)
+    expect(tx.booking.updateMany).toHaveBeenCalledTimes(1)
   })
 
   it('rejects with 409 and the first-booking message when the email already has a CONFIRMED/COMPLETED booking', async () => {

@@ -459,6 +459,8 @@ export async function updateReservation(
 
   return db.$transaction(async (tx) => {
     await lockPropertyForBooking(tx, existing.propertyId)
+    // Row lock: a payment or coupon cannot change the booking between this read and the write
+    await tx.$executeRaw`SELECT 1 FROM "bookings" WHERE "id" = ${id} FOR UPDATE`
 
     const previous = await tx.booking.findUnique({
       where: { id },

@@ -10,7 +10,7 @@ import {
   CouponConflictError,
 } from '@/domains/pricing/services/couponService'
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
-import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
+import { BelowMinimumAmountError, BookingNotPayableError, PaymentInProgressError } from '@/domains/payment/errors'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
 import { invalid } from '@/shared/lib/apiResponse'
@@ -143,6 +143,9 @@ export async function POST(req: NextRequest) {
         { data: null, error: error.message, code: error.code },
         { status: error.status },
       )
+    }
+    if (error instanceof BookingNotPayableError) {
+      return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 409 })
     }
     logError('coupons/apply/POST', error, { bookingId })
     return NextResponse.json(
