@@ -12,6 +12,7 @@ import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificati
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import { logError } from '@/shared/lib/logger'
 import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
+import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService'
 
 // ─── GET /api/cron/reminders ──────────────────────────────────────────────────
 //
@@ -24,6 +25,7 @@ import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
 //   3. checkOut yesterday + COMPLETED → invite guest to leave a review
 //   4. 1st of the month → monthly summary
 //   5. purge expired rate-limit buckets (housekeeping; a failure is only logged)
+//   6. free abandoned checkout holds: daily backup of /api/cron/holds (a failure is only logged)
 
 export async function GET(req: NextRequest) {
   // ── Auth ──────────────────────────────────────────────────────────────────
@@ -186,6 +188,13 @@ export async function GET(req: NextRequest) {
       await cleanupExpiredRateLimits()
     } catch (cleanupError) {
       logError('cron/reminders rateLimitCleanup', cleanupError)
+    }
+
+    // ── 6. Daily backup of the abandoned-hold sweep ──────────────────────────
+    try {
+      await releaseAbandonedHolds()
+    } catch (sweepError) {
+      logError('cron/reminders holds', sweepError)
     }
 
     return NextResponse.json({ data: { processed, errors }, error: null })

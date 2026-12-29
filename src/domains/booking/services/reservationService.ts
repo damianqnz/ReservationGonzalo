@@ -413,16 +413,17 @@ export async function cancelReservation(id: string) {
 }
 
 /**
- * Cancels a reservation only if it is still PENDING (conditional update, so a
- * stale payment_failed event can never cancel a CONFIRMED booking). Runs on the
+ * Cancels a reservation only if it is still PENDING and matches `guard` (one conditional
+ * update, so a booking confirmed or changed meanwhile is never cancelled). Runs on the
  * caller's transaction client; returns whether a booking was cancelled.
  */
 export async function cancelPendingReservation(
   tx: Prisma.TransactionClient,
   id: string,
+  guard: Prisma.BookingWhereInput = {},
 ): Promise<boolean> {
   const { count } = await tx.booking.updateMany({
-    where: { id, status: BookingStatus.PENDING },
+    where: { ...guard, id, status: BookingStatus.PENDING },
     data: { status: BookingStatus.CANCELLED },
   })
   if (count === 0) return false
@@ -484,9 +485,15 @@ export async function updateReservation(id: string, data: Record<string, unknown
       if (!decision.available) throwGuestAvailabilityError(decision)
     }
 
+    // A booking the host puts back to PENDING is not an online hold: the sweep must leave it
+    const changes =
+      nextStatus === BookingStatus.PENDING && previous.status !== BookingStatus.PENDING
+        ? { ...data, expiresAt: null }
+        : data
+
     const booking = await tx.booking.update({
       where: { id },
-      data: data as Prisma.BookingUpdateInput,
+      data: changes as Prisma.BookingUpdateInput,
       select: BOOKING_SELECT,
     })
 

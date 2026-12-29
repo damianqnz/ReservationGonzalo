@@ -1,3 +1,4 @@
+import type { Prisma } from '@/generated/prisma/client'
 import { CouponType, BookingStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { CouponActor, ValidateCouponResult } from '@/domains/pricing/types'
@@ -86,12 +87,13 @@ export async function validateCoupon(
       securityDeposit: true,
       nights: true,
       status: true,
+      expiresAt: true,
       couponUsage: { select: { id: true } },
     },
   })
 
   if (!booking) return { valid: false, error: 'Reserva não encontrada.' }
-  if (booking.status !== BookingStatus.PENDING)
+  if (booking.status !== BookingStatus.PENDING || (booking.expiresAt && booking.expiresAt < new Date()))
     return { valid: false, error: 'Reserva não está pendente.' }
   if (booking.couponUsage)
     return { valid: false, error: 'Esta reserva já tem um cupão aplicado.' }
@@ -256,20 +258,23 @@ export async function applyCoupon(
  * stays recorded against a stale PaymentIntent.
  */
 export async function revokeCouponUsage(bookingId: string): Promise<void> {
-  await db.$transaction(async (tx) => {
-    const usage = await tx.couponUsage.findUnique({
-      where: { bookingId },
-      select: { id: true, couponId: true },
-    })
-    if (!usage) return
+  await db.$transaction((tx) => releaseCouponUsage(tx, bookingId))
+}
 
-    await tx.couponUsage.delete({ where: { id: usage.id } })
-    await tx.coupon.updateMany({
-      where: { id: usage.couponId, currentUses: { gt: 0 } },
-      data: { currentUses: { decrement: 1 } },
-    })
-    await tx.booking.update({ where: { id: bookingId }, data: { discountAmount: 0 } })
+/** `revokeCouponUsage` on the caller's transaction. */
+export async function releaseCouponUsage(tx: Prisma.TransactionClient, bookingId: string): Promise<void> {
+  const usage = await tx.couponUsage.findUnique({
+    where: { bookingId },
+    select: { id: true, couponId: true },
   })
+  if (!usage) return
+
+  await tx.couponUsage.delete({ where: { id: usage.id } })
+  await tx.coupon.updateMany({
+    where: { id: usage.couponId, currentUses: { gt: 0 } },
+    data: { currentUses: { decrement: 1 } },
+  })
+  await tx.booking.update({ where: { id: bookingId }, data: { discountAmount: 0 } })
 }
 
 /**

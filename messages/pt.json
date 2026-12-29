@@ -1072,7 +1072,7 @@
       "paymentInitFallback": "Erro ao iniciar pagamento.",
       "connectionRetry": "Erro de ligação. Por favor tente novamente.",
       "backHome": "Voltar ao início",
-      "countdownExpired": "O tempo expirou. A sua reserva foi cancelada. A redirecionar…",
+      "countdownExpired": "Tempo esgotado. Esta reserva já não pode ser paga. A redirecionar…",
       "countdownReserved": "A sua reserva está reservada por",
       "guestDetailsTitle": "1. Detalhes do hóspede",
       "labelName": "Nome",
@@ -1131,7 +1131,9 @@
       "freeBookingNotice": "Esta reserva não tem nada a pagar. Aceite os termos para a confirmar.",
       "termsRequiredError": "Tem de aceitar os termos e condições para confirmar esta reserva.",
       "guestsBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# criança} other {# crianças}}",
-      "couponNightsOnly": "Os cupões descontam apenas as noites. A limpeza e a caução são cobradas na totalidade."
+      "couponNightsOnly": "Os cupões descontam apenas as noites. A limpeza e a caução são cobradas na totalidade.",
+      "notPayable": "Esta reserva já não pode ser paga: expirou, foi cancelada ou já está paga. Se já pagou, consulte o seu e-mail; caso contrário, volte a reservar as suas datas.",
+      "bookAgain": "Reservar novamente"
     },
     "portal": {
       "statusConfirmed": "Confirmada",
@@ -1213,7 +1215,10 @@
       "nightsLabel": "Noites",
       "nightsValue": "{count, plural, =1 {# noite} other {# noites}}",
       "totalPaid": "Total pago",
-      "viewDetails": "Ver detalhes da reserva"
+      "viewDetails": "Ver detalhes da reserva",
+      "inactiveTitle": "Esta reserva já não está ativa",
+      "inactiveDesc": "Foi cancelada ou expirou. Se o seu cartão foi cobrado, o anfitrião é avisado e irá contactá-lo para o reembolsar ou voltar a reservar a estadia.",
+      "bookAgain": "Reservar novamente"
     },
     "polling": {
       "title": "A processar pagamento...",
@@ -2807,6 +2812,11 @@
       "rowContact": "Contacto",
       "instructionsTitle": "📋 Instruções de chegada",
       "footerStay": "Boa estadia! 😊"
+    },
+    "unexpectedPayment": {
+      "subject": "Pagamento inesperado na reserva {code}",
+      "heading": "Pagamento a verificar",
+      "body": "Recebemos um pagamento de {amount} para a reserva {code}, que não o aguardava. Nada foi reembolsado automaticamente: reembolse o hóspede no Stripe ou combine com ele uma nova reserva."
     }
   },
   "ScrollWorld": {

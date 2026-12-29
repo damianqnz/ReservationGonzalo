@@ -111,3 +111,34 @@ describe('checkout coupon retry after a declined card', () => {
     expect(calls).toContain('/api/pricing?propertyId=p1&checkIn=2027-06-01&checkOut=2027-06-08')
   })
 })
+
+describe('checkout of a booking that can no longer be paid (S3)', () => {
+  beforeEach(reset)
+
+  it('a reload of an expired checkout explains it and offers to book again, with no spinner', async () => {
+    global.fetch = jest.fn(async () => ({
+      status: 404, ok: false, json: async () => ({ data: null, error: 'Booking not found.' }),
+    })) as unknown as typeof fetch
+
+    const text = (await view()).map(textOf)
+
+    expect(text).toContain('notPayable')
+    expect(text).toContain('bookAgain')
+    expect(text).not.toContain('loadingBooking')
+  })
+
+  it('a hold that expires between load and payment start shows the same message', async () => {
+    const answers = global.fetch
+    global.fetch = jest.fn(async (url: string) =>
+      url === '/api/checkout'
+        ? { ok: false, json: async () => ({ data: null, error: 'x', code: 'BOOKING_NOT_PAYABLE' }) }
+        : answers(url),
+    ) as unknown as typeof fetch
+
+    await view()
+    const text = (await view()).map(textOf)
+
+    expect(text).toContain('notPayable')
+    expect(text).not.toContain('preparingPayment')
+  })
+})

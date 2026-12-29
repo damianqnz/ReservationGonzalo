@@ -36,12 +36,19 @@ export function prefsAllow(prefs: NotificationPrefs, type: NotificationType, cha
  * Creates a notification for every OWNER/ADMIN user who has not turned that
  * notification type off. Useful for system-wide alerts and monthly summaries.
  *
- * @param data - Notification payload.
+ * @param data    - Notification payload.
+ * @param ownerId - Narrows the audience to this property owner plus the admins.
+ * @param client  - Pass the `tx` of a surrounding `$transaction` so the write joins it.
  */
-export async function notifyAllOwnerAdmins(data: CreateNotificationInput) {
+export async function notifyAllOwnerAdmins(
+  data: CreateNotificationInput,
+  { ownerId, client = db }: { ownerId?: string; client?: NotificationDb } = {},
+) {
   try {
-    const admins = await db.user.findMany({
-      where: { role: { in: [Role.OWNER, Role.ADMIN] } },
+    const admins = await client.user.findMany({
+      where: ownerId
+        ? { OR: [{ id: ownerId }, { role: Role.ADMIN }] }
+        : { role: { in: [Role.OWNER, Role.ADMIN] } },
       select: { id: true, notificationPrefs: true },
     })
 
@@ -50,7 +57,7 @@ export async function notifyAllOwnerAdmins(data: CreateNotificationInput) {
     )
     if (!recipients.length) return
 
-    await db.notification.createMany({
+    await client.notification.createMany({
       data: recipients.map((u) => ({
         userId:  u.id,
         type:    data.type,

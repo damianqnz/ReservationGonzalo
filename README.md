@@ -126,6 +126,12 @@ CRON_SECRET="..."
 - **Run by hand**: **Actions > iCal sync > Run workflow**, or `gh workflow run ical-sync.yml`. Both need the workflow to be on the default branch.
 - **GitHub limits**: scheduled runs may be delayed or skipped under load, and GitHub disables schedules in public repositories after 60 days without repository activity. Re-enable the workflow from the Actions tab.
 
+## Abandoned checkout holds
+
+A declined card never cancels a booking: the guest can retry until the 15-minute hold expires. `GET /api/cron/holds` then frees unpaid online holds 15 minutes past their expiry, cancelling the Stripe PaymentIntent first. The same workflow calls it every 30 minutes, and the daily `/api/cron/reminders` cron runs it as a backup. It answers counts only (`207` when some bookings could not be processed).
+
+The Stripe webhook endpoint must be subscribed to `payment_intent.succeeded`.
+
 ## Scripts
 
 ```bash

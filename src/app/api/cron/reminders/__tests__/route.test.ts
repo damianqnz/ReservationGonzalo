@@ -6,6 +6,7 @@ import { sendCheckInReminderToGuest, sendCheckInReminderToOwner } from '@/domain
 import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
+import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService'
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -23,6 +24,7 @@ jest.mock('@/domains/notification/services/emailService', () => ({
 jest.mock('@/domains/notification/services/notificationService', () => ({ notifyAllOwnerAdmins: jest.fn() }))
 jest.mock('@/shared/lib/webPush', () => ({ sendPushToOwner: jest.fn() }))
 jest.mock('@/shared/lib/rateLimiter', () => ({ cleanupExpiredRateLimits: jest.fn() }))
+jest.mock('@/domains/payment/services/paymentService', () => ({ releaseAbandonedHolds: jest.fn() }))
 
 const mockDb = db as unknown as {
   booking: { findMany: jest.Mock; count: jest.Mock; aggregate: jest.Mock }
@@ -142,5 +144,17 @@ describe('GET /api/cron/reminders — rate limit cleanup (T6)', () => {
   it('does not purge anything for an unauthorised caller (preserved)', async () => {
     await call('nope')
     expect(cleanupExpiredRateLimits).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/cron/reminders — daily backup of the hold sweep (S6)', () => {
+  it('runs the sweep, and a sweep failure does not fail the reminders', async () => {
+    ;(releaseAbandonedHolds as jest.Mock).mockRejectedValue(new Error('stripe down'))
+
+    const res = await call()
+
+    expect(releaseAbandonedHolds).toHaveBeenCalledTimes(1)
+    expect(res.status).toBe(200)
+    expect(loggedScopes()).toEqual(['cron/reminders holds'])
   })
 })

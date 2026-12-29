@@ -71,6 +71,22 @@ async function CancelledCard() {
   )
 }
 
+/** The booking was cancelled: never poll forever, and say what happens to any money taken. */
+async function InactiveBookingCard() {
+  const t = await getTranslations('Guest.confirmation')
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-10 text-center shadow-xl">
+        <h1 className="mb-3 text-2xl font-display">{t('inactiveTitle')}</h1>
+        <p className="mb-8 text-text-muted">{t('inactiveDesc')}</p>
+        <Link href="/" className="block w-full rounded-2xl bg-primary px-6 py-3 font-medium text-background transition hover:opacity-90">
+          {t('bookAgain')}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 /** Shown when the redirect carries no proof of payment: no booking data at all. */
 async function GenericConfirmationCard() {
   const t = await getTranslations('Guest.confirmation')
@@ -220,11 +236,15 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
     return <GenericConfirmationCard />
   }
 
-  if (booking.status === BookingStatus.CONFIRMED) {
+  if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.COMPLETED) {
     return <ConfirmedCard booking={booking} />
   }
 
-  // PENDING or any other status → show polling UI
+  if (booking.status !== BookingStatus.PENDING) {
+    return <InactiveBookingCard />
+  }
+
+  // PENDING → show polling UI
   return (
     <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
       <PendingPolling bookingId={bookingId} />

@@ -674,6 +674,67 @@ export async function sendNewBookingNotificationToOwner(
   }
 }
 
+/** Tells the owner that money arrived for a booking that was not awaiting it. */
+export async function sendUnexpectedPaymentToOwner(
+  booking: BookingWithProperty,
+  amountInCents: number,
+  locale?: Locale,
+): Promise<EmailResult> {
+  try {
+    if (!(await shouldEmailBookingOwner(booking.id, NotificationType.PAYMENT_RECEIVED))) {
+      return { success: true, skipped: true }
+    }
+    const ownerEmail = process.env.OWNER_EMAIL
+    if (!ownerEmail) {
+      logError('emailService', new Error('OWNER_EMAIL is not set'))
+      return { success: false, error: 'OWNER_EMAIL is not set' }
+    }
+    const resend = getResend()
+    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const { error } = await resend.emails.send({
+      from: getFrom(),
+      to: ownerEmail,
+      subject: t('unexpectedPayment.subject', { code: booking.confirmationCode }),
+      react: (
+        <Html lang={resolvedLocale}>
+          <Head />
+          <Body style={styles.body}>
+            <Container style={styles.container}>
+              <EmailHeader />
+              <Section style={styles.body_section}>
+                <Heading style={styles.heading}>{t('unexpectedPayment.heading')}</Heading>
+                <Text style={styles.text}>
+                  {t('unexpectedPayment.body', {
+                    amount: fmtCurrency(amountInCents / 100, resolvedLocale),
+                    code: booking.confirmationCode,
+                  })}
+                </Text>
+                <Text style={styles.label}>{t('labels.guest')}</Text>
+                <Text style={styles.value}>{booking.guestName}</Text>
+                <Text style={styles.label}>{t('labels.email')}</Text>
+                <Text style={styles.value}>{booking.guestEmail}</Text>
+                <Text style={styles.label}>{t('labels.checkIn')}</Text>
+                <Text style={styles.value}>{fmtDate(booking.checkIn, resolvedLocale)}</Text>
+                <Text style={styles.label}>{t('labels.checkOut')}</Text>
+                <Text style={styles.value}>{fmtDate(booking.checkOut, resolvedLocale)}</Text>
+              </Section>
+              <EmailFooter note={t('common.footerOwner')} />
+            </Container>
+          </Body>
+        </Html>
+      ),
+    })
+    if (error) {
+      logError('emailService sendUnexpectedPaymentToOwner', error)
+      return { success: false, error: error.message }
+    }
+    return { success: true }
+  } catch (err) {
+    logError('emailService sendUnexpectedPaymentToOwner', err)
+    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+  }
+}
+
 /**
  * Sends a check-in reminder to the guest the day before their arrival.
  */

@@ -10,7 +10,11 @@ export const MIN_CHARGE_EUR = 0.5
  * Stable machine-readable codes sent next to `error` in checkout and coupon responses
  * (`{ data: null, error, code }`), so the client translates by code instead of by message.
  */
-export type CheckoutErrorCode = 'PAYMENT_IN_PROGRESS' | 'BELOW_MINIMUM' | 'COUPON_CONFLICT'
+export type CheckoutErrorCode =
+  | 'PAYMENT_IN_PROGRESS'
+  | 'BELOW_MINIMUM'
+  | 'COUPON_CONFLICT'
+  | 'BOOKING_NOT_PAYABLE'
 
 /** A PaymentIntent of the booking already succeeded or is being processed: never create another. → 409 */
 export class PaymentInProgressError extends Error {
@@ -29,5 +33,14 @@ export class BelowMinimumAmountError extends Error {
       `The amount to pay is below the minimum of €${MIN_CHARGE_EUR.toFixed(2)}. Remove the coupon or contact us to complete this booking.`,
     )
     this.name = 'BelowMinimumAmountError'
+  }
+}
+
+/** The booking is expired, cancelled or already paid: no payment may start or resume. → 409 */
+export class BookingNotPayableError extends Error {
+  readonly code = 'BOOKING_NOT_PAYABLE' satisfies CheckoutErrorCode
+  constructor(reason: string) {
+    super(`Cannot create payment for ${reason}`)
+    this.name = 'BookingNotPayableError'
   }
 }
