@@ -2128,7 +2128,7 @@
         "syncError": "Could not sync the calendar.",
         "removeError": "Could not remove the calendar.",
         "removeErrorFallback": "Error removing the calendar.",
-        "partialSync": "Some events could not be read. The rest were imported and no dates were freed.",
+        "partialSync": "Some events could not be read. The rest were imported. Dates will not be freed automatically while that event stays in the calendar; you can unblock them by hand.",
         "duplicateName": "A calendar with this name is already connected here. Use another name or remove the old one."
       },
       "modal": {

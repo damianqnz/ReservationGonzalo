@@ -2128,7 +2128,7 @@
         "syncError": "No se pudo sincronizar el calendario.",
         "removeError": "No se pudo eliminar el calendario.",
         "removeErrorFallback": "Error al eliminar el calendario.",
-        "partialSync": "No se pudieron leer algunos eventos. El resto se importó y no se liberó ninguna fecha.",
+        "partialSync": "No se pudieron leer algunos eventos. El resto se importó. Las fechas no se liberarán automáticamente mientras ese evento siga en el calendario; puedes desbloquearlas a mano.",
         "duplicateName": "Ya hay un calendario con este nombre conectado aquí. Use otro nombre o elimine el anterior."
       },
       "modal": {

@@ -18,6 +18,13 @@ describe('isUnavailableDay', () => {
   })
 })
 
+describe('a chosen check-out on the first blocked night', () => {
+  it('is not unavailable, while the other blocked nights still are', () => {
+    expect(isUnavailableDay(blocked, '2027-03-10', '2027-03-08', '2027-03-10')).toBe(false)
+    expect(isUnavailableDay(blocked, '2027-03-11', '2027-03-08', '2027-03-10')).toBe(true)
+  })
+})
+
 describe('nextStayRange', () => {
   const pick = (from: string, to: string, day: string) => nextStayRange(blocked, { from, to }, day, {})
 

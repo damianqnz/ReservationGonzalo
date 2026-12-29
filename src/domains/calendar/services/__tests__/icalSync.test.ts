@@ -1,5 +1,9 @@
 import { deleteCalendarSync, syncAllCalendars, syncExternalCalendar } from '../icalService'
 import { safeFetchText } from '@/domains/calendar/lib/safeFetch'
+import { formatBlockReason } from '@/domains/calendar/lib/blockReasons'
+import { POST as blockDates } from '@/app/api/calendar/block/route'
+import { DELETE as unblockDate } from '@/app/api/calendar/block/[id]/route'
+import { NextRequest } from 'next/server'
 
 type Row = { id: string; date?: Date; reason?: string | null; [key: string]: unknown }
 
@@ -11,7 +15,7 @@ jest.mock('@/shared/lib/db', () => {
     Object.entries(where).every(([key, cond]) => {
       if (cond && typeof cond === 'object') {
         if ('startsWith' in cond) return String(row[key]).startsWith(String(cond.startsWith))
-        if ('in' in cond) return (cond.in as unknown[]).includes(row[key])
+        if ('in' in cond) return (cond.in as unknown[]).some((v) => Number.isNaN(Number(v)) ? v === row[key] : Number(v) === Number(row[key]))
       }
       return row[key] === cond
     })
@@ -19,12 +23,14 @@ jest.mock('@/shared/lib/db', () => {
     findMany: async ({ where = {} }: { where?: Where } = {}) => tables[name].filter((r) => match(r, where)).map((r) => ({ ...r })),
     count: async ({ where }: { where: Where }) => tables[name].filter((r) => match(r, where)).length,
     createMany: async ({ data }: { data: Row[] }) => {
+      const before = tables[name].length
       for (const d of data) {
         const clash = tables[name].some(
           (r) => r.roomId === d.roomId && r.propertyId === d.propertyId && r.date?.getTime() === d.date?.getTime(),
         )
         if (!clash) tables[name].push({ ...d, id: `n${++seq}` })
       }
+      return { count: tables[name].length - before }
     },
     deleteMany: async ({ where }: { where: Where }) => {
       tables[name] = tables[name].filter((r) => !match(r, where))
@@ -48,6 +54,12 @@ jest.mock('@/shared/lib/db', () => {
   }
   return { db, tables }
 })
+jest.mock('@/shared/lib/authz', () => ({
+  requireRole: async () => ({ ok: true, user: { id: 'u1', role: 'OWNER' } }),
+  assertPropertyAccess: async () => ({ ok: true }),
+  assertRoomAccess: async () => ({ ok: true, room: { propertyId: 'p1' } }),
+  assertBlockedDateAccess: async () => ({ ok: true }),
+}))
 jest.mock('@/domains/calendar/lib/safeFetch', () => ({
   ...jest.requireActual('@/domains/calendar/lib/safeFetch'),
   safeFetchText: jest.fn(),
@@ -167,6 +179,64 @@ describe('a complete feed with one unreadable event', () => {
 
     expect(result).toMatchObject({ syncedDates: 1, unreadable: 1 })
     expect(state()).toEqual({ 1: 'Sync: Airbnb', 2: 'Sync: Airbnb', 3: 'owner_use', 5: 'Sync: Airbnb' })
+  })
+})
+
+describe('a manual block over synced nights', () => {
+  const iso = (days: number) => plus(days).toISOString().slice(0, 10)
+  const block = async (from: number, to: number, roomId?: string, reason: string | null = 'maintenance') => {
+    const body = { propertyId: 'p1', startDate: iso(from), endDate: iso(to), reason: reason ?? undefined, roomId }
+    const res = await blockDates(
+      new NextRequest('http://test/api/calendar/block', { method: 'POST', body: JSON.stringify(body) }),
+    )
+    return { status: res.status, body: await res.json() }
+  }
+
+  it.each([
+    ['the whole property', undefined, 'blockedDate'],
+    ['a room', 'room-1', 'roomBlockedDate'],
+  ])('stays on %s after the event is cancelled and the calendar removed', async (_name, roomId, table) => {
+    tables.blockedDate = []
+    serve([1, 4])
+    await sync('a', 'Airbnb', roomId ?? null)
+    serve([1, 4])
+    await sync('b', 'Booking', roomId ?? null)
+
+    expect(await block(2, 4, roomId)).toEqual({ status: 201, body: { data: { count: 3 }, error: null } })
+    expect(formatBlockReason(state(table)[2] as string, (k) => k)).toBe('Sync: Airbnb + Booking · reasons.maintenance')
+    expect(state(table)[1]).toBe('Sync: Airbnb + Booking')
+
+    // A later sync keeps both claims
+    serve([1, 4])
+    await sync('a', 'Airbnb', roomId ?? null)
+    serve()
+    await sync('a', 'Airbnb', roomId ?? null)
+    expect(formatBlockReason(state(table)[2] as string, (k) => k)).toBe('Sync: Booking · reasons.maintenance')
+    await remove('b')
+
+    expect(state(table)).toEqual({ 2: 'maintenance', 3: 'maintenance', 4: 'maintenance' })
+  })
+
+  it('stays without a reason too', async () => {
+    serve([1, 2])
+    await sync('a', 'Airbnb')
+    await block(1, 1, undefined, null)
+    await remove('a')
+    expect(state()).toEqual({ 1: null, 3: 'owner_use' })
+  })
+
+  it('can still be unblocked by the host', async () => {
+    serve([1, 2])
+    await sync('a', 'Airbnb')
+    await block(1, 1)
+    const row = tables.blockedDate.find((r) => r.date!.getTime() === plus(1).getTime())!
+
+    const res = await unblockDate(new NextRequest(`http://test/api/calendar/block/${row.id}?type=property`), {
+      params: Promise.resolve({ id: row.id }),
+    })
+
+    expect(res.status).toBe(200)
+    expect(state()).toEqual({ 3: 'owner_use' })
   })
 })
 

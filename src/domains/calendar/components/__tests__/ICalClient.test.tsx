@@ -57,9 +57,9 @@ async function importWith(status: number, body: unknown) {
 }
 
 describe.each([
-  ['en', 'Some events could not be read. The rest were imported and no dates were freed.'],
-  ['es', 'No se pudieron leer algunos eventos. El resto se importó y no se liberó ninguna fecha.'],
-  ['pt', 'Não foi possível ler alguns eventos. Os restantes foram importados e nenhuma data foi libertada.'],
+  ['en', 'Some events could not be read. The rest were imported. Dates will not be freed automatically while that event stays in the calendar; you can unblock them by hand.'],
+  ['es', 'No se pudieron leer algunos eventos. El resto se importó. Las fechas no se liberarán automáticamente mientras ese evento siga en el calendario; puedes desbloquearlas a mano.'],
+  ['pt', 'Não foi possível ler alguns eventos. Os restantes foram importados. As datas não serão libertadas automaticamente enquanto esse evento continuar no calendário; pode desbloqueá-las manualmente.'],
 ] as const)('ICalClient messages in %s', (loc, partial) => {
   beforeEach(() => {
     locale = loc

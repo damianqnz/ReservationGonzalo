@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { assertPropertyAccess, assertRoomAccess, requireRole } from '@/shared/lib/authz'
-import { db } from '@/shared/lib/db'
+import { addManualBlock } from '@/domains/calendar/services/icalService'
 import { blockDatesSchema } from '@/domains/calendar/validations/calendarSchema'
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
@@ -58,22 +58,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const dates = eachDateInRange(startDate, endDate)
-
-    let count = 0
-    if (roomId) {
-      const created = await db.roomBlockedDate.createMany({
-        data:           dates.map((d) => ({ roomId, date: d, reason: reason ?? null })),
-        skipDuplicates: true,
-      })
-      count = created.count
-    } else {
-      const created = await db.blockedDate.createMany({
-        data:           dates.map((d) => ({ propertyId, date: d, reason: reason ?? null })),
-        skipDuplicates: true,
-      })
-      count = created.count
-    }
+    const count = await addManualBlock(
+      { propertyId, roomId: roomId || null },
+      eachDateInRange(startDate, endDate),
+      reason ?? null,
+    )
 
     return NextResponse.json({ data: { count }, error: null }, { status: 201 })
   } catch (error) {

@@ -188,3 +188,53 @@ describe('parseICalFeed with platform feeds', () => {
     expect(result.events).toHaveLength(1)
   })
 })
+
+describe('parseICalFeed event length', () => {
+  const read = (...lines: string[]) => {
+    const content = feed(lines)
+    return { unreadable: parseICalFeed(content).unreadable, nights: nights(content) }
+  }
+  const unreadable = { unreadable: 1, nights: [] }
+  const blocks = (...days: string[]) => ({ unreadable: 0, nights: days })
+
+  it.each([
+    ['an all-day DTEND equal to DTSTART', 'DTSTART;VALUE=DATE:20260310', 'DTEND;VALUE=DATE:20260310'],
+    ['an all-day DTEND before DTSTART', 'DTSTART;VALUE=DATE:20260310', 'DTEND;VALUE=DATE:20260309'],
+    ['a timed DTEND equal to DTSTART', 'DTSTART:20260310T100000Z', 'DTEND:20260310T100000Z'],
+    ['a timed DTEND before DTSTART on the same day', 'DTSTART:20260310T100000', 'DTEND:20260310T090000'],
+    ['an empty DTEND', 'DTSTART;VALUE=DATE:20260310', 'DTEND:'],
+  ])('cannot read %s', (_name, start, end) => {
+    expect(read(start, end)).toEqual(unreadable)
+  })
+
+  it.each([
+    ['P3D', ['2026-03-10', '2026-03-11', '2026-03-12']],
+    ['P1W', ['2026-03-10', '2026-03-11', '2026-03-12', '2026-03-13', '2026-03-14', '2026-03-15', '2026-03-16']],
+    ['PT72H', ['2026-03-10', '2026-03-11', '2026-03-12']],
+    ['P1DT12H', ['2026-03-10', '2026-03-11']],
+  ])('reads DURATION %s of an all-day event', (duration, days) => {
+    expect(read('DTSTART;VALUE=DATE:20260310', `DURATION:${duration}`)).toEqual(blocks(...days))
+  })
+
+  it('reads DURATION of a timed event up to its check-out day', () => {
+    expect(read('DTSTART:20260310T150000Z', 'DURATION:P2DT20H')).toEqual(blocks('2026-03-10', '2026-03-11', '2026-03-12'))
+    expect(read('DTSTART:20260310T090000', 'DURATION:PT2H')).toEqual(blocks('2026-03-10'))
+  })
+
+  it.each(['', 'soon', 'P', 'PT', 'P1DT', 'P0D', '-P3D', 'P1W2D', 'P3H', 'P99999999999W'])(
+    'cannot read the DURATION "%s"',
+    (duration) => {
+      expect(read('DTSTART;VALUE=DATE:20260310', `DURATION:${duration}`)).toEqual(unreadable)
+    },
+  )
+
+  it('prefers DTEND, and ignores what an alarm inside the event says', () => {
+    expect(read('DTSTART;VALUE=DATE:20260310', 'DTEND;VALUE=DATE:20260311', 'DURATION:P5D')).toEqual(blocks('2026-03-10'))
+    expect(
+      read('DTSTART;VALUE=DATE:20260310', 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'DURATION:PT15M', 'END:VALARM', 'DURATION:P2D'),
+    ).toEqual(blocks('2026-03-10', '2026-03-11'))
+    expect(
+      read('DTSTART;VALUE=DATE:20260310', 'DURATION:P2D', 'BEGIN:VALARM', 'DURATION:PT15M', 'END:VALARM'),
+    ).toEqual(blocks('2026-03-10', '2026-03-11'))
+  })
+})

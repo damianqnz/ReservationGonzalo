@@ -2,12 +2,12 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { enGB } from 'react-day-picker/locale'
 import StayDayPicker from '../StayDayPicker'
 
-const html = () =>
+const html = (to = new Date(2090, 2, 9)) =>
   renderToStaticMarkup(
     <StayDayPicker
       blocked={['2090-03-10']}
       from={new Date(2090, 2, 8)}
-      to={new Date(2090, 2, 9)}
+      to={to}
       onChange={() => {}}
       locale={enGB}
       unavailableLabel="Blocked"
@@ -26,6 +26,13 @@ describe('StayDayPicker', () => {
     expect(blocked).toContain('disabled=""')
     expect(blocked).toContain('line-through')
     expect(blocked).toMatch(/aria-label="[^"]*10 March[^"]*, Blocked"/)
+  })
+
+  it('does not strike through or call unavailable a chosen check-out on the first blocked night', () => {
+    const checkOut = cell(html(new Date(2090, 2, 10)), '2090-03-10')
+    expect(checkOut).not.toContain('disabled')
+    expect(checkOut).not.toContain('line-through')
+    expect(checkOut).not.toContain('Blocked')
   })
 
   it('takes its colours from the Arko day picker theme, not the library defaults', () => {

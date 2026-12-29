@@ -40,6 +40,10 @@ jobs:
               if [ "$status" = "200" ]; then
                 exit 0
               fi
+              if [ "$status" = "207" ]; then
+                echo "::warning::iCal sync completed, but some calendar feeds could not be fully read."
+                exit 0
+              fi
               echo "::error::iCal sync failed with HTTP status $status."
               exit 1
             fi

@@ -26,6 +26,8 @@ export function isStayFree(blocked: ReadonlySet<string>, { from, to }: StayRange
 /** Whether a day must be disabled, given the current selection. */
 export function isUnavailableDay(blocked: ReadonlySet<string>, day: string, from?: string, to?: string): boolean {
   if (!blocked.has(day)) return false
+  // The chosen check-out sleeps no night of that day
+  if (from && day === to && to > from && nightsFree(blocked, from, to)) return false
   const pickingCheckOut = !!from && (!to || to === from)
   return !(pickingCheckOut && day > from && nightsFree(blocked, from, day))
 }

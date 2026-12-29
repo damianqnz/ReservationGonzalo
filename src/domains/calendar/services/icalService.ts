@@ -3,6 +3,7 @@ import { db } from '@/shared/lib/db'
 import { parseICalFeed, generateICalFeed, expandEventsToDates } from '@/domains/calendar/lib/ical'
 import type { BookingForICal, BlockedDateForICal } from '@/domains/calendar/lib/ical'
 import type { SyncResult } from '@/domains/calendar/types'
+import { SYNC_PREFIX, encodeSyncReason, parseSyncReason, syncOwner } from '@/domains/calendar/lib/blockReasons'
 import { RemoteFeedError, redactUrls, safeFetchText } from '@/domains/calendar/lib/safeFetch'
 import { getBlockingEventsForICal } from '@/domains/booking/services/availabilityService'
 
@@ -46,14 +47,7 @@ export async function generatePropertyICalFeed(
 
 // ─── Imported block ownership ─────────────────────────────────────────────────
 
-// One row exists per night, so its reason lists every calendar that reports it:
-// "Sync: Airbnb + Booking". A night is freed only when no calendar claims it.
-const SYNC_PREFIX = 'Sync: '
-const OWNER_SEPARATOR = ' + '
-
-function syncOwner(source: string): string {
-  return source.replaceAll(OWNER_SEPARATOR, ' & ')
-}
+// A night is freed only when no calendar and no manual block claims it.
 
 /**
  * Replaces the nights `source` claims on a room, or on the property when roomId is
@@ -80,22 +74,23 @@ async function replaceSyncClaims(
   const owner = syncOwner(source)
   const wanted = new Map(dates.map((date) => [date.getTime(), date]))
   const released: string[] = []
-  const reowned = new Map<string, string[]>()
+  const reowned = new Map<string | null, string[]>()
 
   for (const row of rows) {
     const reason = row.reason as string
-    const owners = reason.slice(SYNC_PREFIX.length).split(OWNER_SEPARATOR)
+    const { owners, host } = parseSyncReason(reason)
     const others = owners.filter((o) => o !== owner)
     const claimed = wanted.delete(row.date.getTime())
     let next = owners
     if (claimed && !owners.includes(owner)) next = [...owners, owner]
     if (!claimed && !keep) next = others
 
-    if (next.length === 0) {
+    if (next.length === 0 && host === null) {
       released.push(row.id)
       continue
     }
-    const nextReason = SYNC_PREFIX + next.join(OWNER_SEPARATOR)
+    // With no calendar left, what remains is the host's own block
+    const nextReason = next.length === 0 ? host || null : encodeSyncReason({ owners: next, host })
     if (nextReason !== reason) reowned.set(nextReason, [...(reowned.get(nextReason) ?? []), row.id])
   }
 
@@ -125,6 +120,51 @@ async function replaceSyncClaims(
       })
     }
   }
+}
+
+/**
+ * Blocks nights for the host, on a room or on the property when roomId is null. Nights
+ * a calendar already blocks also record the manual claim, so they outlive the event.
+ * Returns how many nights the host newly blocked.
+ */
+export async function addManualBlock(
+  { propertyId, roomId }: { propertyId: string; roomId: string | null },
+  dates: Date[],
+  reason: string | null,
+): Promise<number> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${propertyId}))`
+
+    const query = {
+      where: { ...(roomId ? { roomId } : { propertyId }), date: { in: dates }, reason: { startsWith: SYNC_PREFIX } },
+      select: { id: true, reason: true },
+    }
+    const synced = roomId
+      ? await tx.roomBlockedDate.findMany(query)
+      : await tx.blockedDate.findMany(query)
+
+    const { count } = roomId
+      ? await tx.roomBlockedDate.createMany({
+          data: dates.map((date) => ({ roomId, date, reason })),
+          skipDuplicates: true,
+        })
+      : await tx.blockedDate.createMany({
+          data: dates.map((date) => ({ propertyId, date, reason })),
+          skipDuplicates: true,
+        })
+
+    let claimed = 0
+    for (const row of synced) {
+      const claims = parseSyncReason(row.reason as string)
+      if (claims.host !== null) continue
+      const update = { where: { id: row.id }, data: { reason: encodeSyncReason({ ...claims, host: reason ?? '' }) } }
+      if (roomId) await tx.roomBlockedDate.update(update)
+      else await tx.blockedDate.update(update)
+      claimed++
+    }
+
+    return count + claimed
+  })
 }
 
 /** Removes a sync record and frees the nights that only its calendar was blocking. */
@@ -203,6 +243,8 @@ export async function syncAllCalendars(): Promise<{
   total: number
   succeeded: number
   failed: number
+  /** Failed calendars that were read, but not every event of them */
+  partial: number
   errors: string[]
 }> {
   const syncs = await db.iCalSync.findMany({
@@ -217,6 +259,7 @@ export async function syncAllCalendars(): Promise<{
 
   let succeeded = 0
   let failed = 0
+  let partial = 0
   const errors: string[] = []
 
   for (const sync of syncs) {
@@ -228,7 +271,10 @@ export async function syncAllCalendars(): Promise<{
         sync.source,
         sync.id,
       )
-      if (unreadable > 0) throw new Error(unreadableWarning(unreadable))
+      if (unreadable > 0) {
+        partial++
+        throw new Error(unreadableWarning(unreadable))
+      }
       succeeded++
     } catch (err) {
       failed++
@@ -239,5 +285,5 @@ export async function syncAllCalendars(): Promise<{
     }
   }
 
-  return { total: syncs.length, succeeded, failed, errors }
+  return { total: syncs.length, succeeded, failed, partial, errors }
 }
