@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { EyeOff, Loader2, Send } from 'lucide-react'
@@ -14,15 +14,17 @@ interface Props {
 export default function PropertyStatusButton({ propertyId, status }: Props) {
   const t = useTranslations('Dashboard.property.hub')
   const router = useRouter()
-  const [pending, setPending] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [isRefreshing, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const pending = saving || isRefreshing
 
   const published = status === 'ACTIVE'
   const action = published ? 'unpublish' : 'publish'
 
   async function handleClick() {
     if (pending) return
-    setPending(true)
+    setSaving(true)
     setError(null)
     try {
       const plan = planStatusPatch(propertyId, action)
@@ -40,11 +42,13 @@ export default function PropertyStatusButton({ propertyId, status }: Props) {
         )
         return
       }
-      router.refresh()
+      startTransition(() => {
+        router.refresh()
+      })
     } catch {
       setError(t('connectionError'))
     } finally {
-      setPending(false)
+      setSaving(false)
     }
   }
 

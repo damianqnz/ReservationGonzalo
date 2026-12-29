@@ -29,8 +29,8 @@ jest.mock('next-intl', () => ({
 
 jest.mock('next-intl/server', () => ({
   getLocale: async () => 'en',
-  getTranslations: async (namespace: string) => (key: string) =>
-    namespace ? `${namespace}.${key}` : key,
+  getTranslations: async (namespace: string) => (key: string, vars?: Record<string, unknown>) =>
+    namespace ? `${namespace}.${key}${vars ? JSON.stringify(vars) : ''}` : key,
 }))
 
 jest.mock('next/link', () => ({
@@ -68,8 +68,7 @@ const fixture = {
   images: [
     { id: 'img-1', url: '/photos/cover.webp', publicId: 'cover', alt: 'Capa' },
   ],
-  _count: { images: 1, rooms: 0, seasonalPrices: 1, pricingRules: 2, icalSyncs: 1 },
-  bookings: [{ id: 'booking-1' }],
+  _count: { images: 1, rooms: 0, seasonalPrices: 1, pricingRules: 2, icalSyncs: 1, bookings: 2 },
 }
 
 async function renderHub(property: unknown = fixture): Promise<string> {
@@ -84,13 +83,31 @@ describe('property hub page (S5)', () => {
     jest.clearAllMocks()
   })
 
-  it('redirects an owner away from another owner property', async () => {
+  it('redirects unauthenticated visitors to login without querying the property', async () => {
+    mockAuth.mockResolvedValue(null)
+
+    await expect(
+      PropertyHubPage({ params: Promise.resolve({ id: 'prop-1' }) }),
+    ).rejects.toThrow('redirect:/login')
+    expect(mockFindUnique).not.toHaveBeenCalled()
+  })
+
+  it('returns the same not found as a missing property for another owner', async () => {
     mockAuth.mockResolvedValue({ user: { id: 'owner-2', role: 'OWNER' } })
     mockFindUnique.mockResolvedValue(fixture)
 
     await expect(
       PropertyHubPage({ params: Promise.resolve({ id: 'prop-1' }) }),
-    ).rejects.toThrow('redirect:/dashboard')
+    ).rejects.toThrow('notFound')
+  })
+
+  it('returns not found for a non-owner role, hiding property existence', async () => {
+    mockAuth.mockResolvedValue({ user: { id: 'owner-1', role: 'USER' } })
+    mockFindUnique.mockResolvedValue(fixture)
+
+    await expect(
+      PropertyHubPage({ params: Promise.resolve({ id: 'prop-1' }) }),
+    ).rejects.toThrow('notFound')
   })
 
   it('returns not found when the property does not exist', async () => {
@@ -128,6 +145,39 @@ describe('property hub page (S5)', () => {
     expect(html).not.toContain('SECRET-WIFI-PASSWORD')
     expect(html).not.toContain('Secret instructions')
     expect(html).toContain('Dashboard.property.hub.summaries.accessReady')
+  })
+
+  it('counts only pending and confirmed bookings with a filtered count query, never booking ids', async () => {
+    const html = await renderHub()
+
+    const args = mockFindUnique.mock.calls[0][0] as { select: Record<string, unknown> }
+    expect(args.select.bookings).toBeUndefined()
+    expect(args.select._count).toEqual({
+      select: {
+        images: true,
+        rooms: true,
+        seasonalPrices: true,
+        pricingRules: true,
+        icalSyncs: true,
+        bookings: { where: { status: { in: ['PENDING', 'CONFIRMED'] } } },
+      },
+    })
+    expect(html).toContain('Dashboard.property.hub.summaries.reservationsValue{&quot;count&quot;:2}')
+  })
+
+  it('does not treat whitespace-only access fields as configured', async () => {
+    const html = await renderHub({
+      ...fixture,
+      accessCode: '   ',
+      wifiName: '\t',
+      wifiPassword: ' ',
+      floor: '\n',
+      accessInstructions: '  \t  ',
+      contactPhone: '',
+    })
+
+    expect(html).toContain('Dashboard.property.hub.summaries.accessMissing')
+    expect(html).not.toContain('Dashboard.property.hub.summaries.accessReady')
   })
 
   it('shows the public preview link once the property is ACTIVE', async () => {

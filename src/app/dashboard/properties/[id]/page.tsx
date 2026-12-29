@@ -48,6 +48,10 @@ function fmtCurrency(amount: number, locale: Locale): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(amount)
 }
 
+function hasText(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
 interface HubSection {
   key: string
   href: string
@@ -98,20 +102,17 @@ export default async function PropertyHubPage({ params }: PageProps) {
           seasonalPrices: true,
           pricingRules: true,
           icalSyncs: true,
+          bookings: {
+            where: { status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
+          },
         },
-      },
-      bookings: {
-        where: { status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED] } },
-        select: { id: true },
       },
     },
   })
 
   const access = resolvePropertyAccess(session.user, property)
-  if (access === 'not_found') notFound()
-  if (access !== 'ok') redirect('/dashboard')
-
-  if (!property) notFound()
+  if (access === 'login') redirect('/login')
+  if (access !== 'ok' || !property) notFound()
 
   const tHub = await getTranslations('Dashboard.property.hub')
   const tCommon = await getTranslations('Dashboard.common')
@@ -125,14 +126,13 @@ export default async function PropertyHubPage({ params }: PageProps) {
   const statusLabel = tCommon(`propertyStatus.${badgeCfg.key}`)
 
   // Only a boolean leaves this server component — access codes and WiFi passwords are never rendered here.
-  const hasAccessDetails = Boolean(
-    property.accessCode ||
-      property.wifiName ||
-      property.wifiPassword ||
-      property.floor ||
-      property.accessInstructions ||
-      property.contactPhone,
-  )
+  const hasAccessDetails =
+    hasText(property.accessCode) ||
+    hasText(property.wifiName) ||
+    hasText(property.wifiPassword) ||
+    hasText(property.floor) ||
+    hasText(property.accessInstructions) ||
+    hasText(property.contactPhone)
 
   const readiness = buildPropertyReadiness({
     title: property.title,
@@ -228,7 +228,7 @@ export default async function PropertyHubPage({ params }: PageProps) {
       href: `/dashboard/reservations?propertyId=${property.id}`,
       icon: CalendarCheck,
       title: tHub('sections.reservations'),
-      summary: tHub('summaries.reservationsValue', { count: property.bookings.length }),
+      summary: tHub('summaries.reservationsValue', { count: property._count.bookings }),
     },
   ]
 
