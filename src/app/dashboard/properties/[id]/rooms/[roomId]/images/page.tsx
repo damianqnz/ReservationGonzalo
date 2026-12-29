@@ -34,6 +34,7 @@ export default async function RoomImagesPage({ params }: Props) {
           isCover: true,
           alt: true,
           order: true,
+          category: true,
         },
       },
       property: {
@@ -56,6 +57,7 @@ export default async function RoomImagesPage({ params }: Props) {
     ...img,
     url: resolveImageUrl(img),
     alt: img.alt,
+    category: img.category ?? undefined,
   }))
 
   const folder = `properties/${room.property.slug}/rooms/${room.id}`
