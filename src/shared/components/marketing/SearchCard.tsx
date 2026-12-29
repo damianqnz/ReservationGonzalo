@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 import { enGB, es, pt } from "react-day-picker/locale";
 import { useLocale, useTranslations } from "next-intl";
+import { CalendarDays, ChevronDown, Loader2, Minus, Plus, Search, Users, X } from "lucide-react";
 import "react-day-picker/style.css";
 import type { SearchProperty } from "@/shared/components/marketing/SearchResultsModal";
 
@@ -29,6 +30,12 @@ function formatShortDate(d: Date, locale: string): string {
 function nightsBetween(a: Date, b: Date): number {
   return Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24));
 }
+
+const FIELD_CLASS =
+  "flex w-full items-center gap-4 rounded-2xl border border-line bg-wash px-5 py-4 text-left transition-colors duration-300 hover:bg-wash-strong";
+
+const STEPPER_CLASS =
+  "flex size-10 items-center justify-center rounded-full border border-line text-text-main transition-colors hover:bg-wash disabled:cursor-not-allowed disabled:opacity-30";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -137,187 +144,184 @@ export default function SearchCard() {
 
   return (
     <>
-      <section className="relative z-10 px-4 md:px-6 -mt-10">
-        <div className="bg-surface rounded-[1rem] p-4 md:px-8 shadow-soft max-w-[860px] mx-auto">
-          <div className="space-y-3">
-
-            {/* ── Dates ──────────────────────────────────────────────────── */}
-            <div ref={dateRef} className="relative">
+      <div className="rounded-3xl bg-surface p-6 shadow-soft ring-1 ring-line sm:p-8">
+        <div className="flex flex-col gap-4">
+          {/* ── Dates ──────────────────────────────────────────────────── */}
+          <div ref={dateRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setDatePickerOpen((v) => !v);
+                setGuestsOpen(false);
+              }}
+              aria-expanded={datePickerOpen}
+              className={`${FIELD_CLASS} ${dateRange?.from ? "pr-16" : ""}`}
+            >
+              <CalendarDays size={20} className="shrink-0 text-primary" aria-hidden="true" />
+              <span className="flex min-w-0 flex-col">
+                <span className="font-body text-xs font-medium uppercase tracking-[0.2em] text-text-muted">
+                  {t("dates")}
+                </span>
+                <span
+                  className={`mt-1 truncate font-body text-base ${
+                    dateRange?.from ? "text-text-main" : "text-text-muted"
+                  }`}
+                >
+                  {dateLabel}
+                </span>
+              </span>
+            </button>
+            {dateRange?.from && (
               <button
                 type="button"
-                onClick={() => {
-                  setDatePickerOpen((v) => !v);
-                  setGuestsOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 p-4 rounded-[0.5rem] border border-white/10 bg-surface hover:bg-surface/80 transition-colors text-left group ${
-                  dateRange?.from ? "pr-12" : ""
-                }`}
+                onClick={() => setDateRange(undefined)}
+                className="absolute right-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-wash hover:text-text-main"
+                aria-label={t("clearDates")}
               >
-                <span className="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">
-                  calendar_month
-                </span>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[12px] font-semibold text-text-muted uppercase tracking-wider">
-                    {t("dates")}
-                  </span>
-                  <span
-                    className={`text-[15px] font-medium mt-0.5 truncate ${
-                      dateRange?.from ? "text-text-main" : "text-text-muted"
-                    }`}
-                  >
-                    {dateLabel}
-                  </span>
-                </div>
+                <X size={16} aria-hidden="true" />
               </button>
-              {dateRange?.from && (
-                <button
-                  type="button"
-                  onClick={() => setDateRange(undefined)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-text-muted hover:text-primary transition-colors flex-shrink-0"
-                  aria-label={t("clearDates")}
-                >
-                  <span className="material-symbols-outlined text-[18px]">close</span>
-                </button>
-              )}
+            )}
 
-              {datePickerOpen && (
-                <div className="absolute left-0 right-0 mt-2 z-50 bg-surface rounded-xl border border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.4)] p-3 rdp-custom">
-                  <DayPicker
-                    mode="range"
-                    selected={dateRange}
-                    onSelect={(range) => {
-                      setDateRange(range);
-                      // Only close when both dates are set AND they're different days
-                      if (
-                        range?.from &&
-                        range?.to &&
-                        range.from.getTime() !== range.to.getTime()
-                      ) {
-                        setDatePickerOpen(false);
-                      }
-                    }}
-                    numberOfMonths={2}
-                    pagedNavigation
-                    locale={DAY_PICKER_LOCALES[locale] ?? pt}
-                    disabled={[
-                      { before: new Date() },
-                      ...unavailableDates,
-                    ]}
-                    showOutsideDays={false}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* ── Guests ─────────────────────────────────────────────────── */}
-            <div ref={guestsRef} className="relative">
-              <button
-                onClick={() => {
-                  setGuestsOpen((v) => !v);
-                  setDatePickerOpen(false);
-                }}
-                className="w-full flex items-center gap-3 p-4 rounded-[0.5rem] border border-white/10 bg-surface hover:bg-surface/80 transition-colors text-left group"
-              >
-                <span className="material-symbols-outlined text-text-muted group-hover:text-primary transition-colors">
-                  group
-                </span>
-                <div className="flex flex-col">
-                  <span className="text-[12px] font-semibold text-text-muted uppercase tracking-wider">
-                    {t("guests")}
-                  </span>
-                  <span className="text-[15px] font-medium text-text-main mt-0.5">
-                    {guestsLabel}
-                  </span>
-                </div>
-                <span className="ml-auto material-symbols-outlined text-[18px] text-text-muted">
-                  {guestsOpen ? "expand_less" : "expand_more"}
-                </span>
-              </button>
-
-              {guestsOpen && (
-                <div className="absolute left-0 right-0 mt-2 z-50 bg-surface rounded-xl border border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.4)] p-4 space-y-4">
-                  {/* Adults */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[14px] font-medium text-text-main">{t("adults")}</p>
-                      <p className="text-[12px] text-text-muted">{t("adultsAge")}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => setAdults((v) => Math.max(1, v - 1))}
-                        disabled={adults <= 1}
-                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label={t("lessAdults")}
-                      >
-                        <span className="material-symbols-outlined text-[18px]">remove</span>
-                      </button>
-                      <span className="w-5 text-center text-[15px] font-semibold text-text-main">
-                        {adults}
-                      </span>
-                      <button
-                        onClick={() => setAdults((v) => Math.min(10, v + 1))}
-                        disabled={adults >= 10}
-                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label={t("moreAdults")}
-                      >
-                        <span className="material-symbols-outlined text-[18px]">add</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Children */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[14px] font-medium text-text-main">{t("children")}</p>
-                      <p className="text-[12px] text-text-muted">{t("childrenAge")}</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <button
-                        onClick={() => setChildren((v) => Math.max(0, v - 1))}
-                        disabled={children <= 0}
-                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label={t("lessChildren")}
-                      >
-                        <span className="material-symbols-outlined text-[18px]">remove</span>
-                      </button>
-                      <span className="w-5 text-center text-[15px] font-semibold text-text-main">
-                        {children}
-                      </span>
-                      <button
-                        onClick={() => setChildren((v) => Math.min(5, v + 1))}
-                        disabled={children >= 5}
-                        className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-text-main hover:bg-surface transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                        aria-label={t("moreChildren")}
-                      >
-                        <span className="material-symbols-outlined text-[18px]">add</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* ── Search button ───────────────────────────────────────────── */}
-            <button
-              onClick={handleSearch}
-              disabled={!hasRange || loading}
-              className="w-full h-12 bg-primary hover:bg-primary/90 text-background font-display font-semibold text-[15px] rounded-[0.5rem] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  {t("searching")}
-                </>
-              ) : (
-                <>
-                  <span className="material-symbols-outlined text-[20px]">search</span>
-                  {t("search")}
-                </>
-              )}
-            </button>
+            {datePickerOpen && (
+              <div className="rdp-custom absolute inset-x-0 top-full z-50 mt-3 rounded-2xl border border-line bg-surface p-4 shadow-soft">
+                <DayPicker
+                  mode="range"
+                  selected={dateRange}
+                  onSelect={(range) => {
+                    setDateRange(range);
+                    // Only close when both dates are set AND they're different days
+                    if (
+                      range?.from &&
+                      range?.to &&
+                      range.from.getTime() !== range.to.getTime()
+                    ) {
+                      setDatePickerOpen(false);
+                    }
+                  }}
+                  numberOfMonths={2}
+                  pagedNavigation
+                  locale={DAY_PICKER_LOCALES[locale] ?? pt}
+                  disabled={[
+                    { before: new Date() },
+                    ...unavailableDates,
+                  ]}
+                  showOutsideDays={false}
+                />
+              </div>
+            )}
           </div>
+
+          {/* ── Guests ──────────────────────────────────────────────────── */}
+          <div ref={guestsRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setGuestsOpen((v) => !v);
+                setDatePickerOpen(false);
+              }}
+              aria-expanded={guestsOpen}
+              className={FIELD_CLASS}
+            >
+              <Users size={20} className="shrink-0 text-primary" aria-hidden="true" />
+              <span className="flex min-w-0 flex-col">
+                <span className="font-body text-xs font-medium uppercase tracking-[0.2em] text-text-muted">
+                  {t("guests")}
+                </span>
+                <span className="mt-1 truncate font-body text-base text-text-main">{guestsLabel}</span>
+              </span>
+              <ChevronDown
+                size={18}
+                aria-hidden="true"
+                className={`ml-auto shrink-0 text-text-muted transition-transform duration-300 ${
+                  guestsOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {guestsOpen && (
+              <div className="absolute inset-x-0 top-full z-50 mt-3 space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-soft">
+                {/* Adults */}
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="font-body text-base text-text-main">{t("adults")}</p>
+                    <p className="font-body text-sm text-text-muted">{t("adultsAge")}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setAdults((v) => Math.max(1, v - 1))}
+                      disabled={adults <= 1}
+                      className={STEPPER_CLASS}
+                      aria-label={t("lessAdults")}
+                    >
+                      <Minus size={16} aria-hidden="true" />
+                    </button>
+                    <span className="w-6 text-center font-body text-base text-text-main">{adults}</span>
+                    <button
+                      type="button"
+                      onClick={() => setAdults((v) => Math.min(10, v + 1))}
+                      disabled={adults >= 10}
+                      className={STEPPER_CLASS}
+                      aria-label={t("moreAdults")}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Children */}
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="font-body text-base text-text-main">{t("children")}</p>
+                    <p className="font-body text-sm text-text-muted">{t("childrenAge")}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setChildren((v) => Math.max(0, v - 1))}
+                      disabled={children <= 0}
+                      className={STEPPER_CLASS}
+                      aria-label={t("lessChildren")}
+                    >
+                      <Minus size={16} aria-hidden="true" />
+                    </button>
+                    <span className="w-6 text-center font-body text-base text-text-main">{children}</span>
+                    <button
+                      type="button"
+                      onClick={() => setChildren((v) => Math.min(5, v + 1))}
+                      disabled={children >= 5}
+                      className={STEPPER_CLASS}
+                      aria-label={t("moreChildren")}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ── Search button ───────────────────────────────────────────── */}
+          <button
+            type="button"
+            onClick={handleSearch}
+            disabled={!hasRange || loading}
+            className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary font-body text-base font-medium text-background transition-opacity duration-300 hover:opacity-90 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                {t("searching")}
+              </>
+            ) : (
+              <>
+                <Search size={18} aria-hidden="true" />
+                {t("search")}
+              </>
+            )}
+          </button>
         </div>
-      </section>
+      </div>
 
       {/* ── Results modal ──────────────────────────────────────────────────── */}
       {results !== null && (

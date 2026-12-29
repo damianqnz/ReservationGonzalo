@@ -428,9 +428,11 @@ export async function deleteProperty(id: string, userId: string, userRole: strin
 // ─── getActivePropertyWithRoomsBySlug ─────────────────────────────────────────
 
 /**
- * Returns the ACTIVE property by slug with its ACTIVE rooms (ordered) and their
- * images, or null. Wrapped in React `cache` so the page and its children share
- * one query per request.
+ * Returns the ACTIVE property by slug with its ACTIVE rooms (ordered), their
+ * images, and everything the owner configured for the public offer section
+ * (#habitaciones): amenities, services, house rules, check-in/out and policies.
+ * Null when the slug is not ACTIVE. Wrapped in React `cache` so the page and
+ * its children share one query per request.
  */
 export const getActivePropertyWithRoomsBySlug = cache(async function getActivePropertyWithRoomsBySlug(slug: string) {
   try {
@@ -443,7 +445,14 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
         country: true,
         bedrooms: true,
         maxGuests: true,
+        checkInTime: true,
+        checkOutTime: true,
+        cancellationPolicy: true,
         petsAllowed: true,
+        childrenAllowed: true,
+        smokingAllowed: true,
+        services: true,
+        houseRules: true,
         amenities: { select: { amenity: { select: { name: true } } } },
         rooms: {
           where: { status: RoomStatus.ACTIVE },
@@ -452,6 +461,8 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
             id: true,
             name: true,
             type: true,
+            description: true,
+            services: true,
             maxGuests: true,
             bathrooms: true,
             beds: true,

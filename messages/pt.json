@@ -147,7 +147,11 @@
       "bestRate": "Melhor tarifa",
       "flexibleCancellation": "Cancelamento flexível",
       "support": "Suporte 24/7",
-      "ariaLabel": "Lista de garantias, deslize para ver mais"
+      "ariaLabel": "Lista de garantias"
+    },
+    "availability": {
+      "eyebrow": "Disponibilidade",
+      "title": "Escolha as datas da sua estadia"
     },
     "whyDirect": {
       "title": "Porquê reservar comigo?",
@@ -2809,6 +2813,25 @@
       "whole": "1 cama de casal + 3 quartos com 2 camas de solteiro"
     },
     "metaTitle": "Casa M&O — casa a 400 m da praia, Parede",
-    "metaDescription": "Casa com 4 quartos, 2 banheiros, piscina e churrasqueira a 400 metros da praia, em Parede, Cascais. Até 10 pessoas."
+    "metaDescription": "Casa com 4 quartos, 2 banheiros, piscina e churrasqueira a 400 metros da praia, em Parede, Cascais. Até 10 pessoas.",
+    "house": {
+      "amenitiesTitle": "Comodidades e serviços",
+      "arrivalTitle": "Chegada e políticas",
+      "checkIn": "Check-in",
+      "checkInFrom": "A partir das {time}",
+      "checkOut": "Check-out",
+      "checkOutUntil": "Até às {time}",
+      "policyTitle": "Política de cancelamento",
+      "rulesTitle": "Regras da casa",
+      "pets": "Animais de estimação",
+      "petsAllowed": "Permitidos",
+      "petsNotAllowed": "Não permitidos",
+      "children": "Crianças",
+      "childrenAllowed": "Bem-vindas",
+      "childrenNotAllowed": "Não recomendado",
+      "smoking": "Fumar",
+      "smokingAllowed": "Permitido",
+      "smokingNotAllowed": "Proibido"
+    }
   }
 }

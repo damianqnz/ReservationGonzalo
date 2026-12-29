@@ -41,6 +41,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Home() {
   const t = await getTranslations("Rooms");
+  const tHome = await getTranslations("Home");
   const property = await getActivePropertyWithRoomsBySlug(PROPERTY_SLUG);
   const amenityNames = property?.amenities.map((a) => a.amenity.name) ?? [];
   const jsonLd = property
@@ -93,10 +94,30 @@ export default async function Home() {
       <main id="conteudo">
         <ScrollWorld />
         <RoomsSection />
-        <div id="reservar" data-spy="#reservar" className="scroll-mt-24">
-          <SearchCard />
-        </div>
-        <TrustBadges />
+        <section
+          id="reservar"
+          data-spy="#reservar"
+          aria-labelledby="reservar-title"
+          className="scroll-mt-28 bg-background py-24 lg:py-32"
+        >
+          <div className="mx-auto w-full max-w-3xl px-6 sm:px-8">
+            <div className="mx-auto max-w-xl text-center">
+              <p className="font-body text-xs font-medium uppercase tracking-[0.2em] text-primary">
+                {tHome("availability.eyebrow")}
+              </p>
+              <h2
+                id="reservar-title"
+                className="mt-4 text-balance font-display text-3xl leading-tight text-text-main sm:text-4xl"
+              >
+                {tHome("availability.title")}
+              </h2>
+            </div>
+            <div className="mt-10 sm:mt-12">
+              <SearchCard />
+            </div>
+            <TrustBadges />
+          </div>
+        </section>
         <WhyBookDirect />
         <div id="avaliacoes" data-spy="#avaliacoes" className="scroll-mt-24">
           <GuestReviews />
