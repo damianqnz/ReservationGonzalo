@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client'
-import { CouponType, BookingStatus } from '@/generated/prisma/client'
+import { CouponType, BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { CouponActor, ValidateCouponResult } from '@/domains/pricing/types'
 import { getFinalPrice, getNightsTotal, isBelowStripeMinimum } from '@/domains/pricing/services/finalPrice'
@@ -255,10 +255,17 @@ export async function applyCoupon(
  * Undoes `applyCoupon` for a booking in one transaction: removes the usage, releases the
  * claimed redemption and clears the booking's discount. A booking without usage is a no-op.
  * Used when the PaymentIntent could not be moved to the discounted price, so no coupon
- * stays recorded against a stale PaymentIntent.
+ * stays recorded against a stale PaymentIntent. A booking paid meanwhile keeps its coupon.
  */
 export async function revokeCouponUsage(bookingId: string): Promise<void> {
-  await db.$transaction((tx) => releaseCouponUsage(tx, bookingId))
+  await db.$transaction(async (tx) => {
+    // The write locks the row against a confirmation running at the same time
+    const { count } = await tx.booking.updateMany({
+      where: { id: bookingId, paymentStatus: PaymentStatus.UNPAID },
+      data: { paymentStatus: PaymentStatus.UNPAID },
+    })
+    if (count > 0) await releaseCouponUsage(tx, bookingId)
+  })
 }
 
 /** `revokeCouponUsage` on the caller's transaction. */

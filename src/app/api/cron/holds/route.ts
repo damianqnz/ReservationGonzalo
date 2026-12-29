@@ -8,7 +8,8 @@ import { logError } from '@/shared/lib/logger'
 
 // ─── GET /api/cron/holds ──────────────────────────────────────────────────────
 // Frees abandoned checkout holds. Protected by Authorization: Bearer <CRON_SECRET>.
-// Answers counts only; 207 when some holds could not be processed, 502 when none could.
+// Answers counts only; 207 when some holds could not be processed, 502 when every one failed.
+// Holds whose PaymentIntent Stripe does not know are kept and never cause a 502 by themselves.
 
 export async function GET(req: NextRequest) {
   const cronSecret = process.env.CRON_SECRET
@@ -24,7 +25,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const counts = await releaseAbandonedHolds()
-    const status = counts.failed === 0 ? 200 : counts.released + counts.kept > 0 ? 207 : 502
+    const allFailed = counts.failed > 0 && counts.released + counts.kept === 0
+    const status = allFailed ? 502 : counts.failed || counts.missing ? 207 : 200
     return NextResponse.json({ data: counts, error: null }, { status })
   } catch (error) {
     logError('cron/holds', error)

@@ -15,6 +15,12 @@ export function getStripe(config?: ConstructorParameters<typeof Stripe>[1]): Str
 /** A client that fails fast, for calls somebody is waiting on. */
 export const sweepStripe = () => getStripe({ timeout: 5000, maxNetworkRetries: 0 })
 
+export function isStripeResourceMissing(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && 'code' in error && error.code === 'resource_missing'
+  )
+}
+
 /** PaymentIntent statuses in which money was taken or is on its way: never replace or free these. */
 export const SETTLING_PAYMENT_INTENT_STATUSES: ReadonlySet<Stripe.PaymentIntent.Status> = new Set([
   'processing',
@@ -59,7 +65,8 @@ export async function voidPaymentIntent(
 /**
  * Before a host cancels a booking: an unpaid online one must no longer be payable. Returns
  * the PaymentIntent the cancellation may rely on (it must still be the stored one), or
- * undefined when Stripe has nothing to do with it. Never call inside a database transaction.
+ * undefined when Stripe has nothing to do with it. A PaymentIntent unknown to Stripe does not
+ * block the host. Never call inside a database transaction.
  *
  * @throws {PaymentInProgressError} If the payment succeeded or is on its way.
  * @throws {PaymentMismatchError} If it succeeded but cannot confirm the booking.
@@ -83,12 +90,12 @@ export async function voidPaymentForCancellation(
   }
   const { paymentIntentId } = booking
   if (paymentIntentId) {
-    let settling: Awaited<ReturnType<typeof voidPaymentIntent>>
+    let settling: Awaited<ReturnType<typeof voidPaymentIntent>> = null
     try {
       settling = await voidPaymentIntent(sweepStripe(), paymentIntentId)
     } catch (error) {
       logError('paymentIntentService host cancel', error, { bookingId, paymentIntentId })
-      throw new PaymentUnverifiedError()
+      if (!isStripeResourceMissing(error)) throw new PaymentUnverifiedError()
     }
     if (settling === 'refunded') return { paymentIntentId, refunded: true }
     if (settling?.status === 'succeeded' && !matchesBookingPrice(settling, booking)) throw new PaymentMismatchError()

@@ -13,6 +13,7 @@ import {
 } from '@/domains/payment/errors'
 import {
   getStripe,
+  isStripeResourceMissing,
   matchesBookingPrice,
   retrieveWithRefund,
   SETTLING_PAYMENT_INTENT_STATUSES,
@@ -54,12 +55,6 @@ const UPDATABLE_PAYMENT_INTENT_STATUSES: ReadonlySet<Stripe.PaymentIntent.Status
   'requires_confirmation',
   'requires_action',
 ])
-
-function isStripeResourceMissing(error: unknown): boolean {
-  return (
-    typeof error === 'object' && error !== null && 'code' in error && error.code === 'resource_missing'
-  )
-}
 
 /**
  * Returns the booking's existing PaymentIntent with its amount corrected, or null
@@ -104,11 +99,16 @@ async function reusePaymentIntent(
  */
 export async function updatePaymentIntentAmount(paymentIntentId: string, finalPrice: number) {
   if (isBelowStripeMinimum(finalPrice)) throw new BelowMinimumAmountError()
-  const stripe = getStripe()
+  // Fails fast: a redemption counts as in flight for only COUPON_SETTLE_MS
+  const stripe = sweepStripe()
   // Check the PaymentIntent's status first (L13 R3-004, L14 R4-003): money that was
   // taken or is on its way is never freed (zero-price cancel) nor moved.
   const existing = await stripe.paymentIntents.retrieve(paymentIntentId)
-  if (SETTLING_PAYMENT_INTENT_STATUSES.has(existing.status)) throw new PaymentInProgressError()
+  if (SETTLING_PAYMENT_INTENT_STATUSES.has(existing.status)) {
+    // Checkout may have set this very amount already and the guest paid it: the coupon stands
+    if (finalPrice > 0 && existing.amount === toStripeAmount(finalPrice)) return
+    throw new PaymentInProgressError()
+  }
   if (finalPrice === 0) {
     // Only a still-updatable PaymentIntent can be cancelled; a canceled/missing state
     // would make Stripe reject the call. Let a resource_missing retrieval error propagate
@@ -153,6 +153,17 @@ export class TermsRequiredError extends Error {
   }
 }
 
+const MAX_PRICE_ATTEMPTS = 3
+
+/** A coupon may be applied or rolled back while the amount is being set: no secret leaves until both agree. */
+async function isCurrentPrice(bookingId: string, amount: number): Promise<boolean> {
+  const current = await db.booking.findUnique({
+    where: { id: bookingId },
+    select: { totalPrice: true, discountAmount: true },
+  })
+  return !!current && toStripeAmount(getFinalPrice(current)) === amount
+}
+
 /** What a checkout call yields: a PaymentIntent to pay, or a booking confirmed because nothing is owed. */
 export type CheckoutSession =
   | { clientSecret: string; paymentIntentId: string }
@@ -184,6 +195,7 @@ export async function createCheckoutSession(
   successUrl: string,
   cancelUrl: string,
   termsAccepted = false,
+  attempt = 1,
 ): Promise<CheckoutSession> {
   void successUrl
   void cancelUrl
@@ -213,7 +225,7 @@ export async function createCheckoutSession(
     // Release first: a refused free booking must not leave a stale PaymentIntent that could still charge the guest
     if (booking.paymentIntentId) await releasePaymentIntent(getStripe(), booking.paymentIntentId)
     if (!termsAccepted) throw new TermsRequiredError()
-    const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking.id))
+    const outcome = await db.$transaction((tx) => confirmFreeInTransaction(tx, booking.id, booking.discountAmount))
     // Best-effort (L14 R3-003/R4-002): the booking is already confirmed and committed;
     // a failure in the effects is only logged, never surfaced as an error here.
     if (outcome.newlyConfirmed) await dispatchConfirmationEffects(outcome)
@@ -225,9 +237,16 @@ export async function createCheckoutSession(
   const stripe = getStripe()
   const amount = toStripeAmount(finalPrice)
 
+  const retry = () => createCheckoutSession(bookingId, successUrl, cancelUrl, termsAccepted, attempt + 1)
+  const verified = async (session: { clientSecret: string; paymentIntentId: string }) => {
+    if (await isCurrentPrice(booking.id, amount)) return session
+    if (attempt >= MAX_PRICE_ATTEMPTS) throw new Error('The price changed while preparing the payment')
+    return retry()
+  }
+
   if (booking.paymentIntentId) {
     const reused = await reusePaymentIntent(stripe, booking.paymentIntentId, amount)
-    if (reused) return reused
+    if (reused) return verified(reused)
   }
 
   const paymentIntent = await stripe.paymentIntents.create({
@@ -250,13 +269,13 @@ export async function createCheckoutSession(
   if (stored.count === 0) {
     // Cancelled, or another call stored its PaymentIntent first: this one must never be payable
     await stripe.paymentIntents.cancel(paymentIntent.id)
-    return createCheckoutSession(bookingId, successUrl, cancelUrl, termsAccepted)
+    return retry()
   }
 
-  return {
+  return verified({
     clientSecret: paymentIntent.client_secret,
     paymentIntentId: paymentIntent.id,
-  }
+  })
 }
 
 // ─── Webhook processing (S6) ─────────────────────────────────────────────────
@@ -388,6 +407,36 @@ type ConfirmBooking = {
 
 type ReceivedMoney = { amount: number; currency: string }
 
+/** Longer than /api/coupons/apply needs to move the PaymentIntent or roll the coupon back. */
+const COUPON_SETTLE_MS = 60_000
+
+/**
+ * Whether money that differs from the price really is wrong. Locks the booking and reads it
+ * again, so a coupon write or rollback cannot land in between.
+ *
+ * @throws {Error} While a coupon redemption is in flight: the event is not recorded, so Stripe redelivers it.
+ */
+async function isSettledMismatch(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+  money: ReceivedMoney,
+): Promise<boolean> {
+  await tx.booking.updateMany({
+    where: { id: bookingId, status: BookingStatus.PENDING },
+    data: { status: BookingStatus.PENDING },
+  })
+  const current = await tx.booking.findFirst({
+    where: { id: bookingId },
+    select: { ...CONFIRM_BOOKING_SELECT, couponUsage: { select: { usedAt: true } } },
+  })
+  if (current && (current.status !== BookingStatus.PENDING || matchesBookingPrice(money, current))) return false
+  const usedAt = current?.couponUsage?.usedAt
+  if (usedAt && Date.now() - usedAt.getTime() < COUPON_SETTLE_MS) {
+    throw new Error('A coupon is being applied to this booking; the payment is checked again later')
+  }
+  return true
+}
+
 /**
  * Money arrived that cannot confirm the booking. The alert joins the caller's transaction,
  * so a failure there makes Stripe (or the next sweep) retry. No automatic refund.
@@ -494,7 +543,8 @@ async function confirmInTransaction(
   if (
     money &&
     booking.status === BookingStatus.PENDING &&
-    !matchesBookingPrice(money, booking)
+    !matchesBookingPrice(money, booking) &&
+    (await isSettledMismatch(tx, booking.id, money))
   ) {
     return refuse()
   }
@@ -521,9 +571,11 @@ async function confirmInTransaction(
 async function confirmFreeInTransaction(
   tx: Prisma.TransactionClient,
   bookingId: string,
+  discountAmount: number | null,
 ): Promise<ConfirmOutcome> {
+  // Only while the discount that made it free is still there
   const { count } = await tx.booking.updateMany({
-    where: { id: bookingId, status: BookingStatus.PENDING },
+    where: { id: bookingId, status: BookingStatus.PENDING, discountAmount },
     data: { status: BookingStatus.CONFIRMED, paymentStatus: PaymentStatus.PAID },
   })
   const booking = await tx.booking.findFirst({ where: { id: bookingId }, select: CONFIRM_BOOKING_SELECT })
@@ -640,8 +692,7 @@ async function settleHold(bookingId: string, paymentIntent: Stripe.PaymentIntent
  * their dates and coupon. Stripe goes first: a booking is only released once it can no longer
  * be paid; one already paid is confirmed. Safe to run concurrently with itself and with the webhook.
  */
-export async function releaseAbandonedHolds(now = new Date()) {
-  const deadline = Date.now() + SWEEP_BUDGET_MS
+export async function releaseAbandonedHolds(now = new Date(), deadline = Date.now() + SWEEP_BUDGET_MS) {
   const abandoned = {
     status: BookingStatus.PENDING,
     paymentStatus: PaymentStatus.UNPAID,
@@ -655,7 +706,8 @@ export async function releaseAbandonedHolds(now = new Date()) {
     select: { id: true, paymentIntentId: true },
   })
 
-  const counts = { released: 0, kept: 0, failed: 0 }
+  // `missing`: Stripe does not know the PaymentIntent. The hold stays, as a wrong key must never cancel bookings.
+  const counts = { released: 0, kept: 0, failed: 0, missing: 0 }
   // Sends a hold that stays to the back of the queue, so it cannot starve the batch
   const postpone = (id: string) =>
     db.booking
@@ -685,7 +737,7 @@ export async function releaseAbandonedHolds(now = new Date()) {
       })
       if (released) counts.released++
     } catch (error) {
-      counts.failed++
+      counts[isStripeResourceMissing(error) ? 'missing' : 'failed']++
       logError('paymentService sweep', error, { bookingId: id, paymentIntentId })
       await postpone(id)
     }

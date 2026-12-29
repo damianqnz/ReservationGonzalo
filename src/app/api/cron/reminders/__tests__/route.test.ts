@@ -159,6 +159,28 @@ describe('GET /api/cron/reminders — daily backup of the hold sweep (S6)', () =
   })
 })
 
+describe('GET /api/cron/reminders — sweep budget counted from the request start', () => {
+  const START = new Date('2026-03-10T08:00:00Z')
+  const remindersTaking = (ms: number) => {
+    jest.useFakeTimers({ now: START })
+    ;(cleanupExpiredRateLimits as jest.Mock).mockImplementation(async () => jest.setSystemTime(START.getTime() + ms))
+  }
+
+  it('gives the sweep a deadline measured from the start of the request', async () => {
+    remindersTaking(20_000)
+    await call()
+    expect(releaseAbandonedHolds).toHaveBeenCalledWith(expect.any(Date), START.getTime() + 40_000)
+  })
+
+  it('skips the sweep, and logs why, when too little time is left', async () => {
+    remindersTaking(31_000)
+    const res = await call()
+    expect(res.status).toBe(200)
+    expect(releaseAbandonedHolds).not.toHaveBeenCalled()
+    expect(loggedScopes()).toEqual(['cron/reminders holds'])
+  })
+})
+
 describe('GET /api/cron/reminders — a failing reminder step', () => {
   it('still runs the sweep and reports both errors', async () => {
     mockDb.booking.findMany.mockRejectedValue(new Error('db down'))

@@ -126,7 +126,7 @@ describe('sweep finds a succeeded PaymentIntent (lost webhook)', () => {
   it('confirms once with one set of emails and notifications, also when the webhook follows', async () => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue(intent())
 
-    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 1, failed: 0 })
+    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 1, failed: 0, missing: 0 })
     expect(mockState.bookings[0]).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
     await processStripeEvent(event('evt_late'))
     await releaseAbandonedHolds()
@@ -143,7 +143,7 @@ describe('sweep finds a succeeded PaymentIntent (lost webhook)', () => {
   ])('does not confirm a wrong %s: owner and admins are alerted once despite preferences', async (_name, over) => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue(intent(over))
 
-    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 1, failed: 0 })
+    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 1, failed: 0, missing: 0 })
     await releaseAbandonedHolds()
     await processStripeEvent(event('evt_late', over))
 
@@ -159,7 +159,7 @@ describe('sweep finds a succeeded PaymentIntent (lost webhook)', () => {
     expect(mockState.notifications).toEqual([])
 
     mockStripe.paymentIntents.retrieve.mockResolvedValue(intent({ status: 'requires_capture' }))
-    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 1, failed: 0 })
+    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 1, failed: 0, missing: 0 })
     await releaseAbandonedHolds()
 
     expect(mockState.bookings[0].status).toBe('PENDING')
@@ -176,7 +176,7 @@ describe('sweep finds a succeeded PaymentIntent (lost webhook)', () => {
       return intent({ status: 'processing' })
     })
 
-    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 2, failed: 0 })
+    expect(await releaseAbandonedHolds()).toEqual({ released: 0, kept: 2, failed: 0, missing: 0 })
     expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledTimes(2)
     spy.mockRestore()
   })
@@ -271,7 +271,7 @@ describe('a succeeded payment that was refunded or does not match', () => {
 
   it('is released by the sweep once fully refunded, and a late webhook stays silent', async () => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue(intent(refunded))
-    expect(await releaseAbandonedHolds()).toEqual({ released: 1, kept: 0, failed: 0 })
+    expect(await releaseAbandonedHolds()).toEqual({ released: 1, kept: 0, failed: 0, missing: 0 })
     await processStripeEvent(event('evt_late'))
 
     expect(mockState.bookings[0]).toMatchObject({ status: 'CANCELLED', paymentStatus: 'REFUNDED' })

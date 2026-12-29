@@ -59,7 +59,7 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
       mockStripe.paymentIntents.cancel.mockImplementation(async () => (order.push('stripe'), { status: 'canceled' }))
       mockCancel.mockImplementation(async () => (order.push('booking'), true))
 
-      expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 0 })
+      expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 0, missing: 0 })
       expect(order).toEqual(['stripe', 'booking'])
       expect(mockCancel).toHaveBeenCalledWith(tx, 'b1', expect.objectContaining({ paymentIntentId: 'pi_1', paymentStatus: 'UNPAID' }))
       expect(releaseCouponUsage).toHaveBeenCalledWith(tx, 'b1')
@@ -69,7 +69,7 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
   it('releases a canceled PaymentIntent, and a hold without one, without cancelling in Stripe', async () => {
     mockDb.booking.findMany.mockResolvedValue([{ id: 'b1', paymentIntentId: 'pi_1' }, { id: 'b2', paymentIntentId: null }])
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ status: 'canceled' })
-    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 2, kept: 0, failed: 0 })
+    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 2, kept: 0, failed: 0, missing: 0 })
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
     expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledTimes(1)
   })
@@ -77,7 +77,7 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
   // succeeded and requires_capture are covered in moneyEdges.test.ts
   it.each(['processing'])('keeps a %s payment', async (status) => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ status })
-    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 1, failed: 0 })
+    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 1, failed: 0, missing: 0 })
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
     expect(mockCancel).not.toHaveBeenCalled()
   })
@@ -87,15 +87,26 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ status: 'requires_payment_method' })
     mockStripe.paymentIntents[call].mockRejectedValue(new Error('stripe down'))
 
-    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 1 })
+    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 1, missing: 0 })
     expect(mockCancel).toHaveBeenCalledTimes(1)
     expect(mockCancel.mock.calls[0][1]).toBe('b2')
+  })
+
+  it('keeps a hold Stripe does not know (wrong key?) and counts it apart from failures', async () => {
+    mockStripe.paymentIntents.retrieve.mockRejectedValue(Object.assign(new Error('No such payment_intent'), { code: 'resource_missing' }))
+    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 0, failed: 0, missing: 1 })
+    expect(mockCancel).not.toHaveBeenCalled()
+  })
+
+  it('starts no hold once the caller’s deadline has passed', async () => {
+    expect(await releaseAbandonedHolds(NOW, Date.now())).toEqual({ released: 0, kept: 0, failed: 0, missing: 0 })
+    expect(mockStripe.paymentIntents.retrieve).not.toHaveBeenCalled()
   })
 
   it('does not count or touch the coupon of a booking another run already moved', async () => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ status: 'canceled' })
     mockCancel.mockResolvedValue(false)
-    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 0, failed: 0 })
+    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 0, failed: 0, missing: 0 })
     expect(releaseCouponUsage).not.toHaveBeenCalled()
   })
 })

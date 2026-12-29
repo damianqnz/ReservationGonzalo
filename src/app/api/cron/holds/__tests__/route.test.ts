@@ -42,6 +42,11 @@ describe('GET /api/cron/holds (S6)', () => {
     expect((await call()).status).toBe(502)
   })
 
+  it('207, not 502, when the only problem is holds Stripe does not know', async () => {
+    mockSweep.mockResolvedValue({ released: 0, kept: 0, failed: 0, missing: 2 })
+    expect((await call()).status).toBe(207)
+  })
+
   it('allows the function 60 seconds', () => {
     expect(maxDuration).toBe(60)
   })

@@ -11,9 +11,21 @@ import {
 } from '@/domains/pricing/services/couponService'
 import { updatePaymentIntentAmount } from '@/domains/payment/services/paymentService'
 import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
+import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { applyCouponSchema } from '@/domains/pricing/validations/couponSchema'
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
+
+/** After a rollback: checkout, or a timed-out update, may have left the discounted amount on the PaymentIntent. */
+async function restorePaymentIntentAmount(bookingId: string) {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    select: { status: true, totalPrice: true, discountAmount: true, paymentIntentId: true },
+  })
+  if (booking?.status === BookingStatus.PENDING && booking.paymentIntentId) {
+    await updatePaymentIntentAmount(booking.paymentIntentId, getFinalPrice(booking))
+  }
+}
 
 // ─── POST /api/coupons/apply — public ────────────────────────────────────────
 
@@ -52,7 +64,6 @@ export async function POST(req: NextRequest) {
     select: {
       status: true,
       guestEmail: true,
-      paymentIntentId: true,
     },
   })
 
@@ -82,36 +93,39 @@ export async function POST(req: NextRequest) {
 
     await applyCoupon(code, bookingId, booking.guestEmail, validation.discount)
 
-    if (booking.paymentIntentId) {
+    try {
+      // Read after the coupon is written: checkout stores its PaymentIntent and then re-reads the price, so one sees the other
+      const current = await db.booking.findUnique({ where: { id: bookingId }, select: { paymentIntentId: true } })
+      if (current?.paymentIntentId) {
+        await updatePaymentIntentAmount(current.paymentIntentId, validation.finalPrice)
+      }
+    } catch (stripeErr) {
+      // Undo the redemption: the booking must not keep a discount its PaymentIntent does not reflect.
       try {
-        await updatePaymentIntentAmount(booking.paymentIntentId, validation.finalPrice)
-      } catch (stripeErr) {
-        // Undo the redemption: the booking must not keep a discount its PaymentIntent does not reflect.
-        try {
-          await revokeCouponUsage(bookingId)
-        } catch (rollbackErr) {
-          logError('coupons/apply/POST rollback', rollbackErr, { bookingId })
-        }
-        if (stripeErr instanceof BelowMinimumAmountError) {
-          return NextResponse.json(
-            { data: null, error: stripeErr.message, code: stripeErr.code },
-            { status: 400 },
-          )
-        }
-        if (stripeErr instanceof PaymentInProgressError) {
-          // The PaymentIntent already succeeded or is processing: never create or move another (→ 409).
-          return NextResponse.json(
-            { data: null, error: stripeErr.message, code: stripeErr.code },
-            { status: 409 },
-          )
-        }
-        // The guest must not pay a stale amount: fail loudly so the client stops before confirming payment.
-        logError('coupons/apply/POST stripe update', stripeErr, { bookingId })
+        await revokeCouponUsage(bookingId)
+        await restorePaymentIntentAmount(bookingId)
+      } catch (rollbackErr) {
+        logError('coupons/apply/POST rollback', rollbackErr, { bookingId })
+      }
+      if (stripeErr instanceof BelowMinimumAmountError) {
         return NextResponse.json(
-          { data: null, error: 'Could not update the payment amount. Please reload and try again.' },
-          { status: 502 },
+          { data: null, error: stripeErr.message, code: stripeErr.code },
+          { status: 400 },
         )
       }
+      if (stripeErr instanceof PaymentInProgressError) {
+        // The PaymentIntent already succeeded or is processing: never create or move another (→ 409).
+        return NextResponse.json(
+          { data: null, error: stripeErr.message, code: stripeErr.code },
+          { status: 409 },
+        )
+      }
+      // The guest must not pay a stale amount: fail loudly so the client stops before confirming payment.
+      logError('coupons/apply/POST stripe update', stripeErr, { bookingId })
+      return NextResponse.json(
+        { data: null, error: 'Could not update the payment amount. Please reload and try again.' },
+        { status: 502 },
+      )
     }
 
     return NextResponse.json({

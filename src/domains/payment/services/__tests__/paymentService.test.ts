@@ -220,7 +220,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
     expect(mockStripe.paymentIntents.update).not.toHaveBeenCalled()
     expect(tx.booking.updateMany).toHaveBeenCalledWith({
-      where: { id: 'b1', status: 'PENDING' },
+      where: { id: 'b1', status: 'PENDING', discountAmount: base.discountAmount },
       data: { status: 'CONFIRMED', paymentStatus: 'PAID' },
     })
     expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })

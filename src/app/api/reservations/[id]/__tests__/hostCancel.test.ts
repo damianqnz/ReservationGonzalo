@@ -84,6 +84,14 @@ describe('PATCH /api/reservations/[id] host cancellation (S8)', () => {
     expect(booking()).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID' })
   })
 
+  it('cancels when Stripe does not know the PaymentIntent', async () => {
+    mockStripe.paymentIntents.retrieve.mockRejectedValue(
+      Object.assign(new Error('No such payment_intent'), { code: 'resource_missing' }),
+    )
+    expect((await cancel()).status).toBe(200)
+    expect(booking()).toMatchObject({ status: 'CANCELLED', paymentStatus: 'UNPAID' })
+  })
+
   it('refuses when Stripe cannot answer', async () => {
     mockStripe.paymentIntents.retrieve.mockRejectedValue(new Error('stripe down'))
     const res = await cancel()

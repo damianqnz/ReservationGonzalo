@@ -14,8 +14,11 @@ import { logError } from '@/shared/lib/logger'
 import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
 import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService'
 
-// The hold sweep alone may take 40 s
 export const maxDuration = 60
+/** Counted from the start of the request: no hold is started later, leaving time for the last one. */
+const SWEEP_DEADLINE_MS = 40_000
+/** Below this, the sweep is left to /api/cron/holds. */
+const SWEEP_MIN_MS = 10_000
 
 // ─── GET /api/cron/reminders ──────────────────────────────────────────────────
 //
@@ -31,6 +34,7 @@ export const maxDuration = 60
 //   6. free abandoned checkout holds: daily backup of /api/cron/holds (a failure is only logged)
 
 export async function GET(req: NextRequest) {
+  const startedAt = Date.now()
   // ── Auth ──────────────────────────────────────────────────────────────────
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
@@ -201,7 +205,14 @@ export async function GET(req: NextRequest) {
 
   // ── 6. Daily backup of the abandoned-hold sweep, whatever happened above ───
   try {
-    await releaseAbandonedHolds()
+    const deadline = startedAt + SWEEP_DEADLINE_MS
+    if (deadline - Date.now() < SWEEP_MIN_MS) {
+      logError('cron/reminders holds', new Error('Hold sweep skipped: too little time left'), {
+        elapsedMs: Date.now() - startedAt,
+      })
+    } else {
+      await releaseAbandonedHolds(new Date(), deadline)
+    }
   } catch (sweepError) {
     logError('cron/reminders holds', sweepError)
   }

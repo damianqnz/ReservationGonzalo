@@ -55,6 +55,7 @@ function makeTx(overrides: Record<string, jest.Mock> = {}) {
     coupon: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     booking: {
       update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       findFirst: jest.fn().mockResolvedValue(null),
     },
     ...overrides,
@@ -205,6 +206,17 @@ describe('revokeCouponUsage (rollback of a redemption)', () => {
     expect(tx.couponUsage.delete).not.toHaveBeenCalled()
     expect(tx.coupon.updateMany).not.toHaveBeenCalled()
     expect(tx.booking.update).not.toHaveBeenCalled()
+  })
+})
+
+describe('revokeCouponUsage on a booking paid meanwhile', () => {
+  it('keeps its coupon', async () => {
+    const tx = makeTx()
+    tx.booking.updateMany.mockResolvedValue({ count: 0 })
+
+    await revokeCouponUsage('b1')
+
+    expect(tx.couponUsage.findUnique).not.toHaveBeenCalled()
   })
 })
 
