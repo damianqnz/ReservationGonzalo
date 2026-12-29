@@ -35,6 +35,8 @@ describe('getActivePropertyWithRoomsBySlug', () => {
           cancellationPolicy: true,
           services: true,
           houseRules: true,
+          airbnbUrl: true,
+          bookingUrl: true,
           amenities: { select: { amenity: { select: { name: true } } } },
           rooms: expect.objectContaining({
             where: { status: 'ACTIVE' },

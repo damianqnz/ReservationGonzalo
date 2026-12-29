@@ -112,6 +112,8 @@ export interface UpdatePropertyInput {
   cancellationDays?: number
   licenseNumber?: string
   hostDescription?: string
+  airbnbUrl?: string | null
+  bookingUrl?: string | null
 }
 
 export interface CreatePropertyImageInput {
@@ -453,6 +455,8 @@ export const getActivePropertyWithRoomsBySlug = cache(async function getActivePr
         smokingAllowed: true,
         services: true,
         houseRules: true,
+        airbnbUrl: true,
+        bookingUrl: true,
         amenities: { select: { amenity: { select: { name: true } } } },
         rooms: {
           where: { status: RoomStatus.ACTIVE },

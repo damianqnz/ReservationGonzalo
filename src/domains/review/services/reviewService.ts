@@ -5,6 +5,17 @@ import type { ListReviewsQuery, PaginatedReviews, ReviewWithDetails } from '@/do
 
 export type { ListReviewsQuery, PaginatedReviews, ReviewWithDetails }
 
+/** A review as shown on the public home section: only what the guest wrote. */
+export interface PublicReview {
+  id: string
+  guestName: string
+  rating: number
+  comment: string | null
+  source: string
+  stayDate: Date | null
+  checkIn: Date | null
+}
+
 const REVIEW_INCLUDE = {
   property: { select: { id: true, title: true } },
   booking: { select: { guestName: true, checkIn: true, checkOut: true } },
@@ -129,6 +140,47 @@ export async function updateReview(
   } catch (error) {
     console.error('[ReviewService/updateReview]', error)
     throw error
+  }
+}
+
+/**
+ * Published (approved, not rejected) reviews of one property, newest first.
+ *
+ * @param propertyId - Property whose reviews are shown.
+ * @param take - Maximum number of reviews.
+ * @returns The reviews, or [] when the query fails so the public section never breaks the page.
+ */
+export async function getPublishedReviewsForProperty(
+  propertyId: string,
+  take = 10,
+): Promise<PublicReview[]> {
+  try {
+    const rows = await db.review.findMany({
+      where: { propertyId, isPublished: true, isRejected: false },
+      select: {
+        id: true,
+        guestName: true,
+        rating: true,
+        comment: true,
+        source: true,
+        stayDate: true,
+        booking: { select: { checkIn: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take,
+    })
+    return rows.map((row) => ({
+      id: row.id,
+      guestName: row.guestName,
+      rating: row.rating,
+      comment: row.comment,
+      source: row.source,
+      stayDate: row.stayDate,
+      checkIn: row.booking?.checkIn ?? null,
+    }))
+  } catch (error) {
+    console.error('[ReviewService/getPublishedReviewsForProperty]', error)
+    return []
   }
 }
 

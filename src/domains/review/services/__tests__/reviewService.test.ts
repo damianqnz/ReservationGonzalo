@@ -1,4 +1,4 @@
-import { listReviewsPaginated } from '../reviewService'
+import { listReviewsPaginated, getPublishedReviewsForProperty } from '../reviewService'
 import { db } from '@/shared/lib/db'
 
 jest.mock('@/shared/lib/db', () => ({
@@ -57,5 +57,69 @@ describe('listReviewsPaginated (S26)', () => {
     // the stat counters never include the status filter
     const statWheres = mockDb.review.count.mock.calls.slice(1).map(([a]) => a.where)
     expect(statWheres).toHaveLength(3)
+  })
+})
+
+describe('getPublishedReviewsForProperty (S5)', () => {
+  it('reads only published, non-rejected reviews of the given property, newest first', async () => {
+    mockDb.review.findMany.mockResolvedValue([
+      {
+        id: 'r1',
+        guestName: 'María García',
+        rating: 5,
+        comment: 'Muito bom.',
+        source: 'WEBSITE',
+        stayDate: null,
+        booking: { checkIn: new Date(2026, 4, 15) },
+      },
+      {
+        id: 'r2',
+        guestName: 'John Smith',
+        rating: 4,
+        comment: null,
+        source: 'AIRBNB',
+        stayDate: new Date(2026, 3, 15),
+        booking: null,
+      },
+    ])
+
+    const res = await getPublishedReviewsForProperty('p1')
+
+    expect(mockDb.review.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { propertyId: 'p1', isPublished: true, isRejected: false },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      }),
+    )
+    expect(res).toEqual([
+      {
+        id: 'r1',
+        guestName: 'María García',
+        rating: 5,
+        comment: 'Muito bom.',
+        source: 'WEBSITE',
+        stayDate: null,
+        checkIn: new Date(2026, 4, 15),
+      },
+      {
+        id: 'r2',
+        guestName: 'John Smith',
+        rating: 4,
+        comment: null,
+        source: 'AIRBNB',
+        stayDate: new Date(2026, 3, 15),
+        checkIn: null,
+      },
+    ])
+  })
+
+  it('returns [] instead of throwing when the database fails', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    mockDb.review.findMany.mockRejectedValue(new Error('connection lost'))
+
+    await expect(getPublishedReviewsForProperty('p1')).resolves.toEqual([])
+    expect(error).toHaveBeenCalledWith('[ReviewService/getPublishedReviewsForProperty]', expect.any(Error))
+    error.mockRestore()
   })
 })

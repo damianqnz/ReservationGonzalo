@@ -3,6 +3,33 @@ import { PropertyStatus, PropertyType, ImageCategory, RoomType, RoomStatus } fro
 
 // ─── Property CRUD ────────────────────────────────────────────────────────────
 
+// Public listing profiles: https only, on the platform's own domain or a subdomain.
+const AIRBNB_HOST = /^(?:[a-z0-9-]+\.)*airbnb\.(?:[a-z]{2,}|co\.[a-z]{2,})$/
+const BOOKING_HOST = /^(?:[a-z0-9-]+\.)*booking\.com$/
+
+/** Optional listing URL. Empty / whitespace clears it to null; absent stays undefined. */
+function listingUrlSchema(host: RegExp, message: string) {
+  return z
+    .string()
+    .trim()
+    .max(500)
+    .nullish()
+    .superRefine((value, ctx) => {
+      if (!value) return
+      let url: URL
+      try {
+        url = new URL(value)
+      } catch {
+        ctx.addIssue({ code: 'custom', message })
+        return
+      }
+      if (url.protocol !== 'https:' || !host.test(url.hostname.toLowerCase())) {
+        ctx.addIssue({ code: 'custom', message })
+      }
+    })
+    .transform((value) => (value === undefined ? undefined : value ? value : null))
+}
+
 export const createPropertySchema = z.object({
   title: z.string().min(3).max(200),
   slug: z.string().min(3).max(200).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
@@ -95,6 +122,14 @@ export const updatePropertySchema = z
     cancellationDays: z.number().int().min(0).optional(),
     licenseNumber: z.string().max(100).optional(),
     hostDescription: z.string().max(5000).optional(),
+    airbnbUrl: listingUrlSchema(
+      AIRBNB_HOST,
+      'airbnbUrl must be an https:// link on an airbnb.* domain.'
+    ),
+    bookingUrl: listingUrlSchema(
+      BOOKING_HOST,
+      'bookingUrl must be an https:// link on booking.com or one of its subdomains.'
+    ),
   })
   .refine((d) => Object.keys(d).length > 0, { message: 'At least one field must be provided.' })
 

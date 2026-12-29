@@ -62,6 +62,8 @@ export default async function PropertyEditPage({ params }: PageProps) {
       cancellationDays:   true,
       licenseNumber:      true,
       hostDescription:    true,
+      airbnbUrl:          true,
+      bookingUrl:         true,
     },
   })
 

@@ -123,6 +123,9 @@ model Property {
   licenseNumber     String?
   hostDescription   String?   @db.Text
   spaceDescription  String?   @db.Text
+  // Public listing profiles shown when the site has no reviews yet
+  airbnbUrl         String?
+  bookingUrl        String?
   // Access data
   accessCode         String?
   wifiName           String?

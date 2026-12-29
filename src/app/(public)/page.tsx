@@ -119,9 +119,7 @@ export default async function Home() {
           </div>
         </section>
         <WhyBookDirect />
-        <div id="avaliacoes" data-spy="#avaliacoes" className="scroll-mt-24">
-          <GuestReviews />
-        </div>
+        <GuestReviews />
       </main>
       <Footer />
     </div>
