@@ -31,6 +31,17 @@ export interface PriceBreakdown {
   pricePerNight: number
 }
 
+/** What a guest pays for a stay: the figures the booking stores. */
+export interface StayQuote {
+  nights: number
+  /** Average accommodation price per night, without fees */
+  pricePerNight: number
+  cleaningFee: number
+  securityDeposit: number
+  total: number
+  currency: string
+}
+
 // ─── couponService types ──────────────────────────────────────────────────────
 
 /** A rejection may carry a stable `code` the client translates instead of the message. */

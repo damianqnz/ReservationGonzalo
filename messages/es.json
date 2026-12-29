@@ -346,7 +346,7 @@
     "priceFrom": "Desde",
     "perNight": "/noche",
     "nights": "{count, plural, =1 {1 noche} other {# noches}}",
-    "total": "Total: {total}€",
+    "total": "Total: {total}",
     "viewMore": "Ver más",
     "viewLess": "Ver menos",
     "aboutTitle": "Sobre este alojamiento",
@@ -363,7 +363,7 @@
     },
     "price": {
       "longStayPercent": "{value}% de descuento",
-      "longStayFixed": "€{value} de descuento",
+      "longStayFixed": "{value} de descuento",
       "longStaySuffix": "en estancias largas (≥7 noches)",
       "weekendSpecial": "Precio especial de fin de semana"
     },
@@ -389,14 +389,10 @@
     },
     "reviews": {
       "count": "{count, plural, =1 {# reseña} other {# reseñas}}",
-      "cleanliness": "Limpieza",
-      "location": "Ubicación",
-      "communication": "Comunicación",
       "ownerReply": "Respuesta del anfitrión:",
       "showAll": "Ver todas las {count} reseñas",
       "emptyTitle": "Aún sin reseñas",
-      "emptySubtitle": "¡Sé el primero en valorar esta estancia!",
-      "disclaimer": "Las reseñas se recopilan automáticamente tras el check-out. Solo los huéspedes verificados pueden valorar."
+      "emptySubtitle": "¡Sé el primero en valorar esta estancia!"
     },
     "tags": {
       "guests": "{count} huéspedes",
@@ -432,7 +428,6 @@
       "avatarAlt": "Anfitrión",
       "since": "Anfitrión desde {year}",
       "license": "Licencia AL: {number}",
-      "descriptionFallback": "El anfitrión está disponible para responder a tus preguntas siempre que sea necesario.",
       "sendMessage": "Enviar mensaje"
     },
     "services": {
@@ -454,7 +449,9 @@
         "notAllowed": "No permitidas ✗",
         "children": "• Niños: {status}",
         "childrenWelcome": "Bienvenidos ✓",
-        "childrenNotRecommended": "No recomendado ✗"
+        "childrenNotRecommended": "No recomendado ✗",
+        "minStay": "• Estancia mínima: {count, plural, =1 {# noche} other {# noches}}",
+        "maxStay": "• Estancia máxima: {count, plural, =1 {# noche} other {# noches}}"
       },
       "cancellation": {
         "title": "Política de cancelación",
@@ -490,12 +487,10 @@
       "access": {
         "title": "Acceso",
         "autonomous": "Llegada autónoma: recibirás todas las instrucciones de acceso tras la confirmación de la reserva.",
-        "guided": "Llegada acompañada: el anfitrión te recibirá en persona.",
-        "fallback": "Información de acceso disponible tras la reserva."
+        "guided": "Llegada acompañada: el anfitrión te recibirá en persona."
       },
       "interaction": {
-        "title": "Interacción",
-        "fallback": "El anfitrión está siempre disponible para responder a tus preguntas. Para una respuesta más rápida, utiliza el sistema de mensajes de la plataforma haciendo clic en el botón de chat de la esquina inferior derecha."
+        "title": "Interacción"
       },
       "additional": {
         "title": "Información adicional"
@@ -2498,7 +2493,14 @@
         "airbnbLabel": "Enlace de Airbnb",
         "airbnbPlaceholder": "https://www.airbnb.com/rooms/...",
         "bookingLabel": "Enlace de Booking.com",
-        "bookingPlaceholder": "https://www.booking.com/hotel/pt/..."
+        "bookingPlaceholder": "https://www.booking.com/hotel/pt/...",
+        "stayTitle": "Estancia y condiciones de reserva",
+        "checkInLabel": "Check-in desde",
+        "checkOutLabel": "Check-out hasta",
+        "minNightsLabel": "Mínimo de noches",
+        "maxNightsLabel": "Máximo de noches",
+        "cancellationPolicyLabel": "Política de cancelación",
+        "depositLabel": "Depósito de garantía (€)"
       },
       "uploader": {
         "maxImages": "Máximo {max} imágenes permitidas.",
@@ -2838,7 +2840,8 @@
     "lede": "Cuatro cuartos y la casa entera para hasta 10 personas, a 400 metros de la playa.",
     "guests": "Hasta {count} personas",
     "bathrooms": "{count} baños",
-    "book": "Reservar",
+    "viewDetails": "Ver detalles",
+    "othersTitle": "Otras propiedades del anfitrión",
     "placeholder": "Foto próximamente",
     "faqEyebrow": "Dudas",
     "faqTitle": "Preguntas frecuentes",

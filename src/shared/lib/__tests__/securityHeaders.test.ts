@@ -42,3 +42,13 @@ describe('buildSecurityHeaders (S31)', () => {
     expect(valueOf(headers, 'Content-Security-Policy')).toContain("default-src 'self'")
   })
 })
+
+describe('CSP map tiles', () => {
+  it('lets the property map load its OpenStreetMap tiles as images only', () => {
+    const csp = buildSecurityHeaders('production')[0].headers.find((h) => h.key === 'Content-Security-Policy')!.value
+    const directives = csp.split('; ')
+    expect(directives.filter((d) => d.includes('https://*.tile.openstreetmap.org'))).toEqual([
+      expect.stringMatching(/^img-src /),
+    ])
+  })
+})

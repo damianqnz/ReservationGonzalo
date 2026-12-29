@@ -6,10 +6,25 @@ import { db } from '@/shared/lib/db'
 import { getOfferableUnits } from '@/domains/booking/services/availabilityService'
 import { parseGuestParams } from '@/domains/booking/lib/guestBreakdown'
 import { nightsBetween } from '@/shared/utils/date'
-import { resolveImageUrl, getImageUrl } from '@/shared/lib/cloudinary'
+import { resolveImageUrl } from '@/shared/lib/cloudinary'
+import { absoluteUrl, isoCountry, safeJson } from '@/shared/utils/jsonLd'
+import { quoteStay, type StayQuote } from '@/domains/pricing/services/pricingService'
+import { getPublishedReviewsForProperty } from '@/domains/review/services/reviewService'
+import { amenityLabel } from '@/domains/property/lib/amenities'
 import { getCategoryLabel } from '@/shared/utils/imageCategories'
 import PropertyDetailsClient from '@/domains/property/components/PropertyDetailsClient'
 import { resolveLocale } from '@/i18n/config'
+
+/** Stored JSON string arrays (dashboard checklists); anything else yields []. */
+function parseStringList(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -19,6 +34,7 @@ interface Props {
     guests?: string
     adults?: string
     children?: string
+    roomId?: string | string[]
   }>
 }
 
@@ -49,6 +65,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
     guests: guestsStr,
     adults: adultsStr,
     children: childrenStr,
+    roomId,
   } = await searchParams
 
   const property = await db.property.findUnique({
@@ -70,10 +87,14 @@ export default async function PropertyPage({ params, searchParams }: Props) {
       pricePerNight: true,
       cleaningFee: true,
       securityDeposit: true,
+      currency: true,
       checkInTime: true,
       checkOutTime: true,
       cancellationPolicy: true,
       minNights: true,
+      maxNights: true,
+      airbnbUrl: true,
+      bookingUrl: true,
       hasRooms: true,
       latitude: true,
       longitude: true,
@@ -116,20 +137,6 @@ export default async function PropertyPage({ params, searchParams }: Props) {
           amenity: { select: { name: true, icon: true } },
         },
       },
-      reviews: {
-        where: { isPublished: true },
-        select: {
-          id: true,
-          guestName: true,
-          rating: true,
-          comment: true,
-          ownerReply: true,
-          createdAt: true,
-          source: true,
-          stayDate: true,
-        },
-        orderBy: { createdAt: "desc" },
-      },
       owner: { select: { id: true, name: true, image: true, createdAt: true } },
       pricingRules: {
         select: { type: true, value: true, isPercentage: true },
@@ -143,7 +150,6 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   let checkIn: Date | undefined
   let checkOut: Date | undefined
   let nights: number | undefined
-  let totalPrice: number | undefined
 
   // S5: adults/children params win; legacy URLs with only `guests` are all adults.
   const group = parseGuestParams({ guests: guestsStr, adults: adultsStr, children: childrenStr })
@@ -162,16 +168,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
 
   const validRange = !!(checkIn && checkOut && checkOut > checkIn)
 
-  if (validRange && checkIn && checkOut) {
-    try {
-      nights = nightsBetween(checkIn, checkOut)
-      // Basic price calculation (long-stay discount handled by pricingService at booking time)
-      totalPrice =
-        property.pricePerNight * nights + property.cleaningFee + property.securityDeposit
-    } catch {
-      // invalid range — ignore
-    }
-  }
+  if (validRange && checkIn && checkOut) nights = nightsBetween(checkIn, checkOut)
 
   // S3: use the single offerability rule to decide which units fit the stay/group.
   const offerableUnits = await getOfferableUnits(
@@ -190,15 +187,35 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   const offerableRoomIds = property.hasRooms
     ? property.rooms.filter((room) => offerableUnitIds.has(room.id)).map((room) => room.id)
     : []
+  const initialRoomId = offerableRoomIds.find((id) => id === roomId)
   const propertyOfferable = !property.hasRooms && offerableUnits.length > 0
 
-  // ─── Aggregate rating ───────────────────────────────────────────────────────
+  // S4: one server-side price per bookable unit; the client only picks which one to show.
+  const quotes: Record<string, StayQuote> = {}
+  if (validRange && checkIn && checkOut) {
+    const units = property.hasRooms ? offerableRoomIds : propertyOfferable ? ['property'] : []
+    await Promise.all(
+      units.map(async (unit) => {
+        try {
+          quotes[unit] = await quoteStay(property.id, property.hasRooms ? unit : null, checkIn, checkOut)
+        } catch (error) {
+          console.error('[PropertyPage/quote]', error)
+        }
+      }),
+    )
+  }
+
+  const reviews = await getPublishedReviewsForProperty(property.id, null)
   const avgRating =
-    property.reviews.length > 0
-      ? Math.round(
-          (property.reviews.reduce((sum, r) => sum + r.rating, 0) / property.reviews.length) * 10,
-        ) / 10
+    reviews.length > 0
+      ? Math.round((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length) * 10) / 10
       : null
+
+  const locale = resolveLocale(await getLocale())
+  const servicesCatalog = await getTranslations('Dashboard.room.services')
+  const serviceLabels = (servicesCatalog.raw('serviceLabels') ?? {}) as Record<string, string>
+  const serviceList = (raw: string | null) =>
+    parseStringList(raw).map((value) => serviceLabels[value] ?? value)
 
   // Resolve Cloudinary URLs server-side (backward compat: Unsplash images use url as-is)
   const resolvedImages = property.images.map((img) => ({
@@ -208,6 +225,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   }))
   const resolvedRooms = property.rooms.map((room) => ({
     ...room,
+    services: serviceList(room.services),
     images: room.images.map((img) => ({
       ...img,
       url: resolveImageUrl(img, { width: 800 }),
@@ -216,10 +234,9 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   }))
 
   // Serialize Date objects — Next.js passes props as JSON to client components
-  const serializedReviews = property.reviews.map((r) => ({
-    ...r,
-    createdAt: r.createdAt.toISOString(),
-    stayDate: r.stayDate?.toISOString() || null,
+  const serializedReviews = reviews.map(({ checkIn: stayStart, stayDate, ...review }) => ({
+    ...review,
+    date: (stayStart ?? stayDate)?.toISOString() ?? null,
   }))
   const serializedOwner = {
     ...property.owner,
@@ -227,7 +244,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
   }
 
   // ─── Schema.org metadata ───────────────────────────────────────────────────
-  const locale = resolveLocale(await getLocale())
+  const country = isoCountry(property.country)
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Accommodation',
@@ -236,15 +253,13 @@ export default async function PropertyPage({ params, searchParams }: Props) {
     address: {
       '@type': 'PostalAddress',
       addressLocality: property.city,
-      addressCountry: property.country,
+      ...(country ? { addressCountry: country } : {}),
       streetAddress: property.address,
     },
-    image: property.images.map((img) => ({
+    image: resolvedImages.map((img) => ({
       '@type': 'ImageObject',
-      url: img.publicId
-        ? getImageUrl(img.publicId, { width: 1200 })
-        : img.url,
-      name: `${property.title} — ${getCategoryLabel(img.category ?? 'OUTRO', locale)}`,
+      url: absoluteUrl(img.url),
+      name: `${property.title} — ${getCategoryLabel(img.category, locale)}`,
       description: img.alt || property.title,
       representativeOfPage: img.isCover,
     })),
@@ -254,7 +269,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJson(jsonLd) }}
       />
       <PropertyDetailsClient
         property={{
@@ -262,9 +277,15 @@ export default async function PropertyPage({ params, searchParams }: Props) {
           owner: serializedOwner,
           images: resolvedImages,
           rooms: resolvedRooms,
+          services: [
+            ...new Set([
+              ...property.amenities.map((a) => amenityLabel(a.amenity.name, locale)),
+              ...serviceList(property.services),
+            ]),
+          ],
           reviews: serializedReviews,
           avgRating,
-          reviewCount: property.reviews.length,
+          reviewCount: reviews.length,
           lat: property.latitude ?? null,
           lng: property.longitude ?? null,
           pricingRules: property.pricingRules,
@@ -275,9 +296,10 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         adults={adults}
         childCount={group ? children : undefined}
         nights={nights}
-        totalPrice={totalPrice}
+        quotes={quotes}
         offerableRoomIds={offerableRoomIds}
         propertyOfferable={propertyOfferable}
+        initialRoomId={initialRoomId}
       />
     </>
   )

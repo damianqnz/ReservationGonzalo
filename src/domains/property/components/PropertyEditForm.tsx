@@ -30,6 +30,12 @@ interface PropertyData {
   zipCode:            string | null
   pricePerNight:      number
   cleaningFee:        number
+  securityDeposit:    number
+  checkInTime:        string
+  checkOutTime:       string
+  cancellationPolicy: 'FLEXIBLE' | 'MODERATE' | 'STRICT'
+  minNights:          number
+  maxNights:          number
   maxGuests:          number
   bedrooms:           number
   bathrooms:          number
@@ -83,6 +89,7 @@ export default function PropertyEditForm({ property: initial }: Props) {
   const t = useTranslations('Dashboard.property.edit')
   const tAccess = useTranslations('Dashboard.property.access')
   const tCommon = useTranslations('Dashboard.common')
+  const tPolicy = useTranslations('Property.rules.cancellation')
   const router  = useRouter()
   const [form,  setForm]  = useState(initial)
   const [saving, setSaving] = useState(false)
@@ -118,6 +125,12 @@ export default function PropertyEditForm({ property: initial }: Props) {
           zipCode:            form.zipCode || null,
           pricePerNight:      Number(form.pricePerNight),
           cleaningFee:        Number(form.cleaningFee),
+          securityDeposit:    Number(form.securityDeposit),
+          checkInTime:        form.checkInTime,
+          checkOutTime:       form.checkOutTime,
+          cancellationPolicy: form.cancellationPolicy,
+          minNights:          Number(form.minNights),
+          maxNights:          Number(form.maxNights),
           maxGuests:          Number(form.maxGuests),
           bedrooms:           Number(form.bedrooms),
           bathrooms:          Number(form.bathrooms),
@@ -263,6 +276,51 @@ export default function PropertyEditForm({ property: initial }: Props) {
           <div>
             <Label htmlFor={fieldId('bathrooms')}>{t('bathroomsLabel')}</Label>
             <Input {...field('bathrooms')} type="number" min="0" required />
+          </div>
+        </div>
+      </section>
+
+      {/* ── Estadia ─────────────────────────────────────────────────────── */}
+      <section>
+        <h2 className="text-lg font-bold text-text-main mb-4">{t('stayTitle')}</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor={fieldId('checkInTime')}>{t('checkInLabel')}</Label>
+            <Input {...field('checkInTime')} type="time" required />
+          </div>
+          <div>
+            <Label htmlFor={fieldId('checkOutTime')}>{t('checkOutLabel')}</Label>
+            <Input {...field('checkOutTime')} type="time" required />
+          </div>
+          <div>
+            <Label htmlFor={fieldId('minNights')}>{t('minNightsLabel')}</Label>
+            <Input {...field('minNights')} type="number" min="1" step="1" required />
+          </div>
+          <div>
+            <Label htmlFor={fieldId('maxNights')}>{t('maxNightsLabel')}</Label>
+            <Input {...field('maxNights')} type="number" min={Number(form.minNights) || 1} step="1" required />
+          </div>
+          <div>
+            <Label htmlFor={fieldId('cancellationPolicy')}>{t('cancellationPolicyLabel')}</Label>
+            <select
+              id={fieldId('cancellationPolicy')}
+              value={form.cancellationPolicy}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  cancellationPolicy: e.target.value as PropertyData['cancellationPolicy'],
+                }))
+              }
+              className="w-full border border-line rounded-lg px-3 py-2 text-sm focus:ring-primary focus:border-primary outline-none bg-surface"
+            >
+              <option value="FLEXIBLE">{tPolicy('flexibleTitle')}</option>
+              <option value="MODERATE">{tPolicy('moderateTitle')}</option>
+              <option value="STRICT">{tPolicy('strictTitle')}</option>
+            </select>
+          </div>
+          <div>
+            <Label htmlFor={fieldId('securityDeposit')}>{t('depositLabel')}</Label>
+            <Input {...field('securityDeposit')} type="number" min="0" step="0.01" required />
           </div>
         </div>
       </section>

@@ -106,8 +106,11 @@ function fixture(overrides: Record<string, unknown> = {}) {
     checkOutTime: '11:00',
     cancellationPolicy: 'FLEXIBLE',
     minNights: 1,
+    maxNights: 365,
+    currency: 'EUR',
+    airbnbUrl: null,
+    bookingUrl: null,
     images: [],
-    amenities: [],
     reviews: [],
     owner: { id: 'u1', name: 'Gonzalo', image: null, createdAt: '2025-01-01T00:00:00.000Z' },
     licenseNumber: null,
@@ -135,7 +138,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
     childrenAllowed: true,
     bedsConfig: null,
     bathroomType: null,
-    services: null,
+    services: ['WiFi'],
     rooms: [
       {
         id: 'r-whole',
@@ -150,6 +153,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
         bedsList: null,
         bathroomType: null,
         images: [],
+        services: [],
       },
       {
         id: 'r1',
@@ -164,6 +168,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
         bedsList: null,
         bathroomType: null,
         images: [],
+        services: [],
       },
       {
         id: 'r2',
@@ -178,6 +183,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
         bedsList: null,
         bathroomType: null,
         images: [],
+        services: [],
       },
     ],
     ...overrides,
@@ -192,9 +198,10 @@ function render(props: Record<string, unknown> = {}) {
       checkOut={props.checkOut as string | undefined}
       guests={props.guests as number | undefined}
       nights={props.nights as number | undefined}
-      totalPrice={props.totalPrice as number | undefined}
+      quotes={{}}
       offerableRoomIds={(props.offerableRoomIds as string[] | undefined) ?? ['r-whole', 'r1', 'r2']}
       propertyOfferable={(props.propertyOfferable as boolean | undefined) ?? true}
+      initialRoomId={props.initialRoomId as string | undefined}
     />,
   )
 }
@@ -217,7 +224,6 @@ describe('PropertyDetailsClient — S3 offers only available units, keeps proper
       checkOut: '2030-03-12T00:00:00.000Z',
       guests: 3,
       nights: 2,
-      totalPrice: 150,
       offerableRoomIds: ['r2'],
     })
 
@@ -275,6 +281,7 @@ describe('PropertyDetailsClient — S3 offers only available units, keeps proper
         bedsList: null,
         bathroomType: null,
         images: [],
+        services: [],
       }
       const html = render({
         property: fixture({ pricePerNight: 0, rooms: [zeroRoom] }),
@@ -305,5 +312,34 @@ describe('PropertyDetailsClient — S3 offers only available units, keeps proper
 
     expect(fetchMock).not.toHaveBeenCalled()
     Reflect.deleteProperty(globalThis, 'fetch')
+  })
+})
+
+describe('PropertyDetailsClient — S1 preselected unit', () => {
+  beforeEach(() => {
+    locale = 'pt'
+    effects.length = 0
+  })
+
+  const pressed = (html: string) =>
+    [...html.matchAll(/<button[^>]*aria-pressed="(true|false)".*?<h4[^>]*>([^<]*)<\/h4>/g)]
+      .filter((match) => match[1] === 'true')
+      .map((match) => match[2])
+  const bookingBar = (html: string) => html.slice(html.indexOf('fixed bottom-0'))
+
+  it('selects the initial room and shows its name and price in the booking bar without dates', () => {
+    const html = render({ initialRoomId: 'r2' })
+
+    expect(pressed(html)).toEqual(['Quarto 2'])
+    expect(bookingBar(html)).toContain('Quarto 2')
+    expect(bookingBar(html)).toMatch(/90\s€/)
+  })
+
+  it('selects nothing and keeps the property "from" price without an initial room', () => {
+    const html = render()
+
+    expect(pressed(html)).toEqual([])
+    expect(bookingBar(html)).toContain(CATALOGS.pt.Property.priceFrom)
+    expect(bookingBar(html)).toMatch(/100\s€/)
   })
 })

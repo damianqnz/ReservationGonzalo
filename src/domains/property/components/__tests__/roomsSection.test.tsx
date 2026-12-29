@@ -52,6 +52,8 @@ function fixture(overrides: Record<string, unknown> = {}) {
   return {
     id: 'p1',
     title: 'Casa M&O',
+    slug: 'casa-mo',
+    ownerId: 'u1',
     city: 'Parede',
     country: 'Portugal',
     bedrooms: 4,
@@ -198,6 +200,19 @@ describe('RoomsSection — #habitaciones renders what the owner configured (S3)'
     expect(html).not.toContain('Política Estrita')
     // Room services with an empty list add no group
     expect(html).not.toContain('Água quente')
+  })
+
+  it.each([
+    ['pt', 'Ver detalhes'],
+    ['en', 'View details'],
+    ['es', 'Ver detalles'],
+  ] as const)('makes "view details" the action of the whole-house card and every room card in %s (S1)', async (loc, label) => {
+    const html = await render(loc)
+    const links = [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)]
+
+    expect(links.map((link) => link[1])).toEqual(['/property/casa-mo?roomId=r0', '/property/casa-mo?roomId=r1'])
+    for (const link of links) expect(link[2]).toContain(label)
+    expect(html).not.toContain('href="#reservar"')
   })
 
   it('keeps the anchor in the DOM when the property is missing', async () => {

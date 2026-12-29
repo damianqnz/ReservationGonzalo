@@ -70,6 +70,7 @@ describe('getPublishedReviewsForProperty (S5)', () => {
         comment: 'Muito bom.',
         source: 'WEBSITE',
         stayDate: null,
+        ownerReply: 'Obrigado!',
         booking: { checkIn: new Date(2026, 4, 15) },
       },
       {
@@ -79,6 +80,7 @@ describe('getPublishedReviewsForProperty (S5)', () => {
         comment: null,
         source: 'AIRBNB',
         stayDate: new Date(2026, 3, 15),
+        ownerReply: null,
         booking: null,
       },
     ])
@@ -95,23 +97,33 @@ describe('getPublishedReviewsForProperty (S5)', () => {
     expect(res).toEqual([
       {
         id: 'r1',
-        guestName: 'María García',
+        guestName: 'María',
         rating: 5,
         comment: 'Muito bom.',
+        ownerReply: 'Obrigado!',
         source: 'WEBSITE',
         stayDate: null,
         checkIn: new Date(2026, 4, 15),
       },
       {
         id: 'r2',
-        guestName: 'John Smith',
+        guestName: 'John',
         rating: 4,
         comment: null,
+        ownerReply: null,
         source: 'AIRBNB',
         stayDate: new Date(2026, 3, 15),
         checkIn: null,
       },
     ])
+  })
+
+  it('reads every published review when no limit is asked for', async () => {
+    mockDb.review.findMany.mockResolvedValue([])
+
+    await getPublishedReviewsForProperty('p1', null)
+
+    expect(mockDb.review.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: undefined }))
   })
 
   it('returns [] instead of throwing when the database fails', async () => {

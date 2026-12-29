@@ -30,6 +30,9 @@ function listingUrlSchema(host: RegExp, message: string) {
     .transform((value) => (value === undefined ? undefined : value ? value : null))
 }
 
+const STAY_LIMITS_MESSAGE = 'Minimum nights cannot exceed maximum nights.'
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must be HH:MM.')
+
 export const createPropertySchema = z.object({
   title: z.string().min(3).max(200),
   slug: z.string().min(3).max(200).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens'),
@@ -77,6 +80,10 @@ export const createPropertySchema = z.object({
   licenseNumber: z.string().max(100).optional(),
   hostDescription: z.string().max(5000).optional(),
 })
+  .refine((d) => (d.minNights ?? 1) <= (d.maxNights ?? 365), {
+    message: STAY_LIMITS_MESSAGE,
+    path: ['minNights'],
+  })
 
 export const updatePropertySchema = z
   .object({
@@ -86,7 +93,7 @@ export const updatePropertySchema = z
     status: z.nativeEnum(PropertyStatus).optional(),
     address: z.string().min(5).max(300).optional(),
     city: z.string().min(2).max(100).optional(),
-    zipCode: z.string().max(20).optional(),
+    zipCode: z.string().max(20).nullish(),
     maxGuests: z.number().int().min(1).max(50).optional(),
     bedrooms: z.number().int().min(0).max(50).optional(),
     bathrooms: z.number().int().min(0).max(50).optional(),
@@ -94,8 +101,14 @@ export const updatePropertySchema = z
     area: z.number().positive().optional(),
     pricePerNight: z.number().positive().optional(),
     cleaningFee: z.number().min(0).optional(),
-    latitude:     z.number().optional(),
-    longitude:    z.number().optional(),
+    securityDeposit: z.number().min(0).optional(),
+    checkInTime: timeSchema.optional(),
+    checkOutTime: timeSchema.optional(),
+    cancellationPolicy: z.enum(['FLEXIBLE', 'MODERATE', 'STRICT']).optional(),
+    minNights: z.number().int().min(1).optional(),
+    maxNights: z.number().int().min(1).optional(),
+    latitude:     z.number().nullish(),
+    longitude:    z.number().nullish(),
     bedsConfig:   z.string().optional(),
     bathroomType: z.string().optional(),
     services:     z.string().optional(),
@@ -105,23 +118,23 @@ export const updatePropertySchema = z
     floor:               z.string().max(50).nullish(),
     accessInstructions:  z.string().max(2000).nullish(),
     contactPhone:        z.string().max(30).nullish(),
-    arrivalType: z.enum(['autonomous', 'guided']).optional(),
-    floors: z.number().int().min(1).max(20).optional(),
+    arrivalType: z.enum(['autonomous', 'guided']).nullish(),
+    floors: z.number().int().min(1).max(20).nullish(),
     hasElevator: z.boolean().optional(),
     towelsIncluded: z.boolean().optional(),
     petsAllowed: z.boolean().optional(),
     childrenAllowed: z.boolean().optional(),
     smokingAllowed: z.boolean().optional(),
-    spaceDescription: z.string().max(5000).optional(),
-    accessInfo: z.string().max(5000).optional(),
-    interactionInfo: z.string().max(5000).optional(),
-    additionalInfo: z.string().max(5000).optional(),
-    parkingInfo: z.string().max(2000).optional(),
-    extraServices: z.string().max(2000).optional(),
-    houseRules: z.string().max(5000).optional(),
+    spaceDescription: z.string().max(5000).nullish(),
+    accessInfo: z.string().max(5000).nullish(),
+    interactionInfo: z.string().max(5000).nullish(),
+    additionalInfo: z.string().max(5000).nullish(),
+    parkingInfo: z.string().max(2000).nullish(),
+    extraServices: z.string().max(2000).nullish(),
+    houseRules: z.string().max(5000).nullish(),
     cancellationDays: z.number().int().min(0).optional(),
-    licenseNumber: z.string().max(100).optional(),
-    hostDescription: z.string().max(5000).optional(),
+    licenseNumber: z.string().max(100).nullish(),
+    hostDescription: z.string().max(5000).nullish(),
     airbnbUrl: listingUrlSchema(
       AIRBNB_HOST,
       'airbnbUrl must be an https:// link on an airbnb.* domain.'
@@ -132,6 +145,10 @@ export const updatePropertySchema = z
     ),
   })
   .refine((d) => Object.keys(d).length > 0, { message: 'At least one field must be provided.' })
+  .refine((d) => d.minNights === undefined || d.maxNights === undefined || d.minNights <= d.maxNights, {
+    message: STAY_LIMITS_MESSAGE,
+    path: ['minNights'],
+  })
 
 // ─── Property search ──────────────────────────────────────────────────────────
 

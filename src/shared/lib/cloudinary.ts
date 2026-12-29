@@ -40,6 +40,9 @@ export function resolveImageUrl(
   image: { url: string; publicId: string },
   options: ImageOptions = {}
 ): string {
+  // A site-relative url is a file served by this app, whatever its publicId looks like.
+  if (image.url.startsWith('/')) return image.url
+
   // A real Cloudinary publicId contains a slash (e.g. "properties/chiado/abc123").
   // Old seed publicIds are simple strings without a slash (e.g. "property1_cover")
   // and the real URL is the Unsplash url field.
