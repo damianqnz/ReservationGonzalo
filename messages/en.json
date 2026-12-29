@@ -106,27 +106,6 @@
     }
   },
   "Home": {
-    "hero": {
-      "imageAlt": "Holiday home with private pool near the beach in Cascais, Portugal",
-      "reviews": "120+ reviews",
-      "titleLine1": "Holiday home with pool",
-      "titleHighlight": "200m from the beach",
-      "titleAfter": "in Cascais",
-      "subtitle1": "Book directly and save on fees.",
-      "subtitle2": "Ideal for families and groups.",
-      "amenities": {
-        "beach": "200m from the beach",
-        "pool": "Private pool",
-        "bedrooms": "4 bedrooms",
-        "guests": "Up to 10 people",
-        "bathrooms": "2 bathrooms"
-      },
-      "trust": {
-        "direct": "Direct booking",
-        "noFees": "No fees",
-        "instant": "Instant confirmation"
-      }
-    },
     "search": {
       "dateRange": "{from} → {to} ({nights, plural, =1 {1 night} other {# nights}})",
       "checkInOut": "Check-in / Check-out",
@@ -187,11 +166,6 @@
           "description": "Talk directly to me. I'm here to help plan every detail of your stay."
         }
       }
-    },
-    "featured": {
-      "title": "My properties - Your comfort",
-      "subtitle": "Choose from the available options for your stay, an entire property or the different room types.",
-      "priceFrom": "From €{price}"
     }
   },
   "Properties": {
@@ -2383,39 +2357,6 @@
         "tryAgain": "Please try again"
       },
       "manageButton": "Manage",
-      "manage": {
-        "label": "Manage",
-        "actions": {
-          "edit": {
-            "title": "Edit Property",
-            "desc": "Edit title, description, prices and details"
-          },
-          "reservations": {
-            "title": "View Bookings",
-            "desc": "View all bookings for this property"
-          },
-          "images": {
-            "title": "Images",
-            "desc": "Manage property photos"
-          },
-          "rooms": {
-            "title": "Rooms",
-            "desc": "Manage rooms and types"
-          },
-          "pricing": {
-            "title": "Pricing",
-            "desc": "Prices and seasons"
-          },
-          "ical": {
-            "title": "iCal",
-            "desc": "Sync with Airbnb/Booking"
-          },
-          "access": {
-            "title": "Access",
-            "desc": "Access details and WiFi"
-          }
-        }
-      },
       "edit": {
         "savingToast": "Saving...",
         "savedTitle": "Saved!",
