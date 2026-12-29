@@ -1,12 +1,14 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { Upload, X, Star, GripVertical, ImageOff } from 'lucide-react'
+import { useState } from 'react'
 import type { ImageCategory } from '@/generated/prisma/enums'
 import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveLocale } from '@/i18n/config'
+import PhotoManager from '@/domains/property/components/photos/PhotoManager'
+import { planPhotoDelete } from '@/domains/property/lib/photoManager'
+import { readPhotoError } from '@/domains/property/lib/photoApi'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,8 +33,11 @@ interface ImageUploaderProps {
   saveImageUrl: string
   /** Base URL for PATCH/DELETE per image, e.g. "/api/properties/[id]/images" */
   imageBaseUrl: string
-  /** Called after a category is successfully saved, so parent can sync state */
-  onCategoryChanged?: (imageId: string, category: string) => void
+}
+
+interface UploadResult {
+  image: UploadedImage | null
+  error: string | null
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -43,39 +48,23 @@ export default function ImageUploader({
   maxImages = 10,
   saveImageUrl,
   imageBaseUrl,
-  onCategoryChanged,
 }: ImageUploaderProps) {
-  const t = useTranslations('Dashboard.property.uploader')
+  const t = useTranslations('Dashboard.photos')
   const locale = resolveLocale(useLocale())
   const [images, setImages] = useState<UploadedImage[]>(
-    [...initialImages].sort((a, b) => a.order - b.order)
+    [...initialImages].sort((a, b) => a.order - b.order),
   )
-  const [isUploading, setIsUploading] = useState(false)
-  const [uploadError, setUploadError] = useState<string | null>(null)
-  const [dragActive, setDragActive] = useState(false)
-  const [dragIndex, setDragIndex] = useState<number | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [uploadingCount, setUploadingCount] = useState(0)
+  const [error, setError] = useState<string | null>(null)
 
   // ── Upload ──────────────────────────────────────────────────────────────────
 
-  async function handleFiles(fileList: FileList) {
-    const files = Array.from(fileList)
-    if (images.length + files.length > maxImages) {
-      setUploadError(t('maxImages', { max: maxImages }))
-      return
-    }
-    setUploadError(null)
-
-    for (const file of files) {
-      await uploadSingleFile(file)
-    }
-  }
-
-  async function uploadSingleFile(file: File) {
-    setIsUploading(true)
-    setUploadError(null)
+  async function uploadOne(
+    file: File,
+    order: number,
+    isCover: boolean,
+  ): Promise<UploadResult> {
     try {
-      // 1. Upload to Cloudinary
       const formData = new FormData()
       formData.append('file', file)
       formData.append('folder', folder)
@@ -84,312 +73,265 @@ export default function ImageUploader({
         method: 'POST',
         body: formData,
       })
-      const uploadData = await uploadRes.json()
+      const uploadData = (await uploadRes.json().catch(() => null)) as {
+        data?: { publicId?: string; url?: string }
+        error?: unknown
+      } | null
 
-      if (!uploadRes.ok || uploadData.error) {
-        setUploadError(uploadData.error ?? t('uploadError'))
-        return
+      if (!uploadRes.ok || uploadData?.error) {
+        const message =
+          typeof uploadData?.error === 'string'
+            ? uploadData.error
+            : t('uploadError')
+        return { image: null, error: message }
       }
 
-      const { publicId, url } = uploadData.data as { publicId: string; url: string }
+      const publicId = uploadData?.data?.publicId
+      const url = uploadData?.data?.url
+      if (!publicId || !url) return { image: null, error: t('uploadError') }
 
-      // 2. Save to DB
-      const isFirst = images.length === 0
       const saveRes = await fetch(saveImageUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           publicId,
           url,
-          order: images.length,
-          isCover: isFirst,
+          order,
+          isCover,
         }),
       })
-      const saveData = await saveRes.json()
+      const saveData = (await saveRes.json().catch(() => null)) as {
+        data?: UploadedImage
+        error?: unknown
+      } | null
 
-      if (!saveRes.ok || saveData.error) {
-        // Cloudinary upload succeeded but DB save failed — clean up
+      if (!saveRes.ok || saveData?.error || !saveData?.data) {
         await fetch('/api/upload/delete', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ publicId }),
         })
-        setUploadError(saveData.error ?? t('saveError'))
-        return
+        const message =
+          typeof saveData?.error === 'string' ? saveData.error : t('saveError')
+        return { image: null, error: message }
       }
 
-      setImages((prev) => [...prev, saveData.data as UploadedImage])
+      return { image: saveData.data, error: null }
     } catch {
-      setUploadError(t('connectionError'))
-    } finally {
-      setIsUploading(false)
+      return { image: null, error: t('connectionError') }
+    }
+  }
+
+  async function handleAddFiles(files: File[], category: ImageCategory) {
+    if (images.length + files.length > maxImages) {
+      setError(t('maxImages', { max: maxImages }))
+      return
+    }
+    setError(null)
+    let current = images
+
+    for (const file of files) {
+      setUploadingCount((count) => count + 1)
+      try {
+        const result = await uploadOne(
+          file,
+          current.length,
+          current.length === 0,
+        )
+        if (!result.image) {
+          setError(result.error ?? t('uploadError'))
+          sileo.error({
+            title: t('uploadErrorTitle'),
+            description: t('tryAgain'),
+          })
+          continue
+        }
+
+        let saved = result.image
+        const categoryRes = await fetch(`${imageBaseUrl}/${saved.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category }),
+        })
+        if (categoryRes.ok) {
+          saved = { ...saved, category }
+          sileo.success({
+            title: t('photoAdded'),
+            description: IMAGE_CATEGORIES[category].label[locale],
+          })
+        } else {
+          setError(await readPhotoError(categoryRes, t('categoryError')))
+          sileo.error({
+            title: t('moveError'),
+            description: t('categoryError'),
+          })
+        }
+
+        current = [...current, saved]
+        setImages(current)
+      } finally {
+        setUploadingCount((count) => Math.max(0, count - 1))
+      }
     }
   }
 
   // ── Delete ──────────────────────────────────────────────────────────────────
 
   async function handleDelete(image: UploadedImage) {
-    setUploadError(null)
+    setError(null)
     try {
-      const res = await fetch(`${imageBaseUrl}/${image.id}`, { method: 'DELETE' })
+      const res = await fetch(`${imageBaseUrl}/${image.id}`, {
+        method: 'DELETE',
+      })
       if (!res.ok) {
-        const data = await res.json()
-        setUploadError(data.error ?? t('deleteError'))
+        setError(await readPhotoError(res, t('deleteError')))
+        sileo.error({ title: t('deleteError') })
         return
       }
-      const remaining = images.filter((i) => i.id !== image.id)
-      // If deleted image was cover, promote next image
-      if (image.isCover && remaining.length > 0) {
-        await handleSetCover(remaining[0], remaining)
-      } else {
+
+      const { remaining, promoteCoverId } = planPhotoDelete(images, image.id)
+      if (!promoteCoverId) {
         setImages(remaining)
+        return
       }
+
+      const promoteRes = await fetch(`${imageBaseUrl}/${promoteCoverId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isCover: true }),
+      })
+      if (promoteRes.ok) {
+        setImages(
+          remaining.map((img) => ({
+            ...img,
+            isCover: img.id === promoteCoverId,
+          })),
+        )
+        return
+      }
+
+      setImages(remaining)
+      setError(await readPhotoError(promoteRes, t('coverErrorDesc')))
+      sileo.error({
+        title: t('coverErrorTitle'),
+        description: t('coverErrorDesc'),
+      })
     } catch {
-      setUploadError(t('deleteError'))
+      setError(t('connectionError'))
+      sileo.error({ title: t('deleteError') })
     }
   }
 
   // ── Cover ───────────────────────────────────────────────────────────────────
 
-  async function handleSetCover(target: UploadedImage, currentImages?: UploadedImage[]) {
-    setUploadError(null)
-    const base = currentImages ?? images
+  async function handleSetCover(image: UploadedImage) {
+    setError(null)
     try {
-      const res = await fetch(`${imageBaseUrl}/${target.id}`, {
+      const res = await fetch(`${imageBaseUrl}/${image.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ isCover: true }),
       })
       if (!res.ok) {
-        const data = await res.json()
-        setUploadError(data.error ?? t('coverError'))
+        setError(await readPhotoError(res, t('coverErrorDesc')))
+        sileo.error({
+          title: t('coverErrorTitle'),
+          description: t('coverErrorDesc'),
+        })
         return
       }
-      setImages(base.map((img) => ({ ...img, isCover: img.id === target.id })))
+      setImages((prev) =>
+        prev.map((img) => ({ ...img, isCover: img.id === image.id })),
+      )
+      sileo.success({ title: t('coverSet') })
     } catch {
-      setUploadError(t('coverError'))
+      setError(t('connectionError'))
+      sileo.error({
+        title: t('coverErrorTitle'),
+        description: t('coverErrorDesc'),
+      })
     }
   }
 
-  // ── Category ─────────────────────────────────────────────────────────────────
+  // ── Category ────────────────────────────────────────────────────────────────
 
-  async function handleCategoryChange(image: UploadedImage, category: ImageCategory) {
-    const catPromise = async () => {
+  async function handleMove(image: UploadedImage, category: ImageCategory) {
+    setError(null)
+    try {
       const res = await fetch(`${imageBaseUrl}/${image.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category }),
       })
-      if (!res.ok) throw new Error(t('categoryError'))
-      setImages((prev) =>
-        prev.map((img) => (img.id === image.id ? { ...img, category } : img))
-      )
-      onCategoryChanged?.(image.id, category)
-    }
-    sileo.promise(catPromise(), {
-      loading: { title: t('saving') },
-      success: { title: t('categorySaved'), description: IMAGE_CATEGORIES[category].label[locale] },
-      error:   { title: t('categorySaveErrorTitle'), description: t('categorySaveErrorDesc') },
-    })
-  }
-
-  // ── Reorder (drag & drop) ───────────────────────────────────────────────────
-
-  function handleDragStart(index: number) {
-    setDragIndex(index)
-  }
-
-  async function handleDrop(dropIndex: number) {
-    if (dragIndex === null || dragIndex === dropIndex) {
-      setDragIndex(null)
-      return
-    }
-    const reordered = [...images]
-    const [moved] = reordered.splice(dragIndex, 1)
-    reordered.splice(dropIndex, 0, moved)
-    const withOrder = reordered.map((img, i) => ({ ...img, order: i }))
-    setImages(withOrder)
-    setDragIndex(null)
-
-    // Persist new orders
-    await Promise.all(
-      withOrder.map((img) =>
-        fetch(`${imageBaseUrl}/${img.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ order: img.order }),
+      if (!res.ok) {
+        setError(await readPhotoError(res, t('categoryError')))
+        sileo.error({
+          title: t('moveError'),
+          description: t('categoryError'),
         })
+        return
+      }
+      setImages((prev) =>
+        prev.map((img) =>
+          img.id === image.id ? { ...img, category } : img,
+        ),
       )
-    )
+      sileo.success({
+        title: t('moved'),
+        description: IMAGE_CATEGORIES[category].label[locale],
+      })
+    } catch {
+      setError(t('connectionError'))
+      sileo.error({
+        title: t('moveError'),
+        description: t('categoryError'),
+      })
+    }
   }
 
-  // ── Render ──────────────────────────────────────────────────────────────────
+  // ── Reorder (desktop drag & drop) ───────────────────────────────────────────
 
-  const canUploadMore = images.length < maxImages && !isUploading
+  async function handleReorder(ordered: UploadedImage[]) {
+    setError(null)
+    const previous = images
+    const withOrder = ordered.map((img, index) => ({ ...img, order: index }))
+    setImages(withOrder)
+    try {
+      const results = await Promise.all(
+        withOrder.map((img) =>
+          fetch(`${imageBaseUrl}/${img.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ order: img.order }),
+          }),
+        ),
+      )
+      if (results.some((res) => !res.ok)) {
+        setImages(previous)
+        setError(t('reorderError'))
+        sileo.error({ title: t('reorderError') })
+      }
+    } catch {
+      setImages(previous)
+      setError(t('connectionError'))
+      sileo.error({ title: t('reorderError') })
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Drop zone */}
-      {canUploadMore && (
-        <div
-          className={`border-2 border-dashed rounded-xl p-6 sm:p-10 text-center cursor-pointer transition-colors ${
-            dragActive
-              ? 'border-primary bg-primary/5'
-              : 'border-line hover:border-primary/40 hover:bg-wash'
-          }`}
-          onClick={() => fileInputRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragActive(true)
-          }}
-          onDragLeave={() => setDragActive(false)}
-          onDrop={(e) => {
-            e.preventDefault()
-            setDragActive(false)
-            if (e.dataTransfer.files.length > 0) handleFiles(e.dataTransfer.files)
-          }}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/jpg,image/png,image/webp"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files) handleFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-          {isUploading ? (
-            <div className="flex flex-col items-center gap-3 text-text-muted">
-              <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-              <p className="text-sm font-medium">{t('uploading')}</p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-3 text-text-muted select-none">
-              <Upload size={32} className="text-text-muted" />
-              <div>
-                <p className="text-sm font-semibold text-text-main">
-                  {t('dropTitle')}
-                </p>
-                <p className="text-xs mt-1">{t('dropHint', { max: maxImages })}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Error */}
-      {uploadError && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 text-sm text-red-400">
-          {uploadError}
-        </div>
-      )}
-
-      {/* Images grid */}
-      {images.length > 0 && (
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">
-            {t('imagesCount', { count: images.length })}
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 [&>*]:min-w-0">
-            {images.map((img, index) => {
-              const catConfig = img.category ? IMAGE_CATEGORIES[img.category] : null
-              return (
-                <div
-                  key={img.id}
-                  draggable
-                  onDragStart={() => handleDragStart(index)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => handleDrop(index)}
-                  className={`group relative min-w-0 rounded-xl overflow-hidden border-2 transition-all ${
-                    img.isCover
-                      ? 'border-primary'
-                      : 'border-transparent hover:border-line'
-                  } ${dragIndex === index ? 'opacity-50' : ''}`}
-                >
-                  {/* Image */}
-                  <div className="aspect-[4/3] bg-wash cursor-grab active:cursor-grabbing">
-                    {img.url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={img.url}
-                        alt={img.alt ?? ''}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <ImageOff size={24} className="text-text-muted" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Drag handle */}
-                  <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity bg-surface/80 rounded p-0.5">
-                    <GripVertical size={14} className="text-text-muted" />
-                  </div>
-
-                  {/* Cover badge */}
-                  {img.isCover && (
-                    <div className="absolute top-2 right-2 bg-primary text-background text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <Star size={9} fill="white" />
-                      {t('cover')}
-                    </div>
-                  )}
-
-                  {/* Actions overlay */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-end justify-between p-2 gap-1">
-                    {!img.isCover && (
-                      <button
-                        onClick={() => handleSetCover(img)}
-                        title={t('setCover')}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity bg-surface text-text-main text-[10px] font-bold px-2 py-1 rounded-lg hover:bg-wash flex items-center gap-1"
-                      >
-                        <Star size={10} />
-                        {t('cover')}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => handleDelete(img)}
-                      title={t('deleteImage')}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity ml-auto bg-red-600 text-text-main p-1.5 rounded-lg hover:bg-red-700"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-
-                  {/* Category selector */}
-                  <div className="px-2 py-1.5 bg-surface border-t border-line">
-                    <select
-                      value={img.category ?? 'OUTRO'}
-                      onChange={(e) => handleCategoryChange(img, e.target.value as ImageCategory)}
-                      className="w-full min-w-0 max-w-full text-[11px] text-text-main bg-wash border border-line rounded px-1.5 py-1 focus:ring-primary focus:border-primary outline-none cursor-pointer"
-                      title={t('imageCategory')}
-                    >
-                      {Object.entries(IMAGE_CATEGORIES)
-                        .sort(([, a], [, b]) => a.order - b.order)
-                        .map(([key, cfg]) => (
-                          <option key={key} value={key}>
-                            {cfg.icon} {cfg.label[locale]}
-                          </option>
-                        ))}
-                    </select>
-                    {catConfig && (
-                      <p className="text-[10px] text-text-muted mt-0.5 text-center">
-                        {catConfig.icon} {catConfig.label[locale]}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {images.length === 0 && !canUploadMore && (
-        <p className="text-sm text-text-muted text-center">{t('noImages')}</p>
-      )}
-    </div>
+    <PhotoManager
+      images={images}
+      emptyHint={t('emptyRoomHint')}
+      uploadingCount={uploadingCount}
+      error={error}
+      onDismissError={() => setError(null)}
+      onAddFiles={handleAddFiles}
+      onSetCover={handleSetCover}
+      onMoveCategory={handleMove}
+      onDelete={handleDelete}
+      onReorder={handleReorder}
+      maxImages={maxImages}
+      defaultDropCategory="OUTRO"
+    />
   )
 }

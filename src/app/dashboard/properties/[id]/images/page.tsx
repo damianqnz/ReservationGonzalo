@@ -76,9 +76,6 @@ export default async function PropertyImagesPage({ params }: Props) {
           <h2 className="font-display text-2xl text-text-main tracking-tight break-words">
             {t('imagesTitle', { title: property.title })}
           </h2>
-          <p className="text-text-muted text-sm mt-0.5 break-words">
-            {t('imagesSubtitle')}
-          </p>
         </div>
       </div>
 
