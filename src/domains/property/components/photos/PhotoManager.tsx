@@ -74,6 +74,7 @@ export default function PhotoManager({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pendingCategoryRef = useRef<ImageCategory | null>(null)
+  const addBatchRef = useRef(false)
 
   const chips = buildPhotoFilterChips(images)
   const effectiveFilter = resolveActiveFilter(activeFilter, chips)
@@ -85,7 +86,7 @@ export default function PhotoManager({
   // ── Adding photos ───────────────────────────────────────────────────────────
 
   function openAddSheet() {
-    if (addDisabled) return
+    if (addDisabled || addBatchRef.current) return
     setAddSheetOpen(true)
   }
 
@@ -100,7 +101,19 @@ export default function PhotoManager({
     const category = pendingCategoryRef.current ?? ORDERED_FALLBACK_CATEGORY
     pendingCategoryRef.current = null
     e.target.value = ''
-    if (files.length > 0) void onAddFiles(files, category)
+    if (files.length > 0) startAddBatch(files, category)
+  }
+
+  function startAddBatch(files: File[], category: ImageCategory) {
+    if (addDisabled || addBatchRef.current) return
+    addBatchRef.current = true
+    try {
+      void Promise.resolve(onAddFiles(files, category)).finally(() => {
+        addBatchRef.current = false
+      })
+    } catch {
+      addBatchRef.current = false
+    }
   }
 
   function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
@@ -116,7 +129,7 @@ export default function PhotoManager({
     if (files.length === 0) return
     const category =
       effectiveFilter === 'ALL' ? defaultDropCategory : effectiveFilter
-    void onAddFiles(files, category)
+    startAddBatch(files, category)
   }
 
   // ── Per-photo actions ───────────────────────────────────────────────────────

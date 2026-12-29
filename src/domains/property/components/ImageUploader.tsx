@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ImageCategory } from '@/generated/prisma/enums'
 import { IMAGE_CATEGORIES } from '@/shared/utils/imageCategories'
 import { sileo } from 'sileo'
@@ -56,6 +56,7 @@ export default function ImageUploader({
   )
   const [uploadingCount, setUploadingCount] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const addingRef = useRef(false)
 
   // ── Upload ──────────────────────────────────────────────────────────────────
 
@@ -123,11 +124,21 @@ export default function ImageUploader({
   }
 
   async function handleAddFiles(files: File[], category: ImageCategory) {
+    if (addingRef.current) return
     if (images.length + files.length > maxImages) {
       setError(t('maxImages', { max: maxImages }))
       return
     }
     setError(null)
+    addingRef.current = true
+    try {
+      await uploadBatch(files, category)
+    } finally {
+      addingRef.current = false
+    }
+  }
+
+  async function uploadBatch(files: File[], category: ImageCategory) {
     let current = images
 
     for (const file of files) {
@@ -152,15 +163,19 @@ export default function ImageUploader({
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ category }),
-        })
-        if (categoryRes.ok) {
+        }).catch(() => null)
+        if (categoryRes?.ok) {
           saved = { ...saved, category }
           sileo.success({
             title: t('photoAdded'),
             description: IMAGE_CATEGORIES[category].label[locale],
           })
         } else {
-          setError(await readPhotoError(categoryRes, t('categoryError')))
+          setError(
+            categoryRes
+              ? await readPhotoError(categoryRes, t('categoryError'))
+              : t('connectionError'),
+          )
           sileo.error({
             title: t('moveError'),
             description: t('categoryError'),
