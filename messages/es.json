@@ -129,7 +129,9 @@
       "searching": "Buscando…",
       "search": "Buscar",
       "guestsWithChildren": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}",
-      "guestsOnly": "{adults, plural, =1 {# huésped} other {# huéspedes}}"
+      "guestsOnly": "{adults, plural, =1 {# huésped} other {# huéspedes}}",
+      "datePickerTitle": "Elige tus fechas",
+      "closeCalendar": "Cerrar calendario"
     },
     "results": {
       "more": "+{count} más",
