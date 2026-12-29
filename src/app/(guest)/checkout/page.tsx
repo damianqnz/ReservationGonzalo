@@ -127,6 +127,8 @@ type CheckoutResponse = {
 }
 
 const PAYMENT_IN_PROGRESS = 'PAYMENT_IN_PROGRESS'
+/** The booking expired, was cancelled or is already paid: no payment can start. */
+const BOOKING_NOT_PAYABLE = 'BOOKING_NOT_PAYABLE'
 /** A free booking was submitted without accepted terms: the server changed nothing. */
 const TERMS_REQUIRED = 'TERMS_REQUIRED'
 
@@ -135,6 +137,7 @@ const ERROR_CODE_KEYS: Record<string, string> = {
   BELOW_MINIMUM: 'errorBelowMinimum',
   COUPON_CONFLICT: 'errorCouponConflict',
   TERMS_REQUIRED: 'termsRequiredError',
+  BOOKING_NOT_PAYABLE: 'notPayable',
 }
 
 /** Translates a server error by its code; falls back to the given text for unknown codes. */
@@ -527,7 +530,10 @@ function PaymentForm({
     })
 
     if (error) {
-      setPayError(error.message ?? t('paymentProcessError'))
+      // Stripe answers this code once the PaymentIntent was cancelled (hold released)
+      setPayError(
+        error.code === 'payment_intent_unexpected_state' ? t('notPayable') : (error.message ?? t('paymentProcessError')),
+      )
       setPaying(false)
       return
     }
@@ -851,6 +857,7 @@ function CheckoutInner() {
   const [bookingError, setBookingError] = useState<string | null>(() =>
     bookingId ? null : t('missingBookingId'),
   )
+  const [notPayable, setNotPayable] = useState(false)
 
   const [clientSecret, setClientSecret] = useState<string | null>(null)
   const [loadingPayment, setLoadingPayment] = useState(false)
@@ -888,7 +895,9 @@ function CheckoutInner() {
       .then(async (r) => ({ status: r.status, json: (await r.json()) as { data: Booking | null; error: string | null } }))
       .then(({ status, json }) => {
         if (status === 404 || !json.data) {
-          setBookingError(status === 404 ? t('bookingNotFound') : (json.error ?? t('bookingNotFound')))
+          // 404 covers expired, cancelled, paid and unknown bookings alike
+          if (status === 404) setNotPayable(true)
+          setBookingError(status === 404 ? t('notPayable') : (json.error ?? t('bookingNotFound')))
           return
         }
 
@@ -970,6 +979,12 @@ function CheckoutInner() {
           setFreeBooking(true)
           return
         }
+        if (json.code === BOOKING_NOT_PAYABLE) {
+          setNotPayable(true)
+          setBookingError(t('notPayable'))
+          setBooking(null)
+          return
+        }
         if (json.error || !json.data) {
           setPaymentError(
             messageForCode(t, json.code, typeof json.error === 'string' ? json.error : t('paymentInitFallback')),
@@ -1047,7 +1062,7 @@ function CheckoutInner() {
               href="/"
               className="inline-block text-[14px] font-bold text-primary border border-primary rounded-lg px-5 py-2.5 hover:bg-primary/5 transition-colors"
             >
-              {t('backHome')}
+              {notPayable ? t('bookAgain') : t('backHome')}
             </Link>
           </div>
         )}

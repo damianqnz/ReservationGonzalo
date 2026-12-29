@@ -70,9 +70,9 @@ function makeFakeDatabase(seed: Array<Usage & BookingState> = []) {
           await tick()
           return null // nobody has a CONFIRMED/COMPLETED booking yet
         },
-        update: async ({ where, data }: { where: { id: string }; data: { discountAmount: number } }) => {
+        updateMany: async ({ where, data }: { where: { id: string }; data: { discountAmount: number } }) => {
           stagedDiscounts.set(where.id, data.discountAmount)
-          return {}
+          return { count: 1 }
         },
       },
       couponUsage: {

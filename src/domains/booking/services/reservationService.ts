@@ -6,6 +6,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { ACTIVE_BOOKING_STATUSES, evaluateBookingOption } from '@/domains/booking/services/availabilityService'
 import type { BookingAvailabilityDecision } from '@/domains/booking/services/availabilityService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
+import { PaymentUnverifiedError } from '@/domains/payment/errors'
 import { guestCountMatchesBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'
 
@@ -413,16 +414,17 @@ export async function cancelReservation(id: string) {
 }
 
 /**
- * Cancels a reservation only if it is still PENDING (conditional update, so a
- * stale payment_failed event can never cancel a CONFIRMED booking). Runs on the
+ * Cancels a reservation only if it is still PENDING and matches `guard` (one conditional
+ * update, so a booking confirmed or changed meanwhile is never cancelled). Runs on the
  * caller's transaction client; returns whether a booking was cancelled.
  */
 export async function cancelPendingReservation(
   tx: Prisma.TransactionClient,
   id: string,
+  guard: Prisma.BookingWhereInput = {},
 ): Promise<boolean> {
   const { count } = await tx.booking.updateMany({
-    where: { id, status: BookingStatus.PENDING },
+    where: { ...guard, id, status: BookingStatus.PENDING },
     data: { status: BookingStatus.CANCELLED },
   })
   if (count === 0) return false
@@ -438,8 +440,15 @@ export async function cancelPendingReservation(
  * Reactivating a cancelled booking back into an active status goes through the
  * same single availability rule, inside the same per-property advisory-lock
  * transaction as creation, and restores the whole-house sibling blocks on success.
+ *
+ * `voided` is the PaymentIntent cancelled before a cancellation: if checkout stored another
+ * one meanwhile, nothing changes.
  */
-export async function updateReservation(id: string, data: Record<string, unknown>) {
+export async function updateReservation(
+  id: string,
+  data: Record<string, unknown>,
+  voided?: { paymentIntentId: string | null; refunded?: true },
+) {
   const existing = await db.booking.findUnique({
     where: { id },
     select: { propertyId: true },
@@ -450,6 +459,8 @@ export async function updateReservation(id: string, data: Record<string, unknown
 
   return db.$transaction(async (tx) => {
     await lockPropertyForBooking(tx, existing.propertyId)
+    // Row lock: a payment or coupon cannot change the booking between this read and the write
+    await tx.$executeRaw`SELECT 1 FROM "bookings" WHERE "id" = ${id} FOR UPDATE`
 
     const previous = await tx.booking.findUnique({
       where: { id },
@@ -484,9 +495,26 @@ export async function updateReservation(id: string, data: Record<string, unknown
       if (!decision.available) throwGuestAvailabilityError(decision)
     }
 
+    // A booking the host puts back to PENDING is not an online hold: the sweep must leave it
+    const changes =
+      nextStatus === BookingStatus.PENDING && previous.status !== BookingStatus.PENDING
+        ? { ...data, expiresAt: null }
+        : data
+
+    if (voided) {
+      // Conditional write: it locks the row, so checkout cannot store a payable PaymentIntent after this
+      const { count } = await tx.booking.updateMany({
+        where: { id, paymentIntentId: voided.paymentIntentId },
+        data: { status: BookingStatus.CANCELLED, ...(voided.refunded && { paymentStatus: PaymentStatus.REFUNDED }) },
+      })
+      if (count === 0) {
+        throw new PaymentUnverifiedError()
+      }
+    }
+
     const booking = await tx.booking.update({
       where: { id },
-      data: data as Prisma.BookingUpdateInput,
+      data: changes as Prisma.BookingUpdateInput,
       select: BOOKING_SELECT,
     })
 

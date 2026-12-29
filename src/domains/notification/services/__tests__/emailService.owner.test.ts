@@ -3,6 +3,7 @@ import {
   sendNewBookingNotificationToOwner,
   sendCheckInReminderToOwner,
   sendCheckOutReminderToOwner,
+  sendUnexpectedPaymentToOwner,
   type BookingWithProperty,
 } from '../emailService'
 import { shouldEmailBookingOwner } from '../notificationService'
@@ -59,6 +60,14 @@ describe.each(cases)('owner email: %s (S13)', (_name, sender, type) => {
   it('is sent when the owner allows it', async () => {
     mockShould.mockResolvedValue(true)
     expect(await sender(booking, 'pt')).toEqual({ success: true })
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('sendUnexpectedPaymentToOwner', () => {
+  it('is sent whatever the owner preferences say', async () => {
+    mockShould.mockResolvedValue(false)
+    await expect(sendUnexpectedPaymentToOwner(booking, 8000)).resolves.toEqual({ success: true })
     expect(send).toHaveBeenCalledTimes(1)
   })
 })

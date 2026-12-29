@@ -1072,7 +1072,7 @@
       "paymentInitFallback": "Error al iniciar el pago.",
       "connectionRetry": "Error de conexión. Por favor, inténtalo de nuevo.",
       "backHome": "Volver al inicio",
-      "countdownExpired": "El tiempo ha expirado. Tu reserva ha sido cancelada. Redirigiendo…",
+      "countdownExpired": "Se acabó el tiempo. Esta reserva ya no se puede pagar. Redirigiendo…",
       "countdownReserved": "Tu reserva está reservada durante",
       "guestDetailsTitle": "1. Datos del huésped",
       "labelName": "Nombre",
@@ -1131,7 +1131,9 @@
       "freeBookingNotice": "Esta reserva no tiene nada que pagar. Acepta los términos para confirmarla.",
       "termsRequiredError": "Debes aceptar los términos y condiciones para confirmar esta reserva.",
       "guestsBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}",
-      "couponNightsOnly": "Los cupones solo descuentan las noches. La limpieza y el depósito se cobran íntegros."
+      "couponNightsOnly": "Los cupones solo descuentan las noches. La limpieza y el depósito se cobran íntegros.",
+      "notPayable": "Esta reserva ya no se puede pagar: ha caducado, se ha cancelado o ya está pagada. Si ya pagaste, revisa tu correo; si no, vuelve a reservar tus fechas.",
+      "bookAgain": "Reservar de nuevo"
     },
     "portal": {
       "statusConfirmed": "Confirmada",
@@ -1213,7 +1215,13 @@
       "nightsLabel": "Noches",
       "nightsValue": "{count, plural, =1 {# noche} other {# noches}}",
       "totalPaid": "Total pagado",
-      "viewDetails": "Ver detalles de la reserva"
+      "viewDetails": "Ver detalles de la reserva",
+      "inactiveTitle": "Esta reserva ya no está activa",
+      "inactiveDesc": "Se canceló o caducó. Si se ha cobrado en tu tarjeta, el anfitrión recibe el aviso y se pondrá en contacto contigo para devolverte el dinero o volver a reservar tu estancia.",
+      "refundedDesc": "El pago de esta reserva ha sido reembolsado. Puedes volver a reservar tus fechas.",
+      "unconfirmedTitle": "No hemos podido confirmar tu pago",
+      "unconfirmedDesc": "El plazo para pagar esta reserva ha terminado sin un pago confirmado. Si se ha cargado tu tarjeta, recibirás un correo de confirmación o el anfitrión te contactará. Si no, vuelve a reservar.",
+      "bookAgain": "Reservar de nuevo"
     },
     "polling": {
       "title": "Procesando el pago...",
@@ -1967,6 +1975,9 @@
           "room": "Habitación"
         },
         "updateError": "No se pudo actualizar la reserva.",
+        "cancelRefusedMismatch": "Esta reserva aún no se puede cancelar: el pago no coincide con la reserva. Reembólsalo en Stripe y después cancela.",
+        "cancelRefusedPaid": "Esta reserva no se puede cancelar: su pago se ha completado o se está procesando. Espera la confirmación.",
+        "cancelRefusedUnverified": "Stripe no pudo confirmar el estado del pago, así que no se cambió nada. Inténtalo de nuevo en un momento.",
         "paxBreakdown": "{adults, plural, =1 {# adulto} other {# adultos}}, {children, plural, =1 {# niño} other {# niños}}"
       },
       "addModal": {
@@ -2807,6 +2818,11 @@
       "rowContact": "Contacto",
       "instructionsTitle": "📋 Instrucciones de llegada",
       "footerStay": "¡Buena estancia! 😊"
+    },
+    "unexpectedPayment": {
+      "subject": "Pago inesperado en la reserva {code}",
+      "heading": "Pago por revisar",
+      "body": "Hemos recibido un pago de {amount} para la reserva {code}, pero la reserva no se pudo confirmar con él. No se ha reembolsado nada automáticamente: compruébalo en Stripe y reembolsa al huésped o acuerda una nueva reserva."
     }
   },
   "ScrollWorld": {

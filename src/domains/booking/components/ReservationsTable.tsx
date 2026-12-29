@@ -41,6 +41,13 @@ const PROPERTY_TYPE_CONFIG: Record<string, { key: 'apartment' | 'house' | 'villa
   ROOM:      { key: 'room',      cls: 'bg-wash text-text-main' },
 }
 
+/** Refusals the API names by code, shown translated. */
+const REFUSAL_KEYS = {
+  PAYMENT_IN_PROGRESS: 'table.cancelRefusedPaid',
+  PAYMENT_UNVERIFIED: 'table.cancelRefusedUnverified',
+  PAYMENT_MISMATCH: 'table.cancelRefusedMismatch',
+} as const
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function fmtEstadia(
@@ -150,9 +157,11 @@ export default function ReservationsTable({
     try {
       await patchReservation(booking.id, body, tCommon('error'))
     } catch (err) {
+      const code = (err as { code?: string }).code
+      const refusal = REFUSAL_KEYS[code as keyof typeof REFUSAL_KEYS]
       sileo.error({
         title:       t('table.updateError'),
-        description: errorMessage(err, tCommon('error')),
+        description: refusal ? t(refusal) : errorMessage(err, tCommon('error')),
       })
       return false
     }

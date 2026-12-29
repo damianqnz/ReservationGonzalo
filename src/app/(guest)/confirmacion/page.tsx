@@ -9,7 +9,7 @@ import {
 import { logError } from '@/shared/lib/logger'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import type { GuestBooking } from '@/domains/booking/types'
-import { BookingStatus } from '@/generated/prisma/client'
+import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import PendingPolling from '@/domains/booking/components/PendingPolling'
 
@@ -24,6 +24,10 @@ interface PageProps {
     payment_intent_client_secret?: string
   }>
 }
+
+/** How long past the payment hold the page still waits for the confirmation. */
+const CONFIRMATION_WAIT_MS = 2 * 60 * 1000
+const isPast = (time: number) => time < Date.now()
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -69,6 +73,37 @@ async function CancelledCard() {
       </div>
     </div>
   )
+}
+
+function NoticeCard({ title, body, action }: { title: string; body: string; action: string }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-surface p-10 text-center shadow-xl">
+        <h1 className="mb-3 text-2xl font-display">{title}</h1>
+        <p className="mb-8 text-text-muted">{body}</p>
+        <Link href="/" className="block w-full rounded-2xl bg-primary px-6 py-3 font-medium text-background transition hover:opacity-90">
+          {action}
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+/** The booking was cancelled: never poll forever, and say what happens to any money taken. */
+async function InactiveBookingCard() {
+  const t = await getTranslations('Guest.confirmation')
+  return <NoticeCard title={t('inactiveTitle')} body={t('inactiveDesc')} action={t('bookAgain')} />
+}
+
+async function RefundedCard() {
+  const t = await getTranslations('Guest.confirmation')
+  return <NoticeCard title={t('inactiveTitle')} body={t('refundedDesc')} action={t('bookAgain')} />
+}
+
+/** The hold ran out with no confirmed payment: stop waiting and say what happens next. */
+async function UnconfirmedCard() {
+  const t = await getTranslations('Guest.confirmation')
+  return <NoticeCard title={t('unconfirmedTitle')} body={t('unconfirmedDesc')} action={t('bookAgain')} />
 }
 
 /** Shown when the redirect carries no proof of payment: no booking data at all. */
@@ -203,7 +238,7 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
   // Guest details are only shown to whoever holds the client secret of this booking's Stripe
   // PaymentIntent (verified with Stripe), or (nothing was paid: 100% coupon) the signed access
   // cookie issued by /api/checkout. The precedence lives in guestService.
-  let booking: GuestBooking | null = null
+  let booking: Awaited<ReturnType<typeof findGuestBookingByConfirmationProof>> = null
   try {
     booking = await findGuestBookingByConfirmationProof(bookingId, {
       paymentIntent,
@@ -220,11 +255,23 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
     return <GenericConfirmationCard />
   }
 
-  if (booking.status === BookingStatus.CONFIRMED) {
+  if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.COMPLETED) {
     return <ConfirmedCard booking={booking} />
   }
 
-  // PENDING or any other status → show polling UI
+  if (booking.paymentStatus === PaymentStatus.REFUNDED) {
+    return <RefundedCard />
+  }
+
+  if (booking.status !== BookingStatus.PENDING) {
+    return <InactiveBookingCard />
+  }
+
+  if (booking.expiresAt && isPast(booking.expiresAt.getTime() + CONFIRMATION_WAIT_MS)) {
+    return <UnconfirmedCard />
+  }
+
+  // PENDING → show polling UI
   return (
     <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
       <PendingPolling bookingId={bookingId} />

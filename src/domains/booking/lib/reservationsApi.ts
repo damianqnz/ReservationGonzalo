@@ -1,6 +1,6 @@
 import { assertOk } from '@/shared/lib/feedback'
 
-/** PATCH /api/reservations/:id; rejects (server message or `fallback`) unless the API accepted it. */
+/** PATCH /api/reservations/:id; rejects (server message or `fallback`, plus any `code`) unless the API accepted it. */
 export async function patchReservation(
   bookingId: string,
   body: { action: 'checkin' | 'checkout' } | { status: 'CANCELLED' },
@@ -11,5 +11,11 @@ export async function patchReservation(
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify(body),
   })
-  await assertOk(res, fallback)
+  const copy = res.clone()
+  try {
+    await assertOk(res, fallback)
+  } catch (error) {
+    const body = (await copy.json().catch(() => null)) as { code?: string } | null
+    throw Object.assign(error as Error, { code: body?.code })
+  }
 }

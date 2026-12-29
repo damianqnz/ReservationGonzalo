@@ -12,6 +12,13 @@ import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificati
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import { logError } from '@/shared/lib/logger'
 import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
+import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService'
+
+export const maxDuration = 60
+/** Counted from the start of the request: no hold is started later, leaving time for the last one. */
+const SWEEP_DEADLINE_MS = 40_000
+/** Below this, the sweep is left to /api/cron/holds. */
+const SWEEP_MIN_MS = 10_000
 
 // ─── GET /api/cron/reminders ──────────────────────────────────────────────────
 //
@@ -24,8 +31,10 @@ import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
 //   3. checkOut yesterday + COMPLETED → invite guest to leave a review
 //   4. 1st of the month → monthly summary
 //   5. purge expired rate-limit buckets (housekeeping; a failure is only logged)
+//   6. free abandoned checkout holds: daily backup of /api/cron/holds (a failure is only logged)
 
 export async function GET(req: NextRequest) {
+  const startedAt = Date.now()
   // ── Auth ──────────────────────────────────────────────────────────────────
   const cronSecret = process.env.CRON_SECRET
   if (!cronSecret) {
@@ -60,6 +69,7 @@ export async function GET(req: NextRequest) {
 
   let processed = 0
   let errors = 0
+  let failed = false
 
   try {
     // ── 1. Check-in reminders (checkIn = tomorrow, status CONFIRMED) ──────────
@@ -188,12 +198,27 @@ export async function GET(req: NextRequest) {
       logError('cron/reminders rateLimitCleanup', cleanupError)
     }
 
-    return NextResponse.json({ data: { processed, errors }, error: null })
   } catch (err) {
+    failed = true
     logError('cron/reminders', err)
-    return NextResponse.json(
-      { data: null, error: 'Internal server error.' },
-      { status: 500 },
-    )
   }
+
+  // ── 6. Daily backup of the abandoned-hold sweep, whatever happened above ───
+  try {
+    const deadline = startedAt + SWEEP_DEADLINE_MS
+    if (deadline - Date.now() < SWEEP_MIN_MS) {
+      logError('cron/reminders holds', new Error('Hold sweep skipped: too little time left'), {
+        elapsedMs: Date.now() - startedAt,
+      })
+    } else {
+      await releaseAbandonedHolds(new Date(), deadline)
+    }
+  } catch (sweepError) {
+    logError('cron/reminders holds', sweepError)
+  }
+
+  if (failed) {
+    return NextResponse.json({ data: null, error: 'Internal server error.' }, { status: 500 })
+  }
+  return NextResponse.json({ data: { processed, errors }, error: null })
 }

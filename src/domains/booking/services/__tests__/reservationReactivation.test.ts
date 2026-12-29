@@ -172,3 +172,13 @@ describe('updateReservation reactivation enforces the single availability rule (
     expect(tables.roomBlockedDate).toHaveLength(0)
   })
 })
+
+describe('updateReservation back to PENDING (S7)', () => {
+  it('a host decision is not an online hold: the old deadline is cleared so the sweep leaves it', async () => {
+    seed({ bookings: [booking('b-cancelled', 'r1', '2026-03-10', '2026-03-12', { expiresAt: day('2020-01-01') })] })
+
+    await updateReservation('b-cancelled', { status: 'PENDING' })
+
+    expect(tables.booking[0]).toMatchObject({ status: 'PENDING', expiresAt: null })
+  })
+})

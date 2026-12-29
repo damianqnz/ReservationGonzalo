@@ -1,9 +1,11 @@
-import { CouponType, BookingStatus } from '@/generated/prisma/client'
+import type { Prisma } from '@/generated/prisma/client'
+import { CouponType, BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import type { CouponActor, ValidateCouponResult } from '@/domains/pricing/types'
 import { getFinalPrice, getNightsTotal, isBelowStripeMinimum } from '@/domains/pricing/services/finalPrice'
 import {
   BelowMinimumAmountError,
+  BookingNotPayableError,
   type CheckoutErrorCode,
 } from '@/domains/payment/errors'
 
@@ -86,12 +88,13 @@ export async function validateCoupon(
       securityDeposit: true,
       nights: true,
       status: true,
+      expiresAt: true,
       couponUsage: { select: { id: true } },
     },
   })
 
   if (!booking) return { valid: false, error: 'Reserva não encontrada.' }
-  if (booking.status !== BookingStatus.PENDING)
+  if (booking.status !== BookingStatus.PENDING || (booking.expiresAt && booking.expiresAt < new Date()))
     return { valid: false, error: 'Reserva não está pendente.' }
   if (booking.couponUsage)
     return { valid: false, error: 'Esta reserva já tem um cupão aplicado.' }
@@ -163,14 +166,15 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Atomically applies a coupon to a booking in one transaction:
- * inserts the CouponUsage (unique per booking), claims one redemption with a
- * conditional update (`currentUses < maxUses`) and sets discountAmount on Booking.
+ * Atomically applies a coupon to a booking in one transaction: sets discountAmount only
+ * while the booking is PENDING and UNPAID, inserts the CouponUsage (unique per booking)
+ * and claims one redemption with a conditional update (`currentUses < maxUses`).
  * FIRST_BOOKING coupons first take a per-email advisory lock and re-check eligibility,
  * so two simultaneous redemptions for the same guest cannot both succeed.
  *
  * @throws {CouponConflictError} 409 — booking already has a coupon, the coupon hit its
  *   limit, or (FIRST_BOOKING) the guest already holds or used a first-booking coupon.
+ * @throws {BookingNotPayableError} 409 — the booking was paid, confirmed or cancelled meanwhile.
  */
 export async function applyCoupon(
   code: string,
@@ -217,6 +221,13 @@ export async function applyCoupon(
       }
     }
 
+    // Written first: it locks the booking, so nothing can confirm or cancel it until the commit
+    const { count } = await tx.booking.updateMany({
+      where: { id: bookingId, status: BookingStatus.PENDING, paymentStatus: PaymentStatus.UNPAID },
+      data: { discountAmount: discount },
+    })
+    if (count === 0) throw new BookingNotPayableError('a booking that is already paid or no longer pending')
+
     let usage
     try {
       usage = await tx.couponUsage.create({
@@ -240,11 +251,6 @@ export async function applyCoupon(
       throw new CouponConflictError('Este cupão já atingiu o limite de utilizações.')
     }
 
-    await tx.booking.update({
-      where: { id: bookingId },
-      data: { discountAmount: discount },
-    })
-
     return usage
   })
 }
@@ -253,23 +259,38 @@ export async function applyCoupon(
  * Undoes `applyCoupon` for a booking in one transaction: removes the usage, releases the
  * claimed redemption and clears the booking's discount. A booking without usage is a no-op.
  * Used when the PaymentIntent could not be moved to the discounted price, so no coupon
- * stays recorded against a stale PaymentIntent.
+ * stays recorded against a stale PaymentIntent. A booking paid or confirmed meanwhile keeps
+ * its coupon.
  */
 export async function revokeCouponUsage(bookingId: string): Promise<void> {
   await db.$transaction(async (tx) => {
-    const usage = await tx.couponUsage.findUnique({
-      where: { bookingId },
-      select: { id: true, couponId: true },
+    // The write locks the row against a confirmation running at the same time
+    const { count } = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        status: { in: [BookingStatus.PENDING, BookingStatus.CANCELLED] },
+        paymentStatus: PaymentStatus.UNPAID,
+      },
+      data: { paymentStatus: PaymentStatus.UNPAID },
     })
-    if (!usage) return
-
-    await tx.couponUsage.delete({ where: { id: usage.id } })
-    await tx.coupon.updateMany({
-      where: { id: usage.couponId, currentUses: { gt: 0 } },
-      data: { currentUses: { decrement: 1 } },
-    })
-    await tx.booking.update({ where: { id: bookingId }, data: { discountAmount: 0 } })
+    if (count > 0) await releaseCouponUsage(tx, bookingId)
   })
+}
+
+/** `revokeCouponUsage` on the caller's transaction. */
+export async function releaseCouponUsage(tx: Prisma.TransactionClient, bookingId: string): Promise<void> {
+  const usage = await tx.couponUsage.findUnique({
+    where: { bookingId },
+    select: { id: true, couponId: true },
+  })
+  if (!usage) return
+
+  await tx.couponUsage.delete({ where: { id: usage.id } })
+  await tx.coupon.updateMany({
+    where: { id: usage.couponId, currentUses: { gt: 0 } },
+    data: { currentUses: { decrement: 1 } },
+  })
+  await tx.booking.update({ where: { id: bookingId }, data: { discountAmount: 0 } })
 }
 
 /**

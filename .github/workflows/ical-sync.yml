@@ -15,7 +15,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Sync external calendars
         shell: bash
@@ -55,4 +55,46 @@ jobs:
           done
 
           echo "::error::iCal sync endpoint could not be reached."
+          exit 1
+
+      - name: Release abandoned holds
+        # Runs even when the calendar sync failed
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SWEEP_URL: https://reservation-gonzalo.vercel.app/api/cron/holds
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_SECRET repository secret is not set; hold sweep skipped."
+            exit 0
+          fi
+
+          for attempt in 1 2 3; do
+            curl_exit=0
+            # The header goes through stdin so the secret is not in the process arguments.
+            status=$(printf 'Authorization: Bearer %s\n' "$CRON_SECRET" |
+              curl --silent --header @- --output /dev/null --write-out '%{http_code}' \
+                --connect-timeout 10 --max-time 60 "$SWEEP_URL" 2>/dev/null) || curl_exit=$?
+
+            if [ "$curl_exit" -eq 0 ]; then
+              echo "HTTP status: $status"
+              if [ "$status" = "200" ]; then
+                exit 0
+              fi
+              if [ "$status" = "207" ]; then
+                echo "::warning::Hold sweep completed, but some bookings could not be processed."
+                exit 0
+              fi
+              echo "::error::Hold sweep failed with HTTP status $status."
+              exit 1
+            fi
+
+            echo "Network error (curl exit $curl_exit), attempt $attempt of 3."
+            if [ "$attempt" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+
+          echo "::error::Hold sweep endpoint could not be reached."
           exit 1

@@ -9,6 +9,8 @@ import {
 import { updateReservationSchema } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
+import { voidPaymentForCancellation } from '@/domains/payment/services/paymentIntentService'
+import { PaymentInProgressError, PaymentMismatchError, PaymentUnverifiedError } from '@/domains/payment/errors'
 
 // ─── GET /api/reservations/[id] ───────────────────────────────────────────────
 
@@ -78,13 +80,23 @@ export async function PATCH(
       updateData.status       = BookingStatus.COMPLETED
     }
 
-    const booking = await updateReservation(id, updateData)
+    const voided =
+      updateData.status === BookingStatus.CANCELLED ? await voidPaymentForCancellation(id) : undefined
+    const booking = await updateReservation(id, updateData, voided)
     return NextResponse.json({ data: booking, error: null }, { status: 200 })
   } catch (error) {
     logError('reservations/[id]:PATCH', error)
 
     if (error instanceof ReservationRuleError) {
       return NextResponse.json({ data: null, error: error.message }, { status: error.status })
+    }
+    if (
+      error instanceof PaymentInProgressError ||
+      error instanceof PaymentMismatchError ||
+      error instanceof PaymentUnverifiedError
+    ) {
+      const status = error instanceof PaymentUnverifiedError ? 502 : 409
+      return NextResponse.json({ data: null, error: error.message, code: error.code }, { status })
     }
 
     if (error && typeof error === 'object') {

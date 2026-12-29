@@ -1072,7 +1072,7 @@
       "paymentInitFallback": "Error starting payment.",
       "connectionRetry": "Connection error. Please try again.",
       "backHome": "Back to home",
-      "countdownExpired": "Time expired. Your booking has been cancelled. Redirecting…",
+      "countdownExpired": "Time expired. This booking can no longer be paid. Redirecting…",
       "countdownReserved": "Your booking is reserved for",
       "guestDetailsTitle": "1. Guest details",
       "labelName": "Name",
@@ -1131,7 +1131,9 @@
       "freeBookingNotice": "This booking has nothing left to pay. Accept the terms to confirm it.",
       "termsRequiredError": "You must accept the terms and conditions to confirm this booking.",
       "guestsBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}",
-      "couponNightsOnly": "Coupons discount the nights only. Cleaning fee and security deposit are charged in full."
+      "couponNightsOnly": "Coupons discount the nights only. Cleaning fee and security deposit are charged in full.",
+      "notPayable": "This booking can no longer be paid: it expired, was cancelled or is already paid. If you already paid, check your email; otherwise, please book your dates again.",
+      "bookAgain": "Book again"
     },
     "portal": {
       "statusConfirmed": "Confirmed",
@@ -1213,7 +1215,13 @@
       "nightsLabel": "Nights",
       "nightsValue": "{count, plural, =1 {# night} other {# nights}}",
       "totalPaid": "Total paid",
-      "viewDetails": "View booking details"
+      "viewDetails": "View booking details",
+      "inactiveTitle": "This booking is no longer active",
+      "inactiveDesc": "It was cancelled or expired. If your card was charged, the host is told about it and will contact you to refund you or rebook your stay.",
+      "refundedDesc": "The payment for this booking has been refunded. You can book your dates again.",
+      "unconfirmedTitle": "We could not confirm your payment",
+      "unconfirmedDesc": "The time to pay this booking ran out without a confirmed payment. If your card was charged, you will receive a confirmation email or the host will contact you. Otherwise, please book again.",
+      "bookAgain": "Book again"
     },
     "polling": {
       "title": "Processing payment...",
@@ -1967,6 +1975,9 @@
           "room": "Room"
         },
         "updateError": "Could not update the reservation.",
+        "cancelRefusedMismatch": "This booking cannot be cancelled yet: the payment does not match the booking. Refund it in Stripe and then cancel.",
+        "cancelRefusedPaid": "This booking cannot be cancelled: its payment succeeded or is still being processed. Wait for the confirmation.",
+        "cancelRefusedUnverified": "Stripe could not confirm the state of the payment, so nothing was changed. Try again in a moment.",
         "paxBreakdown": "{adults, plural, =1 {# adult} other {# adults}}, {children, plural, =1 {# child} other {# children}}"
       },
       "addModal": {
@@ -2807,6 +2818,11 @@
       "rowContact": "Contact",
       "instructionsTitle": "📋 Arrival instructions",
       "footerStay": "Enjoy your stay! 😊"
+    },
+    "unexpectedPayment": {
+      "subject": "Unexpected payment for booking {code}",
+      "heading": "Payment to review",
+      "body": "We received a payment of {amount} for booking {code}, but the booking could not be confirmed with it. Nothing was refunded automatically: check it in Stripe, then refund the guest or agree a new booking with them."
     }
   },
   "ScrollWorld": {

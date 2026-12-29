@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import { createCheckoutSession, TermsRequiredError } from '@/domains/payment/services/paymentService'
-import { BelowMinimumAmountError, PaymentInProgressError } from '@/domains/payment/errors'
+import {
+  BelowMinimumAmountError,
+  BookingNotPayableError,
+  PaymentInProgressError,
+} from '@/domains/payment/errors'
 import { createCheckoutSchema } from '@/domains/booking/validations/bookingSchema'
 import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/services/settingsService'
 import { invalid } from '@/shared/lib/apiResponse'
@@ -62,7 +66,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof TermsRequiredError) {
       return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 400 })
     }
-    if (error instanceof PaymentInProgressError) {
+    if (error instanceof PaymentInProgressError || error instanceof BookingNotPayableError) {
       return NextResponse.json({ data: null, error: error.message, code: error.code }, { status: 409 })
     }
     if (error instanceof BelowMinimumAmountError) {
