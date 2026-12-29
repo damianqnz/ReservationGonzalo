@@ -28,6 +28,10 @@ describe('StayDayPicker', () => {
     expect(blocked).toMatch(/aria-label="[^"]*10 March[^"]*, Blocked"/)
   })
 
+  it('takes its colours from the Arko day picker theme, not the library defaults', () => {
+    expect(html()).toMatch(/^<div class="rdp-custom rdp-stay">/)
+  })
+
   it('leaves free days alone', () => {
     const free = cell(html(), '2090-03-12')
     expect(free).not.toContain('disabled')

@@ -1,4 +1,4 @@
-import { isUnavailableDay, nextStayRange } from '../stayRange'
+import { isUnavailableDay, nextStayRange, isCompleteStay } from '../stayRange'
 
 // Nights of the 10th and 11th are taken: check-out on the 10th is fine, sleeping there is not
 const blocked = new Set(['2027-03-10', '2027-03-11'])
@@ -37,5 +37,14 @@ describe('nextStayRange', () => {
 
   it('clears when the picker clears', () => {
     expect(nextStayRange(blocked, {}, '2027-03-08', { from: '2027-03-08' })).toEqual({})
+  })
+})
+
+describe('isCompleteStay', () => {
+  it('needs a check-in and a check-out at least one night later', () => {
+    expect(isCompleteStay({})).toBe(false)
+    expect(isCompleteStay({ from: '2027-03-10' })).toBe(false)
+    expect(isCompleteStay({ from: '2027-03-10', to: '2027-03-10' })).toBe(false)
+    expect(isCompleteStay({ from: '2027-03-10', to: '2027-03-11' })).toBe(true)
   })
 })

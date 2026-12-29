@@ -11,7 +11,7 @@ import type { ImageCategory } from "@/generated/prisma/enums";
 import PropertyMapWrapper from "@/domains/property/components/PropertyMapWrapper";
 import PropertyGallery from "@/domains/property/components/PropertyGallery";
 import StayDayPicker from "@/domains/calendar/components/StayDayPicker";
-import { isStayFree } from "@/domains/calendar/lib/stayRange";
+import { isCompleteStay, isStayFree } from "@/domains/calendar/lib/stayRange";
 import { enGB as rdpEn, es as rdpEs, pt as rdpPt } from "react-day-picker/locale";
 import "react-day-picker/dist/style.css";
 import Image from "next/image";
@@ -130,6 +130,11 @@ interface PropertyData {
   }[];
 }
 
+export interface StayLimit {
+  kind: "min" | "max";
+  nights: number;
+}
+
 interface Props {
   /** Nights no guest can book, per room id and for "property" (YYYY-MM-DD) */
   unavailableDates?: Record<string, string[]>;
@@ -141,6 +146,7 @@ interface Props {
   childCount?: number;
   nights?: number;
   quotes: Record<string, StayQuote>;
+  stayLimits?: Record<string, StayLimit>;
   offerableRoomIds: string[];
   propertyOfferable: boolean;
   initialRoomId?: string;
@@ -404,7 +410,6 @@ function DateRangePickerCard({
   onClear,
 }: DateRangePickerCardProps) {
   const t = useTranslations("Property.datePicker");
-  const tCalendar = useTranslations("Dashboard.calendar");
   const locale = useLocale() as SupportedLocale;
 
   const localNights =
@@ -414,9 +419,14 @@ function DateRangePickerCard({
       )
       : null;
 
+  const complete = isCompleteStay({
+    from: localCheckIn ? localDateStr(localCheckIn) : undefined,
+    to: localCheckOut ? localDateStr(localCheckOut) : undefined,
+  });
+
   const statusText = !localCheckIn
     ? t("selectCheckIn")
-    : !localCheckOut
+    : !localCheckOut || !complete
       ? t("selectCheckOut")
       : t("rangeStatus", {
           from: formatDayMonth(localCheckIn, locale),
@@ -426,18 +436,18 @@ function DateRangePickerCard({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-center overflow-x-auto">
+      <div className="flex justify-center overflow-x-auto max-[359px]:-mx-2.5">
         <StayDayPicker
           blocked={blocked}
           from={localCheckIn}
           to={localCheckOut}
           onChange={onSelect}
           locale={DAY_PICKER_LOCALES[locale]}
-          unavailableLabel={tCalendar("legendBlocked")}
+          unavailableLabel={t("unavailable")}
         />
       </div>
       <p
-        className={`text-center text-[14px] min-h-[20px] ${localCheckIn && localCheckOut
+        className={`text-center text-[14px] min-h-[20px] ${complete
             ? "text-green-400 font-medium"
             : "text-text-muted"
           }`}
@@ -492,7 +502,7 @@ function DateRangePickerCard({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={!localCheckIn || !localCheckOut}
+          disabled={!complete}
           className="flex-1 h-11 bg-primary hover:bg-primary/90 text-background rounded-lg text-[14px] font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {t("confirm")}
@@ -1072,6 +1082,7 @@ export default function PropertyDetailsClient({
   childCount,
   nights,
   quotes,
+  stayLimits = {},
   offerableRoomIds,
   propertyOfferable,
   initialRoomId,
@@ -1176,6 +1187,17 @@ export default function PropertyDetailsClient({
   const currentPricePerNight =
     quote?.pricePerNight ??
     (selectedRoom ? nightlyPrice(selectedRoom) : (fromPrice ?? property.pricePerNight));
+
+  // With no room chosen, a limit is the answer only when every offered room refuses the stay.
+  const roomLimits = displayedRooms.flatMap((room) => stayLimits[room.id] ?? []);
+  const stayLimit =
+    stayLimits.property ??
+    (selectedRoom
+      ? stayLimits[selectedRoom.id]
+      : roomLimits.length === displayedRooms.length
+        ? roomLimits.sort((a, b) => a.nights - b.nights)[0]
+        : undefined);
+  const stayLimitText = stayLimit && t(`stayLimit.${stayLimit.kind}`, { count: stayLimit.nights });
 
   const handleBookNow = () => {
     if (!hasOfferableUnit) {
@@ -1886,7 +1908,7 @@ export default function PropertyDetailsClient({
                 {t("availability.noneTitle")}
               </p>
               <p className="text-[14px] text-text-muted">
-                {t("availability.noneSubtitle")}
+                {stayLimitText ?? t("availability.noneSubtitle")}
               </p>
               <button
                 type="button"
@@ -1920,7 +1942,7 @@ export default function PropertyDetailsClient({
                     {t("availability.noneTitle")}
                   </p>
                   <p className="text-[14px] text-text-muted">
-                    {t("availability.noneSubtitle")}
+                    {stayLimitText ?? t("availability.noneSubtitle")}
                   </p>
                   <button
                     type="button"
@@ -2093,7 +2115,15 @@ export default function PropertyDetailsClient({
         <div className="container-main py-3">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-4">
           <div className="min-w-0">
-            {!hasOfferableUnit ? (
+            {stayLimit ? (
+              <>
+                <p role="alert" className="text-[14px] font-semibold text-text-main">{stayLimitText}</p>
+                <p className="text-[12px] text-text-muted">
+                  {formatShortDate(checkIn!, locale)} → {formatShortDate(checkOut!, locale)} ·{" "}
+                  {t("nights", { count: nights! })}
+                </p>
+              </>
+            ) : !hasOfferableUnit ? (
               <p className="text-[14px] font-semibold text-text-main">{t("availability.noneTitle")}</p>
             ) : hasDates ? (
               <>
@@ -2137,7 +2167,7 @@ export default function PropertyDetailsClient({
             )}
           </div>
 
-          {!hasOfferableUnit ? (
+          {stayLimit || !hasOfferableUnit ? (
             <button
               onClick={openDatePicker}
               className="shrink-0 bg-primary hover:bg-primary/90 text-background font-bold px-5 py-3 rounded-xl shadow-lg shadow-primary/20 transition-all text-[14px]"

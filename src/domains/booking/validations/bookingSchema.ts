@@ -19,7 +19,7 @@ function refineGuestBreakdown(
 }
 
 /** A real calendar day, plain or with a time: `new Date` alone would turn 30 February into 2 March. */
-const calendarDay = (message: string) =>
+export const calendarDay = (message: string) =>
   z.union([z.iso.date(), z.iso.datetime({ offset: true })], { error: message })
 
 function refineStayLength(data: { checkIn: string; checkOut: string }, ctx: z.RefinementCtx) {

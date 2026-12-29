@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { calendarDay } from '@/domains/booking/validations/bookingSchema'
 import { PropertyStatus, PropertyType, ImageCategory, RoomType, RoomStatus } from '@/generated/prisma/client'
 
 // ─── Property CRUD ────────────────────────────────────────────────────────────
@@ -156,8 +157,8 @@ const MAX_SEARCH_GUESTS = 50
 
 export const searchPropertySchema = z
   .object({
-    checkIn: z.coerce.date().optional(),
-    checkOut: z.coerce.date().optional(),
+    checkIn: calendarDay('Invalid check-in date').pipe(z.coerce.date()).optional(),
+    checkOut: calendarDay('Invalid check-out date').pipe(z.coerce.date()).optional(),
     guests: z.coerce.number().int().min(1).max(MAX_SEARCH_GUESTS).optional(),
     adults: z.coerce.number().int().min(1).max(MAX_SEARCH_GUESTS).optional(),
     children: z.coerce.number().int().min(0).max(MAX_SEARCH_GUESTS).optional(),

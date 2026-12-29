@@ -221,7 +221,8 @@
       "close": "Close",
       "adults": "Adults",
       "children": "Children",
-      "childrenAge": "Up to 12 years"
+      "childrenAge": "Up to 12 years",
+      "unavailable": "Unavailable"
     },
     "guestForm": {
       "title": "Booking details",
@@ -496,6 +497,10 @@
     "location": {
       "title": "Location",
       "unavailable": "Location unavailable"
+    },
+    "stayLimit": {
+      "min": "Minimum stay for these dates: {count, plural, =1 {# night} other {# nights}}",
+      "max": "Maximum stay: {count, plural, =1 {# night} other {# nights}}"
     }
   },
   "Faq": {
@@ -2122,7 +2127,9 @@
         "copyErrorHint": "The link is selected: copy it manually.",
         "syncError": "Could not sync the calendar.",
         "removeError": "Could not remove the calendar.",
-        "removeErrorFallback": "Error removing the calendar."
+        "removeErrorFallback": "Error removing the calendar.",
+        "partialSync": "Some events could not be read. The rest were imported and no dates were freed.",
+        "duplicateName": "A calendar with this name is already connected here. Use another name or remove the old one."
       },
       "modal": {
         "checkIn": "Check-in",

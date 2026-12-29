@@ -221,7 +221,8 @@
       "close": "Fechar",
       "adults": "Adultos",
       "children": "Crianças",
-      "childrenAge": "Até 12 anos"
+      "childrenAge": "Até 12 anos",
+      "unavailable": "Indisponível"
     },
     "guestForm": {
       "title": "Dados da reserva",
@@ -496,6 +497,10 @@
     "location": {
       "title": "Localização",
       "unavailable": "Localização não disponível"
+    },
+    "stayLimit": {
+      "min": "Estadia mínima para estas datas: {count, plural, =1 {# noite} other {# noites}}",
+      "max": "Estadia máxima: {count, plural, =1 {# noite} other {# noites}}"
     }
   },
   "Faq": {
@@ -2122,7 +2127,9 @@
         "copyErrorHint": "O link ficou selecionado: copie-o manualmente.",
         "syncError": "Não foi possível sincronizar o calendário.",
         "removeError": "Não foi possível remover o calendário.",
-        "removeErrorFallback": "Erro ao remover o calendário."
+        "removeErrorFallback": "Erro ao remover o calendário.",
+        "partialSync": "Não foi possível ler alguns eventos. Os restantes foram importados e nenhuma data foi libertada.",
+        "duplicateName": "Já existe um calendário com este nome ligado aqui. Use outro nome ou remova o anterior."
       },
       "modal": {
         "checkIn": "Check-in",

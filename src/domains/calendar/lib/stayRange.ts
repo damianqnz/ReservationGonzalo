@@ -13,6 +13,11 @@ function nightsFree(blocked: ReadonlySet<string>, from: string, to: string): boo
   return !Array.from(blocked).some((night) => night > from && night < to)
 }
 
+/** A stay that can be confirmed: at least one night. */
+export function isCompleteStay({ from, to }: StayRange): boolean {
+  return !!from && !!to && to > from
+}
+
 /** True when the stay sleeps no blocked night. */
 export function isStayFree(blocked: ReadonlySet<string>, { from, to }: StayRange): boolean {
   return !from || nightsFree(blocked, from, to ?? from)

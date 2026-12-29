@@ -83,6 +83,11 @@ export default function ICalClient({
       const json = await res.json()
       // A feed that could not be read still keeps its record, so show it either way
       router.refresh()
+      // The only conflict this endpoint reports is a second calendar under the same name
+      if (res.status === 409) {
+        setImportError(t('ical.duplicateName'))
+        return
+      }
       if (!res.ok || json.error) {
         setImportError(typeof json.error === 'string' ? json.error : t('ical.importErrorFallback'))
         return
@@ -90,7 +95,7 @@ export default function ICalClient({
       setImportSource('')
       setImportUrl('')
       setImportRoomId('')
-      setImportError(json.data?.warning ?? null)
+      setImportError(json.data?.warning ? t('ical.partialSync') : null)
     } catch {
       setImportError(t('ical.networkError'))
     } finally {
@@ -117,8 +122,7 @@ export default function ICalClient({
       })
       const json = (await assertOk(res, t('ical.importErrorFallback'))) as { data?: { warning?: string } }
       router.refresh()
-      const warning = json.data?.warning
-      if (warning) sileo.error({ title: t('ical.syncError'), description: warning })
+      if (json.data?.warning) sileo.error({ title: t('ical.syncError'), description: t('ical.partialSync') })
     } catch (err) {
       sileo.error({ title: t('ical.syncError'), description: errorMessage(err, t('ical.networkError')) })
     } finally {

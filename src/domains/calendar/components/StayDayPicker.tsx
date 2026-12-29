@@ -25,29 +25,31 @@ export default function StayDayPicker({ blocked, from, to, onChange, locale, una
     date >= today && isUnavailableDay(nights, toDay(date)!, toDay(from), toDay(to))
 
   return (
-    <DayPicker
-      mode="range"
-      selected={{ from: from ?? undefined, to: to ?? undefined }}
-      onSelect={(range, day) => {
-        const next = nextStayRange(
-          nights,
-          { from: toDay(range?.from), to: toDay(range?.to) },
-          toDay(day)!,
-          { from: toDay(from), to: toDay(to) },
-        )
-        onChange(toDate(next.from), toDate(next.to))
-      }}
-      disabled={[{ before: today }, unavailable]}
-      modifiers={{ unavailable }}
-      modifiersClassNames={{ unavailable: '[&>button]:line-through [&>button]:decoration-2' }}
-      labels={{
-        labelDayButton: (date, modifiers, options, dateLib) => {
-          const label = labelDayButton(date, modifiers, options, dateLib)
-          return modifiers.unavailable ? `${label}, ${unavailableLabel}` : label
-        },
-      }}
-      locale={locale}
-      showOutsideDays={false}
-    />
+    <div className="rdp-custom rdp-stay">
+      <DayPicker
+        mode="range"
+        selected={{ from: from ?? undefined, to: to ?? undefined }}
+        onSelect={(range, day) => {
+          const next = nextStayRange(
+            nights,
+            { from: toDay(range?.from), to: toDay(range?.to) },
+            toDay(day)!,
+            { from: toDay(from), to: toDay(to) },
+          )
+          onChange(toDate(next.from), toDate(next.to))
+        }}
+        disabled={[{ before: today }, unavailable]}
+        modifiers={{ unavailable }}
+        modifiersClassNames={{ unavailable: '[&>button]:line-through [&>button]:decoration-2' }}
+        labels={{
+          labelDayButton: (date, modifiers, options, dateLib) => {
+            const label = labelDayButton(date, modifiers, options, dateLib)
+            return modifiers.unavailable ? `${label}, ${unavailableLabel}` : label
+          },
+        }}
+        locale={locale}
+        showOutsideDays={false}
+      />
+    </div>
   )
 }

@@ -46,3 +46,14 @@ describe('GET /api/properties/search — adults and children (S5)', () => {
     expect(mockSearch).not.toHaveBeenCalled()
   })
 })
+
+describe('GET /api/properties/search — impossible dates (S10)', () => {
+  it.each([
+    'checkIn=2027-02-30&checkOut=2027-03-05',
+    'checkIn=garbage&checkOut=2027-03-05',
+    'checkIn=2027-03-05&checkOut=2027-03-01',
+  ])('answers 400 to %s and searches nothing', async (query) => {
+    expect((await get(query)).status).toBe(400)
+    expect(mockSearch).not.toHaveBeenCalled()
+  })
+})
