@@ -10,8 +10,8 @@ import { z } from "zod";
 import type { ImageCategory } from "@/generated/prisma/enums";
 import PropertyMapWrapper from "@/domains/property/components/PropertyMapWrapper";
 import PropertyGallery from "@/domains/property/components/PropertyGallery";
-import { DayPicker } from "react-day-picker";
-import type { DateRange } from "react-day-picker";
+import StayDayPicker from "@/domains/calendar/components/StayDayPicker";
+import { isStayFree } from "@/domains/calendar/lib/stayRange";
 import { enGB as rdpEn, es as rdpEs, pt as rdpPt } from "react-day-picker/locale";
 import "react-day-picker/dist/style.css";
 import Image from "next/image";
@@ -131,6 +131,8 @@ interface PropertyData {
 }
 
 interface Props {
+  /** Nights no guest can book, per room id and for "property" (YYYY-MM-DD) */
+  unavailableDates?: Record<string, string[]>;
   property: PropertyData;
   checkIn?: string;
   checkOut?: string;
@@ -383,12 +385,14 @@ interface DateRangePickerCardProps {
   localChildren: number;
   onAdultsChange: (adults: number) => void;
   onChildrenChange: (children: number) => void;
-  onSelect: (range: DateRange | undefined) => void;
+  blocked: string[];
+  onSelect: (from: Date | null, to: Date | null) => void;
   onConfirm: () => void;
   onClear: () => void;
 }
 
 function DateRangePickerCard({
+  blocked,
   localCheckIn,
   localCheckOut,
   localAdults,
@@ -400,9 +404,8 @@ function DateRangePickerCard({
   onClear,
 }: DateRangePickerCardProps) {
   const t = useTranslations("Property.datePicker");
+  const tCalendar = useTranslations("Dashboard.calendar");
   const locale = useLocale() as SupportedLocale;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
 
   const localNights =
     localCheckIn && localCheckOut
@@ -424,16 +427,13 @@ function DateRangePickerCard({
   return (
     <div className="space-y-4">
       <div className="flex justify-center overflow-x-auto">
-        <DayPicker
-          mode="range"
-          selected={{
-            from: localCheckIn ?? undefined,
-            to: localCheckOut ?? undefined,
-          }}
-          onSelect={onSelect}
-          disabled={[{ before: today }]}
+        <StayDayPicker
+          blocked={blocked}
+          from={localCheckIn}
+          to={localCheckOut}
+          onChange={onSelect}
           locale={DAY_PICKER_LOCALES[locale]}
-          showOutsideDays={false}
+          unavailableLabel={tCalendar("legendBlocked")}
         />
       </div>
       <p
@@ -515,14 +515,16 @@ function DatePickerPanel({
   onConfirm,
   onClear,
   onClose,
+  blocked,
 }: {
+  blocked: string[];
   localCheckIn: Date | null;
   localCheckOut: Date | null;
   localAdults: number;
   localChildren: number;
   onAdultsChange: (adults: number) => void;
   onChildrenChange: (children: number) => void;
-  onSelect: (range: DateRange | undefined) => void;
+  onSelect: (from: Date | null, to: Date | null) => void;
   onConfirm: () => void;
   onClear: () => void;
   onClose: () => void;
@@ -550,6 +552,7 @@ function DatePickerPanel({
         </div>
         <div className="overflow-y-auto flex-1 px-4 py-5">
           <DateRangePickerCard
+            blocked={blocked}
             localCheckIn={localCheckIn}
             localCheckOut={localCheckOut}
             localAdults={localAdults}
@@ -1072,6 +1075,7 @@ export default function PropertyDetailsClient({
   offerableRoomIds,
   propertyOfferable,
   initialRoomId,
+  unavailableDates,
 }: Props) {
   const t = useTranslations("Property");
   const locale = useLocale() as SupportedLocale;
@@ -1112,9 +1116,9 @@ export default function PropertyDetailsClient({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [showDatePicker]);
 
-  function handleRangeSelect(range: DateRange | undefined) {
-    setLocalCheckIn(range?.from ?? null);
-    setLocalCheckOut(range?.to ?? null);
+  function handleRangeSelect(from: Date | null, to: Date | null) {
+    setLocalCheckIn(from);
+    setLocalCheckOut(to);
   }
 
   function handleClearDates() {
@@ -1125,7 +1129,8 @@ export default function PropertyDetailsClient({
   function openDatePicker() {
     setLocalAdults(adults ?? guests ?? 1);
     setLocalChildren(childCount ?? 0);
-    const hasValidDates = !!(checkIn && checkOut && nights);
+    const hasValidDates = !!(checkIn && checkOut && nights) &&
+      isStayFree(new Set(blockedNights), { from: checkIn.slice(0, 10), to: checkOut.slice(0, 10) });
     setLocalCheckIn(hasValidDates ? parseDateParamLocal(checkIn) : null);
     setLocalCheckOut(hasValidDates ? parseDateParamLocal(checkOut) : null);
     setShowDatePicker(true);
@@ -1160,6 +1165,7 @@ export default function PropertyDetailsClient({
   const selectedRoom = displayedRooms.find((r) => r.id === selectedRoomId);
   const quoteKey = property.hasRooms ? selectedRoom?.id : "property";
   const quote = hasDates && quoteKey ? quotes[quoteKey] : undefined;
+  const blockedNights = unavailableDates?.[quoteKey ?? "property"] ?? [];
   const nightlyPrice = (room: PropertyData["rooms"][number]) =>
     (hasDates ? quotes[room.id]?.pricePerNight : undefined) ?? room.pricePerNight;
   // With dates but no room chosen yet, only the cheapest offered room is a real price.
@@ -2178,6 +2184,7 @@ export default function PropertyDetailsClient({
       {/* ── Date Picker Panel ────────────────────────────────────────────────── */}
       {showDatePicker && (
         <DatePickerPanel
+          blocked={blockedNights}
           localCheckIn={localCheckIn}
           localCheckOut={localCheckOut}
           localAdults={localAdults}

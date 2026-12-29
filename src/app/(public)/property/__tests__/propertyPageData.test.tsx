@@ -11,6 +11,8 @@ jest.mock('@/shared/lib/db', () => ({
 }))
 jest.mock('@/domains/booking/services/availabilityService', () => ({
   getOfferableUnits: jest.fn().mockResolvedValue([{ id: 'r1' }]),
+  getUnavailableDates: jest.fn().mockResolvedValue([new Date('2027-03-10T00:00:00Z')]),
+  getUnavailableDatesForRoom: jest.fn().mockResolvedValue([new Date('2027-03-11T00:00:00Z')]),
 }))
 jest.mock('@/domains/property/components/PropertyDetailsClient', () => ({
   __esModule: true,
@@ -119,5 +121,10 @@ describe('property page', () => {
     const data = JSON.parse(jsonLd)
     expect(data.address.addressCountry).toBe('PT')
     expect(data.image[0].url).toMatch(/^https?:\/\/[^/]+\/world\/a\.webp$/)
+  })
+
+  it('sends the guest picker the unavailable nights per unit, as dates only', async () => {
+    const { props } = await renderPage()
+    expect(props.unavailableDates).toEqual({ property: ['2027-03-10'], r1: ['2027-03-11'] })
   })
 })

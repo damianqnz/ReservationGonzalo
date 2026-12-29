@@ -60,8 +60,18 @@ function bookingsForDay(bookings: CalendarBooking[], dateStr: string) {
   return bookings.filter((b) => b.checkIn <= dateStr && b.checkOut > dateStr)
 }
 
-function blockedForDay(blocked: CalendarBlockedDate[], dateStr: string) {
-  return blocked.find((b) => b.date === dateStr) ?? null
+function blocksForDay(blocked: CalendarBlockedDate[], dateStr: string) {
+  return blocked.filter((b) => b.date === dateStr)
+}
+
+/** The block that closes the whole view: one room's block does not close the all-rooms view. */
+function blockedForDay(blocked: CalendarBlockedDate[], dateStr: string, roomSelected: boolean) {
+  return blocksForDay(blocked, dateStr).find((b) => roomSelected || b.type === 'property') ?? null
+}
+
+function blockLabel(block: CalendarBlockedDate, t: (key: string) => string) {
+  const reason = block.reason ? formatBlockReason(block.reason, t) : t('blocked')
+  return block.roomName ? `${block.roomName} · ${reason}` : reason
 }
 
 function daysInRange(start: string, end: string): number {
@@ -468,6 +478,7 @@ function UnblockDayModal({
             <p className="text-sm text-text-muted capitalize mt-0.5">
               {fmtDate(blocked.date, locale, dfLocale)}
             </p>
+            {blocked.roomName && <p className="text-sm text-text-muted break-words">{blocked.roomName}</p>}
           </div>
           <div className="w-10 h-10 shrink-0 rounded-full bg-wash flex items-center justify-center">
             <span className="material-symbols-outlined text-text-muted">lock</span>
@@ -507,7 +518,7 @@ function UnblockDayModal({
 function MonthGrid({
   monthDate, bookings, blockedDates,
   onBookingClick, onDayClick, onDayHover, onGridLeave,
-  rangeStart, rangeEnd, rangeHover, selecting,
+  rangeStart, rangeEnd, rangeHover, selecting, roomSelected,
 }: {
   monthDate:      Date
   bookings:       CalendarBooking[]
@@ -520,6 +531,7 @@ function MonthGrid({
   rangeEnd:       string | null
   rangeHover:     string | null
   selecting:      boolean
+  roomSelected:   boolean
 }) {
   const t = useTranslations('Dashboard.calendar')
   const locale = useLocale()
@@ -551,7 +563,8 @@ function MonthGrid({
           const inMonth  = isSameMonth(day, monthDate)
           const today    = isToday(day)
           const dayBkgs  = bookingsForDay(bookings, dateStr)
-          const blocked  = blockedForDay(blockedDates, dateStr)
+          const dayBlocks = blocksForDay(blockedDates, dateStr)
+          const blocked  = blockedForDay(blockedDates, dateStr, roomSelected)
           const { isEndpoint, isInRange } = getRangeClasses(dateStr, rangeStart, effectiveEnd)
           const maxVisible = 3
 
@@ -599,10 +612,21 @@ function MonthGrid({
                 )}
               </div>
 
-              {blocked && !isEndpoint && !isInRange && (
-                <div className="mb-1 px-1 sm:px-1.5 py-0.5 rounded text-[9px] sm:text-[10px] font-semibold text-text-muted bg-wash-strong truncate">
-                  {blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}
-                </div>
+              {!isEndpoint && !isInRange && dayBlocks.slice(0, maxVisible).map((block) => (
+                <button
+                  type="button"
+                  key={block.id}
+                  onClick={(e) => { e.stopPropagation(); onDayClick(dateStr, block) }}
+                  title={blockLabel(block, t)}
+                  className="block w-full mb-0.5 px-1 sm:px-1.5 py-0.5 rounded text-left text-[9px] sm:text-[10px] font-semibold text-text-muted bg-wash-strong truncate"
+                >
+                  {blockLabel(block, t)}
+                </button>
+              ))}
+              {!isEndpoint && !isInRange && dayBlocks.length > maxVisible && (
+                <p className="mb-1 text-[9px] sm:text-[10px] text-text-muted font-medium px-0.5 sm:px-1 truncate">
+                  {t('moreDays', { count: dayBlocks.length - maxVisible })}
+                </p>
               )}
 
               <div className="space-y-0.5 min-w-0">
@@ -643,7 +667,7 @@ function MonthGrid({
 function WeekGrid({
   weekStart, bookings, blockedDates,
   onBookingClick, onDayClick, onDayHover, onGridLeave,
-  rangeStart, rangeEnd, rangeHover, selecting,
+  rangeStart, rangeEnd, rangeHover, selecting, roomSelected,
 }: {
   weekStart:      Date
   bookings:       CalendarBooking[]
@@ -656,6 +680,7 @@ function WeekGrid({
   rangeEnd:       string | null
   rangeHover:     string | null
   selecting:      boolean
+  roomSelected:   boolean
 }) {
   const t = useTranslations('Dashboard.calendar')
   const locale = useLocale()
@@ -685,7 +710,8 @@ function WeekGrid({
           const dateStr  = format(day, 'yyyy-MM-dd')
           const today    = isToday(day)
           const dayBkgs  = bookingsForDay(bookings, dateStr)
-          const blocked  = blockedForDay(blockedDates, dateStr)
+          const dayBlocks = blocksForDay(blockedDates, dateStr)
+          const blocked  = blockedForDay(blockedDates, dateStr, roomSelected)
           const { isEndpoint, isInRange } = getRangeClasses(dateStr, rangeStart, effectiveEnd)
           const cursorCls = selecting ? 'cursor-crosshair' : 'cursor-pointer'
 
@@ -706,12 +732,18 @@ function WeekGrid({
                 ${cursorCls}
               `}
             >
-              {blocked && !isEndpoint && !isInRange && (
-                <div className="px-1 sm:px-2 py-1 rounded-lg text-[9px] sm:text-[11px] font-semibold text-text-muted bg-wash-strong flex items-center gap-1 min-w-0">
+              {!isEndpoint && !isInRange && dayBlocks.map((block) => (
+                <button
+                  type="button"
+                  key={block.id}
+                  onClick={(e) => { e.stopPropagation(); onDayClick(dateStr, block) }}
+                  title={blockLabel(block, t)}
+                  className="w-full px-1 sm:px-2 py-1 rounded-lg text-left text-[9px] sm:text-[11px] font-semibold text-text-muted bg-wash-strong flex items-center gap-1 min-w-0"
+                >
                   <span className="material-symbols-outlined text-[11px] sm:text-sm shrink-0">lock</span>
-                  <span className="truncate">{blocked.reason ? formatBlockReason(blocked.reason, t) : t('blocked')}</span>
-                </div>
-              )}
+                  <span className="truncate">{blockLabel(block, t)}</span>
+                </button>
+              ))}
               {isEndpoint && (
                 <div className="px-1 sm:px-2 py-1 rounded-lg text-[9px] sm:text-[11px] font-semibold text-background bg-primary flex items-center gap-1 min-w-0">
                   <span className="material-symbols-outlined text-[11px] sm:text-sm shrink-0">
@@ -754,8 +786,9 @@ function WeekGrid({
 // ─── Day View ─────────────────────────────────────────────────────────────────
 
 function DayView({
-  day, bookings, blockedDates, onBookingClick, onDayClick,
+  day, bookings, blockedDates, onBookingClick, onDayClick, roomSelected,
 }: {
+  roomSelected:   boolean
   day:            Date
   bookings:       CalendarBooking[]
   blockedDates:   CalendarBlockedDate[]
@@ -767,7 +800,8 @@ function DayView({
   const dfLocale = dateFnsLocale(locale)
   const dateStr    = format(day, 'yyyy-MM-dd')
   const dayBkgs    = bookingsForDay(bookings, dateStr)
-  const blocked    = blockedForDay(blockedDates, dateStr)
+  const dayBlocks  = blocksForDay(blockedDates, dateStr)
+  const blocked    = blockedForDay(blockedDates, dateStr, roomSelected)
   const displayDate = format(day, datePattern(locale, 'EEEE, d MMMM yyyy', "EEEE, d 'de' MMMM yyyy"), { locale: dfLocale })
 
   return (
@@ -785,14 +819,19 @@ function DayView({
         </button>
       </div>
 
-      {blocked && (
-        <div className="bg-wash rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm min-w-0">
+      {dayBlocks.map((block) => (
+        <button
+          type="button"
+          key={block.id}
+          onClick={() => onDayClick(dateStr, block)}
+          className="w-full text-left bg-wash rounded-xl px-4 py-3 flex items-center gap-2 text-text-main text-sm min-w-0"
+        >
           <span className="material-symbols-outlined text-sm shrink-0">lock</span>
-          <span className="min-w-0 break-words">{t('blockedLabel', { reason: blocked.reason ? formatBlockReason(blocked.reason, t) : '—' })}</span>
-        </div>
-      )}
+          <span className="min-w-0 break-words">{t('blockedLabel', { reason: blockLabel(block, t) })}</span>
+        </button>
+      ))}
 
-      {dayBkgs.length === 0 && !blocked && (
+      {dayBkgs.length === 0 && dayBlocks.length === 0 && (
         <p className="text-sm text-text-muted text-center py-8">{t('noBookingsDay')}</p>
       )}
 
@@ -1141,6 +1180,7 @@ export default function CalendarClient({
                 rangeEnd={rangeEnd}
                 rangeHover={rangeHover}
                 selecting={selecting}
+                roomSelected={!!roomIdFilter}
               />
             )}
             {view === 'week' && (
@@ -1156,6 +1196,7 @@ export default function CalendarClient({
                 rangeEnd={rangeEnd}
                 rangeHover={rangeHover}
                 selecting={selecting}
+                roomSelected={!!roomIdFilter}
               />
             )}
             {view === 'day' && (
@@ -1165,6 +1206,7 @@ export default function CalendarClient({
                 blockedDates={blockedDates}
                 onBookingClick={setSelectedBooking}
                 onDayClick={handleDayClick}
+                roomSelected={!!roomIdFilter}
               />
             )}
           </>

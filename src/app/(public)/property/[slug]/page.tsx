@@ -3,7 +3,11 @@ import { notFound } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PropertyStatus } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
-import { getOfferableUnits } from '@/domains/booking/services/availabilityService'
+import {
+  getOfferableUnits,
+  getUnavailableDates,
+  getUnavailableDatesForRoom,
+} from '@/domains/booking/services/availabilityService'
 import { parseGuestParams } from '@/domains/booking/lib/guestBreakdown'
 import { nightsBetween } from '@/shared/utils/date'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
@@ -205,6 +209,19 @@ export default async function PropertyPage({ params, searchParams }: Props) {
     )
   }
 
+  // Dates only: the picker never learns why a night is taken or by whom
+  const unitKeys = ['property', ...(property.hasRooms ? property.rooms.map((room) => room.id) : [])]
+  const unavailableDates = Object.fromEntries(
+    await Promise.all(
+      unitKeys.map(async (key) => {
+        const dates = await (key === 'property'
+          ? getUnavailableDates(property.id)
+          : getUnavailableDatesForRoom(key))
+        return [key, dates.map((date) => date.toISOString().slice(0, 10))] as const
+      }),
+    ),
+  )
+
   const reviews = await getPublishedReviewsForProperty(property.id, null)
   const avgRating =
     reviews.length > 0
@@ -300,6 +317,7 @@ export default async function PropertyPage({ params, searchParams }: Props) {
         offerableRoomIds={offerableRoomIds}
         propertyOfferable={propertyOfferable}
         initialRoomId={initialRoomId}
+        unavailableDates={unavailableDates}
       />
     </>
   )
