@@ -15,12 +15,14 @@ interface Attempted {
 }
 
 export function isInFlight(row: Attempted, now: Date): boolean {
-  return row.status === 'PENDING' && now.getTime() - row.updatedAt.getTime() < STALE_CLAIM_MS
+  // No attempt yet: queued, so anyone may claim it
+  return row.status === 'PENDING' && row.attempts > 0 && now.getTime() - row.updatedAt.getTime() < STALE_CLAIM_MS
 }
 
 /** Whether an automatic message that failed, or was interrupted, may be tried again. */
 export function canRetry(row: Attempted, now: Date): boolean {
   if (row.status === 'SENT' || row.attempts >= MAX_ATTEMPTS) return false
+  if (row.attempts === 0) return true
   const waited = now.getTime() - row.updatedAt.getTime()
   return row.status === 'PENDING' ? waited >= STALE_CLAIM_MS : waited >= BACKOFF_MS[row.attempts - 1]
 }

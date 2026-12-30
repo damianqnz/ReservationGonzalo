@@ -60,7 +60,7 @@ function booking(overrides: Partial<BookingRow> = {}): BookingRow {
     status: 'CONFIRMED',
     access: {
       sent: null, failure: null, sending: false, scheduledFor: null, hostSends: false,
-      missing: [], refusal: null, unpaid: false, otherFailures: [],
+      missing: [], refusal: null, unpaid: false, otherFailures: [], confirmation: null, shareLink: false,
     },
     source: 'WEBSITE',
     totalPrice: 200,

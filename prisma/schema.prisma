@@ -419,6 +419,7 @@ enum BookingMessageKind {
   CHECK_IN_REMINDER
   REVIEW_INVITATION
   ACCESS_MISSING_ALERT
+  BOOKING_CONFIRMATION
 }
 
 enum BookingMessageTrigger {

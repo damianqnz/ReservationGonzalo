@@ -137,6 +137,8 @@ By default the guest receives the door code, wifi and arrival instructions by em
 
 `GET /api/cron/access` (same workflow, every 30 minutes) sends what is due; it also runs after a booking is confirmed or access data is saved, and in the daily `/api/cron/reminders` cron as a backup. It answers counts only (`207` when some failed or data is missing, `502` when every send failed). Every send is recorded in `booking_messages` (never the codes), with a short failure category shown on the reservation; failures are retried with backoff, up to five attempts.
 
+**Booking confirmation email.** A website booking confirmed by payment (or by a free checkout) gets a `BOOKING_CONFIRMATION` record in the same transaction, is emailed right after, and is retried by `/api/cron/access` within the same limits. The reservation shows whether it arrived and lets the host resend it (a failed check-in reminder or review invitation too, while it still makes sense) or share the guest's signed booking link by WhatsApp. Manual bookings and bookings the host confirms by hand get no confirmation email, and bookings confirmed before this feature are never emailed retroactively.
+
 **Email setup.** Without a domain verified in Resend, Resend refuses every email to guests, and the reservation shows it (use the WhatsApp button meanwhile). Once you have a domain: verify it in Resend, set `RESEND_FROM_EMAIL` to an address on it and `NEXT_PUBLIC_CONTACT_EMAIL` to the public address, then redeploy. No code change is needed.
 
 **Deploy order.** Apply the migrations (`prisma migrate deploy`) before deploying this code.

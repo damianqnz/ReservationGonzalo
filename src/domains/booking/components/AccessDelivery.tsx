@@ -16,8 +16,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { TIME_ZONE } from '@/i18n/config'
-import { requestAccessEmail } from '@/domains/booking/lib/accessApi'
-import type { AccessSummary } from '@/domains/booking/lib/accessStatus'
+import { requestAccessEmail, requestResend } from '@/domains/booking/lib/accessApi'
+import type { AccessSummary, GuestEmailKind } from '@/domains/booking/lib/accessStatus'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import type { SendFailureReason } from '@/domains/notification/lib/sendFailure'
 
@@ -62,7 +62,7 @@ export function AccessBadge({ access }: { access: AccessSummary }) {
   else if (access.unpaid) badge = [Clock, 'text-text-muted', t('badge.unpaid')]
 
   const rows = badge ? [badge] : []
-  if (access.otherFailures.length) rows.push([AlertTriangle, 'text-red-300', t('badge.emailFailed')])
+  if (access.otherFailures.length || access.confirmation?.failure) rows.push([AlertTriangle, 'text-red-300', t('badge.emailFailed')])
   if (!rows.length) return null
 
   return (
@@ -77,7 +77,132 @@ export function AccessBadge({ access }: { access: AccessSummary }) {
   )
 }
 
-// ─── State and actions for one reservation ───────────────────────────────────
+// ─── Shared pieces ───────────────────────────────────────────────────────────
+
+function FailureBox({ title, reason }: { title: string; reason: SendFailureReason }) {
+  const t = useTranslations('Dashboard.booking.access')
+  return (
+    <div className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
+      <Line Icon={AlertTriangle} tone="text-red-300">{title}</Line>
+      <p className="text-sm text-text-muted">{t(`reasons.${reason}`)}</p>
+    </div>
+  )
+}
+
+/** Sends one of the other guest emails again; `onDone` receives the failure, or null on success. */
+function useResend(booking: BookingRow, onDone: (reason: SendFailureReason | null, sentAt: string) => void) {
+  const t = useTranslations('Dashboard.booking.access')
+  const router = useRouter()
+  const [busy, setBusy] = useState<GuestEmailKind | null>(null)
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function resend(kind: GuestEmailKind) {
+    setBusy(kind)
+    setNotice(null)
+    const result = await requestResend(booking.id, kind)
+    setBusy(null)
+    if (result.ok) {
+      onDone(null, result.sentAt)
+      setNotice({ ok: true, text: t('sentOk', { email: booking.guestEmail }) })
+      router.refresh()
+    } else if (result.code === 'SEND_FAILED') {
+      onDone((result.reason ?? 'UNKNOWN') as SendFailureReason, new Date().toISOString())
+      router.refresh()
+    } else {
+      setNotice({ ok: false, text: t(`refusals.${result.code as 'UNEXPECTED'}`) })
+    }
+  }
+
+  const status = (
+    <p aria-live="polite" className={`text-sm empty:hidden ${notice?.ok ? 'text-emerald-400' : 'text-red-300'}`}>
+      {notice?.text}
+    </p>
+  )
+  return { busy, resend, status }
+}
+
+function SendIcon({ busy }: { busy: boolean }) {
+  return busy ? (
+    <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
+  ) : (
+    <Mail size={16} aria-hidden />
+  )
+}
+
+// ─── Confirmation email and booking link ─────────────────────────────────────
+
+export function ConfirmationDelivery({ booking }: { booking: BookingRow }) {
+  const t = useTranslations('Dashboard.booking.access')
+  const locale = useLocale()
+  const [confirmation, setConfirmation] = useState(booking.access.confirmation)
+  const { busy, resend, status } = useResend(booking, (reason, at) =>
+    setConfirmation((current) =>
+      reason
+        ? { sent: current?.sent ?? null, failure: { at, reason }, sending: false }
+        : { sent: { at, trigger: 'MANUAL' }, failure: null, sending: false },
+    ),
+  )
+
+  // Only the click asks the server for the signed link: it is never part of this page
+  const share = booking.access.shareLink && Boolean(booking.guestPhone?.replace(/\D/g, ''))
+  const retryable = confirmation !== null && booking.access.shareLink && !confirmation.sending
+  if (!confirmation && !share) return null
+
+  return (
+    <div>
+      <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-text-muted">
+        {t(confirmation ? 'confirmation.title' : 'confirmation.linkTitle')}
+      </p>
+      <div className="space-y-3">
+        {confirmation?.sent && (
+          <Line Icon={CheckCircle2} tone="text-emerald-400">
+            {t(confirmation.sent.trigger === 'MANUAL' ? 'confirmation.sentManual' : 'confirmation.sentAuto', {
+              when: moment(confirmation.sent.at, locale),
+            })}
+          </Line>
+        )}
+        {confirmation?.sending && <Line Icon={Loader2} tone="text-text-muted">{t('sending')}</Line>}
+        {confirmation?.failure && (
+          <FailureBox
+            title={t('confirmation.failed', { when: moment(confirmation.failure.at, locale) })}
+            reason={confirmation.failure.reason}
+          />
+        )}
+        {(retryable || share) && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {retryable && (
+              <button
+                type="button"
+                onClick={() => resend('BOOKING_CONFIRMATION')}
+                disabled={busy !== null}
+                className={`${actionClass} ${
+                  confirmation.failure ? 'bg-primary text-background' : 'border border-line-strong text-text-main'
+                }`}
+              >
+                <SendIcon busy={busy !== null} />
+                {busy ? t('sending') : confirmation.failure ? t('retry') : t('resend')}
+              </button>
+            )}
+            {share && (
+              <a
+                href={`/api/emails/whatsapp?bookingId=${encodeURIComponent(booking.id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${actionClass} border border-line-strong text-text-main`}
+              >
+                <MessageCircle size={16} aria-hidden />
+                {t('confirmation.shareLink')}
+              </a>
+            )}
+          </div>
+        )}
+        {status}
+      </div>
+    </div>
+  )
+}
+
+// ─── Access details, reminder and review ─────────────────────────────────────
 
 export function AccessDelivery({ booking }: { booking: BookingRow }) {
   const t = useTranslations('Dashboard.booking.access')
@@ -88,6 +213,13 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
+  const [otherFailures, setOtherFailures] = useState(access.otherFailures)
+  const [resending, setResending] = useState<string | null>(null)
+  const other = useResend(booking, (reason, at) =>
+    setOtherFailures((current) =>
+      current.flatMap((f) => (f.kind !== resending ? [f] : reason ? [{ ...f, reason, at }] : [])),
+    ),
+  )
 
   const p = booking.property
   const phone = booking.guestPhone?.replace(/\D/g, '') ?? ''
@@ -155,24 +287,35 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
       )}
 
       {access.failure && !access.refusal && (
-        <div className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
-          <Line Icon={AlertTriangle} tone="text-red-300">
-            {t('failed', { when: moment(access.failure.at, locale) })}
-          </Line>
-          <p className="text-sm text-text-muted">{t(`reasons.${access.failure.reason}`)}</p>
-        </div>
+        <FailureBox title={t('failed', { when: moment(access.failure.at, locale) })} reason={access.failure.reason} />
       )}
 
-      {access.otherFailures.map((failure) => (
-        <div key={failure.kind} className="space-y-1">
-          <Line Icon={AlertTriangle} tone="text-red-300">
-            {t(failure.kind === 'CHECK_IN_REMINDER' ? 'reminderFailed' : 'reviewFailed', {
-              when: moment(failure.at, locale),
-            })}
-          </Line>
-          <p className="text-sm text-text-muted">{t(`reasons.${failure.reason}`)}</p>
-        </div>
-      ))}
+      {otherFailures.map((failure) => {
+        const reminder = failure.kind === 'CHECK_IN_REMINDER'
+        return (
+          <div key={failure.kind} className="space-y-2">
+            <FailureBox
+              title={t(reminder ? 'reminderFailed' : 'reviewFailed', { when: moment(failure.at, locale) })}
+              reason={failure.reason}
+            />
+            {failure.resendable && (
+              <button
+                type="button"
+                onClick={() => {
+                  setResending(failure.kind)
+                  other.resend(failure.kind)
+                }}
+                disabled={other.busy !== null}
+                className={`${actionClass} w-full border border-line-strong text-text-main`}
+              >
+                <SendIcon busy={other.busy === failure.kind} />
+                {t(reminder ? 'retryReminder' : 'retryReview')}
+              </button>
+            )}
+          </div>
+        )
+      })}
+      {other.status}
 
       {access.missing.length > 0 && (
         <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
@@ -211,7 +354,7 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
             disabled={busy || access.sending}
             className={`${actionClass} bg-primary text-background`}
           >
-            {busy ? <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Mail size={16} aria-hidden />}
+            <SendIcon busy={busy} />
             {busy ? t('sending') : access.failure ? t('retry') : access.sent ? t('resend') : t('send')}
           </button>
           {phone ? (

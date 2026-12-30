@@ -5,7 +5,11 @@ import { releaseCouponUsage, validateCoupon } from '@/domains/pricing/services/c
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
 jest.mock('stripe', () => jest.fn())
-jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
+jest.mock('@/domains/notification/services/guestMessageService', () => ({
+  queueBookingConfirmation: jest.fn(),
+  sendAccessIfDue: jest.fn(),
+  sendBookingConfirmation: jest.fn(),
+}))
 jest.mock('@/shared/lib/db', () => ({
   db: { booking: { findMany: jest.fn(), findUnique: jest.fn(), updateMany: jest.fn() }, $transaction: jest.fn() },
 }))

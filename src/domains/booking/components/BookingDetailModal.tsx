@@ -5,7 +5,7 @@ import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
-import { AccessDelivery } from '@/domains/booking/components/AccessDelivery'
+import { AccessDelivery, ConfirmationDelivery } from '@/domains/booking/components/AccessDelivery'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -140,6 +140,8 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
 
         {/* Body */}
         <div className="px-6 py-5 space-y-6">
+
+          <ConfirmationDelivery key={`confirmation-${b.id}`} booking={b} />
 
           {/* ── Acesso ── */}
           <div>

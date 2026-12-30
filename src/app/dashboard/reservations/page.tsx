@@ -173,7 +173,9 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
           },
         },
         messages: {
-          where: { kind: { in: ['ACCESS_DETAILS', 'CHECK_IN_REMINDER', 'REVIEW_INVITATION'] } },
+          where: {
+            kind: { in: ['ACCESS_DETAILS', 'CHECK_IN_REMINDER', 'REVIEW_INVITATION', 'BOOKING_CONFIRMATION'] },
+          },
           select: { kind: true, trigger: true, status: true, failureReason: true, sentAt: true, updatedAt: true },
         },
         room: {

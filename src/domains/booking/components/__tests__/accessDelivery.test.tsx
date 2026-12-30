@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { AccessBadge, AccessDelivery } from '../AccessDelivery'
+import { AccessBadge, AccessDelivery, ConfirmationDelivery } from '../AccessDelivery'
 import type { AccessSummary } from '@/domains/booking/lib/accessStatus'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 
@@ -12,7 +12,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) 
 
 const summary: AccessSummary = {
   sent: null, failure: null, sending: false, scheduledFor: null, hostSends: false,
-  missing: [], refusal: null, unpaid: false, otherFailures: [],
+  missing: [], refusal: null, unpaid: false, otherFailures: [], confirmation: null, shareLink: true,
 }
 const booking = (access: Partial<AccessSummary> = {}) =>
   ({
@@ -64,7 +64,14 @@ describe('AccessDelivery', () => {
   })
 
   it('lists a failed reminder', () => {
-    expect(html({ otherFailures: [{ kind: 'CHECK_IN_REMINDER', reason: 'TIMEOUT', at: AT }] })).toContain('reminderFailed')
+    expect(html({ otherFailures: [{ kind: 'CHECK_IN_REMINDER', reason: 'TIMEOUT', at: AT, resendable: false }] })).toContain('reminderFailed')
+  })
+
+  it('offers to retry a failed email only while it still makes sense', () => {
+    const failure = (resendable: boolean) =>
+      html({ refusal: 'PAST', otherFailures: [{ kind: 'REVIEW_INVITATION', reason: 'TIMEOUT', at: AT, resendable }] })
+    expect(failure(true)).toContain('>retryReview<')
+    expect(failure(false)).not.toContain('<button')
   })
 })
 
@@ -78,5 +85,49 @@ describe('AccessBadge', () => {
     expect(badge({ scheduledFor: AT })).toContain('badge.scheduled(')
     expect(badge({ hostSends: true })).toContain('badge.hostSends')
     expect(badge({ refusal: 'CANCELLED' })).toBe('')
+  })
+})
+
+describe('ConfirmationDelivery', () => {
+  const view = (access: Partial<AccessSummary>, data: Partial<BookingRow> = {}) =>
+    renderToStaticMarkup(<ConfirmationDelivery booking={{ ...booking(access), ...data }} />)
+  const failure = { at: AT, reason: 'SENDER_NOT_VERIFIED' as const }
+
+  it('says when the guest got it and offers to send it again', () => {
+    const out = view({ confirmation: { sent: { at: AT, trigger: 'AUTO' }, failure: null, sending: false } })
+    expect(out).toContain('confirmation.title')
+    expect(out).toContain('confirmation.sentAuto(')
+    expect(out).toContain('>resend<')
+  })
+
+  it('says it did not arrive and why, with retry and the booking link by WhatsApp', () => {
+    const out = view({ confirmation: { sent: null, failure, sending: false } })
+    expect(out).toContain('confirmation.failed(')
+    expect(out).toContain('reasons.SENDER_NOT_VERIFIED')
+    expect(out).toContain('>retry<')
+    expect(out).toContain('href="/api/emails/whatsapp?bookingId=b1"')
+    // The signed link is only minted by that click
+    expect(out).not.toContain('token')
+  })
+
+  it('claims nothing without a record: just the link to share', () => {
+    const out = view({ confirmation: null })
+    expect(out).toContain('confirmation.linkTitle')
+    expect(out).not.toContain('confirmation.title')
+    expect(out).not.toContain('confirmation.failed(')
+    expect(out).not.toContain('<button')
+    expect(out).toContain('/api/emails/whatsapp?bookingId=b1')
+  })
+
+  it('renders nothing when there is nothing to say or share', () => {
+    expect(view({ confirmation: null, shareLink: false })).toBe('')
+    expect(view({ confirmation: null }, { guestPhone: null })).toBe('')
+  })
+
+  it('flags an undelivered confirmation in the list', () => {
+    const out = renderToStaticMarkup(
+      <AccessBadge access={{ ...summary, confirmation: { sent: null, failure, sending: false } }} />,
+    )
+    expect(out).toContain('badge.emailFailed')
   })
 })

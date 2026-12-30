@@ -25,11 +25,14 @@ import { sendPushToOwner } from '@/shared/lib/webPush'
 import { logError } from '@/shared/lib/logger'
 import {
   EMAIL_BOOKING_SELECT,
-  sendBookingConfirmationToGuest,
   sendNewBookingNotificationToOwner,
   sendUnexpectedPaymentToOwner,
 } from '@/domains/notification/services/emailService'
-import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
+import {
+  queueBookingConfirmation,
+  sendAccessIfDue,
+  sendBookingConfirmation,
+} from '@/domains/notification/services/guestMessageService'
 
 // ─── Shared booking select ────────────────────────────────────────────────────
 
@@ -519,6 +522,7 @@ async function finishConfirmation(
     },
     tx,
   )
+  await queueBookingConfirmation(tx, booking.id)
 
   return { ...outcome, newlyConfirmed: true }
 }
@@ -626,7 +630,7 @@ async function dispatchConfirmationEffects({ bookingId, ownerId }: ConfirmOutcom
     if (!fullBooking) return
 
     const results = await Promise.allSettled([
-      sendBookingConfirmationToGuest(fullBooking),
+      sendBookingConfirmation(bookingId),
       sendNewBookingNotificationToOwner(fullBooking),
       sendPushToOwner(
         {

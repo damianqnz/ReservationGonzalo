@@ -702,6 +702,7 @@ function ReviewInvitationEmail({ booking, t, locale, reviewUrl }: ReviewInvitati
 export async function sendBookingConfirmationToGuest(
   booking: BookingWithProperty,
   locale?: Locale,
+  idempotencyKey?: string,
 ): Promise<EmailResult> {
   try {
     const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
@@ -709,7 +710,7 @@ export async function sendBookingConfirmationToGuest(
       to: booking.guestEmail,
       subject: t('bookingConfirmation.subject', { code: booking.confirmationCode }),
       react: <BookingConfirmationEmail booking={booking} t={t} locale={resolvedLocale} />,
-    })
+    }, idempotencyKey)
   } catch (err) {
     return failed('sendBookingConfirmationToGuest', err)
   }
@@ -968,4 +969,16 @@ export async function sendAccessMissingToOwner(
   } catch (err) {
     return failed('sendAccessMissingToOwner', err)
   }
+}
+
+/** What the host sends by WhatsApp, in the guest's language, when the email did not arrive. */
+export async function bookingLinkMessage(
+  booking: GuestLinkBooking & { guestName: string; guestLocale?: string | null; property: { title: string } },
+): Promise<string> {
+  const { t } = await getGuestTranslator(booking)
+  return t('whatsapp.bookingLink', {
+    name: booking.guestName,
+    property: booking.property.title,
+    link: guestAccessUrl(booking),
+  })
 }

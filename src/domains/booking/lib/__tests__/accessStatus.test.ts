@@ -53,7 +53,9 @@ describe('summariseAccess', () => {
 
   it('reports failed reminder and review emails', () => {
     const result = summary({ messages: [row({ kind: 'CHECK_IN_REMINDER', status: 'FAILED', failureReason: 'TIMEOUT' })] })
-    expect(result.otherFailures).toEqual([{ kind: 'CHECK_IN_REMINDER', reason: 'TIMEOUT', at: NOW.toISOString() }])
+    expect(result.otherFailures).toEqual([
+      { kind: 'CHECK_IN_REMINDER', reason: 'TIMEOUT', at: NOW.toISOString(), resendable: false },
+    ])
     expect(result.failure).toBeNull()
   })
 
@@ -68,5 +70,53 @@ describe('summariseAccess', () => {
 
   it('points out missing access data', () => {
     expect(summary({ property: { ...stay.property, accessCode: null } }).missing).toEqual(['entry'])
+  })
+})
+
+describe('summariseAccess: confirmation email and resends', () => {
+  const confirmation = (data: Partial<(typeof stay.messages)[number]>) => row({ kind: 'BOOKING_CONFIRMATION', ...data })
+  const failed = { status: 'FAILED', failureReason: 'SENDER_NOT_VERIFIED' }
+
+  it('says nothing about a booking with no record of it, and still offers its link', () => {
+    expect(summary()).toMatchObject({ confirmation: null, shareLink: true })
+  })
+
+  it('says it arrived, or why it did not', () => {
+    expect(summary({ messages: [confirmation({ sentAt: NOW })] }).confirmation).toEqual({
+      sent: { at: NOW.toISOString(), trigger: 'AUTO' },
+      failure: null,
+      sending: false,
+    })
+    expect(summary({ messages: [confirmation(failed)] }).confirmation).toEqual({
+      sent: null,
+      failure: { at: NOW.toISOString(), reason: 'SENDER_NOT_VERIFIED' },
+      sending: false,
+    })
+    expect(summary({ messages: [confirmation({ status: 'PENDING' })] }).confirmation).toMatchObject({ sending: true })
+  })
+
+  it('offers neither a resend nor a link for a cancelled or refunded booking', () => {
+    for (const data of [{ status: 'CANCELLED' }, { paymentStatus: 'REFUNDED' }]) {
+      expect(summary({ ...data, messages: [confirmation(failed)] })).toMatchObject({
+        confirmation: null,
+        shareLink: false,
+      })
+    }
+  })
+
+  it('offers the link for a confirmed booking only while the link works', () => {
+    expect(summary({ status: 'PENDING' }).shareLink).toBe(false)
+    expect(summariseAccess(stay, new Date('2027-06-18T00:00:00Z')).shareLink).toBe(true)
+    expect(summariseAccess(stay, new Date('2027-06-20T00:00:00Z')).shareLink).toBe(false)
+  })
+
+  it('marks a failed reminder resendable on the eve only, unless the access email covers it', () => {
+    const messages = [row({ kind: 'CHECK_IN_REMINDER', ...failed })]
+    const eve = new Date('2027-06-09T09:00:00Z')
+    const resendable = (data: Partial<typeof stay>, now: Date) =>
+      summariseAccess({ ...stay, ...data, messages }, now).otherFailures[0].resendable
+    expect(resendable({ paymentStatus: 'UNPAID' }, eve)).toBe(true)
+    expect(resendable({ paymentStatus: 'UNPAID' }, NOW)).toBe(false)
+    expect(resendable({}, eve)).toBe(false)
   })
 })

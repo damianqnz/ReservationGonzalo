@@ -21,6 +21,7 @@ const REFUSALS: Record<ManualRefusal, string> = {
   UNPAID_CONFIRM_REQUIRED: 'This booking is not paid. Confirm to send the access details anyway.',
   IN_PROGRESS: 'The details are already being sent.',
   JUST_SENT: 'The details were sent a moment ago.',
+  NOT_APPLICABLE: 'The details cannot be sent for this booking.',
 }
 
 /**

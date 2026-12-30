@@ -16,12 +16,14 @@ import {
   guestStayState,
   stayInstant,
 } from '@/domains/booking/lib/accessRelease'
-import { canRetry, isInFlight, JUST_SENT_MS } from '@/domains/notification/lib/messagePolicy'
+import { accessEmailCovers, isEmailDue, type GuestEmailKind } from '@/domains/booking/lib/accessStatus'
+import { canRetry, isInFlight, JUST_SENT_MS, MAX_ATTEMPTS } from '@/domains/notification/lib/messagePolicy'
 import type { SendFailureReason } from '@/domains/notification/lib/sendFailure'
 import {
   EMAIL_BOOKING_SELECT,
   EMAIL_TIMEOUT_MS,
   sendAccessMissingToOwner,
+  sendBookingConfirmationToGuest,
   sendCheckInInstructionsToGuest,
   sendCheckInReminderToGuest,
   sendReviewInvitationToGuest,
@@ -33,13 +35,15 @@ import type { EmailResult } from '@/domains/notification/types'
 // The single place that decides which guest message goes to whom, and records it in
 // booking_messages: claimed before sending, SENT only once Resend accepted it.
 
-const { ACCESS_DETAILS, CHECK_IN_REMINDER, REVIEW_INVITATION, ACCESS_MISSING_ALERT } = BookingMessageKind
+const { ACCESS_DETAILS, CHECK_IN_REMINDER, REVIEW_INVITATION, ACCESS_MISSING_ALERT, BOOKING_CONFIRMATION } =
+  BookingMessageKind
 const { PENDING, SENT, FAILED } = BookingMessageStatus
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
 /** The longest a host can set, plus the daily backup's look-ahead. */
 const CANDIDATE_DAYS = 9
+const CONFIRMATION_KEY = 'confirmation'
 
 const BOOKING_SELECT = {
   id: true,
@@ -120,10 +124,14 @@ async function claimAuto(
 }
 
 /** A host send is always a new row; only an ongoing or just finished one refuses it (double click). */
-async function claimManual(bookingId: string, now: Date): Promise<Claim | 'IN_PROGRESS' | 'JUST_SENT'> {
+async function claimManual(
+  bookingId: string,
+  kind: BookingMessageKind,
+  now: Date,
+): Promise<Claim | 'IN_PROGRESS' | 'JUST_SENT'> {
   return db.$transaction(async (tx) => {
     await lockMessages(tx, bookingId)
-    const rows = await tx.bookingMessage.findMany({ where: { bookingId, kind: ACCESS_DETAILS } })
+    const rows = await tx.bookingMessage.findMany({ where: { bookingId, kind } })
     if (rows.some((row) => isInFlight(row, now))) return 'IN_PROGRESS' as const
     if (rows.some((row) => row.sentAt && now.getTime() - row.sentAt.getTime() < JUST_SENT_MS)) {
       return 'JUST_SENT' as const
@@ -131,7 +139,7 @@ async function claimManual(bookingId: string, now: Date): Promise<Claim | 'IN_PR
     return tx.bookingMessage.create({
       data: {
         bookingId,
-        kind: ACCESS_DETAILS,
+        kind,
         dedupeKey: `manual:${randomUUID()}`,
         trigger: BookingMessageTrigger.MANUAL,
         attempts: 1,
@@ -327,6 +335,7 @@ export type ManualRefusal =
   | 'UNPAID_CONFIRM_REQUIRED'
   | 'IN_PROGRESS'
   | 'JUST_SENT'
+  | 'NOT_APPLICABLE'
 
 export type ManualSendResult =
   | { ok: true; sentAt: Date }
@@ -354,7 +363,7 @@ export async function sendAccessManually(
   const refused = manualRefusal(found, confirmUnpaid, now)
   if (refused) return { ok: false, code: refused }
 
-  const claim = await claimManual(bookingId, now)
+  const claim = await claimManual(bookingId, ACCESS_DETAILS, now)
   if (typeof claim === 'string') return { ok: false, code: claim }
 
   let late: ManualRefusal = 'NOT_FOUND'
@@ -371,7 +380,7 @@ export async function sendAccessManually(
   return { ok: false, code: 'SEND_FAILED', reason: result.reason ?? 'UNKNOWN' }
 }
 
-// ─── Reminder and review ─────────────────────────────────────────────────────
+// ─── Confirmation, reminder and review ───────────────────────────────────────
 
 export type MessageOutcome = 'sent' | 'failed' | 'skipped'
 
@@ -399,17 +408,69 @@ async function sendOnce(
   return result.success ? 'sent' : 'failed'
 }
 
-/** True when the access email has told, or is going to tell, this guest about the arrival. */
-async function accessEmailCovers(booking: MessageBooking): Promise<boolean> {
-  const automatic =
-    booking.property.accessAutoSend &&
-    booking.paymentStatus === PaymentStatus.PAID &&
-    missingAccessData(booking.property).length === 0
-  if (automatic) return true
-  const sent = await db.bookingMessage.count({
-    where: { bookingId: booking.id, kind: ACCESS_DETAILS, status: SENT },
-  })
+async function wasAccessSent(bookingId: string): Promise<boolean> {
+  const sent = await db.bookingMessage.count({ where: { bookingId, kind: ACCESS_DETAILS, status: SENT } })
   return sent > 0
+}
+
+/**
+ * Records that this booking is owed its confirmation email, on the transaction that confirms it:
+ * bookings without this row are never emailed.
+ */
+export async function queueBookingConfirmation(tx: Prisma.TransactionClient, bookingId: string) {
+  await tx.bookingMessage.createMany({
+    data: [{ bookingId, kind: BOOKING_CONFIRMATION, trigger: BookingMessageTrigger.AUTO, dedupeKey: CONFIRMATION_KEY }],
+    skipDuplicates: true,
+  })
+}
+
+export function sendBookingConfirmation(bookingId: string, now = new Date()): Promise<MessageOutcome> {
+  return sendOnce(
+    bookingId,
+    BOOKING_CONFIRMATION,
+    CONFIRMATION_KEY,
+    now,
+    (booking) =>
+      isEmailDue('BOOKING_CONFIRMATION', booking, false, now),
+    sendBookingConfirmationToGuest,
+  )
+}
+
+/** Retries the queued confirmations that have not gone out. Safe to run repeatedly and concurrently. */
+export async function sendDueConfirmations(
+  filter: Pick<DueFilter, 'now' | 'deadline' | 'bookingIds'> = {},
+): Promise<{ sent: number; failed: number }> {
+  const { now = new Date(), deadline, bookingIds } = filter
+  const counts = { sent: 0, failed: 0 }
+  const queued = await db.bookingMessage.findMany({
+    where: {
+      kind: BOOKING_CONFIRMATION,
+      dedupeKey: CONFIRMATION_KEY,
+      status: { not: SENT },
+      attempts: { lt: MAX_ATTEMPTS },
+      ...(bookingIds && { bookingId: { in: bookingIds } }),
+      booking: {
+        status: BookingStatus.CONFIRMED,
+        paymentStatus: { not: PaymentStatus.REFUNDED },
+        checkOut: { gte: new Date(now.getTime() - 2 * DAY_MS) },
+        messages: { none: { kind: BOOKING_CONFIRMATION, status: SENT } },
+      },
+    },
+    orderBy: { createdAt: 'asc' },
+    select: { bookingId: true },
+  })
+
+  for (const { bookingId } of queued) {
+    if (deadline && Date.now() + EMAIL_TIMEOUT_MS > deadline) break
+    try {
+      const outcome = await sendBookingConfirmation(bookingId, now)
+      if (outcome !== 'skipped') counts[outcome]++
+    } catch (error) {
+      counts.failed++
+      logError('guestMessages confirmation', error, { bookingId })
+    }
+  }
+  return counts
 }
 
 export function sendGuestReminder(bookingId: string, now = new Date()): Promise<MessageOutcome> {
@@ -418,7 +479,9 @@ export function sendGuestReminder(bookingId: string, now = new Date()): Promise<
     CHECK_IN_REMINDER,
     'reminder',
     now,
-    async (booking) => booking.status === BookingStatus.CONFIRMED && !(await accessEmailCovers(booking)),
+    async (booking) =>
+      booking.status === BookingStatus.CONFIRMED &&
+      !accessEmailCovers(booking, await wasAccessSent(booking.id)),
     sendCheckInReminderToGuest,
   )
 }
@@ -433,4 +496,58 @@ export function sendReviewInvitation(bookingId: string, now = new Date()): Promi
       booking.status === BookingStatus.COMPLETED && booking.paymentStatus !== PaymentStatus.REFUNDED,
     sendReviewInvitationToGuest,
   )
+}
+
+const RESENDABLE = {
+  BOOKING_CONFIRMATION: sendBookingConfirmationToGuest,
+  CHECK_IN_REMINDER: sendCheckInReminderToGuest,
+  REVIEW_INVITATION: sendReviewInvitationToGuest,
+} satisfies Record<GuestEmailKind, typeof sendCheckInReminderToGuest>
+
+async function resendRefusal(booking: MessageBooking, kind: GuestEmailKind, now: Date): Promise<ManualRefusal | null> {
+  const state = guestStayState({ ...booking, checkOutTime: booking.property.checkOutTime }, now)
+  if (state === 'cancelled') return 'CANCELLED'
+  if (state === 'refunded') return 'REFUNDED'
+  if (kind === 'BOOKING_CONFIRMATION') {
+    if (state === 'past' || state === 'noShow') return 'PAST'
+    if (state === 'pending') return 'PENDING'
+  }
+  return isEmailDue(kind, booking, await wasAccessSent(booking.id), now) ? null : 'NOT_APPLICABLE'
+}
+
+/**
+ * The host's resend of an email that was due before. The caller has already checked that they own
+ * the booking. With no earlier record there is nothing to send again.
+ */
+export async function resendGuestEmail(
+  bookingId: string,
+  kind: GuestEmailKind,
+  now = new Date(),
+): Promise<ManualSendResult> {
+  const found = await findBooking(bookingId)
+  if (!found) return { ok: false, code: 'NOT_FOUND' }
+  if (!(await db.bookingMessage.count({ where: { bookingId, kind } }))) {
+    return { ok: false, code: 'NOT_APPLICABLE' }
+  }
+  const refused = await resendRefusal(found, kind, now)
+  if (refused) return { ok: false, code: refused }
+
+  const claim = await claimManual(bookingId, kind, now)
+  if (typeof claim === 'string') return { ok: false, code: claim }
+
+  let late: ManualRefusal = 'NOT_FOUND'
+  const result = await sendClaimed(claim, now, async (key) => {
+    const booking = await findBooking(bookingId)
+    if (!booking) return null
+    const refusedNow = await resendRefusal(booking, kind, now)
+    if (refusedNow) {
+      late = refusedNow
+      return null
+    }
+    const email = await db.booking.findUnique({ where: { id: bookingId }, select: EMAIL_BOOKING_SELECT })
+    return email ? RESENDABLE[kind](email, undefined, key) : null
+  })
+  if (!result) return { ok: false, code: late }
+  if (result.success) return { ok: true, sentAt: now }
+  return { ok: false, code: 'SEND_FAILED', reason: result.reason ?? 'UNKNOWN' }
 }

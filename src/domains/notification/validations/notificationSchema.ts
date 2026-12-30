@@ -8,6 +8,13 @@ export const checkinReminderSchema = z.object({
   confirmUnpaid: z.boolean().optional(),
 })
 
+export const resendEmailSchema = z.object({
+  bookingId: z.string().min(1),
+  kind: z.enum(['BOOKING_CONFIRMATION', 'CHECK_IN_REMINDER', 'REVIEW_INVITATION']),
+})
+
+export const whatsAppLinkSchema = z.object({ bookingId: z.string().min(1) })
+
 // ─── Push notifications ───────────────────────────────────────────────────────
 
 export const pushSubscribeSchema = z.object({

@@ -1,10 +1,15 @@
 import { NextRequest } from 'next/server'
 import { GET } from '../route'
-import { sendDueAccessDetails } from '@/domains/notification/services/guestMessageService'
+import { sendDueAccessDetails, sendDueConfirmations } from '@/domains/notification/services/guestMessageService'
 
-jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendDueAccessDetails: jest.fn() }))
+jest.mock('@/domains/notification/services/guestMessageService', () => ({
+  sendDueAccessDetails: jest.fn(),
+  sendDueConfirmations: jest.fn(),
+}))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 const mockSend = sendDueAccessDetails as jest.Mock
+
+const mockConfirmations = sendDueConfirmations as jest.Mock
 
 const call = (secret: string | null = 'cron-secret') =>
   GET(
@@ -17,6 +22,7 @@ beforeEach(() => {
   jest.resetAllMocks()
   process.env.CRON_SECRET = 'cron-secret'
   mockSend.mockResolvedValue({ sent: 0, failed: 0, missing: 0 })
+  mockConfirmations.mockResolvedValue({ sent: 0, failed: 0 })
 })
 
 describe('GET /api/cron/access', () => {
@@ -43,6 +49,15 @@ describe('GET /api/cron/access', () => {
     expect(res.status).toBe(status)
     expect(await res.json()).toEqual({ data: counts, error: null })
     expect(mockSend).toHaveBeenCalledWith({ deadline: expect.any(Number) })
+  })
+
+  it('also retries the booking confirmations, on the same deadline', async () => {
+    mockSend.mockResolvedValue({ sent: 1, failed: 0, missing: 0 })
+    mockConfirmations.mockResolvedValue({ sent: 2, failed: 1 })
+    const res = await call()
+    expect(res.status).toBe(207)
+    expect(await res.json()).toEqual({ data: { sent: 3, failed: 1, missing: 0 }, error: null })
+    expect(mockConfirmations).toHaveBeenCalledWith(mockSend.mock.calls[0][0])
   })
 
   it('500 when the run fails', async () => {

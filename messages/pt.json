@@ -1234,7 +1234,7 @@
       "notFoundDesc": "Não foi possível encontrar a sua reserva.",
       "backHome": "Voltar ao início",
       "genericTitle": "Pagamento recebido",
-      "genericDesc": "Se o pagamento foi concluído, receberá um email com o código de confirmação. Pode consultar a sua reserva com o email e o código.",
+      "genericDesc": "Se o pagamento foi efetuado, a sua reserva está registada. Pode consultá-la com o seu email e o código de confirmação, ou contactar o anfitrião.",
       "findBooking": "Consultar a minha reserva",
       "confirmedTitle": "Reserva Confirmada!",
       "confirmedDesc": "O seu pagamento foi processado com sucesso.",
@@ -1250,7 +1250,7 @@
       "inactiveDesc": "Foi cancelada ou expirou. Se o seu cartão foi cobrado, o anfitrião é avisado e irá contactá-lo para o reembolsar ou voltar a reservar a estadia.",
       "refundedDesc": "O pagamento desta reserva foi reembolsado. Pode voltar a reservar as suas datas.",
       "unconfirmedTitle": "Não foi possível confirmar o seu pagamento",
-      "unconfirmedDesc": "O prazo para pagar esta reserva terminou sem um pagamento confirmado. Se o seu cartão foi debitado, receberá um email de confirmação ou o anfitrião irá contactá-lo. Caso contrário, volte a reservar.",
+      "unconfirmedDesc": "O tempo para pagar esta reserva terminou sem um pagamento confirmado. Se o valor foi cobrado no seu cartão, o anfitrião é avisado e entrará em contacto. Caso contrário, faça uma nova reserva.",
       "bookAgain": "Reservar novamente",
       "copyCode": "Copiar código de confirmação",
       "copied": "Copiado"
@@ -2103,7 +2103,8 @@
           "MISSING_DATA": "O alojamento ainda não tem dados de acesso para enviar.",
           "IN_PROGRESS": "Já estão a ser enviados.",
           "JUST_SENT": "Foram enviados há instantes.",
-          "UNEXPECTED": "Não foi possível enviar. Verifique a ligação e tente novamente."
+          "UNEXPECTED": "Não foi possível enviar. Verifique a ligação e tente novamente.",
+          "NOT_APPLICABLE": "Este email já não se aplica a esta reserva."
         },
         "badge": {
           "missing": "Faltam dados de acesso",
@@ -2114,7 +2115,17 @@
           "hostSends": "Enviar acesso à mão",
           "unpaid": "Acesso à espera do pagamento",
           "emailFailed": "Um email não foi entregue"
-        }
+        },
+        "confirmation": {
+          "title": "Email de confirmação",
+          "linkTitle": "Ligação da reserva",
+          "shareLink": "Partilhar ligação no WhatsApp",
+          "sentAuto": "Enviado automaticamente a {when}",
+          "sentManual": "Enviado por si a {when}",
+          "failed": "Não entregue a {when}"
+        },
+        "retryReminder": "Reenviar o lembrete",
+        "retryReview": "Reenviar o convite para avaliar"
       },
       "banner": {
         "title": "Faltam dados de acesso",
@@ -2935,6 +2946,9 @@
       "heading": "Um hóspede espera os dados de acesso",
       "body": "{guest} chega a {property} a {date}, mas o alojamento não tem código da porta nem instruções de chegada, por isso nada foi enviado. Preencha-os e são enviados automaticamente.",
       "cta": "Preencher os dados de acesso"
+    },
+    "whatsapp": {
+      "bookingLink": "Olá {name}, aqui está a sua reserva em {property}: {link}"
     }
   },
   "ScrollWorld": {

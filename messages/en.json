@@ -1234,7 +1234,7 @@
       "notFoundDesc": "We couldn't find your booking.",
       "backHome": "Back to home",
       "genericTitle": "Payment received",
-      "genericDesc": "If your payment went through, you will receive an email with your confirmation code. You can look up your booking with your email and the code.",
+      "genericDesc": "If your payment went through, your booking is registered. You can look it up with your email and confirmation code, or contact your host.",
       "findBooking": "Find my booking",
       "confirmedTitle": "Booking Confirmed!",
       "confirmedDesc": "Your payment was processed successfully.",
@@ -1250,7 +1250,7 @@
       "inactiveDesc": "It was cancelled or expired. If your card was charged, the host is told about it and will contact you to refund you or rebook your stay.",
       "refundedDesc": "The payment for this booking has been refunded. You can book your dates again.",
       "unconfirmedTitle": "We could not confirm your payment",
-      "unconfirmedDesc": "The time to pay this booking ran out without a confirmed payment. If your card was charged, you will receive a confirmation email or the host will contact you. Otherwise, please book again.",
+      "unconfirmedDesc": "The time to pay this booking ran out without a confirmed payment. If your card was charged, the host is told about it and will contact you. Otherwise, please book again.",
       "bookAgain": "Book again",
       "copyCode": "Copy confirmation code",
       "copied": "Copied"
@@ -2103,7 +2103,8 @@
           "MISSING_DATA": "The property has no access details to send yet.",
           "IN_PROGRESS": "They are already being sent.",
           "JUST_SENT": "They were sent a moment ago.",
-          "UNEXPECTED": "Could not send. Check your connection and try again."
+          "UNEXPECTED": "Could not send. Check your connection and try again.",
+          "NOT_APPLICABLE": "This email no longer applies to this booking."
         },
         "badge": {
           "missing": "Access data missing",
@@ -2114,7 +2115,17 @@
           "hostSends": "Send access by hand",
           "unpaid": "Access waits for payment",
           "emailFailed": "An email was not delivered"
-        }
+        },
+        "confirmation": {
+          "title": "Confirmation email",
+          "linkTitle": "Booking link",
+          "shareLink": "Share link on WhatsApp",
+          "sentAuto": "Sent automatically on {when}",
+          "sentManual": "Sent by you on {when}",
+          "failed": "Not delivered on {when}"
+        },
+        "retryReminder": "Try the reminder again",
+        "retryReview": "Try the review invitation again"
       },
       "banner": {
         "title": "Access details are missing",
@@ -2935,6 +2946,9 @@
       "heading": "A guest is waiting for the access details",
       "body": "{guest} checks in at {property} on {date}, but the property has no door code or arrival instructions, so nothing was sent. Add them and they are sent automatically.",
       "cta": "Add the access details"
+    },
+    "whatsapp": {
+      "bookingLink": "Hello {name}, here is your booking at {property}: {link}"
     }
   },
   "ScrollWorld": {
