@@ -35,7 +35,7 @@ export default function DashboardBottomBar({
   return (
     <nav
       aria-label={tMobile('bottomNav')}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
     >
       <ul className="grid h-16 grid-cols-5">
         {BOTTOM_BAR_ITEMS.map((item) => {

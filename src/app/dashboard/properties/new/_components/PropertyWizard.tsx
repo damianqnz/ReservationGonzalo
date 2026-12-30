@@ -223,7 +223,7 @@ export default function PropertyWizard() {
         )}
       </form>
 
-      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-20 border-t border-line bg-surface/90 px-3 py-2.5 backdrop-blur-md sm:px-6 sm:py-3 lg:bottom-0 lg:left-64 lg:right-0 lg:px-8 lg:py-4">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-20 border-t border-line bg-surface px-3 py-2.5 sm:px-6 sm:py-3 lg:bottom-0 lg:left-64 lg:right-0 lg:bg-surface/90 lg:px-8 lg:py-4 lg:backdrop-blur-md">
         <div className="mx-auto max-w-3xl space-y-2">
           {apiError && (
             <p

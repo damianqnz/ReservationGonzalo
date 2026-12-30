@@ -73,8 +73,6 @@ export default function DashboardLayout({
         <DashboardTopbar
           unreadCount={unread}
           collapsed={collapsed}
-          onOpenMenu={openDrawer}
-          drawerOpen={drawerOpen}
           onUnreadChange={setUnread}
         />
 

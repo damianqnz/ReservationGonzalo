@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useSession, signOut } from 'next-auth/react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -11,7 +11,6 @@ import {
   Bell,
   CircleUserRound,
   LogOut,
-  Menu,
   MessageCircle,
   Search,
 } from 'lucide-react'
@@ -20,31 +19,40 @@ import { fetchNotifications } from '@/domains/notification/lib/notificationClien
 import { reservationsSearchHref } from '@/app/dashboard/reservations/searchHref'
 
 const POLL_INTERVAL_MS = 30_000
+const DESKTOP_QUERY = '(min-width: 64rem)'
+
+function subscribeDesktop(listener: () => void) {
+  const query = window.matchMedia(DESKTOP_QUERY)
+  query.addEventListener('change', listener)
+  return () => query.removeEventListener('change', listener)
+}
 
 interface DashboardTopbarProps {
   unreadCount?: number
   collapsed?: boolean
-  onOpenMenu?: (trigger: HTMLElement | null) => void
-  drawerOpen?: boolean
   onUnreadChange?: (count: number) => void
 }
 
 export default function DashboardTopbar({
   unreadCount: initialCount = 0,
   collapsed = false,
-  onOpenMenu,
-  drawerOpen = false,
   onUnreadChange,
 }: DashboardTopbarProps) {
   const { data: session } = useSession()
   const router = useRouter()
   const t = useTranslations('Layout.Dashboard.topbar')
-  const tMobile = useTranslations('Layout.Dashboard.mobile')
+  const tSearch = useTranslations('Home.search')
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
   const [unread, setUnread] = useState(initialCount)
   const [searchText, setSearchText] = useState('')
+  // The long placeholder is cut off on phones; CSS cannot swap placeholder text
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  )
   const prevUnreadRef = useRef(initialCount)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -143,25 +151,11 @@ export default function DashboardTopbar({
 
   return (
     <header
-      className={`dashboard-topbar fixed top-0 right-0 left-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 border-b border-line bg-surface/95 px-3 pt-[env(safe-area-inset-top,0px)] backdrop-blur-md sm:gap-3 sm:px-4 lg:px-8 ${
+      className={`dashboard-topbar fixed top-0 right-0 left-0 z-20 flex h-[calc(4rem+env(safe-area-inset-top,0px))] items-center justify-between gap-2 border-b border-line bg-surface px-3 pt-[env(safe-area-inset-top,0px)] sm:gap-3 sm:px-4 lg:bg-surface/95 lg:px-8 lg:backdrop-blur-md ${
         collapsed ? 'lg:left-16' : 'lg:left-64'
       }`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
-        <button
-          type="button"
-          onClick={(event) => onOpenMenu?.(event.currentTarget)}
-          aria-label={tMobile('openMenu')}
-          aria-haspopup="dialog"
-          aria-expanded={drawerOpen}
-          aria-controls="dashboard-mobile-drawer"
-          className="flex lg:hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-wash text-text-main transition-[background-color,color,transform] duration-150 hover:bg-wash-strong active:scale-[0.94]"
-        >
-          <span className="flex items-center justify-center">
-            <Menu size={20} strokeWidth={1.75} />
-          </span>
-        </button>
-
         <form
           role="search"
           onSubmit={handleSearch}
@@ -176,7 +170,7 @@ export default function DashboardTopbar({
           <input
             type="search"
             className="w-full min-w-0 rounded-lg border border-line bg-wash py-2 pl-9 pr-3 text-sm text-text-main placeholder:text-text-muted focus:outline-none"
-            placeholder={t('searchPlaceholder')}
+            placeholder={isDesktop ? t('searchPlaceholder') : tSearch('search')}
             aria-label={t('searchPlaceholder')}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
