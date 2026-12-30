@@ -90,7 +90,10 @@ function FailureBox({ title, reason }: { title: string; reason: SendFailureReaso
 }
 
 /** Sends one of the other guest emails again; `onDone` receives the failure, or null on success. */
-function useResend(booking: BookingRow, onDone: (reason: SendFailureReason | null, sentAt: string) => void) {
+function useResend(
+  booking: BookingRow,
+  onDone: (reason: SendFailureReason | null, sentAt: string, kind: GuestEmailKind) => void,
+) {
   const t = useTranslations('Dashboard.booking.access')
   const router = useRouter()
   const [busy, setBusy] = useState<GuestEmailKind | null>(null)
@@ -102,11 +105,11 @@ function useResend(booking: BookingRow, onDone: (reason: SendFailureReason | nul
     const result = await requestResend(booking.id, kind)
     setBusy(null)
     if (result.ok) {
-      onDone(null, result.sentAt)
+      onDone(null, result.sentAt, kind)
       setNotice({ ok: true, text: t('sentOk', { email: booking.guestEmail }) })
       router.refresh()
     } else if (result.code === 'SEND_FAILED') {
-      onDone((result.reason ?? 'UNKNOWN') as SendFailureReason, new Date().toISOString())
+      onDone((result.reason ?? 'UNKNOWN') as SendFailureReason, new Date().toISOString(), kind)
       router.refresh()
     } else {
       setNotice({ ok: false, text: t(`refusals.${result.code as 'UNEXPECTED'}`) })
@@ -214,10 +217,9 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
   const [confirming, setConfirming] = useState(false)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [otherFailures, setOtherFailures] = useState(access.otherFailures)
-  const [resending, setResending] = useState<string | null>(null)
-  const other = useResend(booking, (reason, at) =>
+  const other = useResend(booking, (reason, at, kind) =>
     setOtherFailures((current) =>
-      current.flatMap((f) => (f.kind !== resending ? [f] : reason ? [{ ...f, reason, at }] : [])),
+      current.flatMap((f) => (f.kind !== kind ? [f] : reason ? [{ ...f, reason, at }] : [])),
     ),
   )
 
@@ -301,10 +303,7 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
             {failure.resendable && (
               <button
                 type="button"
-                onClick={() => {
-                  setResending(failure.kind)
-                  other.resend(failure.kind)
-                }}
+                onClick={() => other.resend(failure.kind)}
                 disabled={other.busy !== null}
                 className={`${actionClass} w-full border border-line-strong text-text-main`}
               >
