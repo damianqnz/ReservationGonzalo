@@ -1,6 +1,7 @@
-import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
+import type { CalendarBlockedDate, CalendarBooking, CalendarRoom } from '@/domains/calendar/types'
 import { formatBlockReason, parseSyncReason, SYNC_PREFIX } from './blockReasons'
 import { addDays, diffDays, formatDay } from './calendarDays'
+import { nightOccupancy, occupancyText, occupies, type OccupancyScope } from './occupancy'
 
 type Translate = (key: string) => string
 
@@ -97,23 +98,13 @@ export function hiddenOn(segments: Segment[], day: number, lanes: number): numbe
   return segments.filter((s) => s.lane >= lanes && s.colStart < 2 * day + 3 && s.colEnd > 2 * day + 1).length
 }
 
-export function dayAgenda(
-  day: string,
-  bookings: CalendarBooking[],
-  blocked: CalendarBlockedDate[],
-  roomSelected = false,
-) {
+export function dayAgenda(day: string, bookings: CalendarBooking[], blocked: CalendarBlockedDate[]) {
   const active = bookings.filter(isActive)
-  const arrivals = active.filter((b) => b.checkIn === day)
-  const staying = active.filter((b) => b.checkIn < day && b.checkOut > day)
-  const blocks = blocked.filter((b) => b.date === day)
   return {
-    arrivals,
+    arrivals: active.filter((b) => b.checkIn === day),
     departures: active.filter((b) => b.checkOut === day),
-    staying,
-    blocks,
-    // One room's block does not close the all-rooms view
-    free: !arrivals.length && !staying.length && !blocks.some((b) => roomSelected || b.type === 'property'),
+    staying: active.filter((b) => b.checkIn < day && b.checkOut > day),
+    blocks: blocked.filter((b) => b.date === day),
     nextArrival: active.filter((b) => b.checkIn > day).sort((a, b) => a.checkIn.localeCompare(b.checkIn))[0],
   }
 }
@@ -123,11 +114,11 @@ export function describeDay(
   day: string,
   bookings: CalendarBooking[],
   blocked: CalendarBlockedDate[],
-  roomSelected: boolean,
+  scope: OccupancyScope,
   t: (key: string, values?: Record<string, string>) => string,
   locale: string,
 ): string {
-  const { arrivals, departures, staying, blocks, free } = dayAgenda(day, bookings, blocked, roomSelected)
+  const { arrivals, departures, staying, blocks } = dayAgenda(day, bookings, blocked)
   return [
     formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' }),
     ...arrivals.map((b) => t('day.arrival', { name: b.guestName })),
@@ -135,18 +126,20 @@ export function describeDay(
     ...staying.map((b) => t('day.staying', { name: b.guestName })),
     ...blocks.map((b) =>
       t('day.blocked', { name: [b.roomName, blockOrigin(b.reason, t)].filter(Boolean).join(' · ') })),
-    ...(free ? [t('day.free')] : []),
+    occupancyText(nightOccupancy(day, scope, bookings, blocked), t),
   ].join(', ')
 }
 
-/** What a block of `from`..`to` (last night included) would overlap. */
+/** What a block of `from`..`to` (last night included) would overlap; no roomId is the whole property. */
 export function findConflicts(
   range: { from: string; to: string; propertyId: string; roomId: string },
   bookings: CalendarBooking[],
   blocked: CalendarBlockedDate[],
+  rooms: CalendarRoom[],
 ) {
+  const room = rooms.find((r) => r.id === range.roomId) ?? null
   const inScope = (item: { propertyId: string; roomId: string | null }) =>
-    item.propertyId === range.propertyId && (!range.roomId || !item.roomId || item.roomId === range.roomId)
+    item.propertyId === range.propertyId && (!range.roomId || occupies(room, item.roomId, rooms))
   const nights = blocked.filter((b) => inScope(b) && b.date >= range.from && b.date <= range.to).map((b) => b.date)
   return {
     bookings: bookings.filter((b) => isActive(b) && inScope(b) && b.checkIn <= range.to && b.checkOut > range.from),

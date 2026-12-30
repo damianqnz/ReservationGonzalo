@@ -2161,15 +2161,13 @@
         "arrival": "chegada de {name}",
         "departure": "saída de {name}",
         "staying": "estadia de {name}",
-        "blocked": "bloqueado {name}",
-        "free": "livre"
+        "blocked": "bloqueado {name}"
       },
       "agenda": {
         "arrivals": "Chegadas",
         "departures": "Saídas",
         "staying": "Alojados",
         "blocked": "Bloqueios",
-        "free": "Noite livre.",
         "nextArrival": "Próxima chegada: {name}, {date}.",
         "cancelled": "Canceladas este mês ({count})"
       },
@@ -2239,6 +2237,11 @@
       "modal": {
         "checkIn": "Check-in",
         "checkOut": "Check-out"
+      },
+      "occupancy": {
+        "free": "Noite livre.",
+        "partial": "Parcialmente ocupado. Livre: {names}",
+        "full": "Totalmente ocupado"
       }
     },
     "room": {

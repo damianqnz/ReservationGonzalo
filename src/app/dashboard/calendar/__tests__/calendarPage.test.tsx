@@ -106,3 +106,47 @@ describe('host calendar days', () => {
     expect(props.rooms.map((r) => r.id).sort()).toEqual(['r1', 'r2', 'w'])
   })
 })
+
+describe('host calendar room filter', () => {
+  const stay = (id: string, roomId: string | null) => ({
+    id, propertyId: 'p1', roomId, status: 'CONFIRMED', property: { title: 'Mine' }, room: null,
+    checkIn: date, checkOut: new Date('2027-03-12T00:00:00Z'), totalPrice: 1,
+  })
+  type Filtered = {
+    propertyIdFilter: string; roomIdFilter: string; bookings: { id: string }[]
+    rooms: { id: string; type: string; status: string }[]
+  }
+  const page = async (params: Record<string, string | string[]>) =>
+    ((await CalendarPage({ searchParams: Promise.resolve({ month: '2027-03', ...params } as never) })) as ReactElement<Filtered>).props
+  beforeEach(() => {
+    tables.booking.push(stay('house', null), stay('entire', 'w'), stay('blue', 'r1'), stay('green', 'r2'))
+    tables.room.push({ ...room('off', 'p1', 'Shut'), status: 'INACTIVE' })
+  })
+  const ids = (props: Filtered) => props.bookings.map((b) => b.id).sort()
+
+  it('keeps the whole-house stays that occupy the selected room', async () => {
+    expect(ids(await page({ propertyId: 'p1', roomId: 'r1' }))).toEqual(['blue', 'entire', 'house'])
+    expect(ids(await page({ propertyId: 'p1', roomId: 'w' }))).toEqual(['blue', 'entire', 'green', 'house'])
+  })
+
+  it('loads the type and status of every room, inactive ones included', async () => {
+    const rooms = (await page({ propertyId: 'p1' })).rooms
+    expect(rooms.find((r) => r.id === 'off')).toMatchObject({ status: 'INACTIVE' })
+    expect(rooms.find((r) => r.id === 'w')).toMatchObject({ type: 'ENTIRE_PLACE' })
+  })
+
+  it('takes the property from a roomId that comes alone', async () => {
+    expect(await page({ roomId: 'r1' })).toMatchObject({ propertyIdFilter: 'p1', roomIdFilter: 'r1' })
+  })
+
+  it('reads the first of a repeated parameter', async () => {
+    expect(await page({ propertyId: ['p1', 'p2'], roomId: ['r1', 'r2'], month: ['2027-03', 'x'] }))
+      .toMatchObject({ propertyIdFilter: 'p1', roomIdFilter: 'r1', initialMonth: '2027-03' })
+  })
+
+  it.each([['nope'], ['x'], ['\u0000']])('drops the roomId %j that is not one of the owner rooms', async (roomId) => {
+    const props = await page({ roomId })
+    expect(props).toMatchObject({ propertyIdFilter: '', roomIdFilter: '' })
+    expect(ids(props)).toEqual(['blue', 'entire', 'green', 'house'])
+  })
+})

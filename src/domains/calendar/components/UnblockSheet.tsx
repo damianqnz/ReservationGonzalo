@@ -25,19 +25,25 @@ export default function UnblockSheet({
   const [error, setError] = useState('')
   const date = formatDay(block.date, locale, { weekday: 'long', day: 'numeric', month: 'long' })
 
+  // A toast as well: the dialog may have been closed while the request was pending
+  function fail() {
+    setError(t('unblockModal.errorFallback'))
+    sileo.error({ title: t('unblockModal.errorFallback') })
+  }
+
   async function unblock() {
     setLoading(true)
     setError('')
     try {
       const res = await fetch(`/api/calendar/block/${block.id}?type=${block.type}`, { method: 'DELETE' })
       if (!res.ok) {
-        setError(t('unblockModal.errorFallback'))
+        fail()
         return
       }
       sileo.success({ title: t('unblockModal.unlockedTitle'), description: t('unblockModal.unlockedDesc') })
       onUnblocked()
     } catch {
-      setError(t('unblockModal.errorFallback'))
+      fail()
     } finally {
       setLoading(false)
     }

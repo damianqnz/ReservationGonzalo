@@ -414,7 +414,8 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
     expect(html).toContain('min-w-0 items-center gap-0.5 overflow-hidden')
     expect(html).toContain('<span class="truncate">Huésped con nombre muy largo</span>')
     // header and filter shrink
-    expect(html).toContain('min-w-0 flex-1 truncate font-display')
+    // the month title wraps instead of being cut
+    expect(html).toContain('min-w-0 flex-1 font-display text-xl leading-[1.1]')
     expect(html).toContain('relative block min-w-0 max-w-full flex-1')
     expect(html).toContain('h-11 w-full min-w-0 appearance-none')
 

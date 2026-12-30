@@ -13,11 +13,14 @@ import { TIME_ZONE } from '@/i18n/config'
 
 interface PageProps {
   searchParams: Promise<{
-    month?: string       // YYYY-MM
-    propertyId?: string
-    roomId?: string
+    month?: string | string[] // YYYY-MM
+    propertyId?: string | string[]
+    roomId?: string | string[]
   }>
 }
+
+/** A repeated URL parameter arrives as an array: the first value counts. */
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export default async function CalendarPage({ searchParams }: PageProps) {
   const session = await auth()
@@ -28,14 +31,13 @@ export default async function CalendarPage({ searchParams }: PageProps) {
 
   // ── Month range (six Monday-first weeks, as calendar days) ─────────────
   const today = todayIn(TIME_ZONE)
-  const month = parseMonth(params.month, today.slice(0, 7))
+  const month = parseMonth(first(params.month), today.slice(0, 7))
   const grid = monthGrid(month)
   const rangeStart = new Date(`${grid[0]}T00:00:00Z`)
   const rangeEnd = new Date(`${grid[grid.length - 1]}T00:00:00Z`)
   const afterRange = new Date(`${addDays(grid[grid.length - 1], 1)}T00:00:00Z`)
 
-  const propertyIdFilter = params.propertyId ?? ''
-  const roomIdFilter = params.roomId ?? ''
+  const propertyParam = first(params.propertyId) ?? ''
 
   // ── Properties (role-based) ──────────────────────────────────────────────
   const properties = await db.property.findMany({
@@ -46,17 +48,24 @@ export default async function CalendarPage({ searchParams }: PageProps) {
 
   const propertyIds = properties.map((p) => p.id)
   // The URL filter only narrows the caller's own properties
-  const activePropertyIds = propertyIdFilter
-    ? propertyIds.filter((id) => id === propertyIdFilter)
+  const activePropertyIds = propertyParam
+    ? propertyIds.filter((id) => id === propertyParam)
     : propertyIds
 
-  // ── Rooms of those properties (filter and block form) ────────────────────
+  // ── Rooms of those properties (filter, block form and the occupancy rule) ─
   // (a property filter that is not the caller's own yields nothing)
   const rooms: CalendarRoom[] = await db.room.findMany({
-    where: { propertyId: { in: activePropertyIds.length ? propertyIds : [] }, status: 'ACTIVE' },
+    where: { propertyId: { in: activePropertyIds.length ? propertyIds : [] } },
     orderBy: { order: 'asc' },
-    select: { id: true, name: true, propertyId: true },
+    select: { id: true, name: true, propertyId: true, type: true, status: true },
   })
+
+  // A roomId that is not one of those rooms is ignored; alone, it names its property
+  const roomParam = first(params.roomId) ?? ''
+  const selectedRoom = rooms.find((r) => r.id === roomParam && activePropertyIds.includes(r.propertyId))
+  const roomIdFilter = selectedRoom?.id ?? ''
+  const propertyIdFilter = propertyParam || (selectedRoom?.propertyId ?? '')
+  const viewPropertyIds = selectedRoom ? [selectedRoom.propertyId] : activePropertyIds
 
   if (propertyIds.length === 0) {
     return (
@@ -73,15 +82,21 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     )
   }
 
+  // ── What occupies the view ───────────────────────────────────────────────
+  // A selected room is also taken by the whole house and the whole house by any
+  // of its rooms (same rule as availabilityService)
+  const wholeHouse = { type: RoomType.ENTIRE_PLACE }
+  const oneRoom = !!selectedRoom && selectedRoom.type !== RoomType.ENTIRE_PLACE
+
   // ── Bookings in range ────────────────────────────────────────────────────
   const rawBookings = await db.booking.findMany({
     where: {
-      propertyId: { in: activePropertyIds },
+      propertyId: { in: viewPropertyIds },
       status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CANCELLED] },
       checkIn: { lt: afterRange },
       // A departure on the first day of the grid is shown
       checkOut: { gte: rangeStart },
-      ...(roomIdFilter ? { roomId: roomIdFilter } : {}),
+      ...(oneRoom ? { OR: [{ roomId: roomIdFilter }, { roomId: null }, { room: wholeHouse }] } : {}),
     },
     select: {
       id: true,
@@ -104,30 +119,15 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   })
 
   // ── Blocked dates in range ────────────────────────────────────────────────
-  // A selected room is also blocked by the whole apartment, and the whole
-  // apartment by any of its rooms (same rule as availabilityService)
-  const selectedRoom = roomIdFilter
-    ? await db.room.findFirst({
-        where: { id: roomIdFilter, propertyId: { in: activePropertyIds } },
-        select: { type: true, propertyId: true },
-      })
-    : null
-  let roomScope: Prisma.RoomWhereInput = { propertyId: { in: activePropertyIds } }
-  if (roomIdFilter) {
-    if (!selectedRoom) roomScope = { id: { in: [] } }
-    else if (selectedRoom.type === RoomType.ENTIRE_PLACE) roomScope = { propertyId: selectedRoom.propertyId }
-    else {
-      roomScope = {
-        propertyId: selectedRoom.propertyId,
-        OR: [{ id: roomIdFilter }, { type: RoomType.ENTIRE_PLACE }],
-      }
-    }
+  const roomScope: Prisma.RoomWhereInput = {
+    propertyId: { in: viewPropertyIds },
+    ...(oneRoom ? { OR: [{ id: roomIdFilter }, wholeHouse] } : {}),
   }
 
   const [propertyBlocked, roomBlocked] = await Promise.all([
     db.blockedDate.findMany({
       where: {
-        propertyId: { in: activePropertyIds },
+        propertyId: { in: viewPropertyIds },
         date: { gte: rangeStart, lte: rangeEnd },
       },
       select: { id: true, date: true, reason: true, propertyId: true },

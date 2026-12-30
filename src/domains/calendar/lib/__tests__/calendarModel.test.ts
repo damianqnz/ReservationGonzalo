@@ -102,30 +102,42 @@ describe('day agenda', () => {
 })
 
 describe('block conflicts', () => {
+  const room = (id: string, type = 'DOUBLE') => ({ id, name: id, propertyId: 'p1', type, status: 'ACTIVE' })
+  const rooms = [room('whole', 'ENTIRE_PLACE'), room('r1'), room('r2')]
   const bookings = [
-    booking('whole', '2027-03-10', '2027-03-12'),
+    booking('house', '2027-03-10', '2027-03-12'),
+    booking('entire', '2027-03-12', '2027-03-13', { roomId: 'whole' }),
     booking('blue', '2027-03-14', '2027-03-16', { roomId: 'r1' }),
     booking('gone', '2027-03-10', '2027-03-20', { status: 'CANCELLED' }),
     booking('elsewhere', '2027-03-10', '2027-03-20', { propertyId: 'p2' }),
   ]
-  const blocked = [block('2027-03-18'), block('2027-03-19', { roomId: 'r2' })]
+  const blocked = [
+    block('2027-03-18'), block('2027-03-19', { roomId: 'r2' }), block('2027-03-20', { roomId: 'whole' }),
+  ]
   const find = (from: string, to: string, roomId = '') =>
-    findConflicts({ from, to, propertyId: 'p1', roomId }, bookings, blocked)
+    findConflicts({ from, to, propertyId: 'p1', roomId }, bookings, blocked, rooms)
 
   it('lists the stays and already blocked nights inside the range (last night included)', () => {
     const found = find('2027-03-11', '2027-03-19')
-    expect(found.bookings.map((b) => b.id)).toEqual(['whole', 'blue'])
+    expect(found.bookings.map((b) => b.id)).toEqual(['house', 'entire', 'blue'])
     expect(found.blockedDays).toEqual(['2027-03-18', '2027-03-19'])
   })
 
   it('does not count a checkout day as a conflict', () => {
-    expect(find('2027-03-12', '2027-03-13').bookings).toEqual([])
+    expect(find('2027-03-13', '2027-03-13').bookings).toEqual([])
   })
 
-  it('narrows to the chosen room plus the whole property', () => {
-    const found = find('2027-03-10', '2027-03-19', 'r2')
-    expect(found.bookings.map((b) => b.id)).toEqual(['whole'])
+  it('warns a room about the whole-house stays and blocks, not about its siblings', () => {
+    const found = find('2027-03-10', '2027-03-20', 'r2')
+    expect(found.bookings.map((b) => b.id)).toEqual(['house', 'entire'])
+    expect(found.blockedDays).toEqual(['2027-03-18', '2027-03-19', '2027-03-20'])
     expect(find('2027-03-19', '2027-03-19', 'r1').blockedDays).toEqual([])
+  })
+
+  it('warns the whole house about any room', () => {
+    const found = find('2027-03-14', '2027-03-19', 'whole')
+    expect(found.bookings.map((b) => b.id)).toEqual(['blue'])
+    expect(found.blockedDays).toEqual(['2027-03-18', '2027-03-19'])
   })
 })
 

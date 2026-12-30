@@ -5,6 +5,7 @@ import { Lock, LogIn, LogOut, Moon, Plus, type LucideIcon } from 'lucide-react'
 import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
 import { formatDay } from '@/domains/calendar/lib/calendarDays'
 import { blockOrigin, dayAgenda, describeDay } from '@/domains/calendar/lib/calendarModel'
+import { nightOccupancy, occupancyText, type OccupancyScope } from '@/domains/calendar/lib/occupancy'
 
 // Clear of the fixed topbar and tab bar when scrolled into view
 const scrollRoom =
@@ -17,19 +18,22 @@ interface Props {
   blockedDates: CalendarBlockedDate[]
   /** Property names by id, given only when the view mixes several properties */
   propertyNames: Record<string, string> | null
-  roomSelected: boolean
+  scope: OccupancyScope
   onBooking: (booking: CalendarBooking) => void
   onUnblock: (block: CalendarBlockedDate) => void
   onBlock: () => void
 }
 
 export default function DayAgenda({
-  day, month, bookings, blockedDates, propertyNames, roomSelected, onBooking, onUnblock, onBlock,
+  day, month, bookings, blockedDates, propertyNames, scope, onBooking, onUnblock, onBlock,
 }: Props) {
   const t = useTranslations('Dashboard.calendar')
   const locale = useLocale()
-  const { arrivals, departures, staying, blocks, free, nextArrival } =
-    dayAgenda(day, bookings, blockedDates, roomSelected)
+  const { arrivals, departures, staying, blocks, nextArrival } = dayAgenda(day, bookings, blockedDates)
+  const occupancy = nightOccupancy(day, scope, bookings, blockedDates)
+  const free = occupancy.state === 'free'
+  // With nothing listed below, this line is the first thing a tap has to show
+  const nothingListed = !arrivals.length && !departures.length && !staying.length && !blocks.length
   const short = (value: string) => formatDay(value, locale, { day: 'numeric', month: 'short' })
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' })
   const cancelled = bookings.filter(
@@ -89,15 +93,17 @@ export default function DayAgenda({
         </button>
       </div>
       <p role="status" className="sr-only">
-        {describeDay(day, bookings, blockedDates, roomSelected, t, locale)}
+        {describeDay(day, bookings, blockedDates, scope, t, locale)}
       </p>
 
-      {free && (
-        <p data-entry className={`text-sm text-text-muted break-words ${scrollRoom}`}>
-          {t('agenda.free')}
-          {nextArrival && ` ${t('agenda.nextArrival', { name: nextArrival.guestName, date: short(nextArrival.checkIn) })}`}
-        </p>
-      )}
+      <p
+        data-state={occupancy.state}
+        data-entry={nothingListed || undefined}
+        className={`text-sm text-text-muted break-words ${scrollRoom}`}
+      >
+        {occupancyText(occupancy, t)}
+        {free && nextArrival && ` ${t('agenda.nextArrival', { name: nextArrival.guestName, date: short(nextArrival.checkIn) })}`}
+      </p>
       {section(t('agenda.arrivals'), LogIn, arrivals)}
       {section(t('agenda.departures'), LogOut, departures)}
       {section(t('agenda.staying'), Moon, staying)}

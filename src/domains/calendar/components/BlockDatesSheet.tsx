@@ -45,9 +45,9 @@ export default function BlockDatesSheet({
   const [error, setError] = useState('')
 
   const valid = !!start && !!end && end >= start
-  const propertyRooms = rooms.filter((r) => r.propertyId === propertyId)
+  const propertyRooms = rooms.filter((r) => r.propertyId === propertyId && r.status === 'ACTIVE')
   const conflicts = valid
-    ? findConflicts({ from: start, to: end, propertyId, roomId }, bookings, blockedDates)
+    ? findConflicts({ from: start, to: end, propertyId, roomId }, bookings, blockedDates, rooms)
     : { bookings: [], blockedDays: [] }
   const hasConflicts = conflicts.bookings.length > 0 || conflicts.blockedDays.length > 0
   const partlyChecked =
@@ -56,6 +56,12 @@ export default function BlockDatesSheet({
       (!!propertyIdFilter && propertyId !== propertyIdFilter) ||
       (!!roomIdFilter && roomId !== roomIdFilter))
   const short = (value: string) => formatDay(value, locale, { day: 'numeric', month: 'short' })
+
+  // A toast as well: the form may have been closed while the request was pending
+  function fail(message: string) {
+    setError(message)
+    sileo.error({ title: t('blockModal.blockErrorFallback'), description: message })
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -76,7 +82,7 @@ export default function BlockDatesSheet({
       })
       const json = (await res.json()) as { data: { count: number } | null; error: string | null }
       if (!res.ok) {
-        setError(typeof json.error === 'string' ? json.error : t('blockModal.blockErrorFallback'))
+        fail(typeof json.error === 'string' ? json.error : t('blockModal.blockErrorFallback'))
         return
       }
       sileo.success({
@@ -85,7 +91,7 @@ export default function BlockDatesSheet({
       })
       onBlocked()
     } catch {
-      setError(t('blockModal.networkError'))
+      fail(t('blockModal.networkError'))
     } finally {
       setLoading(false)
     }

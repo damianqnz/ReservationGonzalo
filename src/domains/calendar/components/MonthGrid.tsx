@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Clock, Lock } from 'lucide-react'
+import { Clock, Contrast, Lock } from 'lucide-react'
 import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
 import { addDays, addMonths, formatDay, monthGrid } from '@/domains/calendar/lib/calendarDays'
 import {
   describeDay, hiddenOn, stayItems, swipeStep, weekSegments, type StayItem,
 } from '@/domains/calendar/lib/calendarModel'
+import { nightOccupancy, type OccupancyScope } from '@/domains/calendar/lib/occupancy'
 
 // Static class names so Tailwind generates them; index = grid line or lane
 const COL_START = ['', 'col-start-1', 'col-start-2', 'col-start-3', 'col-start-4', 'col-start-5', 'col-start-6', 'col-start-7', 'col-start-8', 'col-start-9', 'col-start-10', 'col-start-11', 'col-start-12', 'col-start-13', 'col-start-14']
@@ -20,14 +21,14 @@ const KIND: Record<StayItem['kind'], string> = {
 }
 
 export default function MonthGrid({
-  month, today, selected, bookings, blockedDates, roomSelected, busy, onSelect, onTap, onMonth,
+  month, today, selected, bookings, blockedDates, scope, busy, onSelect, onTap, onMonth,
 }: {
   month: string
   today: string
   selected: string
   bookings: CalendarBooking[]
   blockedDates: CalendarBlockedDate[]
-  roomSelected: boolean
+  scope: OccupancyScope
   busy: boolean
   onSelect: (day: string) => void
   /** A day activated by touch or click, not reached with the arrows */
@@ -105,14 +106,16 @@ export default function MonthGrid({
               const isSelected = day === selected
               const phoneHidden = hiddenOn(segments, index, 2)
               const wideHidden = hiddenOn(segments, index, 3)
+              const { state } = nightOccupancy(day, scope, bookings, blockedDates)
               return (
                 <div key={day} role="gridcell" aria-selected={isSelected} className="min-w-0">
                   <button
                     type="button"
                     data-day={day}
                     tabIndex={day === cursor ? 0 : -1}
-                    aria-label={describeDay(day, bookings, blockedDates, roomSelected, t, locale)}
+                    aria-label={describeDay(day, bookings, blockedDates, scope, t, locale)}
                     aria-current={day === today ? 'date' : undefined}
+                    data-occupancy={state}
                     onClick={() => { setCursorDay(day); onTap(day) }}
                     className={`flex w-full items-start justify-center gap-0.5 pt-0.5 lg:h-24 lg:justify-start lg:px-1.5 lg:pt-1 ${
                       segments.length ? 'h-14' : 'h-12'
@@ -124,11 +127,14 @@ export default function MonthGrid({
                       className={`flex h-5 w-5 shrink-0 lg:h-6 lg:w-6 items-center justify-center rounded-full text-xs ${
                         isSelected ? 'bg-text-main font-medium text-background'
                         : day === today ? 'border border-primary text-primary'
-                        : outside ? 'text-text-muted' : 'text-text-main'
-                      }`}
+                        : outside || state === 'full' ? 'text-text-muted' : 'text-text-main'
+                      } ${state === 'full' ? 'line-through decoration-2' : ''}`}
                     >
                       {Number(day.slice(8))}
                     </span>
+                    {state === 'partial' && (
+                      <Contrast size={10} aria-hidden="true" className="mt-[5px] shrink-0 text-text-muted lg:mt-[7px]" />
+                    )}
                     {phoneHidden > 0 && <span className="text-[10px] leading-5 text-text-muted lg:hidden">+{phoneHidden}</span>}
                     {wideHidden > 0 && <span className="hidden text-[10px] leading-6 text-text-muted lg:inline">+{wideHidden}</span>}
                   </button>

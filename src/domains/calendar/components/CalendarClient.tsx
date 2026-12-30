@@ -36,13 +36,23 @@ export default function CalendarClient({
   const router = useRouter()
   const [busy, startTransition] = useTransition()
   const [picked, setPicked] = useState('')
+  // The month last asked for: quick taps add up before the first one arrives
+  const [asked, setAsked] = useState(month)
+  const latest = busy ? asked : month
   const [blocking, setBlocking] = useState(false)
   const [unblocking, setUnblocking] = useState<CalendarBlockedDate | null>(null)
   const [booking, setBooking] = useState<CalendarBooking | null>(null)
 
   const selected = picked.startsWith(month) ? picked : today.startsWith(month) ? today : `${month}-01`
   const filterProperty = propertyIdFilter || (properties.length === 1 ? properties[0].id : '')
-  const filterRooms = rooms.filter((r) => r.propertyId === filterProperty)
+  const filterRooms = rooms.filter(
+    (r) => r.propertyId === filterProperty && (r.status === 'ACTIVE' || r.id === roomIdFilter),
+  )
+  const scope = {
+    properties: propertyIdFilter ? properties.filter((p) => p.id === propertyIdFilter) : properties,
+    rooms,
+    roomId: roomIdFilter,
+  }
   const propertyNames =
     !propertyIdFilter && properties.length > 1
       ? Object.fromEntries(properties.map((p) => [p.id, p.title]))
@@ -66,6 +76,7 @@ export default function CalendarClient({
     const query = new URLSearchParams({ month: nextMonth })
     if (propertyId) query.set('propertyId', propertyId)
     if (roomId) query.set('roomId', roomId)
+    setAsked(nextMonth)
     startTransition(() => router.push(`/dashboard/calendar?${query}`, { scroll: false }))
   }
 
@@ -80,12 +91,15 @@ export default function CalendarClient({
     select(day)
   }
 
-  const refresh = () => startTransition(() => router.refresh())
+  function refresh() {
+    setAsked(month)
+    startTransition(() => router.refresh())
+  }
 
   const header = (
     <header className="min-w-0 space-y-2">
       <div className="flex min-w-0 items-center gap-1">
-        <h2 className="min-w-0 flex-1 truncate font-display text-2xl text-text-main first-letter:uppercase" aria-live="polite">
+        <h2 className="min-w-0 flex-1 font-display text-xl leading-[1.1] text-text-main first-letter:uppercase sm:text-2xl" aria-live="polite">
           {formatDay(`${month}-01`, locale, { month: 'long', year: 'numeric' })}
         </h2>
         {!today.startsWith(month) && (
@@ -97,10 +111,10 @@ export default function CalendarClient({
             {t('today')}
           </button>
         )}
-        <button type="button" onClick={() => go(addMonths(month, -1))} aria-label={t('previousMonth')} className={iconButton}>
+        <button type="button" onClick={() => go(addMonths(latest, -1))} aria-label={t('previousMonth')} className={iconButton}>
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
-        <button type="button" onClick={() => go(addMonths(month, 1))} aria-label={t('nextMonth')} className={iconButton}>
+        <button type="button" onClick={() => go(addMonths(latest, 1))} aria-label={t('nextMonth')} className={iconButton}>
           <ChevronRight size={20} aria-hidden="true" />
         </button>
       </div>
@@ -109,7 +123,7 @@ export default function CalendarClient({
           {properties.length > 1 && (
             <SelectField
               value={propertyIdFilter}
-              onChange={(e) => go(month, e.target.value, '')}
+              onChange={(e) => go(latest, e.target.value, '')}
               aria-label={t('blockModal.propertyLabel')}
               wrapperClassName={filter}
             >
@@ -120,7 +134,7 @@ export default function CalendarClient({
           {showRoomFilter && (
             <SelectField
               value={roomIdFilter}
-              onChange={(e) => go(month, propertyIdFilter, e.target.value)}
+              onChange={(e) => go(latest, propertyIdFilter, e.target.value)}
               aria-label={t('blockModal.roomLabel')}
               wrapperClassName={filter}
             >
@@ -151,11 +165,11 @@ export default function CalendarClient({
         selected={selected}
         bookings={bookings}
         blockedDates={blockedDates}
-        roomSelected={!!roomIdFilter}
+        scope={scope}
         busy={busy}
         onSelect={select}
         onTap={tap}
-        onMonth={(step) => go(addMonths(month, step))}
+        onMonth={(step) => go(addMonths(latest, step))}
       />
       <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <DayAgenda
@@ -164,7 +178,7 @@ export default function CalendarClient({
           bookings={bookings}
           blockedDates={blockedDates}
           propertyNames={propertyNames}
-          roomSelected={!!roomIdFilter}
+          scope={scope}
           onBooking={setBooking}
           onUnblock={setUnblocking}
           onBlock={() => setBlocking(true)}

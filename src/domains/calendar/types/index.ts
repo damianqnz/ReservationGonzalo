@@ -46,4 +46,6 @@ export interface CalendarRoom {
   id: string
   name: string
   propertyId: string
+  type: string
+  status: string
 }

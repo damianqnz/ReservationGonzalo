@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import CalendarClient from '../CalendarClient'
 import { hooks, reset, settle, textOf, type Node } from '@/domains/pricing/components/__tests__/hookRenderer'
-import type { CalendarBlockedDate, CalendarBooking } from '../../types'
+import type { CalendarBlockedDate, CalendarBooking, CalendarRoom } from '../../types'
 
 const push = jest.fn()
+let pending = false
 const refresh = jest.fn()
 jest.mock('react', () => {
   const actual = jest.requireActual('react')
@@ -13,7 +14,7 @@ jest.mock('react', () => {
     useState: (v: unknown) => (mocked() ? hooks.useState(v) : actual.useState(v)),
     useRef: (v: unknown) => (mocked() ? hooks.useRef(v) : actual.useRef(v)),
     useEffect: (f: () => undefined, d?: unknown[]) => (mocked() ? hooks.useEffect(f, d) : actual.useEffect(f, d)),
-    useTransition: () => (mocked() ? [false, (run: () => void) => run()] : actual.useTransition()),
+    useTransition: () => (mocked() ? [pending, (run: () => void) => run()] : actual.useTransition()),
   }
 })
 jest.mock('@radix-ui/react-dialog', () => ({
@@ -27,6 +28,7 @@ jest.mock('next-intl', () => ({
 }))
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh }) }))
 jest.mock('sileo', () => ({ sileo: { success: jest.fn(), error: jest.fn() } }))
+const toastError = () => jest.requireMock('sileo').sileo.error as jest.Mock
 
 const booking = (id: string, checkIn: string, checkOut: string, status = 'CONFIRMED'): CalendarBooking => ({
   id, confirmationCode: id.toUpperCase(), guestName: id, guestEmail: `${id}@x.pt`, guestPhone: null, guestCount: 2,
@@ -39,7 +41,7 @@ const props = {
   initialMonth: '2027-03',
   today: '2027-03-10',
   properties: [{ id: 'p1', title: 'Casa', hasRooms: false }],
-  rooms: [],
+  rooms: [] as CalendarRoom[],
   bookings: [booking('ana', '2027-03-08', '2027-03-10'), booking('bruno', '2027-03-10', '2027-03-12'), booking('carla', '2027-03-09', '2027-03-11', 'CANCELLED')],
   blockedDates: [manual],
   propertyIdFilter: '',
@@ -84,7 +86,7 @@ describe('calendar screen', () => {
 
   it('says a free day is free and when the next guest arrives', () => {
     const page = html({ today: '2027-03-01' })
-    expect(page).toContain('agenda.free')
+    expect(page).toContain('occupancy.free')
     expect(page).toContain('agenda.nextArrival ana')
   })
 
@@ -93,7 +95,7 @@ describe('calendar screen', () => {
   })
 
   it('shows no filter that offers a single choice', () => {
-    const room = (id: string) => ({ id, name: id, propertyId: 'p1' })
+    const room = (id: string) => ({ id, name: id, propertyId: 'p1', type: 'DOUBLE', status: 'ACTIVE' })
     const two = [...props.properties, { id: 'p2', title: 'Flat', hasRooms: false }]
     const selects = (extra: object) => [...html(extra).matchAll(/<select[^>]*aria-label="([^"]+)"/g)].map((m) => m[1])
     expect(selects({})).toEqual([])
@@ -197,10 +199,58 @@ describe('calendar actions', () => {
   it('opens the reservation details with the total', async () => {
     const tree = await view()
     click(tree.find((n) => n.type === 'button' && n.props['data-booking'] === 'bruno')!)
-    const open = (await view()).find((n) => n.type === 'x-content')!
-    expect(textOf(open)).toBeDefined()
-    expect((await view()).map(textOf).join(' ')).toContain('bruno@x.pt')
-    expect((await view()).map(textOf).join(' ')).toContain('€240.00')
+    const dialog = textOf((await view()).find((n) => n.type === 'x-content')!)
+    expect(dialog).toContain('bruno@x.pt')
+    expect(dialog).toContain('€240.00')
+  })
+
+  it.each([
+    ['a rejected request', () => ({ ok: false, json: async () => ({ data: null, error: 'Room not found.' }) }), 'Room not found.'],
+    ['a network failure', () => Promise.reject(new Error('offline')), 'blockModal.networkError'],
+  ])('reports %s of a block even when the form was closed meanwhile', async (_name, outcome, message) => {
+    toastError().mockClear()
+    click(button(await view(), 'blockDates'))
+    let finish!: () => void
+    fetchMock.mockReturnValue(new Promise((resolve) => { finish = () => resolve(outcome()) }))
+    const sending = submit(await view())
+    click(button(await view(), 'cancel'))
+    finish()
+    await sending
+    expect(toastError()).toHaveBeenCalledWith({ title: 'blockModal.blockErrorFallback', description: message })
+  })
+
+  it('refreshes after a block that succeeds once the form is closed', async () => {
+    click(button(await view(), 'blockDates'))
+    let finish!: () => void
+    fetchMock.mockReturnValue(new Promise((resolve) => { finish = () => resolve({ ok: true, json: async () => ({ data: { count: 1 }, error: null }) }) }))
+    const sending = submit(await view())
+    click(button(await view(), 'cancel'))
+    finish()
+    await sending
+    expect(refresh).toHaveBeenCalled()
+  })
+
+  it('reports a failed unblock even when the dialog was closed meanwhile', async () => {
+    toastError().mockClear()
+    click(day(await view(), '2027-03-18'))
+    click(button(await view(), 'unlock'))
+    let finish!: () => void
+    fetchMock.mockReturnValue(new Promise((resolve) => { finish = () => resolve({ ok: false }) }))
+    click(button(await view(), 'unblockModal.unlockButton'))
+    click(button(await view(), 'cancel'))
+    finish()
+    await view()
+    expect(toastError()).toHaveBeenCalledWith({ title: 'unblockModal.errorFallback' })
+  })
+
+  it('advances two months on two quick taps, before the first one arrives', async () => {
+    click(button(await view(), 'nextMonth'))
+    pending = true
+    click(button(await view(), 'nextMonth'))
+    expect(push).toHaveBeenLastCalledWith('/dashboard/calendar?month=2027-05', { scroll: false })
+    click(button(await view(), 'previousMonth'))
+    expect(push).toHaveBeenLastCalledWith('/dashboard/calendar?month=2027-04', { scroll: false })
+    pending = false
   })
 
   it('changes month with a horizontal swipe and ignores a vertical one', async () => {
@@ -225,6 +275,41 @@ describe('calendar actions', () => {
     expect(await stops()).toEqual(['2027-03-17'])
     await press('PageDown')
     expect(push).toHaveBeenCalledWith('/dashboard/calendar?month=2027-04', { scroll: false })
+  })
+})
+
+describe('day state', () => {
+  const rooms = [['whole', 'ENTIRE_PLACE'], ['blue', 'DOUBLE'], ['green', 'DOUBLE']]
+    .map(([id, type]) => ({ id, name: id, propertyId: 'p1', type, status: 'ACTIVE' }))
+  const roomBlock = (roomId: string, date: string): CalendarBlockedDate => ({
+    id: `${roomId}-${date}`, date, reason: 'Sync: Airbnb', type: 'room', propertyId: 'p1', roomId, roomName: roomId,
+  })
+  const screen = (extra = {}) => html({
+    properties: [{ id: 'p1', title: 'Casa', hasRooms: true }], rooms, bookings: [], today: '2027-03-10',
+    blockedDates: [roomBlock('blue', '2027-03-10'), roomBlock('whole', '2027-03-11')], ...extra,
+  })
+  const cell = (page: string, date: string) =>
+    new RegExp(`<button[^>]*data-day="${date}"[^>]*>.*?</button>`).exec(page)![0]
+
+  it('tells free, partly and fully occupied apart in words and in shape', () => {
+    const page = screen()
+    expect(cell(page, '2027-03-09')).toContain('data-occupancy="free"')
+    expect(cell(page, '2027-03-09')).not.toContain('line-through')
+    expect(cell(page, '2027-03-10')).toContain('occupancy.partial green')
+    expect(cell(page, '2027-03-10')).toContain('lucide-contrast')
+    expect(cell(page, '2027-03-11')).toContain('occupancy.full')
+    expect(cell(page, '2027-03-11')).toContain('line-through')
+    expect(cell(page, '2027-03-11')).not.toContain('lucide-contrast')
+  })
+
+  it('says in the agenda what the day label says', () => {
+    expect(screen()).toMatch(/<p[^>]*data-state="partial"[^>]*>occupancy\.partial green<\/p>/)
+  })
+
+  it('offers only bookable rooms in the filter', () => {
+    const page = screen({ rooms: [...rooms, { ...rooms[1], id: 'shut', name: 'shut', status: 'INACTIVE' }] })
+    expect(page).toContain('>green</option>')
+    expect(page).not.toContain('>shut</option>')
   })
 })
 
