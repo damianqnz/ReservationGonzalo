@@ -407,19 +407,22 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
 
     // seven shrinkable columns, full bleed on phones so day targets stay 44px at 320px
     expect(html).toContain('-mx-4 min-w-0 overflow-hidden')
-    expect(html.match(/role="row" class="[^"]*grid grid-cols-7/g)).toHaveLength(7)
-    expect(html.match(/role="gridcell" aria-selected="(true|false)" class="min-w-0"/g)).toHaveLength(42)
+    // weekdays plus the five weeks December 2026 needs
+    expect(html.match(/role="row" class="[^"]*grid grid-cols-7/g)).toHaveLength(6)
+    expect(html.match(/role="gridcell" aria-selected="(true|false)" class="min-w-0"/g)).toHaveLength(35)
     // long names are clipped inside their bar, never widening the grid
     expect(html).toContain('min-w-0 items-center gap-0.5 overflow-hidden')
     expect(html).toContain('<span class="truncate">Huésped con nombre muy largo</span>')
     // header and filter shrink
     expect(html).toContain('min-w-0 flex-1 truncate font-display')
-    expect(html).toContain('h-11 min-w-0 max-w-full flex-1')
+    expect(html).toContain('relative block min-w-0 max-w-full flex-1')
+    expect(html).toContain('h-11 w-full min-w-0 appearance-none')
 
     // the block form only mounts when opened, so its narrow-phone rules are read from the source
     const form = source('src/domains/calendar/components/BlockDatesSheet.tsx')
     expect(form).toContain('grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 [&>*]:min-w-0')
     expect(form).toContain('block h-11 w-full min-w-0 max-w-full')
+    expect(form).toContain('<SelectField')
     expect(form).toContain('flex flex-wrap gap-2')
     const sheet = source('src/domains/calendar/components/CalendarSheet.tsx')
     expect(sheet).toContain('max-h-[90dvh] w-full overflow-y-auto')

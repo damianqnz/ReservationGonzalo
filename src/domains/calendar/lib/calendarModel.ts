@@ -1,6 +1,6 @@
 import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
 import { formatBlockReason, parseSyncReason, SYNC_PREFIX } from './blockReasons'
-import { addDays, diffDays } from './calendarDays'
+import { addDays, diffDays, formatDay } from './calendarDays'
 
 type Translate = (key: string) => string
 
@@ -97,15 +97,46 @@ export function hiddenOn(segments: Segment[], day: number, lanes: number): numbe
   return segments.filter((s) => s.lane >= lanes && s.colStart < 2 * day + 3 && s.colEnd > 2 * day + 1).length
 }
 
-export function dayAgenda(day: string, bookings: CalendarBooking[], blocked: CalendarBlockedDate[]) {
+export function dayAgenda(
+  day: string,
+  bookings: CalendarBooking[],
+  blocked: CalendarBlockedDate[],
+  roomSelected = false,
+) {
   const active = bookings.filter(isActive)
+  const arrivals = active.filter((b) => b.checkIn === day)
+  const staying = active.filter((b) => b.checkIn < day && b.checkOut > day)
+  const blocks = blocked.filter((b) => b.date === day)
   return {
-    arrivals: active.filter((b) => b.checkIn === day),
+    arrivals,
     departures: active.filter((b) => b.checkOut === day),
-    staying: active.filter((b) => b.checkIn < day && b.checkOut > day),
-    blocks: blocked.filter((b) => b.date === day),
+    staying,
+    blocks,
+    // One room's block does not close the all-rooms view
+    free: !arrivals.length && !staying.length && !blocks.some((b) => roomSelected || b.type === 'property'),
     nextArrival: active.filter((b) => b.checkIn > day).sort((a, b) => a.checkIn.localeCompare(b.checkIn))[0],
   }
+}
+
+/** A day in words, for screen readers. */
+export function describeDay(
+  day: string,
+  bookings: CalendarBooking[],
+  blocked: CalendarBlockedDate[],
+  roomSelected: boolean,
+  t: (key: string, values?: Record<string, string>) => string,
+  locale: string,
+): string {
+  const { arrivals, departures, staying, blocks, free } = dayAgenda(day, bookings, blocked, roomSelected)
+  return [
+    formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+    ...arrivals.map((b) => t('day.arrival', { name: b.guestName })),
+    ...departures.map((b) => t('day.departure', { name: b.guestName })),
+    ...staying.map((b) => t('day.staying', { name: b.guestName })),
+    ...blocks.map((b) =>
+      t('day.blocked', { name: [b.roomName, blockOrigin(b.reason, t)].filter(Boolean).join(' · ') })),
+    ...(free ? [t('day.free')] : []),
+  ].join(', ')
 }
 
 /** What a block of `from`..`to` (last night included) would overlap. */

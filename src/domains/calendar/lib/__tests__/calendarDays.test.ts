@@ -16,14 +16,12 @@ describe('calendar days', () => {
     expect(addMonths('2027-01', -1)).toBe('2026-12')
   })
 
-  it('builds six Monday-first weeks for every month, so the grid never changes height', () => {
+  it('builds only the Monday-first weeks the month needs', () => {
     const march = monthGrid('2027-03')
-    expect(march).toHaveLength(42)
-    expect(march[0]).toBe('2027-03-01')
-    expect(march[41]).toBe('2027-04-11')
+    expect([march.length, march[0], march.at(-1)]).toEqual([35, '2027-03-01', '2027-04-04'])
+    expect(monthGrid('2027-02')).toHaveLength(28)
     const august = monthGrid('2027-08')
-    expect(august[0]).toBe('2027-07-26')
-    expect(august).toHaveLength(42)
+    expect([august.length, august[0], august.at(-1)]).toEqual([42, '2027-07-26', '2027-09-05'])
   })
 
   it('falls back on a missing or malformed month', () => {

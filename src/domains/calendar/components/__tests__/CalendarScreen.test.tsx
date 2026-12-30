@@ -52,8 +52,11 @@ describe('calendar screen', () => {
   it('has one month grid, one block action and none of the old views or legend', () => {
     const page = html()
     expect(page.match(/role="grid"/g)).toHaveLength(1)
-    expect(page.match(/role="gridcell"/g)).toHaveLength(42)
-    expect(page.match(/>blockDates</g)!.length).toBeGreaterThanOrEqual(1)
+    expect(page.match(/role="gridcell"/g)).toHaveLength(35)
+    expect(page.match(/>blockDates</g)).toHaveLength(1)
+    // in the agenda heading, never a floating bar
+    expect(page).toMatch(/<section[^>]*id="day-agenda"[^>]*>(?:(?!<ul).)*<h3[^>]*>[^<]*<\/h3><button[^>]*min-h-11[^>]*>.{0,600}?blockDates<\/button>/)
+    expect(page).not.toContain('sticky')
     for (const gone of ['viewWeek', 'viewDay', 'legendConfirmed', 'selectionHintBottom', 'blockPeriod', 'blockDay']) {
       expect(page).not.toContain(gone)
     }
@@ -85,6 +88,22 @@ describe('calendar screen', () => {
     expect(page).toContain('agenda.nextArrival ana')
   })
 
+  it('announces the selected day in words', () => {
+    expect(html()).toMatch(/role="status" class="sr-only">[^<]*March 10[^<]*arrival bruno[^<]*departure ana/)
+  })
+
+  it('shows no filter that offers a single choice', () => {
+    const room = (id: string) => ({ id, name: id, propertyId: 'p1' })
+    const two = [...props.properties, { id: 'p2', title: 'Flat', hasRooms: false }]
+    const selects = (extra: object) => [...html(extra).matchAll(/<select[^>]*aria-label="([^"]+)"/g)].map((m) => m[1])
+    expect(selects({})).toEqual([])
+    expect(selects({ rooms: [room('blue')] })).toEqual([])
+    expect(selects({ rooms: [room('blue'), room('green')] })).toEqual(['blockModal.roomLabel'])
+    expect(selects({ properties: two })).toEqual(['blockModal.propertyLabel'])
+    // a room chosen in the URL can always be cleared
+    expect(selects({ rooms: [room('blue')], roomIdFilter: 'blue' })).toEqual(['blockModal.roomLabel'])
+  })
+
   it('still shows the screen and a message without properties', () => {
     expect(html({ properties: [], bookings: [], blockedDates: [] })).toContain('empty')
   })
@@ -98,6 +117,8 @@ describe('calendar actions', () => {
     refresh.mockClear()
     fetchMock.mockReset()
     global.fetch = fetchMock
+    // browser globals the screen reads after a tap
+    Object.assign(globalThis, { document: { querySelector: () => null }, matchMedia: () => ({ matches: false }) })
     ;(globalThis as { interactive?: boolean }).interactive = true
   })
   afterAll(() => { (globalThis as { interactive?: boolean }).interactive = false })
@@ -138,7 +159,8 @@ describe('calendar actions', () => {
   it('warns about stays and blocked nights in the range', async () => {
     click(button(await view(), 'blockDates'))
     change(field(await view(), 'end'), '2027-03-20')
-    const text = (await view()).filter((n) => n.props.role === 'status').map(textOf).join(' ')
+    const text = (await view()).filter((n) => n.props.role === 'status').map(textOf)
+      .find((s) => s.includes('blockModal.conflictTitle'))!
     expect(text).toContain('bruno')
     expect(text).toContain('blockModal.alreadyBlocked 1')
     expect(text).not.toContain('carla')
@@ -203,5 +225,63 @@ describe('calendar actions', () => {
     expect(await stops()).toEqual(['2027-03-17'])
     await press('PageDown')
     expect(push).toHaveBeenCalledWith('/dashboard/calendar?month=2027-04', { scroll: false })
+  })
+})
+
+describe('bringing the agenda into view', () => {
+  const scrollIntoView = jest.fn()
+  let reduced = false
+  beforeEach(() => {
+    reset()
+    push.mockClear()
+    scrollIntoView.mockClear()
+    reduced = false
+    Object.assign(globalThis, {
+      interactive: true,
+      document: { querySelector: (selector: string) => (selector === '#day-agenda [data-entry]' ? { scrollIntoView } : null) },
+      matchMedia: () => ({ matches: reduced }),
+    })
+  })
+  afterAll(() => {
+    Object.assign(globalThis, { interactive: false, document: undefined, matchMedia: undefined })
+  })
+
+  const view = (extra: Partial<typeof props> = {}) => settle(<CalendarClient {...props} {...extra} /> as Node)
+  const tap = (tree: Node[], date: string) =>
+    (tree.find((n) => n.props['data-day'] === date)!.props.onClick as () => void)()
+
+  it('scrolls the first entry into view after a tap, also on the day already selected', async () => {
+    const tree = await view()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    tap(tree, '2027-03-22')
+    tap(await view(), '2027-03-22')
+    await view()
+    expect(scrollIntoView.mock.calls).toEqual([
+      [{ block: 'nearest', behavior: 'smooth' }],
+      [{ block: 'nearest', behavior: 'smooth' }],
+    ])
+  })
+
+  it('jumps without animation for reduced motion', async () => {
+    reduced = true
+    tap(await view(), '2027-03-10')
+    await view()
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'instant' })
+  })
+
+  it('does not move the page for keyboard arrows', async () => {
+    const grid = (await view()).find((n) => n.props.role === 'grid')!
+    ;(grid.props.onKeyDown as (e: unknown) => void)({ key: 'PageDown', preventDefault() {} })
+    await view({ initialMonth: '2027-04' })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('waits for the month of a tapped neighbouring day to arrive', async () => {
+    tap(await view(), '2027-04-02')
+    await view()
+    expect(push).toHaveBeenCalledWith('/dashboard/calendar?month=2027-04', { scroll: false })
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    await view({ initialMonth: '2027-04' })
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
   })
 })

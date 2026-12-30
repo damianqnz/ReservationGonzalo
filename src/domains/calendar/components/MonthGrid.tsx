@@ -6,7 +6,7 @@ import { Clock, Lock } from 'lucide-react'
 import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
 import { addDays, addMonths, formatDay, monthGrid } from '@/domains/calendar/lib/calendarDays'
 import {
-  dayAgenda, blockOrigin, hiddenOn, stayItems, swipeStep, weekSegments, type StayItem,
+  describeDay, hiddenOn, stayItems, swipeStep, weekSegments, type StayItem,
 } from '@/domains/calendar/lib/calendarModel'
 
 // Static class names so Tailwind generates them; index = grid line or lane
@@ -20,7 +20,7 @@ const KIND: Record<StayItem['kind'], string> = {
 }
 
 export default function MonthGrid({
-  month, today, selected, bookings, blockedDates, roomSelected, busy, onSelect, onMonth,
+  month, today, selected, bookings, blockedDates, roomSelected, busy, onSelect, onTap, onMonth,
 }: {
   month: string
   today: string
@@ -30,6 +30,8 @@ export default function MonthGrid({
   roomSelected: boolean
   busy: boolean
   onSelect: (day: string) => void
+  /** A day activated by touch or click, not reached with the arrows */
+  onTap: (day: string) => void
   onMonth: (step: -1 | 1) => void
 }) {
   const t = useTranslations('Dashboard.calendar')
@@ -75,23 +77,6 @@ export default function MonthGrid({
     if (step) onMonth(step)
   }
 
-  /** What the bars show, in words. */
-  function describe(day: string) {
-    const { arrivals, departures, staying, blocks } = dayAgenda(day, bookings, blockedDates)
-    const parts = [
-      formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' }),
-      ...arrivals.map((b) => t('day.arrival', { name: b.guestName })),
-      ...departures.map((b) => t('day.departure', { name: b.guestName })),
-      ...staying.map((b) => t('day.staying', { name: b.guestName })),
-      ...blocks.map((b) =>
-        t('day.blocked', { name: [b.roomName, blockOrigin(b.reason, t)].filter(Boolean).join(' · ') })),
-    ]
-    if (!arrivals.length && !staying.length && !blocks.some((b) => roomSelected || b.type === 'property')) {
-      parts.push(t('day.free'))
-    }
-    return parts.join(', ')
-  }
-
   return (
     <div
       ref={grid}
@@ -105,12 +90,12 @@ export default function MonthGrid({
     >
       <div role="row" className="grid grid-cols-7">
         {days.slice(0, 7).map((day) => (
-          <div key={day} role="columnheader" className="min-w-0 truncate py-2 text-center text-[11px] uppercase text-text-muted">
+          <div key={day} role="columnheader" className="min-w-0 truncate py-1.5 text-center text-[11px] uppercase text-text-muted">
             {formatDay(day, locale, { weekday: 'short' }).replace('.', '')}
           </div>
         ))}
       </div>
-      {[0, 7, 14, 21, 28, 35].map((offset) => {
+      {Array.from({ length: days.length / 7 }, (_, row) => row * 7).map((offset) => {
         const week = days.slice(offset, offset + 7)
         const segments = weekSegments(items, week[0])
         return (
@@ -126,15 +111,17 @@ export default function MonthGrid({
                     type="button"
                     data-day={day}
                     tabIndex={day === cursor ? 0 : -1}
-                    aria-label={describe(day)}
+                    aria-label={describeDay(day, bookings, blockedDates, roomSelected, t, locale)}
                     aria-current={day === today ? 'date' : undefined}
-                    onClick={() => { setCursorDay(day); onSelect(day) }}
-                    className={`flex h-[68px] w-full items-start justify-center gap-0.5 pt-1 lg:h-24 lg:justify-start lg:px-1.5 ${
+                    onClick={() => { setCursorDay(day); onTap(day) }}
+                    className={`flex w-full items-start justify-center gap-0.5 pt-0.5 lg:h-24 lg:justify-start lg:px-1.5 lg:pt-1 ${
+                      segments.length ? 'h-14' : 'h-12'
+                    } ${
                       isSelected ? 'bg-wash-strong' : 'active:bg-wash [@media(hover:hover)]:hover:bg-wash'
                     } focus-visible:-outline-offset-2`}
                   >
                     <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
+                      className={`flex h-5 w-5 shrink-0 lg:h-6 lg:w-6 items-center justify-center rounded-full text-xs ${
                         isSelected ? 'bg-text-main font-medium text-background'
                         : day === today ? 'border border-primary text-primary'
                         : outside ? 'text-text-muted' : 'text-text-main'
@@ -142,7 +129,7 @@ export default function MonthGrid({
                     >
                       {Number(day.slice(8))}
                     </span>
-                    {phoneHidden > 0 && <span className="text-[10px] leading-6 text-text-muted lg:hidden">+{phoneHidden}</span>}
+                    {phoneHidden > 0 && <span className="text-[10px] leading-5 text-text-muted lg:hidden">+{phoneHidden}</span>}
                     {wideHidden > 0 && <span className="hidden text-[10px] leading-6 text-text-muted lg:inline">+{wideHidden}</span>}
                   </button>
                 </div>
@@ -150,7 +137,7 @@ export default function MonthGrid({
             })}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-1 grid grid-cols-14 grid-rows-[repeat(2,1rem)] gap-y-0.5 lg:grid-rows-[repeat(3,1.25rem)]"
+              className="pointer-events-none absolute inset-x-0 bottom-0.5 grid grid-cols-14 grid-rows-[repeat(2,0.875rem)] gap-y-0.5 lg:bottom-1 lg:grid-rows-[repeat(3,1.25rem)]"
             >
               {segments.filter((s) => s.lane < LANE.length).map((s) => (
                 <span

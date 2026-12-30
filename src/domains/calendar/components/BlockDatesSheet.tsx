@@ -9,6 +9,7 @@ import { BLOCK_REASON_CODES, encodeBlockReason, type BlockReasonCode } from '@/d
 import { diffDays, formatDay } from '@/domains/calendar/lib/calendarDays'
 import { findConflicts } from '@/domains/calendar/lib/calendarModel'
 import CalendarSheet, { primaryButton, secondaryButton } from './CalendarSheet'
+import SelectField from './SelectField'
 
 const field =
   'block h-11 w-full min-w-0 max-w-full rounded-xl border border-line bg-surface px-3 py-2 text-base text-text-main [color-scheme:dark]'
@@ -121,31 +122,31 @@ export default function BlockDatesSheet({
         {properties.length > 1 && (
           <label className="block">
             <span className={label}>{t('blockModal.propertyLabel')}</span>
-            <select
-              name="property" value={propertyId} className={field}
+            <SelectField
+              name="property" value={propertyId}
               onChange={(e) => { setPropertyId(e.target.value); setRoomId('') }}
             >
               {properties.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-            </select>
+            </SelectField>
           </label>
         )}
         {propertyRooms.length > 0 && (
           <label className="block">
             <span className={label}>{t('blockModal.roomLabel')}</span>
-            <select name="room" value={roomId} className={field} onChange={(e) => setRoomId(e.target.value)}>
+            <SelectField name="room" value={roomId} onChange={(e) => setRoomId(e.target.value)}>
               <option value="">{t('blockModal.allRooms')}</option>
               {propertyRooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            </SelectField>
           </label>
         )}
         <label className="block">
           <span className={label}>{t('blockModal.reasonLabel')}</span>
-          <select
-            name="reason" value={reason} className={field}
+          <SelectField
+            name="reason" value={reason}
             onChange={(e) => setReason(e.target.value as BlockReasonCode)}
           >
             {BLOCK_REASON_CODES.map((code) => <option key={code} value={code}>{t(`reasons.${code}`)}</option>)}
-          </select>
+          </SelectField>
         </label>
         {reason === 'other' && (
           <label className="block">

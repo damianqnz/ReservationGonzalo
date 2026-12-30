@@ -23,11 +23,12 @@ export function addMonths(month: string, count: number): string {
   return toDay(next).slice(0, 7)
 }
 
-/** Six Monday-first weeks: every month takes the same height. */
+/** The Monday-first weeks that hold a day of the month (four to six). */
 export function monthGrid(month: string): string[] {
   const first = `${month}-01`
-  const start = addDays(first, -((date(first).getUTCDay() + 6) % 7))
-  return Array.from({ length: 42 }, (_, i) => addDays(start, i))
+  const lead = (date(first).getUTCDay() + 6) % 7
+  const length = 7 * Math.ceil((lead + diffDays(first, `${addMonths(month, 1)}-01`)) / 7)
+  return Array.from({ length }, (_, i) => addDays(first, i - lead))
 }
 
 export function parseMonth(value: string | undefined, fallback: string): string {

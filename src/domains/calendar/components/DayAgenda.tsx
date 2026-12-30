@@ -1,10 +1,14 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { Lock, LogIn, LogOut, Moon, type LucideIcon } from 'lucide-react'
+import { Lock, LogIn, LogOut, Moon, Plus, type LucideIcon } from 'lucide-react'
 import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
 import { formatDay } from '@/domains/calendar/lib/calendarDays'
-import { blockOrigin, dayAgenda } from '@/domains/calendar/lib/calendarModel'
+import { blockOrigin, dayAgenda, describeDay } from '@/domains/calendar/lib/calendarModel'
+
+// Clear of the fixed topbar and tab bar when scrolled into view
+const scrollRoom =
+  'scroll-mt-[calc(4rem+env(safe-area-inset-top,0px))] scroll-mb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:scroll-mb-4'
 
 interface Props {
   day: string
@@ -16,24 +20,24 @@ interface Props {
   roomSelected: boolean
   onBooking: (booking: CalendarBooking) => void
   onUnblock: (block: CalendarBlockedDate) => void
+  onBlock: () => void
 }
 
 export default function DayAgenda({
-  day, month, bookings, blockedDates, propertyNames, roomSelected, onBooking, onUnblock,
+  day, month, bookings, blockedDates, propertyNames, roomSelected, onBooking, onUnblock, onBlock,
 }: Props) {
   const t = useTranslations('Dashboard.calendar')
   const locale = useLocale()
-  const { arrivals, departures, staying, blocks, nextArrival } = dayAgenda(day, bookings, blockedDates)
+  const { arrivals, departures, staying, blocks, free, nextArrival } =
+    dayAgenda(day, bookings, blockedDates, roomSelected)
   const short = (value: string) => formatDay(value, locale, { day: 'numeric', month: 'short' })
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' })
-  // One room's block does not close the all-rooms view
-  const free = !arrivals.length && !staying.length && !blocks.some((b) => roomSelected || b.type === 'property')
   const cancelled = bookings.filter(
     (b) => b.status === 'CANCELLED' && b.checkIn <= `${month}-31` && b.checkOut > `${month}-01`,
   )
 
   const row = (b: CalendarBooking) => (
-    <li key={b.id}>
+    <li key={b.id} data-entry className={scrollRoom}>
       <button
         type="button"
         data-booking={b.id}
@@ -46,8 +50,8 @@ export default function DayAgenda({
           <span className={`block text-sm font-medium break-words ${b.status === 'CANCELLED' ? 'line-through' : ''}`}>
             {b.guestName}
           </span>
-          <span className="block text-xs text-text-muted break-words">
-            {[b.roomName, propertyNames?.[b.propertyId], `${short(b.checkIn)} – ${short(b.checkOut)}`]
+          <span className="line-clamp-2 text-xs text-text-muted break-words">
+            {[`${short(b.checkIn)} – ${short(b.checkOut)}`, b.roomName, propertyNames?.[b.propertyId]]
               .filter(Boolean).join(' · ')}
           </span>
         </span>
@@ -70,13 +74,26 @@ export default function DayAgenda({
     )
 
   return (
-    <section aria-live="polite" aria-labelledby="agenda-day" className="min-w-0 space-y-3">
-      <h3 id="agenda-day" className="font-display text-lg first-letter:uppercase">
-        {formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
-      </h3>
+    <section id="day-agenda" aria-labelledby="agenda-day" className="min-w-0 space-y-2 lg:space-y-3">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <h3 id="agenda-day" className="min-w-0 font-display text-lg leading-tight first-letter:uppercase">
+          {formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+        </h3>
+        <button
+          type="button"
+          onClick={onBlock}
+          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-medium text-background transition-[scale] duration-150 active:scale-[0.97] motion-reduce:active:scale-100"
+        >
+          <Plus size={16} aria-hidden="true" />
+          {t('blockDates')}
+        </button>
+      </div>
+      <p role="status" className="sr-only">
+        {describeDay(day, bookings, blockedDates, roomSelected, t, locale)}
+      </p>
 
       {free && (
-        <p className="text-sm text-text-muted break-words">
+        <p data-entry className={`text-sm text-text-muted break-words ${scrollRoom}`}>
           {t('agenda.free')}
           {nextArrival && ` ${t('agenda.nextArrival', { name: nextArrival.guestName, date: short(nextArrival.checkIn) })}`}
         </p>
@@ -94,7 +111,8 @@ export default function DayAgenda({
             {blocks.map((block) => (
               <li
                 key={`${block.type}-${block.id}`}
-                className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line-strong bg-wash px-3 py-1.5"
+                data-entry
+                className={`${scrollRoom} flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line-strong bg-wash px-3 py-1.5`}
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-medium break-words">
