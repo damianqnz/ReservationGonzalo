@@ -87,6 +87,11 @@ describe('night occupancy', () => {
     expect(of([], [], '', [casa, flat])).toMatchObject({ state: 'free' })
   })
 
+  it('has its own state when there is nothing to book', () => {
+    const closed = rooms.map((r) => ({ ...r, status: 'INACTIVE' }))
+    expect(nightOccupancy(NIGHT, { properties: [casa], rooms: closed, roomId: '' }, [], [])).toEqual({ state: 'none', free: [] })
+  })
+
   it('leaves the checkout day free', () => {
     expect(nightOccupancy('2027-03-11', { properties: [casa], rooms, roomId: '' }, [booking('whole')], []).state).toBe('free')
   })

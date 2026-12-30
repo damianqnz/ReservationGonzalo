@@ -186,6 +186,17 @@ describe('calendar actions', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
+  it('sends the room the select shows, never one missing from its options', async () => {
+    const rooms = [['blue', 'ACTIVE'], ['shut', 'INACTIVE']]
+      .map(([id, status]) => ({ id, name: id, propertyId: 'p1', type: 'DOUBLE', status }))
+    const screen = () => settle(<CalendarClient {...props} rooms={rooms} roomIdFilter="shut" /> as Node)
+    click(button(await screen(), 'blockDates'))
+    expect(field(await screen(), 'room').props.value).toBe('')
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: { count: 1 }, error: null }) })
+    await submit(await screen())
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('roomId')
+  })
+
   it('unblocks from the block itself after confirming', async () => {
     click(day(await view(), '2027-03-18'))
     click(button(await view(), 'unlock'))
@@ -304,6 +315,15 @@ describe('day state', () => {
 
   it('says in the agenda what the day label says', () => {
     expect(screen()).toMatch(/<p[^>]*data-state="partial"[^>]*>occupancy\.partial green<\/p>/)
+  })
+
+  it('calls a property without active rooms just that, not fully occupied', () => {
+    const page = screen({ rooms: rooms.map((r) => ({ ...r, status: 'INACTIVE' })), blockedDates: [] })
+    expect(cell(page, '2027-03-10')).toContain('data-occupancy="none"')
+    expect(cell(page, '2027-03-10')).toContain('occupancy.none')
+    expect(page).not.toContain('line-through')
+    expect(page).not.toContain('lucide-contrast')
+    expect(page).toMatch(/<p[^>]*data-state="none"[^>]*>occupancy\.none<\/p>/)
   })
 
   it('offers only bookable rooms in the filter', () => {

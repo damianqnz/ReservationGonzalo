@@ -38,7 +38,7 @@ export default function BlockDatesSheet({
   const [propertyId, setPropertyId] = useState(
     propertyIdFilter || rooms.find((r) => r.id === roomIdFilter)?.propertyId || properties[0]?.id || '',
   )
-  const [roomId, setRoomId] = useState(roomIdFilter)
+  const [pickedRoom, setRoomId] = useState(roomIdFilter)
   const [reason, setReason] = useState<BlockReasonCode>('owner_use')
   const [notes, setNotes] = useState('')
   const [loading, setLoading] = useState(false)
@@ -46,6 +46,7 @@ export default function BlockDatesSheet({
 
   const valid = !!start && !!end && end >= start
   const propertyRooms = rooms.filter((r) => r.propertyId === propertyId && r.status === 'ACTIVE')
+  const roomId = propertyRooms.some((r) => r.id === pickedRoom) ? pickedRoom : ''
   const conflicts = valid
     ? findConflicts({ from: start, to: end, propertyId, roomId }, bookings, blockedDates, rooms)
     : { bookings: [], blockedDays: [] }

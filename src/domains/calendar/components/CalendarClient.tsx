@@ -45,9 +45,7 @@ export default function CalendarClient({
 
   const selected = picked.startsWith(month) ? picked : today.startsWith(month) ? today : `${month}-01`
   const filterProperty = propertyIdFilter || (properties.length === 1 ? properties[0].id : '')
-  const filterRooms = rooms.filter(
-    (r) => r.propertyId === filterProperty && (r.status === 'ACTIVE' || r.id === roomIdFilter),
-  )
+  const filterRooms = rooms.filter((r) => r.propertyId === filterProperty && r.status === 'ACTIVE')
   const scope = {
     properties: propertyIdFilter ? properties.filter((p) => p.id === propertyIdFilter) : properties,
     rooms,

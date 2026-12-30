@@ -45,7 +45,8 @@ export interface OccupancyScope {
 }
 
 export interface Occupancy {
-  state: 'free' | 'partial' | 'full'
+  /** 'none': nothing in view can be booked at all */
+  state: 'none' | 'free' | 'partial' | 'full'
   /** Names of what can still be booked */
   free: string[]
 }
@@ -72,7 +73,7 @@ export function nightOccupancy(
     else if (open.length === all.length) free.push(property.title)
     else free.push(`${property.title}: ${names.join(', ')}`)
   }
-  return { state: !available ? 'full' : available === total ? 'free' : 'partial', free }
+  return { state: !total ? 'none' : !available ? 'full' : available === total ? 'free' : 'partial', free }
 }
 
 export function occupancyText(

@@ -47,24 +47,24 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   })
 
   const propertyIds = properties.map((p) => p.id)
-  // The URL filter only narrows the caller's own properties
-  const activePropertyIds = propertyParam
-    ? propertyIds.filter((id) => id === propertyParam)
-    : propertyIds
+  // The URL filter only narrows the caller's own properties; anything else is ignored
+  const ownProperty = propertyIds.includes(propertyParam) ? propertyParam : ''
+  const activePropertyIds = ownProperty ? [ownProperty] : propertyIds
 
   // ── Rooms of those properties (filter, block form and the occupancy rule) ─
-  // (a property filter that is not the caller's own yields nothing)
   const rooms: CalendarRoom[] = await db.room.findMany({
-    where: { propertyId: { in: activePropertyIds.length ? propertyIds : [] } },
+    where: { propertyId: { in: propertyIds } },
     orderBy: { order: 'asc' },
     select: { id: true, name: true, propertyId: true, type: true, status: true },
   })
 
-  // A roomId that is not one of those rooms is ignored; alone, it names its property
+  // Only an active room of those properties filters; alone, it names its property
   const roomParam = first(params.roomId) ?? ''
-  const selectedRoom = rooms.find((r) => r.id === roomParam && activePropertyIds.includes(r.propertyId))
+  const selectedRoom = rooms.find(
+    (r) => r.id === roomParam && r.status === 'ACTIVE' && activePropertyIds.includes(r.propertyId),
+  )
   const roomIdFilter = selectedRoom?.id ?? ''
-  const propertyIdFilter = propertyParam || (selectedRoom?.propertyId ?? '')
+  const propertyIdFilter = ownProperty || (selectedRoom?.propertyId ?? '')
   const viewPropertyIds = selectedRoom ? [selectedRoom.propertyId] : activePropertyIds
 
   if (propertyIds.length === 0) {

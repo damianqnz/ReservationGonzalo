@@ -48,9 +48,11 @@ describe('host calendar data', () => {
     expect(names(await load({ propertyId: 'p1', roomId: 'w' }))).toEqual(['Blue', 'Green', 'Whole'])
   })
 
-  it('gives an owner nothing from another owner property or room in the URL', async () => {
+  it('ignores another owner property or room in the URL and leaks nothing of them', async () => {
     const props = await load({ propertyId: 'p2', roomId: 'x' })
-    expect(props).toMatchObject({ bookings: [], blockedDates: [], rooms: [] })
+    expect(props).toMatchObject({ propertyIdFilter: '', roomIdFilter: '', bookings: [] })
+    expect(names(props)).toEqual(['Blue', 'Green', 'Whole'])
+    expect(props.rooms).toEqual([expect.objectContaining({ id: 'r1' }), expect.objectContaining({ id: 'r2' }), expect.objectContaining({ id: 'w' })])
   })
 })
 
@@ -144,7 +146,13 @@ describe('host calendar room filter', () => {
       .toMatchObject({ propertyIdFilter: 'p1', roomIdFilter: 'r1', initialMonth: '2027-03' })
   })
 
-  it.each([['nope'], ['x'], ['\u0000']])('drops the roomId %j that is not one of the owner rooms', async (roomId) => {
+  it.each([['nope'], ['p2'], ['\u0000']])('ignores the propertyId %j that is not one of the owner properties', async (propertyId) => {
+    const props = await page({ propertyId })
+    expect(props).toMatchObject({ propertyIdFilter: '', roomIdFilter: '' })
+    expect(ids(props)).toEqual(['blue', 'entire', 'green', 'house'])
+  })
+
+  it.each([['nope'], ['x'], ['\u0000'], ['off']])('drops the roomId %j that is not one of the owner active rooms', async (roomId) => {
     const props = await page({ roomId })
     expect(props).toMatchObject({ propertyIdFilter: '', roomIdFilter: '' })
     expect(ids(props)).toEqual(['blue', 'entire', 'green', 'house'])

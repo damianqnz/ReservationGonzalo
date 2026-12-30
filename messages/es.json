@@ -2241,7 +2241,8 @@
       "occupancy": {
         "free": "Noche libre.",
         "partial": "Ocupación parcial. Libre: {names}",
-        "full": "Todo ocupado"
+        "full": "Todo ocupado",
+        "none": "Sin habitaciones activas"
       }
     },
     "room": {
