@@ -70,3 +70,39 @@ describe('host calendar booking total', () => {
     expect((db.booking.findMany as jest.Mock).mock.calls.at(-1)![0].select).toHaveProperty('discountAmount', true)
   })
 })
+
+describe('host calendar days', () => {
+  const stay = (id: string, checkIn: string, checkOut: string) => ({
+    id, propertyId: 'p1', roomId: null, status: 'CONFIRMED', property: { title: 'Mine' }, room: null,
+    checkIn: new Date(`${checkIn}T00:00:00Z`), checkOut: new Date(`${checkOut}T00:00:00Z`), totalPrice: 1,
+  })
+  type Days = { initialMonth: string; today: string; bookings: { id: string; checkIn: string; checkOut: string }[]; blockedDates: { date: string }[]; rooms: { id: string; propertyId: string }[] }
+  const page = async (month?: string) =>
+    ((await CalendarPage({ searchParams: Promise.resolve({ month, propertyId: 'p1' }) })) as ReactElement<Days>).props
+
+  it('keeps stored days as they are, in any server time zone', async () => {
+    tables.booking.push(stay('mine', '2027-03-27', '2027-03-29'))
+    const props = await page('2027-03')
+    expect(props.initialMonth).toBe('2027-03')
+    expect(props.bookings[0]).toMatchObject({ checkIn: '2027-03-27', checkOut: '2027-03-29' })
+    expect(props.blockedDates[0].date).toBe('2027-03-10')
+  })
+
+  it('covers the six weeks of the grid, departures of the first day included', async () => {
+    // August 2027 starts on Sunday: the grid runs from 26 July to 5 September
+    tables.booking.push(stay('out', '2027-07-20', '2027-07-26'), stay('in', '2027-09-05', '2027-09-08'), stay('after', '2027-09-06', '2027-09-08'), stay('before', '2027-07-20', '2027-07-25'))
+    expect((await page('2027-08')).bookings.map((b) => b.id).sort()).toEqual(['in', 'out'])
+  })
+
+  it('takes the current month and day from Lisbon', async () => {
+    jest.useFakeTimers().setSystemTime(new Date('2027-06-30T23:30:00Z'))
+    const props = await page()
+    jest.useRealTimers()
+    expect(props).toMatchObject({ initialMonth: '2027-07', today: '2027-07-01' })
+  })
+
+  it('gives the rooms of the owner properties only, for the filter and the block form', async () => {
+    const props = ((await CalendarPage({ searchParams: Promise.resolve({ month: '2027-03' }) })) as ReactElement<Days>).props
+    expect(props.rooms.map((r) => r.id).sort()).toEqual(['r1', 'r2', 'w'])
+  })
+})

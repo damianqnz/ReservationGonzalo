@@ -1,0 +1,131 @@
+'use client'
+
+import { useLocale, useTranslations } from 'next-intl'
+import { Lock, LogIn, LogOut, Moon, type LucideIcon } from 'lucide-react'
+import type { CalendarBlockedDate, CalendarBooking } from '@/domains/calendar/types'
+import { formatDay } from '@/domains/calendar/lib/calendarDays'
+import { blockOrigin, dayAgenda } from '@/domains/calendar/lib/calendarModel'
+
+interface Props {
+  day: string
+  month: string
+  bookings: CalendarBooking[]
+  blockedDates: CalendarBlockedDate[]
+  /** Property names by id, given only when the view mixes several properties */
+  propertyNames: Record<string, string> | null
+  roomSelected: boolean
+  onBooking: (booking: CalendarBooking) => void
+  onUnblock: (block: CalendarBlockedDate) => void
+}
+
+export default function DayAgenda({
+  day, month, bookings, blockedDates, propertyNames, roomSelected, onBooking, onUnblock,
+}: Props) {
+  const t = useTranslations('Dashboard.calendar')
+  const locale = useLocale()
+  const { arrivals, departures, staying, blocks, nextArrival } = dayAgenda(day, bookings, blockedDates)
+  const short = (value: string) => formatDay(value, locale, { day: 'numeric', month: 'short' })
+  const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' })
+  // One room's block does not close the all-rooms view
+  const free = !arrivals.length && !staying.length && !blocks.some((b) => roomSelected || b.type === 'property')
+  const cancelled = bookings.filter(
+    (b) => b.status === 'CANCELLED' && b.checkIn <= `${month}-31` && b.checkOut > `${month}-01`,
+  )
+
+  const row = (b: CalendarBooking) => (
+    <li key={b.id}>
+      <button
+        type="button"
+        data-booking={b.id}
+        onClick={() => onBooking(b)}
+        className={`flex min-h-14 w-full min-w-0 items-center justify-between gap-3 rounded-xl border bg-surface px-3 py-2 text-left active:bg-wash ${
+          b.status === 'PENDING' ? 'border-dashed border-primary' : 'border-line'
+        }`}
+      >
+        <span className="min-w-0">
+          <span className={`block text-sm font-medium break-words ${b.status === 'CANCELLED' ? 'line-through' : ''}`}>
+            {b.guestName}
+          </span>
+          <span className="block text-xs text-text-muted break-words">
+            {[b.roomName, propertyNames?.[b.propertyId], `${short(b.checkIn)} – ${short(b.checkOut)}`]
+              .filter(Boolean).join(' · ')}
+          </span>
+        </span>
+        <span className="shrink-0 text-right text-xs">
+          <span className="block">{t(`status.${b.status.toLowerCase()}`)}</span>
+          <span className="block text-text-muted">{money.format(b.totalPrice)}</span>
+        </span>
+      </button>
+    </li>
+  )
+
+  const section = (title: string, Icon: LucideIcon, items: CalendarBooking[]) =>
+    items.length > 0 && (
+      <div>
+        <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-body! text-text-muted">
+          <Icon size={14} aria-hidden="true" />{title}
+        </h4>
+        <ul className="space-y-1.5">{items.map(row)}</ul>
+      </div>
+    )
+
+  return (
+    <section aria-live="polite" aria-labelledby="agenda-day" className="min-w-0 space-y-3">
+      <h3 id="agenda-day" className="font-display text-lg first-letter:uppercase">
+        {formatDay(day, locale, { weekday: 'long', day: 'numeric', month: 'long' })}
+      </h3>
+
+      {free && (
+        <p className="text-sm text-text-muted break-words">
+          {t('agenda.free')}
+          {nextArrival && ` ${t('agenda.nextArrival', { name: nextArrival.guestName, date: short(nextArrival.checkIn) })}`}
+        </p>
+      )}
+      {section(t('agenda.arrivals'), LogIn, arrivals)}
+      {section(t('agenda.departures'), LogOut, departures)}
+      {section(t('agenda.staying'), Moon, staying)}
+
+      {blocks.length > 0 && (
+        <div>
+          <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-body! text-text-muted">
+            <Lock size={14} aria-hidden="true" />{t('agenda.blocked')}
+          </h4>
+          <ul className="space-y-1.5">
+            {blocks.map((block) => (
+              <li
+                key={`${block.type}-${block.id}`}
+                className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line-strong bg-wash px-3 py-1.5"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium break-words">
+                    {block.roomName ?? propertyNames?.[block.propertyId] ?? t('wholeProperty')}
+                  </span>
+                  <span className="block text-xs text-text-muted break-words">
+                    {[block.roomName && propertyNames?.[block.propertyId], blockOrigin(block.reason, t)]
+                      .filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onUnblock(block)}
+                  className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-primary active:bg-wash"
+                >
+                  {t('unlock')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {cancelled.length > 0 && (
+        <details className="text-text-muted">
+          <summary className="flex min-h-11 cursor-pointer items-center text-xs">
+            {t('agenda.cancelled', { count: cancelled.length })}
+          </summary>
+          <ul className="space-y-1.5">{cancelled.map(row)}</ul>
+        </details>
+      )}
+    </section>
+  )
+}
