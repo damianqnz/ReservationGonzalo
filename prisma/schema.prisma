@@ -402,6 +402,8 @@ model BookingMessage {
   /// One row per booking and key: whoever inserts it first owns the send
   dedupeKey String
   attempts  Int                   @default(0)
+  /// Short category of the last failure, never the provider's message
+  failureReason String?
   sentAt    DateTime?
   createdAt DateTime              @default(now())
   updatedAt DateTime              @updatedAt

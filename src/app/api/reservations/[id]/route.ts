@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { BookingStatus } from '@/generated/prisma/client'
+import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
 import { assertBookingAccess, isAdmin, requireRole } from '@/shared/lib/authz'
 import {
   getReservation,
@@ -83,6 +84,9 @@ export async function PATCH(
     const voided =
       updateData.status === BookingStatus.CANCELLED ? await voidPaymentForCancellation(id) : undefined
     const booking = await updateReservation(id, updateData, voided)
+    if (updateData.status === BookingStatus.CONFIRMED || updateData.paymentStatus === PaymentStatus.PAID) {
+      await sendAccessIfDue({ bookingIds: [id] })
+    }
     return NextResponse.json({ data: booking, error: null }, { status: 200 })
   } catch (error) {
     logError('reservations/[id]:PATCH', error)

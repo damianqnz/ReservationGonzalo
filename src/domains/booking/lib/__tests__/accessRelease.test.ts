@@ -55,8 +55,6 @@ describe('accessRelease', () => {
     ['CANCELLED', 'PAID'],
     ['COMPLETED', 'PAID'],
     ['NO_SHOW', 'PAID'],
-    ['CONFIRMED', 'UNPAID'],
-    ['CONFIRMED', 'PARTIAL'],
     ['CONFIRMED', 'REFUNDED'],
   ])('never releases a %s / %s booking, even after a send', (status, paymentStatus) => {
     expect(accessRelease({ ...base, status, paymentStatus, sent: true }, RELEASE)).toEqual({
@@ -81,5 +79,20 @@ describe('guestStayState', () => {
     ['CANCELLED', 'PAID', 0, 'cancelled'],
   ])('%s / %s at check-out%i ms is %s', (status, paymentStatus, offset, expected) => {
     expect(guestStayState({ ...base, status, paymentStatus }, at(END, offset))).toBe(expected)
+  })
+})
+
+describe('accessRelease — a booking the host sent the details to by hand (L3)', () => {
+  const early = at(RELEASE, -48 * 3600_000)
+
+  it.each(['UNPAID', 'PARTIAL'])('releases a sent %s booking, and only a sent one', (paymentStatus) => {
+    expect(accessRelease({ ...base, paymentStatus, sent: true }, early)).toMatchObject({ released: true })
+    expect(accessRelease({ ...base, paymentStatus }, RELEASE)).toMatchObject({ released: false, reason: 'NOT_ELIGIBLE' })
+  })
+
+  it('never releases a refunded or cancelled booking, sent or not', () => {
+    for (const data of [{ paymentStatus: 'REFUNDED' }, { status: 'CANCELLED' }]) {
+      expect(accessRelease({ ...base, ...data, sent: true }, RELEASE)).toMatchObject({ released: false })
+    }
   })
 })

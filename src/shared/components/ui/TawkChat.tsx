@@ -15,7 +15,8 @@ declare global {
   }
 }
 
-const HIDDEN_PATHS = ['/dashboard', '/login', '/review']
+// /portal and /confirmacion show door and wifi codes, which a third-party script could read
+const HIDDEN_PATHS = ['/dashboard', '/login', '/review', '/portal', '/confirmacion']
 
 function shouldHide(pathname: string) {
   return HIDDEN_PATHS.some((p) => pathname.startsWith(p))

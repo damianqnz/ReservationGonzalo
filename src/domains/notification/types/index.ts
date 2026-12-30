@@ -1,4 +1,5 @@
 import { NotificationType } from '@/generated/prisma/client'
+import type { SendFailureReason } from '@/domains/notification/lib/sendFailure'
 
 // ─── notificationService types ────────────────────────────────────────────────
 
@@ -49,4 +50,4 @@ export type BookingWithProperty = {
 }
 
 /** `skipped` is set when the recipient opted out of this email via notificationPrefs. */
-export type EmailResult = { success: boolean; error?: string; skipped?: boolean }
+export type EmailResult = { success: boolean; error?: string; skipped?: boolean; reason?: SendFailureReason }

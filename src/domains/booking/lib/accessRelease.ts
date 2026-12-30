@@ -42,6 +42,18 @@ function offsetAt(instant: number): number {
   return wall - Math.floor(instant / 60_000) * 60_000
 }
 
+const lisbonDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/** Today's calendar day in Lisbon, `offset` days away, as stay dates are stored (UTC midnight). */
+export function stayDay(now: Date, offset = 0): Date {
+  return new Date(new Date(`${lisbonDate.format(now)}T00:00:00Z`).getTime() + offset * 24 * 60 * 60 * 1000)
+}
+
 /** The instant of `time` on the property's clock, on the calendar day stored as UTC midnight. */
 export function stayInstant(day: Date, time: string, fallback: string): Date {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time.trim()) ?? /^(\d\d):(\d\d)$/.exec(fallback)!
@@ -65,7 +77,9 @@ const stayEnd = (booking: StayBooking) =>
  * The guest page and the sending jobs must both use it.
  */
 export function accessRelease(input: AccessReleaseInput, now = new Date()): AccessRelease {
-  if (input.status !== 'CONFIRMED' || input.paymentStatus !== 'PAID') {
+  // Unpaid bookings get the details only when the host sent them by hand
+  const paid = input.paymentStatus === 'PAID' || (input.sent && input.paymentStatus !== 'REFUNDED')
+  if (input.status !== 'CONFIRMED' || !paid) {
     return { released: false, reason: 'NOT_ELIGIBLE', releaseAt: null }
   }
   const endsAt = stayEnd(input)

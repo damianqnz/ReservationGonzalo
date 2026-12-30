@@ -2,16 +2,31 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/shared/lib/authz'
 import { db } from '@/shared/lib/db'
 import { checkinReminderSchema } from '@/domains/notification/validations/notificationSchema'
-import { sendCheckInInstructionsToGuest } from '@/domains/notification/services/emailService'
+import {
+  sendAccessManually,
+  type ManualRefusal,
+} from '@/domains/notification/services/guestMessageService'
 import { logError } from '@/shared/lib/logger'
 import { invalid } from '@/shared/lib/apiResponse'
 
 // ─── Route ────────────────────────────────────────────────────────────────────
 
+const REFUSALS: Record<ManualRefusal, string> = {
+  NOT_FOUND: 'Booking not found.',
+  CANCELLED: 'This booking is cancelled.',
+  REFUNDED: 'This booking was refunded.',
+  PAST: 'This stay is over.',
+  PENDING: 'This booking is not confirmed yet.',
+  MISSING_DATA: 'The property has no access details to send.',
+  UNPAID_CONFIRM_REQUIRED: 'This booking is not paid. Confirm to send the access details anyway.',
+  IN_PROGRESS: 'The details are already being sent.',
+  JUST_SENT: 'The details were sent a moment ago.',
+}
+
 /**
  * POST /api/emails/checkin
- * Sends check-in instructions email to the guest through emailService (Resend).
- * Auth: OWNER or ADMIN required.
+ * The host's send or resend of the access details.
+ * Auth: OWNER (own properties) or ADMIN.
  */
 export async function POST(req: NextRequest) {
   // Auth
@@ -32,75 +47,48 @@ export async function POST(req: NextRequest) {
     return invalid(result.error)
   }
 
-  // Fetch booking with property
-  const booking = await db.booking.findUnique({
-    where: { id: result.data.bookingId },
-    select: {
-      id:         true,
-      guestName:  true,
-      guestEmail: true,
-      checkIn:    true,
-      checkOut:   true,
-      property: {
-        select: {
-          id:                 true,
-          title:              true,
-          ownerId:            true,
-          accessCode:         true,
-          wifiName:           true,
-          wifiPassword:       true,
-          floor:              true,
-          accessInstructions: true,
-          contactPhone:       true,
-        },
-      },
-      room: { select: { name: true } },
-    },
-  })
-
-  if (!booking) {
-    return NextResponse.json({ data: null, error: 'Booking not found.' }, { status: 404 })
-  }
-
-  // OWNER: verify ownership
-  if (user.role === 'OWNER' && booking.property.ownerId !== user.id) {
-    return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
-  }
-
-  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-    return NextResponse.json(
-      { data: null, error: 'Email service not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL.' },
-      { status: 503 },
-    )
-  }
-
-  const p = booking.property
+  const { bookingId, confirmUnpaid = false } = result.data
 
   try {
-    const result = await sendCheckInInstructionsToGuest({
-      guestEmail: booking.guestEmail,
-      data: {
-        guestName:          booking.guestName,
-        propertyTitle:      p.title,
-        unitName:           booking.room?.name ?? p.title,
-        checkIn:            booking.checkIn,
-        checkOut:           booking.checkOut,
-        accessCode:         p.accessCode,
-        wifiName:           p.wifiName,
-        wifiPassword:       p.wifiPassword,
-        floor:              p.floor,
-        accessInstructions: p.accessInstructions,
-        contactPhone:       p.contactPhone,
-      },
+    const booking = await db.booking.findUnique({
+      where: { id: bookingId },
+      select: { property: { select: { ownerId: true } } },
     })
-
-    if (!result.success) {
-      return NextResponse.json({ data: null, error: 'Failed to send email.' }, { status: 502 })
+    if (!booking) {
+      return NextResponse.json({ data: null, error: REFUSALS.NOT_FOUND, code: 'NOT_FOUND' }, { status: 404 })
+    }
+    if (user.role === 'OWNER' && booking.property.ownerId !== user.id) {
+      return NextResponse.json({ data: null, error: 'Forbidden.' }, { status: 403 })
     }
 
-    return NextResponse.json({ data: { sent: true }, error: null })
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+      return NextResponse.json(
+        {
+          data: null,
+          error: 'Email service not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL.',
+          code: 'SEND_FAILED',
+          reason: 'NOT_CONFIGURED',
+        },
+        { status: 503 },
+      )
+    }
+
+    const sent = await sendAccessManually(bookingId, { confirmUnpaid })
+    if (sent.ok) {
+      return NextResponse.json({ data: { sent: true, sentAt: sent.sentAt.toISOString() }, error: null })
+    }
+    if (sent.code === 'SEND_FAILED') {
+      return NextResponse.json(
+        { data: null, error: 'Failed to send email.', code: sent.code, reason: sent.reason },
+        { status: 502 },
+      )
+    }
+    return NextResponse.json(
+      { data: null, error: REFUSALS[sent.code], code: sent.code },
+      { status: sent.code === 'NOT_FOUND' ? 404 : 409 },
+    )
   } catch (error) {
-    logError('emails/checkin/POST', error, { bookingId: booking.id })
+    logError('emails/checkin/POST', error, { bookingId })
     return NextResponse.json(
       { data: null, error: 'An unexpected error occurred.' },
       { status: 500 },

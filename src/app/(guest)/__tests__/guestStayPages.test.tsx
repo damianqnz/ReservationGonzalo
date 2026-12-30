@@ -16,6 +16,7 @@ jest.mock('@/domains/booking/services/guestService', () => ({
   findGuestBookingByConfirmationProof: jest.fn(),
   findGuestBookingWithAccess: jest.fn(),
   findGuestStayAccess: jest.fn(),
+  findContactPhone: jest.fn(async () => '+351933333333'),
   guestAccessCookieName: () => 'guest',
 }))
 jest.mock('next-intl/server', () => ({
@@ -167,5 +168,22 @@ describe('no referrer, no cache for pages that carry proofs or codes', () => {
   it('also sets the document policy, which covers client-side navigation', () => {
     expect(portalMetadata.referrer).toBe('no-referrer')
     expect(confirmationMetadata.referrer).toBe('no-referrer')
+  })
+})
+
+describe('portal page: how to reach the host (S12)', () => {
+  afterEach(() => delete process.env.NEXT_PUBLIC_CONTACT_EMAIL)
+
+  it('uses the configured address', async () => {
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL = 'hola@casa.test'
+    const html = await portal({}, held('HOST_SENDS'))
+    expect(html).toContain('href="mailto:hola@casa.test?subject=RG-AAAAAA"')
+  })
+
+  it('offers the property phone, and never a dead address, without one', async () => {
+    const html = await portal({}, held('HOST_SENDS'))
+    expect(html).toContain('href="tel:+351933333333"')
+    expect(html).toContain('contactPhoneDesc')
+    expect(html).not.toContain('mailto:')
   })
 })

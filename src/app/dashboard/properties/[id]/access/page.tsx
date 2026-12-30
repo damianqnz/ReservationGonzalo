@@ -29,6 +29,8 @@ export default async function PropertyAccessPage({ params }: PageProps) {
       floor:              true,
       accessInstructions: true,
       contactPhone:       true,
+      accessAutoSend:        true,
+      accessSendHoursBefore: true,
     },
   })
 

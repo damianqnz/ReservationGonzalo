@@ -12,6 +12,7 @@ import { logError } from '@/shared/lib/logger'
 import { seedTwoOwners, owner1, owner2, admin, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))

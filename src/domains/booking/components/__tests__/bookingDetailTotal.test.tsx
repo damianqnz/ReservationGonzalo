@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import BookingDetailModal from '../BookingDetailModal'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }))
 jest.mock('next-intl', () => ({ useLocale: () => 'en', useTranslations: () => (key: string) => key }))
 
 const booking = (discountAmount: number | null): BookingRow => ({
@@ -14,6 +15,10 @@ const booking = (discountAmount: number | null): BookingRow => ({
     floor: null, accessInstructions: null, contactPhone: null,
   },
   room: null,
+  access: {
+    sent: null, failure: null, sending: false, scheduledFor: null, hostSends: false,
+    missing: [], refusal: null, unpaid: false, otherFailures: [],
+  },
 })
 
 describe('booking detail total', () => {

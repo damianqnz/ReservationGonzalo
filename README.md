@@ -103,6 +103,11 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
 
 # Resend
 RESEND_API_KEY="re_..."
+RESEND_FROM_EMAIL="reservas@your-verified-domain"   # needs a domain verified in Resend to reach guests
+OWNER_EMAIL=""                                      # optional fallback; host emails go to the property owner
+
+# Public contact address shown to guests; leave unset to show the property's phone instead
+NEXT_PUBLIC_CONTACT_EMAIL=""
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME="..."
@@ -125,6 +130,16 @@ CRON_SECRET="..."
 - **Secret**: the repository owner (or an admin) must add `CRON_SECRET` under **Settings > Secrets and variables > Actions**, with the same value as `CRON_SECRET` in Vercel Production. Without it, runs finish with a notice and sync nothing.
 - **Run by hand**: **Actions > iCal sync > Run workflow**, or `gh workflow run ical-sync.yml`. Both need the workflow to be on the default branch.
 - **GitHub limits**: scheduled runs may be delayed or skipped under load, and GitHub disables schedules in public repositories after 60 days without repository activity. Re-enable the workflow from the Actions tab.
+
+## Guest access details
+
+By default the guest receives the door code, wifi and arrival instructions by email 24 hours before check-in (Europe/Lisbon). The host sets the automatic switch and the hours (1–168) in the property's **Access** page, and can send or resend from a reservation. A way in (door code or arrival instructions) must be loaded; otherwise nothing is sent and the owner is alerted once.
+
+`GET /api/cron/access` (same workflow, every 30 minutes) sends what is due; it also runs after a booking is confirmed or access data is saved, and in the daily `/api/cron/reminders` cron as a backup. It answers counts only (`207` when some failed or data is missing, `502` when every send failed). Every send is recorded in `booking_messages` (never the codes), with a short failure category shown on the reservation; failures are retried with backoff, up to five attempts.
+
+**Email setup.** Without a domain verified in Resend, Resend refuses every email to guests, and the reservation shows it (use the WhatsApp button meanwhile). Once you have a domain: verify it in Resend, set `RESEND_FROM_EMAIL` to an address on it and `NEXT_PUBLIC_CONTACT_EMAIL` to the public address, then redeploy. No code change is needed.
+
+**Deploy order.** Apply the migrations (`prisma migrate deploy`) before deploying this code.
 
 ## Abandoned checkout holds
 

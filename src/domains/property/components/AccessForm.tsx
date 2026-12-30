@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { sileo } from 'sileo'
 import { useTranslations } from 'next-intl'
-import { Eye, EyeOff, Save } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, Save } from 'lucide-react'
+import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
+import { ACCESS_HOURS_MAX, ACCESS_HOURS_MIN, missingAccessData } from '@/domains/property/lib/accessData'
 
 /** DOM id of the control bound to a form field, shared by `field()` and its `Label`. */
 const fieldId = (name: string) => `property-access-${name}`
@@ -20,6 +22,8 @@ interface AccessData {
   floor:              string | null
   accessInstructions: string | null
   contactPhone:       string | null
+  accessAutoSend:        boolean
+  accessSendHoursBefore: number
 }
 
 interface Props {
@@ -41,8 +45,27 @@ export default function AccessForm({ property: initial }: Props) {
     accessInstructions: initial.accessInstructions ?? '',
     contactPhone:       initial.contactPhone       ?? '',
   })
+  const [autoSend,     setAutoSend]     = useState(initial.accessAutoSend)
+  const [hours,        setHours]        = useState(String(initial.accessSendHoursBefore))
   const [saving,       setSaving]       = useState(false)
   const [showWifiPass, setShowWifiPass] = useState(false)
+
+  const hoursNumber = Number(hours)
+  const hoursValid =
+    Number.isInteger(hoursNumber) && hoursNumber >= ACCESS_HOURS_MIN && hoursNumber <= ACCESS_HOURS_MAX
+  const range = { min: ACCESS_HOURS_MIN, max: ACCESS_HOURS_MAX }
+  const missing = missingAccessData(form)
+  const leftOut = (
+    [
+      ['accessCode', 'codeLabel'],
+      ['wifiName', 'wifiNameLabel'],
+      ['floor', 'floorLabel'],
+      ['accessInstructions', 'instructionsLabel'],
+      ['contactPhone', 'contactLabel'],
+    ] as const
+  )
+    .filter(([name]) => !form[name].trim())
+    .map(([, label]) => t(label))
 
   function field(name: keyof typeof form) {
     return {
@@ -69,6 +92,8 @@ export default function AccessForm({ property: initial }: Props) {
           floor:              form.floor              || null,
           accessInstructions: form.accessInstructions || null,
           contactPhone:       form.contactPhone       || null,
+          accessAutoSend:     autoSend,
+          ...(hoursValid && { accessSendHoursBefore: hoursNumber }),
         }),
       })
 
@@ -155,6 +180,63 @@ export default function AccessForm({ property: initial }: Props) {
         </div>
       </div>
 
+      <fieldset className="space-y-4 border-t border-line pt-6">
+        <legend className="sr-only">{t('sendTitle')}</legend>
+        <h2 aria-hidden="true" className="font-display text-xl text-text-main">{t('sendTitle')}</h2>
+        <ToggleSwitch
+          checked={autoSend}
+          onChange={setAutoSend}
+          label={t('autoLabel')}
+          helper={t(autoSend ? 'autoHelp' : 'autoOffHelp')}
+        />
+        {autoSend && (
+          <div>
+            <Label htmlFor={fieldId('hours')}>{t('hoursLabel')}</Label>
+            <input
+              id={fieldId('hours')}
+              type="number"
+              inputMode="numeric"
+              min={ACCESS_HOURS_MIN}
+              max={ACCESS_HOURS_MAX}
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+              aria-invalid={!hoursValid}
+              aria-describedby={`${fieldId('hours')}-help`}
+              className="w-32 border border-line rounded-lg px-3 py-2 text-base focus:ring-primary focus:border-primary outline-none"
+            />
+            <p id={`${fieldId('hours')}-help`} className={`mt-1 text-sm ${hoursValid ? 'text-text-muted' : 'text-red-300'}`}>
+              {t(hoursValid ? 'hoursHelp' : 'hoursError', range)}
+            </p>
+          </div>
+        )}
+
+        <div aria-live="polite" className="rounded-lg border border-line p-3 text-sm">
+          {missing.length ? (
+            <div className="flex items-start gap-2">
+              <AlertTriangle aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-amber-300" />
+              <div className="min-w-0 text-text-main">
+                <p>{t('previewMissing')}</p>
+                <ul>
+                  {missing.map((key) => (
+                    <li key={key}>{t(`missing.${key}`)}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2">
+              <CheckCircle2 aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-emerald-400" />
+              <div className="min-w-0">
+                <p className="text-text-main">{t('previewReady')}</p>
+                {leftOut.length > 0 && (
+                  <p className="mt-1 break-words text-text-muted">{t('previewOptional', { fields: leftOut.join(', ') })}</p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </fieldset>
+
       {/* Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-line">
         <button
@@ -166,7 +248,7 @@ export default function AccessForm({ property: initial }: Props) {
         </button>
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || (autoSend && !hoursValid)}
           className="flex items-center gap-2 px-6 py-2.5 bg-primary text-background text-sm font-bold rounded-lg hover:opacity-90 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {saving ? tCommon('saving') : t('saveChanges')}

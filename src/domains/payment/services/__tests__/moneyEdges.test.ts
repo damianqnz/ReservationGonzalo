@@ -10,6 +10,7 @@ import {
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
 jest.mock('stripe', () => jest.fn())
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/shared/lib/webPush', () => ({ sendPushToOwner: jest.fn() }))
 jest.mock('@/domains/pricing/services/couponService', () => ({ releaseCouponUsage: jest.fn() }))

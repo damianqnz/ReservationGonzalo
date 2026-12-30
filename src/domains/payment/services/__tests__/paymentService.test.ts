@@ -13,6 +13,7 @@ import {
   sendNewBookingNotificationToOwner,
   sendUnexpectedPaymentToOwner,
 } from '@/domains/notification/services/emailService'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import type Stripe from 'stripe'
 
@@ -20,6 +21,7 @@ const mockStripe = {
   paymentIntents: { create: jest.fn(), retrieve: jest.fn(), update: jest.fn(), cancel: jest.fn() },
 }
 jest.mock('stripe', () => jest.fn())
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -530,6 +532,8 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     makeWorld(pendingBooking())
     await processStripeEvent(succeeded())
     await new Promise((r) => setImmediate(r))
+    // The access details may already be due for a booking confirmed this late
+    expect(sendAccessIfDue).toHaveBeenCalledWith({ bookingIds: [expect.any(String)] })
     expect(sendBookingConfirmationToGuest).toHaveBeenCalledTimes(1)
     expect(sendNewBookingNotificationToOwner).toHaveBeenCalledTimes(1)
   })

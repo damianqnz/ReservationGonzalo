@@ -29,6 +29,7 @@ import {
   sendNewBookingNotificationToOwner,
   sendUnexpectedPaymentToOwner,
 } from '@/domains/notification/services/emailService'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
 
 // ─── Shared booking select ────────────────────────────────────────────────────
 
@@ -641,6 +642,8 @@ async function dispatchConfirmationEffects({ bookingId, ownerId }: ConfirmOutcom
         logError('paymentService confirmation effects', result.reason, { bookingId })
       }
     }
+    // Booked inside the sending window: the access details go out now
+    await sendAccessIfDue({ bookingIds: [bookingId] })
   } catch (error) {
     logError('paymentService confirmation effects', error, { bookingId })
   }

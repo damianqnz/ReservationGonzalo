@@ -4,6 +4,7 @@ import { PATCH } from '@/app/api/properties/[id]/route'
 import { tables, resetTables } from '@/shared/lib/__tests__/helpers/fakeDb'
 import { owner1 } from '@/shared/lib/__tests__/helpers/fixtures'
 
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/cloudinary-server', () => ({ deleteImage: jest.fn() }))

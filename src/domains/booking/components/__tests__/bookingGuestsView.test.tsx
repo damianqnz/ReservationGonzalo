@@ -5,6 +5,7 @@ import AddBookingModal from '../AddBookingModal'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import pt from '../../../../../messages/pt.json'
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ refresh: jest.fn() }) }))
 jest.mock('next-intl', () => ({
   useLocale: () => 'pt',
   useTranslations: (ns: string) => (key: string, vars?: Record<string, unknown>) => {
@@ -57,6 +58,10 @@ function booking(overrides: Partial<BookingRow> = {}): BookingRow {
     checkOut: '2030-03-12T00:00:00.000Z',
     nights: 2,
     status: 'CONFIRMED',
+    access: {
+      sent: null, failure: null, sending: false, scheduledFor: null, hostSends: false,
+      missing: [], refusal: null, unpaid: false, otherFailures: [],
+    },
     source: 'WEBSITE',
     totalPrice: 200,
     discountAmount: null,

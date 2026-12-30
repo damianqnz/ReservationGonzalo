@@ -3,9 +3,8 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
+import { contactEmail } from '@/shared/lib/contact'
 import CookiePreferencesReset from './CookiePreferencesReset'
-
-const CONTACT_EMAIL = 'reservas@reservationgonzalo.pt'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Legal.cookies.metadata')
@@ -17,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CookiesPage() {
   const t = await getTranslations('Legal.cookies')
+  const email = contactEmail()
 
   return (
     <div className="bg-background min-h-screen flex flex-col">
@@ -156,10 +156,14 @@ export default async function CookiesPage() {
               <h2>{t('s4.title')}</h2>
               <p>{t('s4.p1')}</p>
               <p>
-                {t('s4.contactBefore')}{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`}>
-                  {CONTACT_EMAIL}
-                </a>.
+                {email ? (
+                  <>
+                    {t('s4.contactBefore')}{' '}
+                    <a href={`mailto:${email}`}>{email}</a>.
+                  </>
+                ) : (
+                  t('s4.contactNoEmail')
+                )}
               </p>
             </section>
 

@@ -3,11 +3,15 @@ import { BookingStatus, NotificationType } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import {
   EMAIL_BOOKING_SELECT,
-  sendCheckInReminderToGuest,
   sendCheckInReminderToOwner,
   sendCheckOutReminderToOwner,
-  sendReviewInvitationToGuest,
 } from '@/domains/notification/services/emailService'
+import {
+  sendDueAccessDetails,
+  sendGuestReminder,
+  sendReviewInvitation,
+} from '@/domains/notification/services/guestMessageService'
+import { stayDay } from '@/domains/booking/lib/accessRelease'
 import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import { logError } from '@/shared/lib/logger'
@@ -17,6 +21,10 @@ import { releaseAbandonedHolds } from '@/domains/payment/services/paymentService
 export const maxDuration = 60
 /** Counted from the start of the request: no hold is started later, leaving time for the last one. */
 const SWEEP_DEADLINE_MS = 40_000
+/** The access emails go first and may not take the whole run. */
+const ACCESS_DEADLINE_MS = 25_000
+/** Past the next daily run, plus its scheduling drift. */
+const ACCESS_LOOKAHEAD_MS = 25 * 60 * 60 * 1000
 /** Below this, the sweep is left to /api/cron/holds. */
 const SWEEP_MIN_MS = 10_000
 
@@ -25,8 +33,9 @@ const SWEEP_MIN_MS = 10_000
 // Intended to be called daily by a cron service (e.g. Vercel Cron, GitHub Actions).
 // Protected by Authorization: Bearer <CRON_SECRET>.
 //
-// Jobs:
-//   1. checkIn tomorrow + CONFIRMED → remind guest + owner
+// Days are Lisbon calendar days. Jobs:
+//   0. access details due, or due before the next run could reach the guest: backup of /api/cron/access
+//   1. checkIn tomorrow + CONFIRMED → remind guest (unless the access email covers it) + owner
 //   2. checkOut today   + CONFIRMED → remind owner
 //   3. checkOut yesterday + COMPLETED → invite guest to leave a review
 //   4. 1st of the month → monthly summary
@@ -47,56 +56,58 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
   }
 
-  // ── Date ranges (UTC midnight boundaries) ─────────────────────────────────
   const now = new Date()
-
-  const tomorrowStart = new Date(now)
-  tomorrowStart.setDate(tomorrowStart.getDate() + 1)
-  tomorrowStart.setHours(0, 0, 0, 0)
-  const tomorrowEnd = new Date(tomorrowStart)
-  tomorrowEnd.setHours(23, 59, 59, 999)
-
-  const todayStart = new Date(now)
-  todayStart.setHours(0, 0, 0, 0)
-  const todayEnd = new Date(now)
-  todayEnd.setHours(23, 59, 59, 999)
-
-  const yesterdayStart = new Date(now)
-  yesterdayStart.setDate(yesterdayStart.getDate() - 1)
-  yesterdayStart.setHours(0, 0, 0, 0)
-  const yesterdayEnd = new Date(yesterdayStart)
-  yesterdayEnd.setHours(23, 59, 59, 999)
+  const day = (offset: number) => ({ gte: stayDay(now, offset), lt: stayDay(now, offset + 1) })
 
   let processed = 0
   let errors = 0
   let failed = false
 
   try {
+    const access = await sendDueAccessDetails({
+      lookaheadMs: ACCESS_LOOKAHEAD_MS,
+      deadline: startedAt + ACCESS_DEADLINE_MS,
+    })
+    processed += access.sent
+    errors += access.failed
+  } catch (accessError) {
+    logError('cron/reminders access', accessError)
+  }
+
+  try {
     // ── 1. Check-in reminders (checkIn = tomorrow, status CONFIRMED) ──────────
     const checkInTomorrow = await db.booking.findMany({
       where: {
         status: BookingStatus.CONFIRMED,
-        checkIn: { gte: tomorrowStart, lte: tomorrowEnd },
+        checkIn: day(1),
       },
       select: EMAIL_BOOKING_SELECT,
     })
 
     for (const booking of checkInTomorrow) {
       const results = await Promise.allSettled([
-        sendCheckInReminderToGuest(booking),
+        sendGuestReminder(booking.id),
         sendCheckInReminderToOwner(booking),
       ])
-      for (const r of results) {
-        if (r.status === 'fulfilled' && r.value.success) {
-          processed++
-        } else {
-          errors++
-          logError(
-            'cron/reminders checkIn',
-            r.status === 'rejected' ? r.reason : new Error(r.value.error ?? 'reminder failed'),
-            { bookingId: booking.id },
-          )
-        }
+      const [guest, owner] = results
+      if (guest.status === 'fulfilled' && guest.value === 'sent') processed++
+      if (guest.status === 'rejected' || guest.value === 'failed') {
+        errors++
+        logError(
+          'cron/reminders checkIn',
+          guest.status === 'rejected' ? guest.reason : new Error('guest reminder failed'),
+          { bookingId: booking.id },
+        )
+      }
+      if (owner.status === 'fulfilled' && owner.value.success) {
+        processed++
+      } else {
+        errors++
+        logError(
+          'cron/reminders checkIn',
+          owner.status === 'rejected' ? owner.reason : new Error(owner.value.error ?? 'reminder failed'),
+          { bookingId: booking.id },
+        )
       }
     }
 
@@ -104,7 +115,7 @@ export async function GET(req: NextRequest) {
     const checkOutToday = await db.booking.findMany({
       where: {
         status: BookingStatus.CONFIRMED,
-        checkOut: { gte: todayStart, lte: todayEnd },
+        checkOut: day(0),
       },
       select: EMAIL_BOOKING_SELECT,
     })
@@ -123,18 +134,17 @@ export async function GET(req: NextRequest) {
     const checkOutYesterday = await db.booking.findMany({
       where: {
         status: BookingStatus.COMPLETED,
-        checkOut: { gte: yesterdayStart, lte: yesterdayEnd },
+        checkOut: day(-1),
       },
       select: EMAIL_BOOKING_SELECT,
     })
 
     for (const booking of checkOutYesterday) {
-      const result = await sendReviewInvitationToGuest(booking)
-      if (result.success) {
-        processed++
-      } else {
+      const outcome = await sendReviewInvitation(booking.id)
+      if (outcome === 'sent') processed++
+      if (outcome === 'failed') {
         errors++
-        logError('cron/reminders review', new Error(result.error ?? 'invitation failed'), { bookingId: booking.id })
+        logError('cron/reminders review', new Error('invitation failed'), { bookingId: booking.id })
       }
     }
 

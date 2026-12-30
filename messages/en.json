@@ -739,7 +739,8 @@
         "emailLabel": "Email:",
         "addressLabel": "Address:",
         "addressValue": "Lisbon, Portugal",
-        "contact": "For any question related to the protection of your data, contact us at the email address above."
+        "contact": "For any question related to the protection of your data, contact us at the email address above.",
+        "contactNoEmail": "For any question about your data, use the contact phone shown on your booking page."
       },
       "s2": {
         "title": "2. Data We Collect",
@@ -827,7 +828,8 @@
         "contactAfter": "We will respond within a maximum of 30 days.",
         "complaintBefore": "You also have the right to lodge a complaint with the",
         "complaintAuthority": "Comissão Nacional de Proteção de Dados (CNPD)",
-        "complaintMiddle": "at"
+        "complaintMiddle": "at",
+        "contactNoEmail": "To exercise any of these rights, contact your host on the phone shown on your booking page."
       },
       "s8": {
         "title": "8. Cookies",
@@ -858,7 +860,8 @@
         "emailLabel": "Email:",
         "registrationLabel": "Local Accommodation registration:",
         "registrationValue": "[AL-NUMBER]",
-        "acceptance": "By making a booking on our platform, the guest declares that they have read, understood and accepted these Terms & Conditions."
+        "acceptance": "By making a booking on our platform, the guest declares that they have read, understood and accepted these Terms & Conditions.",
+        "contactNoEmail": "To get in touch, use the contact phone shown on your booking page."
       },
       "s2": {
         "title": "2. Booking Process",
@@ -899,7 +902,8 @@
         "strictTitle": "Strict",
         "strictStrong": "No refund",
         "strictAfter": " after booking confirmation, regardless of the cancellation date. We recommend taking out travel insurance.",
-        "cancelContact": "To cancel a booking, contact us by email at reservas@reservationgonzalo.pt with the confirmation code."
+        "cancelContact": "To cancel a booking, contact us by email at {email} with the confirmation code.",
+        "cancelContactNoEmail": "To cancel a booking, call your host on the contact phone of your booking page, giving the confirmation code."
       },
       "s5": {
         "title": "5. Check-in and Check-out",
@@ -1003,7 +1007,8 @@
       "s4": {
         "title": "4. Changes to This Policy",
         "p1": "This Cookie Policy may be updated to reflect changes in the cookies we use or for other operational, legal or regulatory reasons. We recommend that you consult this page periodically.",
-        "contactBefore": "For any question about the cookies we use, contact us at"
+        "contactBefore": "For any question about the cookies we use, contact us at",
+        "contactNoEmail": "If you have questions, use the contact phone shown on your booking page."
       }
     }
   },
@@ -1218,7 +1223,9 @@
       "copyValue": "Copy {label}",
       "copied": "Copied",
       "contactTitle": "Need help?",
-      "contactDesc": "Write to us and include your confirmation code."
+      "contactDesc": "Write to us and include your confirmation code.",
+      "contactPhoneDesc": "Call us or send a message, with your confirmation code at hand.",
+      "contactNone": "Your host will contact you using the details you gave when booking."
     },
     "confirmation": {
       "paymentCancelledTitle": "Payment cancelled",
@@ -1938,12 +1945,8 @@
         "instructions": "Instructions",
         "contact": "Contact",
         "notifyTitle": "3. Notify guest",
-        "phoneUnavailable": "Phone number unavailable",
-        "sending": "Sending...",
         "confirming": "Confirming...",
         "confirmButton": "Confirm Check-in",
-        "emailSent": "Email sent to {email}",
-        "emailError": "Error sending email. Please try again.",
         "notConfigured": "Not configured",
         "wa": {
           "greeting": "Hi {name}! 👋",
@@ -2054,6 +2057,68 @@
         },
         "adults": "Adults",
         "children": "Children"
+      },
+      "access": {
+        "title": "Access details",
+        "sentAuto": "Sent automatically on {when}",
+        "sentManual": "Sent by you on {when}",
+        "sending": "Sending…",
+        "scheduled": "Will be sent automatically on {when}",
+        "hostSends": "Automatic sending is off for this property: send them when you want.",
+        "unpaidNote": "Not paid: nothing is sent automatically.",
+        "failed": "Not delivered on {when}",
+        "reminderFailed": "Check-in reminder not delivered on {when}",
+        "reviewFailed": "Review invitation not delivered on {when}",
+        "reasons": {
+          "SENDER_NOT_VERIFIED": "Emails to guests need a verified sending domain, and the email service refused this one. Verify your domain in Resend; meanwhile use WhatsApp.",
+          "RATE_LIMITED": "The email service limit was reached. Try again in a few minutes.",
+          "TIMEOUT": "The email service did not answer in time.",
+          "UNREACHABLE": "The email service could not be reached.",
+          "REJECTED": "The email service rejected the message. Check the guest email address.",
+          "PROVIDER_ERROR": "The email service had a problem. Try again later.",
+          "NOT_CONFIGURED": "Email sending is not configured. Use WhatsApp meanwhile.",
+          "INTERRUPTED": "The send was interrupted before it finished.",
+          "UNKNOWN": "The email could not be sent."
+        },
+        "missing": {
+          "entry": "Add a door code or arrival instructions.",
+          "wifiName": "Add the wifi network name."
+        },
+        "addData": "Add access details",
+        "send": "Send by email",
+        "resend": "Send again",
+        "retry": "Try again",
+        "noPhone": "No phone number for WhatsApp",
+        "confirmTitle": "This booking is not paid",
+        "confirmBody": "Sending gives the guest the door code and wifi, by email and on their booking page.",
+        "confirmNo": "Do not send",
+        "confirmYes": "Send anyway",
+        "sentOk": "Sent to {email}",
+        "refusals": {
+          "CANCELLED": "Cancelled booking: access details are not sent.",
+          "REFUNDED": "Refunded booking: access details are not sent.",
+          "PAST": "The stay is over: access details are not sent.",
+          "PENDING": "Confirm the booking before sending the access details.",
+          "NOT_FOUND": "This booking no longer exists.",
+          "MISSING_DATA": "The property has no access details to send yet.",
+          "IN_PROGRESS": "They are already being sent.",
+          "JUST_SENT": "They were sent a moment ago.",
+          "UNEXPECTED": "Could not send. Check your connection and try again."
+        },
+        "badge": {
+          "missing": "Access data missing",
+          "failed": "Access not delivered",
+          "sending": "Sending access",
+          "sent": "Access sent {when}",
+          "scheduled": "Access on {when}",
+          "hostSends": "Send access by hand",
+          "unpaid": "Access waits for payment",
+          "emailFailed": "An email was not delivered"
+        }
+      },
+      "banner": {
+        "title": "Access details are missing",
+        "body": "Upcoming guests of these properties cannot receive them until you add them."
       }
     },
     "calendar": {
@@ -2378,7 +2443,21 @@
         "errorTitle": "Error",
         "errorDesc": "Could not save the access details",
         "errorFallback": "Error saving",
-        "saveChanges": "Save changes"
+        "saveChanges": "Save changes",
+        "sendTitle": "Sending to the guest",
+        "autoLabel": "Send automatically",
+        "autoHelp": "The guest gets these details by email before check-in.",
+        "autoOffHelp": "Nothing is sent until you send it from a reservation.",
+        "hoursLabel": "Hours before check-in",
+        "hoursHelp": "Between {min} and {max}. Lisbon time.",
+        "hoursError": "Enter a whole number between {min} and {max}.",
+        "previewReady": "These details are ready to be sent.",
+        "previewMissing": "Nothing will be sent yet:",
+        "previewOptional": "Not included because empty: {fields}",
+        "missing": {
+          "entry": "Add a door code or arrival instructions.",
+          "wifiName": "Add the wifi network name."
+        }
       },
       "delete": {
         "button": "Delete property",
@@ -2842,12 +2921,20 @@
       "rowLocation": "Location",
       "rowContact": "Contact",
       "instructionsTitle": "📋 Arrival instructions",
-      "footerStay": "Enjoy your stay! 😊"
+      "footerStay": "Enjoy your stay! 😊",
+      "currentNote": "Codes can change. Your booking page always shows the current ones.",
+      "cta": "Open my booking"
     },
     "unexpectedPayment": {
       "subject": "Unexpected payment for booking {code}",
       "heading": "Payment to review",
       "body": "We received a payment of {amount} for booking {code}, but the booking could not be confirmed with it. Nothing was refunded automatically: check it in Stripe, then refund the guest or agree a new booking with them."
+    },
+    "accessMissing": {
+      "subject": "Access details missing - {property}",
+      "heading": "A guest is waiting for the access details",
+      "body": "{guest} checks in at {property} on {date}, but the property has no door code or arrival instructions, so nothing was sent. Add them and they are sent automatically.",
+      "cta": "Add the access details"
     }
   },
   "ScrollWorld": {

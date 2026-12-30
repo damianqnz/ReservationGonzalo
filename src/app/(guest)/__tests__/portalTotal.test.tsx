@@ -7,6 +7,7 @@ import { findGuestBookingWithAccess } from '@/domains/booking/services/guestServ
 jest.mock('@/domains/booking/services/guestService', () => ({
   findGuestBookingWithAccess: jest.fn(),
   findGuestStayAccess: jest.fn(async () => null),
+  findContactPhone: jest.fn(async () => null),
   guestAccessCookieName: () => 'guest',
 }))
 jest.mock('next-intl/server', () => ({

@@ -177,6 +177,23 @@ export async function shouldEmailBookingOwner(
   }
 }
 
+/** Where the host emails about a booking go: the property's owner, else OWNER_EMAIL. */
+export async function findBookingOwnerEmail(
+  bookingId: string,
+  client: NotificationDb = db,
+): Promise<string | null> {
+  try {
+    const booking = await client.booking.findUnique({
+      where: { id: bookingId },
+      select: { property: { select: { owner: { select: { email: true } } } } },
+    })
+    if (booking?.property.owner.email) return booking.property.owner.email
+  } catch (error) {
+    logError('notificationService', error, { bookingId })
+  }
+  return process.env.OWNER_EMAIL || null
+}
+
 /**
  * Marks a single notification as read by its ID.
  *

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ACCESS_HOURS_MAX, ACCESS_HOURS_MIN } from '@/domains/property/lib/accessData'
 import { calendarDay } from '@/domains/booking/validations/bookingSchema'
 import { PropertyStatus, PropertyType, ImageCategory, RoomType, RoomStatus } from '@/generated/prisma/client'
 import { MAX_STAY_NIGHTS } from '@/domains/pricing/validations/pricingSchema'
@@ -120,6 +121,8 @@ export const updatePropertySchema = z
     floor:               z.string().max(50).nullish(),
     accessInstructions:  z.string().max(2000).nullish(),
     contactPhone:        z.string().max(30).nullish(),
+    accessAutoSend:        z.boolean().optional(),
+    accessSendHoursBefore: z.number().int().min(ACCESS_HOURS_MIN).max(ACCESS_HOURS_MAX).optional(),
     arrivalType: z.enum(['autonomous', 'guided']).nullish(),
     floors: z.number().int().min(1).max(20).nullish(),
     hasElevator: z.boolean().optional(),

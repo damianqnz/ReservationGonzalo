@@ -5,6 +5,7 @@ import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
 import { resolveGuestBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
+import { AccessDelivery } from '@/domains/booking/components/AccessDelivery'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -139,6 +140,12 @@ export default function BookingDetailModal({ booking: b, isOpen, onClose }: Prop
 
         {/* Body */}
         <div className="px-6 py-5 space-y-6">
+
+          {/* ── Acesso ── */}
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-text-muted mb-2">{t('access.title')}</p>
+            <AccessDelivery key={b.id} booking={b} />
+          </div>
 
           {/* ── Hóspede ── */}
           <Section title={t('detail.guest')}>

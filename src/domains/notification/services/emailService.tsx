@@ -1,11 +1,16 @@
 import * as React from 'react'
+import { createHash } from 'node:crypto'
 import { Resend } from 'resend'
 import { createTranslator } from 'next-intl'
 import { cookies } from 'next/headers'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, normalizeLocale, resolveLocale, type Locale } from '@/i18n/config'
-import { guestAccessUrl } from '@/domains/booking/services/guestLink'
+import { guestAccessUrl, type GuestLinkBooking } from '@/domains/booking/services/guestLink'
 import { NotificationType } from '@/generated/prisma/client'
-import { shouldEmailBookingOwner } from '@/domains/notification/services/notificationService'
+import {
+  findBookingOwnerEmail,
+  shouldEmailBookingOwner,
+} from '@/domains/notification/services/notificationService'
+import { sendFailureReason } from '@/domains/notification/lib/sendFailure'
 import { getFinalPrice, getNightsTotal } from '@/domains/pricing/services/finalPrice'
 import { createReviewInviteToken } from '@/domains/review/services/guestReviewService'
 import { logError } from '@/shared/lib/logger'
@@ -36,6 +41,74 @@ function getFrom(): string {
   if (!process.env.RESEND_FROM_EMAIL) throw new Error('RESEND_FROM_EMAIL is not set')
   return process.env.RESEND_FROM_EMAIL
 }
+
+/** A send that does not answer in this time counts as failed; its idempotency key makes a retry safe. */
+export const EMAIL_TIMEOUT_MS = 10_000
+
+interface Delivery {
+  to: string
+  subject: string
+  react: React.ReactElement
+}
+
+async function deliver(scope: string, message: Delivery, idempotencyKey?: string): Promise<EmailResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+      const error = new Error(`${process.env.RESEND_API_KEY ? 'RESEND_FROM_EMAIL' : 'RESEND_API_KEY'} is not set`)
+      logError(`emailService ${scope}`, error)
+      return { success: false, error: error.message, reason: 'NOT_CONFIGURED' }
+    }
+    const payload = { from: getFrom(), ...message }
+    let request
+    if (idempotencyKey) {
+      // Changed content (new codes) must be a new key, or Resend would refuse or swallow it
+      const props = message.react.props as { data?: unknown; booking?: unknown }
+      const content = createHash('sha256')
+        .update(JSON.stringify([message.to, message.subject, props.data ?? props.booking]))
+        .digest('hex')
+        .slice(0, 32)
+      request = getResend().emails.send(payload, { idempotencyKey: `${idempotencyKey}/${content}` })
+    } else {
+      request = getResend().emails.send(payload)
+    }
+    const response = await Promise.race([
+      request,
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(resolve, EMAIL_TIMEOUT_MS, 'timeout')
+      }),
+    ])
+    if (response === 'timeout') {
+      logError(`emailService ${scope}`, new Error('Resend did not answer in time'))
+      return { success: false, error: 'Timed out', reason: 'TIMEOUT' }
+    }
+    const { error } = response
+    if (!error) return { success: true }
+    // The key was already used for this very message: an earlier attempt was accepted
+    if (error.name === 'invalid_idempotent_request') return { success: true }
+    logError(`emailService ${scope}`, error)
+    return { success: false, error: error.message, reason: sendFailureReason(error) }
+  } catch (err) {
+    logError(`emailService ${scope}`, err)
+    return { success: false, error: err instanceof Error ? err.message : 'Unknown error', reason: 'UNKNOWN' }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** A failure while building an email (translations, tokens) is reported like a failed send. */
+function failed(scope: string, err: unknown): EmailResult {
+  logError(`emailService ${scope}`, err)
+  return { success: false, error: err instanceof Error ? err.message : 'Unknown error', reason: 'UNKNOWN' }
+}
+
+async function ownerRecipient(bookingId: string): Promise<string | null> {
+  const to = await findBookingOwnerEmail(bookingId)
+  if (!to) logError('emailService', new Error('The property owner has no email and OWNER_EMAIL is not set'))
+  return to
+}
+
+const NO_OWNER_EMAIL: EmailResult = { success: false, error: 'No owner email', reason: 'NOT_CONFIGURED' }
 
 import type { BookingWithProperty, EmailResult } from '@/domains/notification/types'
 
@@ -112,7 +185,7 @@ export async function getEmailsTranslator(
 }
 
 /** Guest emails: explicit language, else the one chosen at booking, else the request's. */
-function getGuestTranslator(booking: BookingWithProperty, locale?: Locale) {
+function getGuestTranslator(booking: { guestLocale?: string | null }, locale?: Locale) {
   return getEmailsTranslator(locale ?? normalizeLocale(booking.guestLocale ?? undefined) ?? undefined)
 }
 
@@ -631,22 +704,14 @@ export async function sendBookingConfirmationToGuest(
   locale?: Locale,
 ): Promise<EmailResult> {
   try {
-    const resend = getResend()
     const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendBookingConfirmationToGuest', {
       to: booking.guestEmail,
       subject: t('bookingConfirmation.subject', { code: booking.confirmationCode }),
       react: <BookingConfirmationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
-    if (error) {
-      logError('emailService sendBookingConfirmationToGuest', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
   } catch (err) {
-    logError('emailService sendBookingConfirmationToGuest', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendBookingConfirmationToGuest', err)
   }
 }
 
@@ -662,27 +727,16 @@ export async function sendNewBookingNotificationToOwner(
     if (!(await shouldEmailBookingOwner(booking.id, NotificationType.NEW_BOOKING))) {
       return { success: true, skipped: true }
     }
-    const ownerEmail = process.env.OWNER_EMAIL
-    if (!ownerEmail) {
-      logError('emailService', new Error('OWNER_EMAIL is not set'))
-      return { success: false, error: 'OWNER_EMAIL is not set' }
-    }
-    const resend = getResend()
+    const ownerEmail = await ownerRecipient(booking.id)
+    if (!ownerEmail) return NO_OWNER_EMAIL
     const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendNewBookingNotificationToOwner', {
       to: ownerEmail,
       subject: t('newBooking.subject', { code: booking.confirmationCode }),
       react: <NewBookingNotificationEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
-    if (error) {
-      logError('emailService sendNewBookingNotificationToOwner', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
   } catch (err) {
-    logError('emailService sendNewBookingNotificationToOwner', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendNewBookingNotificationToOwner', err)
   }
 }
 
@@ -693,15 +747,10 @@ export async function sendUnexpectedPaymentToOwner(
   locale?: Locale,
 ): Promise<EmailResult> {
   try {
-    const ownerEmail = process.env.OWNER_EMAIL
-    if (!ownerEmail) {
-      logError('emailService', new Error('OWNER_EMAIL is not set'))
-      return { success: false, error: 'OWNER_EMAIL is not set' }
-    }
-    const resend = getResend()
+    const ownerEmail = await ownerRecipient(booking.id)
+    if (!ownerEmail) return NO_OWNER_EMAIL
     const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendUnexpectedPaymentToOwner', {
       to: ownerEmail,
       subject: t('unexpectedPayment.subject', { code: booking.confirmationCode }),
       react: (
@@ -733,14 +782,8 @@ export async function sendUnexpectedPaymentToOwner(
         </Html>
       ),
     })
-    if (error) {
-      logError('emailService sendUnexpectedPaymentToOwner', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
   } catch (err) {
-    logError('emailService sendUnexpectedPaymentToOwner', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendUnexpectedPaymentToOwner', err)
   }
 }
 
@@ -750,25 +793,18 @@ export async function sendUnexpectedPaymentToOwner(
 export async function sendCheckInReminderToGuest(
   booking: BookingWithProperty,
   locale?: Locale,
+  idempotencyKey?: string,
 ): Promise<EmailResult> {
   try {
-    const resend = getResend()
     const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
     const propertyTitle = booking.property?.title ?? t('common.guestFallbackProperty')
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendCheckInReminderToGuest', {
       to: booking.guestEmail,
       subject: t('checkInReminderGuest.subject', { property: propertyTitle }),
       react: <CheckInReminderGuestEmail booking={booking} t={t} locale={resolvedLocale} />,
-    })
-    if (error) {
-      logError('emailService sendCheckInReminderToGuest', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
+    }, idempotencyKey)
   } catch (err) {
-    logError('emailService sendCheckInReminderToGuest', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendCheckInReminderToGuest', err)
   }
 }
 
@@ -783,16 +819,11 @@ export async function sendCheckInReminderToOwner(
     if (!(await shouldEmailBookingOwner(booking.id, NotificationType.CHECK_IN_REMINDER))) {
       return { success: true, skipped: true }
     }
-    const ownerEmail = process.env.OWNER_EMAIL
-    if (!ownerEmail) {
-      logError('emailService', new Error('OWNER_EMAIL is not set'))
-      return { success: false, error: 'OWNER_EMAIL is not set' }
-    }
-    const resend = getResend()
+    const ownerEmail = await ownerRecipient(booking.id)
+    if (!ownerEmail) return NO_OWNER_EMAIL
     const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const propertyTitle = booking.property?.title ?? ''
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendCheckInReminderToOwner', {
       to: ownerEmail,
       subject: t('checkInReminderOwner.subject', {
         guest: booking.guestName,
@@ -800,14 +831,8 @@ export async function sendCheckInReminderToOwner(
       }),
       react: <CheckInReminderOwnerEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
-    if (error) {
-      logError('emailService sendCheckInReminderToOwner', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
   } catch (err) {
-    logError('emailService sendCheckInReminderToOwner', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendCheckInReminderToOwner', err)
   }
 }
 
@@ -822,16 +847,11 @@ export async function sendCheckOutReminderToOwner(
     if (!(await shouldEmailBookingOwner(booking.id, NotificationType.CHECK_OUT_REMINDER))) {
       return { success: true, skipped: true }
     }
-    const ownerEmail = process.env.OWNER_EMAIL
-    if (!ownerEmail) {
-      logError('emailService', new Error('OWNER_EMAIL is not set'))
-      return { success: false, error: 'OWNER_EMAIL is not set' }
-    }
-    const resend = getResend()
+    const ownerEmail = await ownerRecipient(booking.id)
+    if (!ownerEmail) return NO_OWNER_EMAIL
     const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
     const propertyTitle = booking.property?.title ?? ''
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendCheckOutReminderToOwner', {
       to: ownerEmail,
       subject: t('checkOutReminderOwner.subject', {
         guest: booking.guestName,
@@ -839,14 +859,8 @@ export async function sendCheckOutReminderToOwner(
       }),
       react: <CheckOutReminderOwnerEmail booking={booking} t={t} locale={resolvedLocale} />,
     })
-    if (error) {
-      logError('emailService sendCheckOutReminderToOwner', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
   } catch (err) {
-    logError('emailService sendCheckOutReminderToOwner', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendCheckOutReminderToOwner', err)
   }
 }
 
@@ -857,15 +871,14 @@ export async function sendCheckOutReminderToOwner(
 export async function sendReviewInvitationToGuest(
   booking: BookingWithProperty,
   locale?: Locale,
+  idempotencyKey?: string,
 ): Promise<EmailResult> {
   try {
-    const resend = getResend()
     const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
     const token = createReviewInviteToken(booking.id)
     const reviewUrl = `${appUrl}/review/${booking.id}?token=${encodeURIComponent(token)}`
-    const { error } = await resend.emails.send({
-      from: getFrom(),
+    return await deliver('sendReviewInvitationToGuest', {
       to: booking.guestEmail,
       subject: t('reviewInvitation.subject'),
       react: (
@@ -876,47 +889,83 @@ export async function sendReviewInvitationToGuest(
           reviewUrl={reviewUrl}
         />
       ),
-    })
-    if (error) {
-      logError('emailService sendReviewInvitationToGuest', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
+    }, idempotencyKey)
   } catch (err) {
-    logError('emailService sendReviewInvitationToGuest', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendReviewInvitationToGuest', err)
   }
 }
 
 /**
- * Sends the check-in instructions (access code, wifi, arrival notes) to the guest.
- * Triggered by the owner from the dashboard; copy follows the per-send locale.
+ * The access details, with the guest's personal link. Only guestMessageService decides who gets it.
  */
 export async function sendCheckInInstructionsToGuest(
-  input: { guestEmail: string; data: Omit<CheckInInstructionsData, 'checkIn' | 'checkOut'> & { checkIn: Date; checkOut: Date } },
-  locale?: Locale,
+  booking: GuestLinkBooking & { guestEmail: string; guestLocale?: string | null; checkIn: Date },
+  data: Omit<CheckInInstructionsData, 'checkIn' | 'checkOut'>,
+  idempotencyKey?: string,
 ): Promise<EmailResult> {
   try {
-    const resend = getResend()
-    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
-    const data: CheckInInstructionsData = {
-      ...input.data,
-      checkIn: fmtDate(input.data.checkIn, resolvedLocale),
-      checkOut: fmtDate(input.data.checkOut, resolvedLocale),
+    const { locale, t } = await getGuestTranslator(booking)
+    const formatted: CheckInInstructionsData = {
+      ...data,
+      checkIn: fmtDate(booking.checkIn, locale),
+      checkOut: fmtDate(booking.checkOut, locale),
     }
-    const { error } = await resend.emails.send({
-      from: getFrom(),
-      to: input.guestEmail,
-      subject: t('checkin.subject', { property: data.propertyTitle }),
-      react: <CheckInInstructionsEmail data={data} t={t} locale={resolvedLocale} />,
-    })
-    if (error) {
-      logError('emailService sendCheckInInstructionsToGuest', error)
-      return { success: false, error: error.message }
-    }
-    return { success: true }
+    return await deliver('sendCheckInInstructionsToGuest', {
+      to: booking.guestEmail,
+      subject: t('checkin.subject', { property: formatted.propertyTitle }),
+      react: <CheckInInstructionsEmail data={formatted} link={guestAccessUrl(booking)} t={t} locale={locale} />,
+    }, idempotencyKey)
   } catch (err) {
-    logError('emailService sendCheckInInstructionsToGuest', err)
-    return { success: false, error: err instanceof Error ? err.message : 'Unknown error' }
+    return failed('sendCheckInInstructionsToGuest', err)
+  }
+}
+
+/** Tells the owner that a guest is waiting for access details the property does not have yet. */
+export async function sendAccessMissingToOwner(
+  booking: BookingWithProperty,
+  propertyId: string,
+  idempotencyKey?: string,
+): Promise<EmailResult> {
+  try {
+    if (!(await shouldEmailBookingOwner(booking.id, NotificationType.CHECK_IN_REMINDER))) {
+      return { success: true, skipped: true }
+    }
+    const to = await ownerRecipient(booking.id)
+    if (!to) return NO_OWNER_EMAIL
+    const { locale, t } = await getEmailsTranslator()
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+    const property = booking.property?.title ?? ''
+    return await deliver('sendAccessMissingToOwner', {
+      to,
+      subject: t('accessMissing.subject', { property }),
+      react: (
+        <Html lang={locale}>
+          <Head />
+          <Body style={styles.body}>
+            <Container style={styles.container}>
+              <EmailHeader />
+              <Section style={styles.body_section}>
+                <Heading style={styles.heading}>{t('accessMissing.heading')}</Heading>
+                <Text style={styles.text}>
+                  {t('accessMissing.body', {
+                    guest: booking.guestName,
+                    property,
+                    date: fmtDate(booking.checkIn, locale),
+                  })}
+                </Text>
+                <Section style={{ textAlign: 'center' }}>
+                  <Button href={`${appUrl}/dashboard/properties/${propertyId}/access`} style={styles.button}>
+                    {t('accessMissing.cta')}
+                  </Button>
+                </Section>
+              </Section>
+              <EmailFooter note={t('common.footerOwner')} />
+            </Container>
+          </Body>
+        </Html>
+      ),
+    }, idempotencyKey)
+  } catch (err) {
+    return failed('sendAccessMissingToOwner', err)
   }
 }

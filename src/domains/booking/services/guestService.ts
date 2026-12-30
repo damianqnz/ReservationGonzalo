@@ -178,6 +178,15 @@ export async function findGuestStayAccess(
   return { release, access: row?.property ?? null }
 }
 
+/** The property's contact phone of a booking the caller has already proved access to. */
+export async function findContactPhone(bookingId: string): Promise<string | null> {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    select: { property: { select: { contactPhone: true } } },
+  })
+  return booking?.property.contactPhone?.trim() || null
+}
+
 /** Constant-time comparison of two confirmation codes; an empty code never matches. */
 export function confirmationCodesMatch(a: string, b: string): boolean {
   if (!a || !b) return false

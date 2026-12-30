@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 export const checkinReminderSchema = z.object({
   bookingId: z.string().min(1),
+  /** The host accepted that an unpaid booking receives the codes */
+  confirmUnpaid: z.boolean().optional(),
 })
 
 // ─── Push notifications ───────────────────────────────────────────────────────

@@ -15,7 +15,10 @@ jest.mock('next-intl', () => ({
   createTranslator: () => Object.assign((key: string) => key, { rich: (key: string) => key }),
 }))
 jest.mock('next/headers', () => ({ cookies: jest.fn().mockResolvedValue({ get: () => undefined }) }))
-jest.mock('../notificationService', () => ({ shouldEmailBookingOwner: jest.fn() }))
+jest.mock('../notificationService', () => ({
+  shouldEmailBookingOwner: jest.fn(),
+  findBookingOwnerEmail: jest.fn(async () => process.env.OWNER_EMAIL ?? null),
+}))
 
 const mockShould = shouldEmailBookingOwner as jest.Mock
 

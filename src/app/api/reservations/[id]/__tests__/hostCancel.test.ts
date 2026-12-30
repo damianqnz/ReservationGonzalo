@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server'
 import { auth } from '@/shared/lib/auth'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
 import { PATCH } from '../route'
 import { db, resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('stripe', () => jest.fn(() => mockStripe))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
@@ -109,5 +111,23 @@ describe('PATCH /api/reservations/[id] host cancellation (S8)', () => {
     expect(res.status).toBe(502)
     expect(await res.json()).toMatchObject({ code: 'PAYMENT_UNVERIFIED' })
     expect(booking().status).toBe('PENDING')
+  })
+})
+
+describe('PATCH /api/reservations/[id] — access details after a host change', () => {
+  const patch = (body: Row) =>
+    PATCH(new NextRequest('http://localhost/api/reservations/b1', { method: 'PATCH', body: JSON.stringify(body) }), {
+      params: Promise.resolve({ id: 'b1' }),
+    })
+
+  it.each([{ status: 'CONFIRMED' }, { paymentStatus: 'PAID' }])('checks whether they are due after %o', async (body) => {
+    expect((await patch(body)).status).toBe(200)
+    expect(sendAccessIfDue).toHaveBeenCalledWith({ bookingIds: ['b1'] })
+  })
+
+  it('does not after a change that cannot make them due', async () => {
+    await patch({ ownerNotes: 'note' })
+    await cancel()
+    expect(sendAccessIfDue).not.toHaveBeenCalled()
   })
 })

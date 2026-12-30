@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { contactEmail } from '@/shared/lib/contact'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -389,13 +390,17 @@ export default function LoginScreen() {
                     >
                       {t('helpCenter')}
                     </a>
-                    <span className="text-text-muted">|</span>
-                    <a
-                      href="mailto:reservas@reservationgonzalo.pt"
-                      className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
-                    >
-                      {t('contactSupport')}
-                    </a>
+                    {contactEmail() && (
+                      <>
+                        <span className="text-text-muted">|</span>
+                        <a
+                          href={`mailto:${contactEmail()}`}
+                          className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
+                        >
+                          {t('contactSupport')}
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
               </>

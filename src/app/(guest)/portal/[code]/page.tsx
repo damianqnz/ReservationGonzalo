@@ -10,6 +10,7 @@ import {
   Flag,
   Mail,
   MapPin,
+  Phone,
   RotateCcw,
   SearchX,
   Users,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
+  findContactPhone,
   findGuestBookingWithAccess,
   findGuestStayAccess,
   guestAccessCookieName,
@@ -29,11 +31,10 @@ import { card, pressable, screen } from '@/domains/booking/components/portal/sty
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import { resolveImageUrl } from '@/shared/lib/cloudinary'
 import { logError } from '@/shared/lib/logger'
+import { contactEmail } from '@/shared/lib/contact'
 import { resolveLocale, TIME_ZONE, type Locale } from '@/i18n/config'
 
 export const metadata: Metadata = { referrer: 'no-referrer', robots: { index: false, follow: false } }
-
-const CONTACT_EMAIL = 'reservas@reservationgonzalo.pt'
 
 const INTL_LOCALES: Record<Locale, string> = {
   pt: 'pt-PT',
@@ -149,8 +150,9 @@ async function NotFound() {
 
 type Stay = Awaited<ReturnType<typeof findGuestStayAccess>>
 
-async function BookingDetail({ booking, stay }: { booking: GuestBooking; stay: Stay }) {
+async function BookingDetail({ booking, stay, phone }: { booking: GuestBooking; stay: Stay; phone: string | null }) {
   const t = await getTranslations('Guest.portalDetail')
+  const email = contactEmail()
   const locale = resolveLocale(await getLocale())
   const coverImage = booking.property.images[0]
   const state = guestStayState({ ...booking, checkOutTime: booking.property.checkOutTime })
@@ -272,14 +274,18 @@ async function BookingDetail({ booking, stay }: { booking: GuestBooking; stay: S
 
         <section className={card}>
           <h2 className="mb-2 font-display text-lg">{t('contactTitle')}</h2>
-          <p className="mb-4 text-sm leading-relaxed text-text-muted">{t('contactDesc')}</p>
-          <a
-            href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(booking.confirmationCode)}`}
-            className={`flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong text-sm font-medium ${pressable}`}
-          >
-            <Mail size={16} aria-hidden />
-            {CONTACT_EMAIL}
-          </a>
+          <p className={`text-sm leading-relaxed text-text-muted ${email || phone ? 'mb-4' : ''}`}>
+            {t(email ? 'contactDesc' : phone ? 'contactPhoneDesc' : 'contactNone')}
+          </p>
+          {(email || phone) && (
+            <a
+              href={email ? `mailto:${email}?subject=${encodeURIComponent(booking.confirmationCode)}` : `tel:${phone!.replace(/[^\d+]/g, '')}`}
+              className={`flex h-12 items-center justify-center gap-2 rounded-xl border border-line-strong text-sm font-medium ${pressable}`}
+            >
+              {email ? <Mail size={16} aria-hidden /> : <Phone size={16} aria-hidden />}
+              {email ?? phone}
+            </a>
+          )}
         </section>
 
         <section className={card}>
@@ -349,14 +355,18 @@ export default async function PortalCodePage({
 
   let booking: GuestBooking | null = null
   let stay: Stay = null
+  let phone: string | null = null
   try {
     booking = await findGuestBookingWithAccess(confirmationCode, token)
-    if (booking) stay = await findGuestStayAccess(booking.id)
+    if (booking) {
+      stay = await findGuestStayAccess(booking.id)
+      if (!contactEmail()) phone = await findContactPhone(booking.id)
+    }
   } catch (error) {
     // e.g. no signing secret configured: fail closed to the same card as an unknown code
     logError('guest/portal:access', error)
   }
 
   if (!booking) return <NotFound />
-  return <BookingDetail booking={booking} stay={stay} />
+  return <BookingDetail booking={booking} stay={stay} phone={phone} />
 }

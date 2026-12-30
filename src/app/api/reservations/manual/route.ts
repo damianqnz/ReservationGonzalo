@@ -7,6 +7,7 @@ import { createNotification } from '@/domains/notification/services/notification
 import { NotificationType } from '@/generated/prisma/client'
 import { createManualBookingSchema } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
 
 function ruleErrorResponse(error: unknown): NextResponse | null {
   if (!error || typeof error !== 'object') return null
@@ -91,6 +92,8 @@ export async function POST(req: NextRequest) {
     } catch (notifyError) {
       logError('reservations/manual/POST notify', notifyError, { bookingId: booking.id })
     }
+
+    if (data.paymentStatus === 'PAID') await sendAccessIfDue({ bookingIds: [booking.id] })
 
     return NextResponse.json({ data: booking, error: null }, { status: 201 })
   } catch (error) {

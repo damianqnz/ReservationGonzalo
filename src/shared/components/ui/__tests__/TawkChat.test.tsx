@@ -64,6 +64,12 @@ function renderTawk(pathname: string) {
 }
 
 describe('TawkChat script injection', () => {
+  // Those pages show door and wifi codes: no third-party script there
+  it.each(['/portal/RG-ABC123', '/confirmacion'])('never injects the script on %s', (path) => {
+    renderTawk(path)
+    expect(appendChild).not.toHaveBeenCalled()
+  })
+
   it('never injects the Tawk script on /review or /review/*', () => {
     for (const path of ['/review', '/review/b1']) {
       renderTawk(path)
