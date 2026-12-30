@@ -20,7 +20,10 @@ jest.mock('next-intl', () => ({
     ),
 }))
 jest.mock('next/headers', () => ({ cookies: jest.fn().mockResolvedValue({ get: () => undefined }) }))
-jest.mock('../notificationService', () => ({ shouldEmailBookingOwner: jest.fn() }))
+jest.mock('../notificationService', () => ({
+  shouldEmailBookingOwner: jest.fn(),
+  findBookingOwnerEmail: jest.fn(async () => process.env.OWNER_EMAIL ?? null),
+}))
 
 const euro = (amount: number) =>
   new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR' }).format(amount)

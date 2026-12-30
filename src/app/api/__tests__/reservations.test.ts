@@ -12,6 +12,7 @@ import { logError } from '@/shared/lib/logger'
 import { seedTwoOwners, owner1, owner2, admin, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 import { db, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/rateLimiter', () => ({ checkRateLimit: jest.fn(async () => true) }))
@@ -322,5 +323,32 @@ describe('reservations route failures are reported through logError (L11)', () =
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'An unexpected error occurred.' })
     expect(logError).toHaveBeenCalledWith('reservations:POST', failure)
+  })
+})
+
+describe('POST /api/reservations keeps the language chosen at booking (S8)', () => {
+  const body = {
+    propertyId: 'p1', checkIn: '2027-06-01', checkOut: '2027-06-03', guestName: 'Ana A', guestEmail: 'ana@a.com',
+    guestCount: 2, guestCountry: 'PT', acceptedTerms: true, acceptedPrivacy: true,
+  }
+  beforeEach(() => {
+    mockLimit.mockResolvedValue(true)
+    mockOpen.mockResolvedValue(undefined)
+    mockCreate.mockClear().mockResolvedValue({ id: 'new' })
+  })
+
+  it.each([
+    ['rg-locale=es', 'es'],
+    ['rg-locale=en', 'en'],
+    ['rg-locale=fr', undefined],
+    ['', undefined],
+  ])('with cookie "%s" stores %s', async (cookie, expected) => {
+    await create(req('/api/reservations', { method: 'POST', headers: { cookie }, body: JSON.stringify(body) }))
+    expect(mockCreate.mock.calls[0][0].guestLocale).toBe(expected)
+  })
+
+  it('ignores a language sent in the body', async () => {
+    await create(req('/api/reservations', { method: 'POST', body: JSON.stringify({ ...body, guestLocale: 'en' }) }))
+    expect(mockCreate.mock.calls[0][0].guestLocale).toBeUndefined()
   })
 })

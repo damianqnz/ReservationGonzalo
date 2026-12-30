@@ -9,7 +9,7 @@ jest.mock('sileo', () => ({ sileo: { promise: jest.fn() } }))
 
 const access = {
   id: 'p1', title: 'Casa', accessCode: null, wifiName: null, wifiPassword: null,
-  floor: null, accessInstructions: null, contactPhone: null,
+  floor: null, accessInstructions: null, contactPhone: null, accessAutoSend: true, accessSendHoursBefore: 24,
 }
 
 const property = {
@@ -38,14 +38,15 @@ describe('AccessForm labels (S33)', () => {
 
   it('binds every label to an existing control', () => {
     const targets = labelTargets(html)
-    expect(targets).toHaveLength(6)
+    // six fields, the automatic switch and its hours
+    expect(targets).toHaveLength(8)
     for (const target of targets) expect(ids(html)).toContain(target)
   })
 
   it('gives every input an id that a label points at', () => {
     const targets = labelTargets(html)
     const list = controls(html)
-    expect(list).toHaveLength(6)
+    expect(list).toHaveLength(7)
     for (const tag of list) {
       const id = /\bid="([^"]+)"/.exec(tag)?.[1]
       expect(id).toBeTruthy()

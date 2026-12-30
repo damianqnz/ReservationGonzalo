@@ -3,8 +3,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
-
-const CONTACT_EMAIL = 'reservas@reservationgonzalo.pt'
+import { contactEmail } from '@/shared/lib/contact'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Legal.terms.metadata')
@@ -16,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function TermsPage() {
   const t = await getTranslations('Legal.terms')
+  const email = contactEmail()
 
   return (
     <div className="bg-background min-h-screen flex flex-col">
@@ -47,13 +47,14 @@ export default async function TermsPage() {
               <ul>
                 <li><strong>{t('s1.entityLabel')}</strong> {t('s1.entityValue')}</li>
                 <li><strong>{t('s1.seatLabel')}</strong> {t('s1.seatValue')}</li>
-                <li><strong>{t('s1.emailLabel')}</strong>{' '}
-                  <a href={`mailto:${CONTACT_EMAIL}`}>
-                    {CONTACT_EMAIL}
-                  </a>
-                </li>
+                {email && (
+                  <li><strong>{t('s1.emailLabel')}</strong>{' '}
+                    <a href={`mailto:${email}`}>{email}</a>
+                  </li>
+                )}
                 <li><strong>{t('s1.registrationLabel')}</strong> {t('s1.registrationValue')}</li>
               </ul>
+              {!email && <p>{t('s1.contactNoEmail')}</p>}
               <p>{t('s1.acceptance')}</p>
             </section>
 
@@ -106,7 +107,7 @@ export default async function TermsPage() {
               <p>
                 <strong>{t('s4.strictStrong')}</strong>{t('s4.strictAfter')}
               </p>
-              <p>{t('s4.cancelContact')}</p>
+              <p>{email ? t('s4.cancelContact', { email }) : t('s4.cancelContactNoEmail')}</p>
             </section>
 
             {/* 5 */}

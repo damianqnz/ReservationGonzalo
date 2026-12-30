@@ -8,6 +8,11 @@ import ReservationsTable from '@/domains/booking/components/ReservationsTable'
 import AddBookingButton from '@/domains/booking/components/AddBookingButton'
 import { getTranslations } from 'next-intl/server'
 import { parsePagination } from '@/app/api/dashboard/_lib/pagination'
+import Link from 'next/link'
+import { AlertTriangle } from 'lucide-react'
+import { summariseAccess, type AccessSummary } from '@/domains/booking/lib/accessStatus'
+import { stayDay } from '@/domains/booking/lib/accessRelease'
+import { missingAccessData } from '@/domains/property/lib/accessData'
 
 const PAGE_SIZE = 20
 
@@ -35,6 +40,7 @@ export interface BookingRow {
   couponCode:       string | null
   checkedInAt:      string | null
   checkedOutAt:     string | null
+  access:           AccessSummary
   property: {
     id:                 string
     title:              string
@@ -67,6 +73,7 @@ interface PageProps {
 
 export default async function ReservationsPage({ searchParams }: PageProps) {
   const t = await getTranslations('Dashboard.reservations')
+  const tBanner = await getTranslations('Dashboard.booking.banner')
   const session = await auth()
   if (!session?.user) redirect('/login')
 
@@ -121,7 +128,7 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
       : {}),
   }
 
-  const [rawBookings, total, properties, modalProperties] = await Promise.all([
+  const [rawBookings, total, properties, modalProperties, upcomingProperties] = await Promise.all([
     db.booking.findMany({
       where,
       select: {
@@ -159,7 +166,17 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
             floor:              true,
             accessInstructions: true,
             contactPhone:       true,
+            checkInTime:           true,
+            checkOutTime:          true,
+            accessAutoSend:        true,
+            accessSendHoursBefore: true,
           },
+        },
+        messages: {
+          where: {
+            kind: { in: ['ACCESS_DETAILS', 'CHECK_IN_REMINDER', 'REVIEW_INVITATION', 'BOOKING_CONFIRMATION'] },
+          },
+          select: { kind: true, trigger: true, status: true, failureReason: true, sentAt: true, updatedAt: true },
         },
         room: {
           select: {
@@ -199,11 +216,34 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
       },
       orderBy: { title: 'asc' },
     }),
+    // Properties with a stay from today on, to point out the ones that cannot send access details
+    db.property.findMany({
+      where: {
+        ...(isAdmin ? {} : { ownerId }),
+        bookings: {
+          some: {
+            status:   { in: [BookingStatus.CONFIRMED, BookingStatus.PENDING] },
+            checkOut: { gte: stayDay(now) },
+          },
+        },
+      },
+      select: {
+        id:                 true,
+        title:              true,
+        accessCode:         true,
+        wifiName:           true,
+        wifiPassword:       true,
+        accessInstructions: true,
+      },
+      orderBy: { title: 'asc' },
+    }),
   ])
+  const withoutAccess = upcomingProperties.filter((property) => missingAccessData(property).length > 0)
 
   // Serialize Dates → ISO strings for client component
-  const bookings: BookingRow[] = rawBookings.map((b) => ({
+  const bookings: BookingRow[] = rawBookings.map(({ messages, ...b }) => ({
     ...b,
+    access:        summariseAccess({ ...b, messages }, now),
     status:        b.status        as string,
     source:        b.source        as string,
     paymentStatus: b.paymentStatus as string,
@@ -212,7 +252,17 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
     checkedInAt:   b.checkedInAt  ? b.checkedInAt.toISOString()  : null,
     checkedOutAt:  b.checkedOutAt ? b.checkedOutAt.toISOString() : null,
     couponCode:    b.couponUsage?.coupon.code ?? null,
-    property: { ...b.property, type: b.property.type as string },
+    property: {
+      id:                 b.property.id,
+      title:              b.property.title,
+      type:               b.property.type as string,
+      accessCode:         b.property.accessCode,
+      wifiName:           b.property.wifiName,
+      wifiPassword:       b.property.wifiPassword,
+      floor:              b.property.floor,
+      accessInstructions: b.property.accessInstructions,
+      contactPhone:       b.property.contactPhone,
+    },
     room: b.room ? { ...b.room, type: b.room.type as string } : null,
   }))
 
@@ -236,6 +286,28 @@ export default async function ReservationsPage({ searchParams }: PageProps) {
         </div>
         <AddBookingButton properties={propertiesForModal} />
       </div>
+
+      {withoutAccess.length > 0 && (
+        <section className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-medium text-text-main">
+            <AlertTriangle size={16} aria-hidden className="shrink-0 text-amber-300" />
+            {tBanner('title')}
+          </h3>
+          <p className="mt-1 text-sm text-text-muted">{tBanner('body')}</p>
+          <ul className="mt-2 flex flex-wrap gap-x-4">
+            {withoutAccess.map((property) => (
+              <li key={property.id}>
+                <Link
+                  href={`/dashboard/properties/${property.id}/access`}
+                  className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
+                >
+                  {property.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="bg-surface rounded-lg shadow-sm border border-line overflow-hidden">
         <Suspense fallback={null}>

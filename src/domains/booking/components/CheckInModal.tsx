@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
 import { errorMessage } from '@/shared/lib/feedback'
 import { patchReservation } from '@/domains/booking/lib/reservationsApi'
+import { AccessDelivery } from '@/domains/booking/components/AccessDelivery'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -35,33 +36,11 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
   const locale = useLocale()
   const [confirmed,     setConfirmed]     = useState(false)
   const [isSubmitting,  setIsSubmitting]  = useState(false)
-  const [emailStatus,   setEmailStatus]   = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
 
   if (!isOpen) return null
 
   const p        = booking.property
   const unitName = booking.room?.name ?? p.title
-  const phone    = booking.guestPhone?.replace(/\D/g, '') ?? ''
-
-  function buildWhatsAppMessage(): string {
-    const lines: string[] = [
-      t('checkIn.wa.greeting', { name: booking.guestName }),
-      t('checkIn.wa.welcome', { property: p.title }),
-      '',
-      t('checkIn.wa.accessHeader'),
-      p.accessCode         ? t('checkIn.wa.code', { code: p.accessCode }) : '',
-      p.wifiName           ? t('checkIn.wa.wifi', { wifi: `${p.wifiName}${p.wifiPassword ? ` / ${p.wifiPassword}` : ''}` }) : '',
-      p.floor              ? t('checkIn.wa.floor', { floor: p.floor }) : '',
-      p.accessInstructions ? `\n${p.accessInstructions}` : '',
-      '',
-      p.contactPhone       ? t('checkIn.wa.contact', { phone: p.contactPhone }) : '',
-      '',
-      t('checkIn.wa.bye'),
-    ]
-    return lines.filter((l) => l !== '').join('\n').trim()
-  }
-
-  const whatsAppMsg = buildWhatsAppMessage()
 
   async function handleConfirmCheckIn() {
     if (!confirmed) return
@@ -77,20 +56,6 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
       })
     } finally {
       setIsSubmitting(false)
-    }
-  }
-
-  async function handleSendEmail() {
-    setEmailStatus('loading')
-    try {
-      const res = await fetch('/api/emails/checkin', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ bookingId: booking.id }),
-      })
-      setEmailStatus(res.ok ? 'success' : 'error')
-    } catch {
-      setEmailStatus('error')
     }
   }
 
@@ -146,7 +111,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-text-main">{t('checkIn.accessTitle')}</h3>
               <a
-                href={`/dashboard/properties/${p.id}/edit#access`}
+                href={`/dashboard/properties/${p.id}/access`}
                 className="text-xs text-primary hover:underline font-medium"
               >
                 {t('checkIn.editAccess')}
@@ -169,57 +134,7 @@ export default function CheckInModal({ booking, isOpen, onClose, onConfirm }: Pr
           {/* Section 3 — Notificar hóspede */}
           <div>
             <h3 className="text-sm font-bold text-text-main mb-3">{t('checkIn.notifyTitle')}</h3>
-            <div className="flex gap-3">
-              {/* WhatsApp */}
-              {phone ? (
-                <a
-                  href={`https://wa.me/${phone}?text=${encodeURIComponent(whatsAppMsg)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 rounded-lg text-sm font-semibold hover:bg-emerald-500/15 transition-all"
-                >
-                  <span className="material-symbols-outlined text-lg">smartphone</span>
-                  WhatsApp
-                </a>
-              ) : (
-                <div className="flex-1 relative group">
-                  <button
-                    disabled
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-line bg-wash text-text-muted rounded-lg text-sm font-semibold cursor-not-allowed"
-                  >
-                    <span className="material-symbols-outlined text-lg">smartphone</span>
-                    WhatsApp
-                  </button>
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-1 bg-surface text-text-main text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                    {t('checkIn.phoneUnavailable')}
-                  </div>
-                </div>
-              )}
-
-              {/* Email */}
-              <button
-                onClick={handleSendEmail}
-                disabled={emailStatus === 'loading' || emailStatus === 'success'}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-line bg-wash text-text-main rounded-lg text-sm font-semibold hover:bg-wash transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <span className="material-symbols-outlined text-lg">mail</span>
-                {emailStatus === 'loading' ? t('checkIn.sending') : 'Email'}
-              </button>
-            </div>
-
-            {/* Email feedback */}
-            {emailStatus === 'success' && (
-              <p className="mt-2 text-sm text-emerald-400 flex items-center gap-1">
-                <span className="material-symbols-outlined text-base">check_circle</span>
-                {t('checkIn.emailSent', { email: booking.guestEmail })}
-              </p>
-            )}
-            {emailStatus === 'error' && (
-              <p className="mt-2 text-sm text-red-400 flex items-center gap-1">
-                <span className="material-symbols-outlined text-base">error</span>
-                {t('checkIn.emailError')}
-              </p>
-            )}
+            <AccessDelivery booking={booking} />
           </div>
         </div>
 

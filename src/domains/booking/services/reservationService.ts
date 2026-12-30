@@ -317,6 +317,7 @@ export async function createReservation(input: CreateReservationInput) {
         status: BookingStatus.PENDING,
         expiresAt,
         guestCountry: input.guestCountry,
+        guestLocale: input.guestLocale,
         acceptedTerms: input.acceptedTerms ?? false,
         acceptedPrivacy: input.acceptedPrivacy ?? false,
         acceptedMarketing: input.acceptedMarketing ?? false,

@@ -15,7 +15,12 @@ declare global {
   }
 }
 
-const HIDDEN_PATHS = ['/dashboard', '/login', '/review']
+// These show door and wifi codes, which a third-party script could read
+const CODE_PATHS = ['/portal', '/confirmacion']
+const HIDDEN_PATHS = ['/dashboard', '/login', '/review', ...CODE_PATHS]
+
+// Lives as long as the document: once it has shown codes, no chat script enters it
+let codesShown = false
 
 function shouldHide(pathname: string) {
   return HIDDEN_PATHS.some((p) => pathname.startsWith(p))
@@ -33,9 +38,17 @@ export default function TawkChat() {
   const propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID
   const widgetId   = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID
 
+  // A running script cannot be removed, only left behind with its document. Links into these pages
+  // already load them afresh; this covers any other way in.
+  useEffect(() => {
+    if (!CODE_PATHS.some((p) => pathname.startsWith(p))) return
+    codesShown = true
+    if (document.getElementById('tawk-script')) window.location.reload()
+  }, [pathname])
+
   // Inject script once on mount, never on review or hidden dashboard pages
   useEffect(() => {
-    if (!propertyId || !widgetId) return
+    if (!propertyId || !widgetId || codesShown) return
     if (isReviewPath(pathname)) return
     if (shouldHide(pathname)) return
     if (document.getElementById('tawk-script')) return

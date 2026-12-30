@@ -2,47 +2,15 @@ import { NextRequest } from 'next/server'
 import { POST } from '../route'
 import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
+import { sendAccessManually } from '@/domains/notification/services/guestMessageService'
 
-// Real emailService; only the outside world (Resend, i18n files, cookies) is faked.
-const send = jest.fn()
-jest.mock('resend', () => ({ Resend: jest.fn().mockImplementation(() => ({ emails: { send } })) }))
-jest.mock('react-email', () => new Proxy({}, { get: () => () => null }))
-jest.mock('next-intl', () => ({
-  createTranslator: ({ locale }: { locale: string }) =>
-    Object.assign(
-      (key: string, values?: Record<string, unknown>) => `${locale}:${key}${values ? JSON.stringify(values) : ''}`,
-      { rich: (key: string) => key },
-    ),
-}))
-jest.mock('next/headers', () => ({
-  cookies: jest.fn().mockResolvedValue({ get: (name: string) => (name === 'rg-locale' ? { value: 'en' } : undefined) }),
-}))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => ({ db: { booking: { findUnique: jest.fn() } } }))
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessManually: jest.fn() }))
 
 const mockAuth = auth as unknown as jest.Mock
 const mockFind = (db as unknown as { booking: { findUnique: jest.Mock } }).booking.findUnique
-const fetchSpy = jest.fn()
-
-const booking = {
-  id: 'b1',
-  guestName: 'Ana',
-  guestEmail: 'ana@example.com',
-  checkIn: new Date('2026-05-10T00:00:00.000Z'),
-  checkOut: new Date('2026-05-12T00:00:00.000Z'),
-  property: {
-    id: 'p1',
-    title: 'Casa Alfama',
-    ownerId: 'owner-1',
-    accessCode: '1234',
-    wifiName: 'Casa',
-    wifiPassword: 'secret',
-    floor: '2',
-    accessInstructions: 'Ring twice',
-    contactPhone: '+351900000000',
-  },
-  room: { name: 'Room A' },
-}
+const mockSend = sendAccessManually as jest.Mock
 
 function post(body: unknown = { bookingId: 'b1' }) {
   return POST(
@@ -56,80 +24,81 @@ function post(body: unknown = { bookingId: 'b1' }) {
 
 beforeEach(() => {
   jest.resetAllMocks()
-  ;(jest.requireMock('resend').Resend as jest.Mock).mockImplementation(() => ({ emails: { send } }))
-  ;(jest.requireMock('next/headers').cookies as jest.Mock).mockResolvedValue({
-    get: (name: string) => (name === 'rg-locale' ? { value: 'en' } : undefined),
-  })
   jest.spyOn(console, 'error').mockImplementation(() => {})
-  global.fetch = fetchSpy
   process.env.RESEND_API_KEY = 're_test'
   process.env.RESEND_FROM_EMAIL = 'from@x.pt'
   mockAuth.mockResolvedValue({ user: { id: 'owner-1', role: 'OWNER' } })
-  mockFind.mockResolvedValue(booking)
-  send.mockResolvedValue({ error: null })
+  mockFind.mockResolvedValue({ property: { ownerId: 'owner-1' } })
+  mockSend.mockResolvedValue({ ok: true, sentAt: new Date('2027-06-09T14:00:00Z') })
 })
 
-describe('POST /api/emails/checkin — sends through emailService (S28)', () => {
-  it('sends one react-email message from RESEND_FROM_EMAIL to the guest, with the per-send locale subject', async () => {
+describe('POST /api/emails/checkin — manual send', () => {
+  it('sends through the message service and says when', async () => {
     const res = await post()
-
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ data: { sent: true }, error: null })
-    expect(send).toHaveBeenCalledTimes(1)
-    const message = send.mock.calls[0][0]
-    expect(message.from).toBe('from@x.pt')
-    expect(message.to).toBe('ana@example.com')
-    expect(message.subject).toBe('en:checkin.subject{"property":"Casa Alfama"}')
-    expect(message.react).toBeDefined()
-    expect(message).not.toHaveProperty('html')
+    expect(await res.json()).toEqual({ data: { sent: true, sentAt: '2027-06-09T14:00:00.000Z' }, error: null })
+    expect(mockSend).toHaveBeenCalledWith('b1', { confirmUnpaid: false })
   })
 
-  it('no longer talks to the Resend HTTP API by hand', async () => {
-    await post()
-    expect(fetchSpy).not.toHaveBeenCalled()
+  it('passes the explicit confirmation for an unpaid booking', async () => {
+    await post({ bookingId: 'b1', confirmUnpaid: true })
+    expect(mockSend).toHaveBeenCalledWith('b1', { confirmUnpaid: true })
   })
 
-  it('does not fall back to a hardcoded sender: refuses with 503 when RESEND_FROM_EMAIL is missing', async () => {
-    delete process.env.RESEND_FROM_EMAIL
-
+  it.each([
+    ['NOT_FOUND', 404],
+    ['CANCELLED', 409],
+    ['REFUNDED', 409],
+    ['PAST', 409],
+    ['PENDING', 409],
+    ['MISSING_DATA', 409],
+    ['UNPAID_CONFIRM_REQUIRED', 409],
+    ['IN_PROGRESS', 409],
+    ['JUST_SENT', 409],
+  ])('refuses %s with %i and its code', async (code, status) => {
+    mockSend.mockResolvedValue({ ok: false, code })
     const res = await post()
-
-    expect(res.status).toBe(503)
-    expect((await res.json()).data).toBeNull()
-    expect(send).not.toHaveBeenCalled()
+    expect(res.status).toBe(status)
+    expect(await res.json()).toMatchObject({ data: null, code })
   })
 
-  it('answers 502 and logs the failure when Resend rejects the message', async () => {
-    send.mockResolvedValue({ error: { message: 'domain not verified' } })
-
+  it('answers 502 with the failure category when the email is rejected', async () => {
+    mockSend.mockResolvedValue({ ok: false, code: 'SEND_FAILED', reason: 'SENDER_NOT_VERIFIED' })
     const res = await post()
-
     expect(res.status).toBe(502)
-    expect(await res.json()).toEqual({ data: null, error: 'Failed to send email.' })
-    expect(console.error).toHaveBeenCalled()
+    expect(await res.json()).toEqual({
+      data: null,
+      error: 'Failed to send email.',
+      code: 'SEND_FAILED',
+      reason: 'SENDER_NOT_VERIFIED',
+    })
+  })
+
+  it('refuses with 503 when email is not configured', async () => {
+    delete process.env.RESEND_FROM_EMAIL
+    const res = await post()
+    expect(res.status).toBe(503)
+    expect(mockSend).not.toHaveBeenCalled()
   })
 })
 
 describe('POST /api/emails/checkin — authorisation and validation (preserved)', () => {
   it('401 without a session', async () => {
     mockAuth.mockResolvedValue(null)
-    const res = await post()
-    expect(res.status).toBe(401)
-    expect(send).not.toHaveBeenCalled()
+    expect((await post()).status).toBe(401)
+    expect(mockSend).not.toHaveBeenCalled()
   })
 
   it('403 for a non OWNER/ADMIN role', async () => {
     mockAuth.mockResolvedValue({ user: { id: 'g1', role: 'GUEST' } })
-    const res = await post()
-    expect(res.status).toBe(403)
-    expect(send).not.toHaveBeenCalled()
+    expect((await post()).status).toBe(403)
+    expect(mockSend).not.toHaveBeenCalled()
   })
 
   it("403 when an OWNER asks for a booking of someone else's property", async () => {
     mockAuth.mockResolvedValue({ user: { id: 'other-owner', role: 'OWNER' } })
-    const res = await post()
-    expect(res.status).toBe(403)
-    expect(send).not.toHaveBeenCalled()
+    expect((await post()).status).toBe(403)
+    expect(mockSend).not.toHaveBeenCalled()
   })
 
   it('lets an ADMIN send for any property', async () => {
@@ -141,6 +110,6 @@ describe('POST /api/emails/checkin — authorisation and validation (preserved)'
     mockFind.mockResolvedValue(null)
     expect((await post()).status).toBe(404)
     expect((await post({})).status).toBe(400)
-    expect(send).not.toHaveBeenCalled()
+    expect(mockSend).not.toHaveBeenCalled()
   })
 })

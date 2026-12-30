@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Html, Head, Body, Container, Section, Text, Heading, Hr } from 'react-email'
+import { Html, Head, Body, Container, Section, Text, Heading, Hr, Button } from 'react-email'
 import type { Locale } from '@/i18n/config'
 import type { EmailTranslator } from '@/domains/notification/services/emailService'
 
@@ -59,6 +59,15 @@ const styles = {
     whiteSpace: 'pre-wrap' as const,
     margin: 0,
   },
+  button: {
+    backgroundColor: '#d0703a',
+    borderRadius: '6px',
+    color: '#131209',
+    fontSize: '15px',
+    fontWeight: 'bold',
+    padding: '12px 24px',
+    textDecoration: 'none',
+  },
   hr: { borderColor: '#eeeeee', margin: '24px 0' },
   footer: { padding: '16px 32px', backgroundColor: '#f5f5f0' },
   footerText: { color: '#999999', fontSize: '12px', textAlign: 'center' as const, margin: 0 },
@@ -67,10 +76,13 @@ const styles = {
 /** Check-in details (access code, wifi, instructions) sent by the owner from the dashboard. */
 export function CheckInInstructionsEmail({
   data,
+  link,
   t,
   locale,
 }: {
   data: CheckInInstructionsData
+  /** The guest's signed link to the booking page */
+  link: string
   t: EmailTranslator
   locale: Locale
 }) {
@@ -125,6 +137,12 @@ export function CheckInInstructionsEmail({
             )}
 
             <Hr style={styles.hr} />
+            <Text style={{ ...styles.text, textAlign: 'center' }}>{t('checkin.currentNote')}</Text>
+            <Section style={{ textAlign: 'center', margin: '0 0 16px' }}>
+              <Button href={link} style={styles.button}>
+                {t('checkin.cta')}
+              </Button>
+            </Section>
             <Text style={{ ...styles.text, textAlign: 'center' }}>{t('checkin.footerStay')}</Text>
           </Section>
 

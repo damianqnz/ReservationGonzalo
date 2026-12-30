@@ -1,4 +1,5 @@
 {
+  "buildCommand": "node scripts/migrate-production.mjs && pnpm build",
   "crons": [
     {
       "path": "/api/ical/sync",

@@ -9,10 +9,10 @@ import { PaymentInProgressError, BelowMinimumAmountError } from '../../errors'
 import { db } from '@/shared/lib/db'
 import { createNotification, notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
 import {
-  sendBookingConfirmationToGuest,
   sendNewBookingNotificationToOwner,
   sendUnexpectedPaymentToOwner,
 } from '@/domains/notification/services/emailService'
+import { sendAccessIfDue, sendBookingConfirmation } from '@/domains/notification/services/guestMessageService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import type Stripe from 'stripe'
 
@@ -20,6 +20,12 @@ const mockStripe = {
   paymentIntents: { create: jest.fn(), retrieve: jest.fn(), update: jest.fn(), cancel: jest.fn() },
 }
 jest.mock('stripe', () => jest.fn())
+jest.mock('@/domains/notification/services/guestMessageService', () => ({
+  markConfirmationOwed: jest.fn(),
+  queueBookingConfirmation: jest.fn(),
+  sendAccessIfDue: jest.fn(),
+  sendBookingConfirmation: jest.fn(),
+}))
 
 jest.mock('@/shared/lib/db', () => ({
   db: {
@@ -33,7 +39,6 @@ jest.mock('@/domains/notification/services/notificationService', () => ({
 }))
 jest.mock('@/domains/notification/services/emailService', () => ({
   EMAIL_BOOKING_SELECT: { id: true },
-  sendBookingConfirmationToGuest: jest.fn().mockResolvedValue(undefined),
   sendNewBookingNotificationToOwner: jest.fn().mockResolvedValue(undefined),
   sendUnexpectedPaymentToOwner: jest.fn(),
 }))
@@ -56,7 +61,7 @@ beforeEach(() => {
   process.env.STRIPE_SECRET_KEY = 'sk_test_x'
   ;(jest.requireMock('stripe') as jest.Mock).mockImplementation(() => mockStripe)
   mockStripe.paymentIntents.retrieve.mockResolvedValue({ latest_charge: null })
-  ;(sendBookingConfirmationToGuest as jest.Mock).mockResolvedValue(undefined)
+  ;(sendBookingConfirmation as jest.Mock).mockResolvedValue(undefined)
   ;(sendNewBookingNotificationToOwner as jest.Mock).mockResolvedValue(undefined)
   ;(sendPushToOwner as jest.Mock).mockResolvedValue(undefined)
   mockNotifyOwners.mockResolvedValue(undefined)
@@ -230,7 +235,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     expect(mockNotify).toHaveBeenCalledTimes(1)
     expect(mockNotify.mock.calls[0][1]).toBe(tx)
     await new Promise((r) => setImmediate(r))
-    expect(sendBookingConfirmationToGuest).toHaveBeenCalledTimes(1)
+    expect(sendBookingConfirmation).toHaveBeenCalledTimes(1)
   })
 
   it('a re-POST for an already confirmed free booking is refused (not PENDING), nothing changes', async () => {
@@ -272,7 +277,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
 
     expect(out).toEqual({ confirmedWithoutPayment: true, bookingId: 'b1', confirmationCode: 'RG-ABC123' })
     await new Promise((r) => setImmediate(r))
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
     expect(loggedEntries(errorSpy)).toEqual([
       expect.objectContaining({ scope: 'paymentService confirmation effects', message: 'effects read failed' }),
     ])
@@ -324,7 +329,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     expect(mockStripe.paymentIntents.create).not.toHaveBeenCalled()
     expect(mockDb.$transaction).not.toHaveBeenCalled()
     expect(mockDb.booking.updateMany).not.toHaveBeenCalled()
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 
   it('final price 0 WITHOUT accepted terms and a processing PaymentIntent: PaymentInProgressError first, no cancel, no confirm (R4-001)', async () => {
@@ -334,7 +339,7 @@ describe('createCheckoutSession — zero and sub-minimum final price', () => {
     await expect(createCheckoutSession('b1', 'http://ok', 'http://cancel')).rejects.toBeInstanceOf(PaymentInProgressError)
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
     expect(mockDb.$transaction).not.toHaveBeenCalled()
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 
   it.each([false, undefined])('termsAccepted=%s is not acceptance: a free booking is never confirmed', async (terms) => {
@@ -530,7 +535,9 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     makeWorld(pendingBooking())
     await processStripeEvent(succeeded())
     await new Promise((r) => setImmediate(r))
-    expect(sendBookingConfirmationToGuest).toHaveBeenCalledTimes(1)
+    // The access details may already be due for a booking confirmed this late
+    expect(sendAccessIfDue).toHaveBeenCalledWith({ bookingIds: [expect.any(String)] })
+    expect(sendBookingConfirmation).toHaveBeenCalledTimes(1)
     expect(sendNewBookingNotificationToOwner).toHaveBeenCalledTimes(1)
   })
 
@@ -548,7 +555,7 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
   it('logs a failed email/push (S30) without failing the already-committed confirmation', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
     const { world } = makeWorld(pendingBooking())
-    ;(sendBookingConfirmationToGuest as jest.Mock).mockRejectedValue(new Error('resend down'))
+    ;(sendBookingConfirmation as jest.Mock).mockRejectedValue(new Error('resend down'))
     ;(sendPushToOwner as jest.Mock).mockRejectedValue(new Error('push down'))
 
     await expect(processStripeEvent(succeeded())).resolves.toBeUndefined()
@@ -571,7 +578,7 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     expect(tx.booking.updateMany).not.toHaveBeenCalled()
     expect(world.booking?.status).toBe('PENDING')
     expect(mockNotify).not.toHaveBeenCalled()
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 
   it('does not notify or email again when the booking was already confirmed by another event', async () => {
@@ -583,7 +590,7 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
 
     expect(world.booking?.status).toBe('CONFIRMED')
     expect(mockNotify).not.toHaveBeenCalled()
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 
   it('acknowledges a succeeded payment that matches no booking: logged + persisted owner signal, never a 500 retry storm (L13 R4-003, L14 R4-004)', async () => {
@@ -632,7 +639,7 @@ describe('processStripeEvent — payment_intent.succeeded', () => {
     await new Promise((r) => setImmediate(r))
 
     expect(world.booking).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
     expect(loggedEntries(errorSpy)).toEqual([
       expect.objectContaining({ scope: 'paymentService confirmation effects', message: 'read failed' }),
     ])
@@ -714,7 +721,7 @@ describe('processStripeEvent — payment_intent.succeeded falls back to metadata
 
     expect(world.booking).toMatchObject({ status: 'PENDING', paymentStatus: 'PENDING', paymentIntentId: 'pi_other' })
     expect(mockNotify).not.toHaveBeenCalled()
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
     const logged = errorSpy.mock.calls.map(([line]) => JSON.parse(line as string))
     expect(logged).toEqual([
       expect.objectContaining({
@@ -808,7 +815,7 @@ describe('processStripeEvent — money for a booking that is not awaiting it (S4
     )
     expect(sendUnexpectedPaymentToOwner).toHaveBeenCalledTimes(1)
     expect(sendUnexpectedPaymentToOwner).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }), 8000)
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 
   it('a failing notification rolls back, so Stripe retries', async () => {

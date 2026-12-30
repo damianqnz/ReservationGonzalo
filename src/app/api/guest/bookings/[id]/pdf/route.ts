@@ -4,6 +4,7 @@ import { getClientIp } from '@/shared/lib/clientIp'
 import {
   confirmationCodesMatch,
   GuestAccessConfigError,
+  findContactPhone,
   findGuestBookingById,
   guestAccessCookieName,
   maskEmail,
@@ -12,6 +13,7 @@ import {
 import { getFinalPrice, getNightsTotal } from '@/domains/pricing/services/finalPrice'
 import { guestBookingPdfSchema } from '@/domains/booking/validations/bookingSchema'
 import { logError } from '@/shared/lib/logger'
+import { contactEmail } from '@/shared/lib/contact'
 
 function formatDatePT(date: Date): string {
   return date.toLocaleDateString('pt-PT', {
@@ -266,6 +268,7 @@ export async function GET(
     y += 14
     line()
 
+    const contact = contactEmail() ?? (await findContactPhone(booking.id))
     // ── Footer ───────────────────────────────────────────────────────────────
     doc.setFontSize(10)
     doc.setFont('helvetica', 'bold')
@@ -276,7 +279,7 @@ export async function GET(
     doc.setFont('helvetica', 'normal')
     doc.setTextColor(150, 150, 150)
     doc.text(
-      'ReservationGonzalo — reservas@reservationgonzalo.pt',
+      ['ReservationGonzalo', contact].filter(Boolean).join(' — '),
       W / 2,
       y,
       { align: 'center' }

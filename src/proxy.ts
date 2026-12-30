@@ -47,6 +47,13 @@ function withLocaleCookie(request: NextRequest, response: NextResponse): NextRes
 }
 
 export async function proxy(request: NextRequest) {
+  // next.config's global Referrer-Policy would replace the route's own: override it from here
+  if (request.nextUrl.pathname === '/api/guest/access') {
+    const response = NextResponse.next()
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    return response
+  }
+
   const session = await auth()
   const role = session?.user?.role
   const path = request.nextUrl.pathname
@@ -93,8 +100,8 @@ export async function proxy(request: NextRequest) {
 
   const response = withLocaleCookie(request, NextResponse.next())
 
-  // The review page carries a signed token in its URL: never leak it in a Referer.
-  if (path === '/review' || path.startsWith('/review/')) {
+  // These pages carry a signed token, a payment client secret or door codes: never leak or cache them.
+  if (/^\/(review|portal|confirmacion)(\/|$)/.test(path)) {
     response.headers.set('Referrer-Policy', 'no-referrer')
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')
     response.headers.set('Cache-Control', 'no-store')
@@ -104,5 +111,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)', '/api/guest/access'],
 }

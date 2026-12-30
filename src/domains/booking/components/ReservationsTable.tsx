@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import CheckInModal from '@/domains/booking/components/CheckInModal'
 import BookingDetailModal from '@/domains/booking/components/BookingDetailModal'
+import { AccessBadge } from '@/domains/booking/components/AccessDelivery'
 import type { BookingRow } from '@/app/dashboard/reservations/page'
 import { useLocale, useTranslations } from 'next-intl'
 import { sileo } from 'sileo'
@@ -272,6 +273,7 @@ export default function ReservationsTable({
                     <td className="px-5 py-4">
                       <p className="font-semibold text-text-main text-sm">{res.guestName}</p>
                       <p className="text-[11px] text-text-muted">{res.guestEmail}</p>
+                      <AccessBadge access={res.access} onOpen={() => setDetailBooking(res)} />
                     </td>
 
                     {/* Estadia */}

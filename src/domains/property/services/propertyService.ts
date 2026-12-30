@@ -107,6 +107,8 @@ export interface UpdatePropertyInput {
   floor?: string | null
   accessInstructions?: string | null
   contactPhone?: string | null
+  accessAutoSend?: boolean
+  accessSendHoursBefore?: number
   arrivalType?: 'autonomous' | 'guided' | null
   floors?: number | null
   hasElevator?: boolean

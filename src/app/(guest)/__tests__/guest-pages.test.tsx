@@ -38,7 +38,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   seedTwoOwners()
-  tables.booking[0] = { ...tables.booking[0], paymentIntentId: 'pi_123' }
+  tables.booking[0] = { ...tables.booking[0], paymentIntentId: 'pi_123', checkOut: new Date('2026-05-05T00:00:00Z') }
   cookieJar = {}
   jest.clearAllMocks()
   mockRetrieve.mockImplementation(async (id: string) => ({ id, client_secret: `${id}_secret_zzz` }))

@@ -739,7 +739,8 @@
         "emailLabel": "Email:",
         "addressLabel": "Dirección:",
         "addressValue": "Lisboa, Portugal",
-        "contact": "Para cualquier cuestión relacionada con la protección de tus datos, contáctanos a través del email indicado arriba."
+        "contact": "Para cualquier cuestión relacionada con la protección de tus datos, contáctanos a través del email indicado arriba.",
+        "contactNoEmail": "Para cualquier cuestión sobre tus datos, usa el teléfono de contacto que aparece en la página de tu reserva."
       },
       "s2": {
         "title": "2. Datos que Recogemos",
@@ -827,7 +828,8 @@
         "contactAfter": "Responderemos en un plazo máximo de 30 días.",
         "complaintBefore": "También tienes derecho a presentar una reclamación ante la",
         "complaintAuthority": "Comissão Nacional de Proteção de Dados (CNPD)",
-        "complaintMiddle": "en"
+        "complaintMiddle": "en",
+        "contactNoEmail": "Para ejercer cualquiera de estos derechos, contacta con tu anfitrión en el teléfono que aparece en la página de tu reserva."
       },
       "s8": {
         "title": "8. Cookies",
@@ -858,7 +860,8 @@
         "emailLabel": "Email:",
         "registrationLabel": "Registro de Alojamiento Local:",
         "registrationValue": "[AL-NÚMERO]",
-        "acceptance": "Al efectuar una reserva en nuestra plataforma, el huésped declara haber leído, comprendido y aceptado los presentes Términos y Condiciones."
+        "acceptance": "Al efectuar una reserva en nuestra plataforma, el huésped declara haber leído, comprendido y aceptado los presentes Términos y Condiciones.",
+        "contactNoEmail": "Para contactar, usa el teléfono que aparece en la página de tu reserva."
       },
       "s2": {
         "title": "2. Proceso de Reserva",
@@ -899,7 +902,8 @@
         "strictTitle": "Estricta",
         "strictStrong": "Sin reembolso",
         "strictAfter": " tras la confirmación de la reserva, independientemente de la fecha de cancelación. Recomendamos contratar un seguro de viaje.",
-        "cancelContact": "Para cancelar una reserva, contáctanos a través del email reservas@reservationgonzalo.pt indicando el código de confirmación."
+        "cancelContact": "Para cancelar una reserva, contáctanos a través del email {email} indicando el código de confirmación.",
+        "cancelContactNoEmail": "Para cancelar una reserva, llama a tu anfitrión al teléfono de contacto que aparece en la página de tu reserva e indica el código de confirmación."
       },
       "s5": {
         "title": "5. Check-in y Check-out",
@@ -1003,7 +1007,8 @@
       "s4": {
         "title": "4. Cambios en esta Política",
         "p1": "Esta Política de Cookies puede actualizarse para reflejar cambios en las cookies que utilizamos o por otros motivos operativos, legales o regulatorios. Recomendamos que consultes esta página periódicamente.",
-        "contactBefore": "Para cualquier cuestión sobre las cookies que utilizamos, contáctanos en"
+        "contactBefore": "Para cualquier cuestión sobre las cookies que utilizamos, contáctanos en",
+        "contactNoEmail": "Si tienes dudas, usa el teléfono de contacto que aparece en la página de tu reserva."
       }
     }
   },
@@ -1054,7 +1059,8 @@
       "footerPrivacy": "Privacidad",
       "footerTerms": "Términos",
       "footerSupport": "Soporte",
-      "footerAbout": "Sobre Casa M&O"
+      "footerAbout": "Sobre Casa M&O",
+      "linkInvalid": "No pudimos abrir ese enlace. Busca tu reserva con tu email y el código de confirmación."
     }
   },
   "Guest": {
@@ -1123,7 +1129,7 @@
       "couponDiscount": "Descuento (cupón)",
       "total": "Total",
       "paymentInProgressTitle": "El pago se está procesando",
-      "paymentInProgressBody": "Ya recibimos un pago para esta reserva y lo estamos confirmando. Recibirás un correo de confirmación en breve. También puedes consultar la reserva en el área de huéspedes.",
+      "paymentInProgressBody": "Ya hemos recibido un pago de esta reserva y lo estamos confirmando. Puedes consultar tu reserva en el área de huéspedes con tu email y el código de confirmación.",
       "paymentInProgressLogin": "Ir al acceso de huéspedes",
       "errorBelowMinimum": "Con este cupón el importe a pagar quedaría por debajo de 0,50 €. Quita el cupón o contáctanos para completar la reserva.",
       "errorCouponConflict": "Este cupón no se puede aplicar a esta reserva (ya aplicado o ya no disponible).",
@@ -1153,15 +1159,9 @@
       "viewDetails": "Ver detalles"
     },
     "portalDetail": {
-      "notFoundTitle": "Reserva no encontrada",
-      "notFoundDesc": "El código introducido no corresponde a ninguna reserva.",
-      "tryAgain": "Intentar de nuevo",
-      "back": "Volver",
-      "statusConfirmed": "Confirmada",
-      "statusPending": "Pendiente",
-      "statusCancelled": "Cancelada",
-      "statusCompleted": "Completada",
-      "statusNoShow": "No se presentó",
+      "notFoundTitle": "No pudimos abrir esta reserva",
+      "notFoundDesc": "Abre el enlace del email de tu reserva, o búscala con tu email y el código de confirmación.",
+      "tryAgain": "Buscar mi reserva",
       "paymentUnpaid": "Por pagar",
       "paymentPartial": "Parcialmente pagado",
       "paymentPaid": "Pagado",
@@ -1195,7 +1195,38 @@
       "cancellationPolicy": "Política de cancelación",
       "directions": "Cómo llegar",
       "openMaps": "Abrir en Google Maps",
-      "downloadPdf": "Descargar confirmación PDF"
+      "downloadPdf": "Descargar confirmación PDF",
+      "stateConfirmedTitle": "Tu estancia está confirmada",
+      "stateConfirmedDesc": "Todo lo que necesitas para tu estancia está en esta página.",
+      "statePendingTitle": "Aún sin confirmar",
+      "statePendingDesc": "Todavía estamos esperando la confirmación de esta reserva.",
+      "stateCancelledTitle": "Esta reserva fue cancelada",
+      "stateCancelledDesc": "No hay ninguna estancia que preparar. Escríbenos si tienes dudas.",
+      "stateRefundedTitle": "Esta reserva fue reembolsada",
+      "stateRefundedDesc": "El pago se devolvió. Escríbenos si tienes dudas.",
+      "statePastTitle": "Esta estancia ha terminado",
+      "statePastDesc": "Gracias por alojarte con nosotros.",
+      "stateNoShowTitle": "Registrada como no presentada",
+      "stateNoShowDesc": "Esta reserva figura como no presentada. Escríbenos si es un error.",
+      "confirmationCode": "Código de confirmación",
+      "getIn": "Cómo entrar",
+      "accessScheduled": "El código de la puerta y el wifi aparecerán aquí el {when} (hora de Lisboa).",
+      "accessHostSends": "Tu anfitrión te enviará el código de la puerta y el wifi antes de tu llegada.",
+      "accessAfterPayment": "El código de la puerta y el wifi se comparten cuando la reserva está confirmada y pagada.",
+      "accessMissing": "Los datos de acceso aún no están cargados. Contacta con tu anfitrión.",
+      "accessUnavailable": "No hemos podido cargar el código de la puerta y el wifi. Recarga la página en un momento o contacta con tu anfitrión.",
+      "doorCode": "Código de la puerta",
+      "wifiName": "Red wifi",
+      "wifiPassword": "Contraseña wifi",
+      "floor": "Piso",
+      "instructions": "Instrucciones",
+      "contactPhone": "Llamar",
+      "copyValue": "Copiar {label}",
+      "copied": "Copiado",
+      "contactTitle": "¿Necesitas ayuda?",
+      "contactDesc": "Escríbenos e incluye tu código de confirmación.",
+      "contactPhoneDesc": "Llámanos o envíanos un mensaje, con tu código de confirmación a mano.",
+      "contactNone": "Tu anfitrión se pondrá en contacto con los datos que diste al reservar."
     },
     "confirmation": {
       "paymentCancelledTitle": "Pago cancelado",
@@ -1204,7 +1235,7 @@
       "notFoundDesc": "No se pudo encontrar tu reserva.",
       "backHome": "Volver al inicio",
       "genericTitle": "Pago recibido",
-      "genericDesc": "Si el pago se completó, recibirás un email con el código de confirmación. Puedes consultar tu reserva con el email y el código.",
+      "genericDesc": "Si el pago se realizó, tu reserva está registrada. Puedes consultarla con tu email y el código de confirmación, o contactar a tu anfitrión.",
       "findBooking": "Consultar mi reserva",
       "confirmedTitle": "¡Reserva Confirmada!",
       "confirmedDesc": "Tu pago se procesó correctamente.",
@@ -1220,8 +1251,10 @@
       "inactiveDesc": "Se canceló o caducó. Si se ha cobrado en tu tarjeta, el anfitrión recibe el aviso y se pondrá en contacto contigo para devolverte el dinero o volver a reservar tu estancia.",
       "refundedDesc": "El pago de esta reserva ha sido reembolsado. Puedes volver a reservar tus fechas.",
       "unconfirmedTitle": "No hemos podido confirmar tu pago",
-      "unconfirmedDesc": "El plazo para pagar esta reserva ha terminado sin un pago confirmado. Si se ha cargado tu tarjeta, recibirás un correo de confirmación o el anfitrión te contactará. Si no, vuelve a reservar.",
-      "bookAgain": "Reservar de nuevo"
+      "unconfirmedDesc": "Se agotó el tiempo para pagar esta reserva sin un pago confirmado. Si se cobró en tu tarjeta, el anfitrión recibe el aviso y se pondrá en contacto contigo. Si no, vuelve a reservar.",
+      "bookAgain": "Reservar de nuevo",
+      "copyCode": "Copiar código de confirmación",
+      "copied": "Copiado"
     },
     "polling": {
       "title": "Procesando el pago...",
@@ -1913,12 +1946,8 @@
         "instructions": "Instrucciones",
         "contact": "Contacto",
         "notifyTitle": "3. Notificar al huésped",
-        "phoneUnavailable": "Número de teléfono no disponible",
-        "sending": "Enviando...",
         "confirming": "Confirmando...",
         "confirmButton": "Confirmar check-in",
-        "emailSent": "Email enviado a {email}",
-        "emailError": "Error al enviar el email. Inténtelo de nuevo.",
         "notConfigured": "No configurado",
         "wa": {
           "greeting": "¡Hola {name}! 👋",
@@ -2029,6 +2058,80 @@
         },
         "adults": "Adultos",
         "children": "Niños"
+      },
+      "access": {
+        "title": "Datos de acceso",
+        "sentAuto": "Enviados automáticamente el {when}",
+        "sentManual": "Enviados por ti el {when}",
+        "sending": "Enviando…",
+        "scheduled": "Se enviarán automáticamente el {when}",
+        "hostSends": "El envío automático está desactivado en este alojamiento: envíalos cuando quieras.",
+        "unpaidNote": "Sin pagar: no se envía nada automáticamente.",
+        "failed": "No entregados el {when}",
+        "reminderFailed": "Recordatorio de entrada no entregado el {when}",
+        "reviewFailed": "Invitación a opinar no entregada el {when}",
+        "reasons": {
+          "SENDER_NOT_VERIFIED": "Para enviar correos a huéspedes hace falta un dominio verificado y el servicio de correo rechazó este envío. Verifica tu dominio en Resend; mientras tanto usa WhatsApp.",
+          "RATE_LIMITED": "Se alcanzó el límite del servicio de correo. Prueba en unos minutos.",
+          "TIMEOUT": "El servicio de correo no respondió a tiempo.",
+          "UNREACHABLE": "No se pudo conectar con el servicio de correo.",
+          "REJECTED": "El servicio de correo rechazó el mensaje. Revisa el email del huésped.",
+          "PROVIDER_ERROR": "El servicio de correo tuvo un problema. Prueba más tarde.",
+          "NOT_CONFIGURED": "El envío de correos no está configurado. Usa WhatsApp mientras tanto.",
+          "INTERRUPTED": "El envío se interrumpió antes de terminar.",
+          "UNKNOWN": "No se pudo enviar el correo."
+        },
+        "missing": {
+          "entry": "Añade un código de puerta o instrucciones de llegada.",
+          "wifiName": "Añade el nombre de la red wifi."
+        },
+        "addData": "Cargar datos de acceso",
+        "send": "Enviar por email",
+        "resend": "Reenviar",
+        "retry": "Reintentar",
+        "noPhone": "Sin teléfono para WhatsApp",
+        "confirmTitle": "Esta reserva no está pagada",
+        "confirmBody": "Al enviar, el huésped recibe el código de puerta y el wifi, por email y en la página de su reserva.",
+        "confirmWhatsAppBody": "Esta reserva no está pagada. El mensaje de WhatsApp contiene el código de la puerta y el wifi.",
+        "confirmNo": "No enviar",
+        "confirmYes": "Enviar igualmente",
+        "sentOk": "Enviado a {email}",
+        "refusals": {
+          "CANCELLED": "Reserva cancelada: no se envían los datos de acceso.",
+          "REFUNDED": "Reserva reembolsada: no se envían los datos de acceso.",
+          "PAST": "La estancia terminó: no se envían los datos de acceso.",
+          "PENDING": "Confirma la reserva antes de enviar los datos de acceso.",
+          "NOT_FOUND": "Esta reserva ya no existe.",
+          "MISSING_DATA": "El alojamiento aún no tiene datos de acceso para enviar.",
+          "IN_PROGRESS": "Ya se están enviando.",
+          "JUST_SENT": "Se enviaron hace un momento.",
+          "UNEXPECTED": "No se pudo enviar. Revisa la conexión y vuelve a probar.",
+          "NOT_APPLICABLE": "Este email ya no corresponde a esta reserva."
+        },
+        "badge": {
+          "missing": "Faltan datos de acceso",
+          "failed": "Acceso no entregado",
+          "sending": "Enviando acceso",
+          "sent": "Acceso enviado {when}",
+          "scheduled": "Acceso el {when}",
+          "hostSends": "Enviar acceso a mano",
+          "unpaid": "Acceso pendiente de pago",
+          "emailFailed": "Un correo no se entregó"
+        },
+        "confirmation": {
+          "title": "Email de confirmación",
+          "linkTitle": "Enlace de la reserva",
+          "shareLink": "Compartir enlace por WhatsApp",
+          "sentAuto": "Enviado automáticamente el {when}",
+          "sentManual": "Enviado por ti el {when}",
+          "failed": "No entregado el {when}"
+        },
+        "retryReminder": "Reenviar el recordatorio",
+        "retryReview": "Reenviar la invitación a opinar"
+      },
+      "banner": {
+        "title": "Faltan datos de acceso",
+        "body": "Los próximos huéspedes de estos alojamientos no pueden recibirlos hasta que los cargues."
       }
     },
     "calendar": {
@@ -2353,7 +2456,21 @@
         "errorTitle": "Error",
         "errorDesc": "No se han podido guardar los datos de acceso",
         "errorFallback": "Error al guardar",
-        "saveChanges": "Guardar cambios"
+        "saveChanges": "Guardar cambios",
+        "sendTitle": "Envío al huésped",
+        "autoLabel": "Enviar automáticamente",
+        "autoHelp": "El huésped recibe estos datos por email antes de la entrada.",
+        "autoOffHelp": "No se envía nada hasta que lo envíes desde una reserva.",
+        "hoursLabel": "Horas antes de la entrada",
+        "hoursHelp": "Entre {min} y {max}. Hora de Lisboa. No se envía nada antes. Para que llegue a su hora depende de una revisión automática cada 30 minutos; la copia de seguridad diaria solo pasa por la mañana, así que con menos de 24 horas el huésped puede recibirlo tarde o no recibirlo.",
+        "hoursError": "Escribe un número entero entre {min} y {max}.",
+        "previewReady": "Estos datos están listos para enviarse.",
+        "previewMissing": "Todavía no se enviará nada:",
+        "previewOptional": "No se incluirán por estar vacíos: {fields}",
+        "missing": {
+          "entry": "Añade un código de puerta o instrucciones de llegada.",
+          "wifiName": "Añade el nombre de la red wifi."
+        }
       },
       "delete": {
         "button": "Eliminar propiedad",
@@ -2817,12 +2934,23 @@
       "rowLocation": "Ubicación",
       "rowContact": "Contacto",
       "instructionsTitle": "📋 Instrucciones de llegada",
-      "footerStay": "¡Buena estancia! 😊"
+      "footerStay": "¡Buena estancia! 😊",
+      "currentNote": "Los códigos pueden cambiar. La página de tu reserva muestra siempre los actuales.",
+      "cta": "Abrir mi reserva"
     },
     "unexpectedPayment": {
       "subject": "Pago inesperado en la reserva {code}",
       "heading": "Pago por revisar",
       "body": "Hemos recibido un pago de {amount} para la reserva {code}, pero la reserva no se pudo confirmar con él. No se ha reembolsado nada automáticamente: compruébalo en Stripe y reembolsa al huésped o acuerda una nueva reserva."
+    },
+    "accessMissing": {
+      "subject": "Faltan los datos de acceso - {property}",
+      "heading": "Un huésped espera los datos de acceso",
+      "body": "{guest} llega a {property} el {date}, pero el alojamiento no tiene código de puerta ni instrucciones de llegada, así que no se envió nada. Cárgalos y se envían automáticamente.",
+      "cta": "Cargar los datos de acceso"
+    },
+    "whatsapp": {
+      "bookingLink": "Hola {name}, aquí tienes tu reserva en {property}: {link}"
     }
   },
   "ScrollWorld": {

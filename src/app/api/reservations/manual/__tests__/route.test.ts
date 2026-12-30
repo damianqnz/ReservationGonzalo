@@ -3,8 +3,10 @@ import { auth } from '@/shared/lib/auth'
 import { POST } from '../route'
 import { createManualBooking } from '@/domains/booking/services/reservationService'
 import { createNotification } from '@/domains/notification/services/notificationService'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
 import { seedTwoOwners, owner1, admin, guest } from '@/shared/lib/__tests__/helpers/fixtures'
 
+jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/domains/booking/services/reservationService', () => ({ createManualBooking: jest.fn() }))
@@ -206,5 +208,13 @@ describe('POST /api/reservations/manual — failures', () => {
     expect(await res.json()).toEqual({ data: null, error: 'An unexpected error occurred.' })
     const logged = (console.error as jest.Mock).mock.calls.map(([line]) => JSON.parse(line as string))
     expect(logged[0]).toMatchObject({ scope: 'reservations/manual/POST', message: 'db exploded' })
+  })
+})
+
+describe('POST /api/reservations/manual — access details', () => {
+  it('sends them right away when the new paid booking is already inside the window', async () => {
+    mockAuth.mockResolvedValue({ user: owner1 })
+    expect((await post()).status).toBe(201)
+    expect(sendAccessIfDue).toHaveBeenCalledWith({ bookingIds: ['new1'] })
   })
 })

@@ -9,6 +9,21 @@ import {
   updatePropertySchema,
 } from '@/domains/property/validations/propertySchema'
 import { invalid } from '@/shared/lib/apiResponse'
+import { sendAccessIfDue } from '@/domains/notification/services/guestMessageService'
+
+/** Fields that can make access details due, or complete, for bookings already waiting. */
+const ACCESS_FIELDS = [
+  'accessCode',
+  'wifiName',
+  'wifiPassword',
+  'floor',
+  'accessInstructions',
+  'contactPhone',
+  'accessAutoSend',
+  'accessSendHoursBefore',
+  'checkInTime',
+] as const
+const ACCESS_SEND_BUDGET_MS = 20_000
 
 // ─── GET /api/properties/[id] — public ───────────────────────────────────────
 
@@ -51,6 +66,9 @@ export async function PATCH(
   const result = await updateProperty(id, parsed.data, user.id, user.role)
   if (result.error) {
     return NextResponse.json({ data: null, error: result.error }, { status: result.status })
+  }
+  if (ACCESS_FIELDS.some((field) => parsed.data[field] !== undefined)) {
+    await sendAccessIfDue({ propertyId: id, deadline: Date.now() + ACCESS_SEND_BUDGET_MS })
   }
   return NextResponse.json({ data: result.data, error: null })
 }

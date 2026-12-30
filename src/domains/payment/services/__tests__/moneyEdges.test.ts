@@ -3,19 +3,25 @@ import { processStripeEvent, releaseAbandonedHolds } from '../paymentService'
 import { voidPaymentForCancellation } from '../paymentIntentService'
 import { PaymentInProgressError, PaymentMismatchError, PaymentUnverifiedError } from '../../errors'
 import {
-  sendBookingConfirmationToGuest,
   sendNewBookingNotificationToOwner,
   sendUnexpectedPaymentToOwner,
 } from '@/domains/notification/services/emailService'
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
 jest.mock('stripe', () => jest.fn())
+import { sendBookingConfirmation } from '@/domains/notification/services/guestMessageService'
+
+jest.mock('@/domains/notification/services/guestMessageService', () => ({
+  markConfirmationOwed: jest.fn(),
+  queueBookingConfirmation: jest.fn(),
+  sendAccessIfDue: jest.fn(),
+  sendBookingConfirmation: jest.fn(),
+}))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/shared/lib/webPush', () => ({ sendPushToOwner: jest.fn() }))
 jest.mock('@/domains/pricing/services/couponService', () => ({ releaseCouponUsage: jest.fn() }))
 jest.mock('@/domains/notification/services/emailService', () => ({
   EMAIL_BOOKING_SELECT: { id: true },
-  sendBookingConfirmationToGuest: jest.fn(),
   sendNewBookingNotificationToOwner: jest.fn(),
   sendUnexpectedPaymentToOwner: jest.fn(),
 }))
@@ -132,7 +138,7 @@ describe('sweep finds a succeeded PaymentIntent (lost webhook)', () => {
     await releaseAbandonedHolds()
 
     expect(mockState.notifications.map((n) => n.type)).toEqual(['BOOKING_CONFIRMED'])
-    expect(sendBookingConfirmationToGuest).toHaveBeenCalledTimes(1)
+    expect(sendBookingConfirmation).toHaveBeenCalledTimes(1)
     expect(sendNewBookingNotificationToOwner).toHaveBeenCalledTimes(1)
     expect(sendUnexpectedPaymentToOwner).not.toHaveBeenCalled()
   })
@@ -150,7 +156,7 @@ describe('sweep finds a succeeded PaymentIntent (lost webhook)', () => {
     expect(mockState.bookings[0]).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID' })
     expect(recipients()).toEqual(['admin', 'owner'])
     expect(sendUnexpectedPaymentToOwner).toHaveBeenCalledTimes(1)
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 
   it('alerts once about an uncaptured payment and leaves a processing one alone', async () => {
@@ -285,6 +291,6 @@ describe('a succeeded payment that was refunded or does not match', () => {
 
     expect(mockState.bookings[0]).toMatchObject({ status: 'PENDING', paymentStatus: 'UNPAID' })
     expect(mockState.notifications).toEqual([])
-    expect(sendBookingConfirmationToGuest).not.toHaveBeenCalled()
+    expect(sendBookingConfirmation).not.toHaveBeenCalled()
   })
 })

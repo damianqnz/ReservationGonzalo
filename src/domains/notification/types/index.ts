@@ -1,4 +1,5 @@
 import { NotificationType } from '@/generated/prisma/client'
+import type { SendFailureReason } from '@/domains/notification/lib/sendFailure'
 
 // ─── notificationService types ────────────────────────────────────────────────
 
@@ -22,6 +23,8 @@ export type BookingWithProperty = {
   guestName: string
   guestEmail: string
   guestPhone?: string | null
+  /** Language chosen at booking (pt/es/en); absent on bookings made before it was stored */
+  guestLocale?: string | null
   /** Total guests (adults + children); legacy bookings may not carry a breakdown. */
   guestCount?: number
   adults?: number | null
@@ -47,4 +50,4 @@ export type BookingWithProperty = {
 }
 
 /** `skipped` is set when the recipient opted out of this email via notificationPrefs. */
-export type EmailResult = { success: boolean; error?: string; skipped?: boolean }
+export type EmailResult = { success: boolean; error?: string; skipped?: boolean; reason?: SendFailureReason }

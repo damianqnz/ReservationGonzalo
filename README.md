@@ -103,6 +103,11 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
 
 # Resend
 RESEND_API_KEY="re_..."
+RESEND_FROM_EMAIL="reservas@your-verified-domain"   # needs a domain verified in Resend to reach guests
+OWNER_EMAIL=""                                      # optional fallback; host emails go to the property owner
+
+# Public contact address shown to guests; leave unset to show the property's phone instead
+NEXT_PUBLIC_CONTACT_EMAIL=""
 
 # Cloudinary
 CLOUDINARY_CLOUD_NAME="..."
@@ -125,6 +130,20 @@ CRON_SECRET="..."
 - **Secret**: the repository owner (or an admin) must add `CRON_SECRET` under **Settings > Secrets and variables > Actions**, with the same value as `CRON_SECRET` in Vercel Production. Without it, runs finish with a notice and sync nothing.
 - **Run by hand**: **Actions > iCal sync > Run workflow**, or `gh workflow run ical-sync.yml`. Both need the workflow to be on the default branch.
 - **GitHub limits**: scheduled runs may be delayed or skipped under load, and GitHub disables schedules in public repositories after 60 days without repository activity. Re-enable the workflow from the Actions tab.
+
+## Guest access details
+
+By default the guest receives the door code, wifi and arrival instructions by email 24 hours before check-in (Europe/Lisbon). The host sets the automatic switch and the hours (1–168) in the property's **Access** page, and can send or resend from a reservation. A way in (door code or arrival instructions) must be loaded; otherwise nothing is sent and the owner is alerted once.
+
+`GET /api/cron/access` (same workflow, every 30 minutes) sends what is due; it also runs after a booking is confirmed or access data is saved, and in the daily `/api/cron/reminders` cron as a backup, which only sends what is already due: nothing goes out before the hours the host chose, so settings under 24 hours depend on the 30-minute workflow. Automatic access emails and missing-data alerts start only until the end of the check-in day (Lisbon), unless one had already started. `/api/cron/access` also retries reminders and review invitations while they still make sense. It answers counts only (`207` when some failed or data is missing, `502` when every send failed). Every send is recorded in `booking_messages` (never the codes), with a short failure category shown on the reservation; failures are retried with backoff, up to five attempts; a misconfigured sender (unverified domain, missing key) uses up none and is retried every six hours.
+
+**Booking confirmation email.** A website booking confirmed by payment (or by a free checkout) is marked as owed its email in the same transaction, gets a `BOOKING_CONFIRMATION` record right after it commits, is emailed (the confirmation waits at most 5 s), and is retried by `/api/cron/access` within the same limits. The reservation shows whether it arrived and lets the host resend it (a failed check-in reminder or review invitation too, while it still makes sense) or share the guest's signed booking link by WhatsApp. Manual bookings and bookings the host confirms by hand get no confirmation email, and bookings confirmed before this feature are never emailed retroactively.
+
+**Email setup.** Without a domain verified in Resend, Resend refuses every email to guests, and the reservation shows it (use the WhatsApp button meanwhile). Once you have a domain: verify it in Resend, set `RESEND_FROM_EMAIL` to an address on it and `NEXT_PUBLIC_CONTACT_EMAIL` to the public address, then redeploy. No code change is needed.
+
+**Deploy order.** The Vercel production build applies pending migrations before `next build` (`buildCommand` in `vercel.json` runs `scripts/migrate-production.mjs`), over `DATABASE_URL_UNPOOLED`, or `DATABASE_URL` when that is unset. A failed migration fails the build, so the live version stays; migrations already applied are not rolled back, so keep them compatible with the running code. Previews, CI and `pnpm build` never migrate: elsewhere, run `prisma migrate deploy` before deploying.
+
+**Failed migration.** Prisma records it as failed and every later production build stops with `P3009` until it is resolved; the live version keeps serving. Inspect the database to see what was applied, then run `DATABASE_URL="<direct connection>" pnpm exec prisma migrate resolve --rolled-back <name>` after undoing any partial changes (and fix the migration), or `--applied <name>` after completing them by hand. Then redeploy.
 
 ## Abandoned checkout holds
 

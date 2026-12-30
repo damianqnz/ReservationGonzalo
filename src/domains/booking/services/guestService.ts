@@ -1,8 +1,17 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
 import Stripe from 'stripe'
 import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
-import type { GuestBooking } from '@/domains/booking/types'
+import type { GuestAccessDetails, GuestBooking } from '@/domains/booking/types'
+import { accessRelease, type AccessRelease } from '@/domains/booking/lib/accessRelease'
+import {
+  GuestAccessConfigError,
+  readGuestLinkBookingId,
+  safeEqual,
+  signGuestValue,
+  verifyGuestLinkToken,
+} from '@/domains/booking/services/guestLink'
+
+export { GuestAccessConfigError }
 
 /** Fields exposed to guests — never includes ownerId, owner data, paymentIntentId, ownerNotes */
 const guestBookingSelect = {
@@ -55,24 +64,6 @@ export type { GuestBooking }
 /** Lifetime of the guest access cookie, in seconds. */
 export const GUEST_ACCESS_MAX_AGE = 60 * 60 * 2
 
-/** The signing secret is not configured: guest access can neither be issued nor verified. */
-export class GuestAccessConfigError extends Error {
-  constructor() {
-    super('AUTH_SECRET is required to sign guest access tokens')
-    this.name = 'GuestAccessConfigError'
-  }
-}
-
-function accessSecret(): string {
-  const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
-  if (!secret) throw new GuestAccessConfigError()
-  return secret
-}
-
-function signAccess(code: string, exp: string): Buffer {
-  return createHmac('sha256', accessSecret()).update(`guest-access:${code}:${exp}`).digest()
-}
-
 /** Cookie holding the access token of one booking (one cookie per code). */
 export function guestAccessCookieName(code: string): string {
   return `rg_guest_${code.replace(/[^A-Za-z0-9_-]/g, '')}`
@@ -84,7 +75,7 @@ export function guestAccessCookieName(code: string): string {
  */
 export function createGuestAccessToken(code: string, now = Date.now()): string {
   const exp = String(Math.floor(now / 1000) + GUEST_ACCESS_MAX_AGE)
-  return `${exp}.${signAccess(code, exp).toString('base64url')}`
+  return `${exp}.${signGuestValue('guest-access', code, exp).toString('base64url')}`
 }
 
 export function verifyGuestAccessToken(
@@ -96,11 +87,104 @@ export function verifyGuestAccessToken(
   const [exp, sig, ...rest] = token.split('.')
   if (!exp || !sig || rest.length > 0 || !/^\d+$/.test(exp)) return false
   if (Number(exp) * 1000 < now) return false
-  return safeEqual(Buffer.from(sig, 'base64url'), signAccess(code, exp))
+  return safeEqual(Buffer.from(sig, 'base64url'), signGuestValue('guest-access', code, exp))
 }
 
-function safeEqual(a: Buffer, b: Buffer): boolean {
-  return a.length === b.length && timingSafeEqual(a, b)
+/** The access cookie set once a lookup or a signed link has proved the caller may see `code`. */
+export function guestAccessCookie(code: string) {
+  return {
+    name: guestAccessCookieName(code),
+    value: createGuestAccessToken(code),
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: GUEST_ACCESS_MAX_AGE,
+  }
+}
+
+/** The booking a signed email link opens, or null for anything invalid, expired or foreign. */
+export async function openGuestLink(token: string | undefined, now = new Date()) {
+  const id = readGuestLinkBookingId(token)
+  if (!id) return null
+  const booking = await db.booking.findUnique({
+    where: { id },
+    select: { id: true, confirmationCode: true, guestEmail: true },
+  })
+  return booking && verifyGuestLinkToken(booking, token, now.getTime()) ? booking : null
+}
+
+/**
+ * Release state of the access details and, only when released, the property's current values.
+ * The access columns are not even selected before that, so they cannot reach a page.
+ */
+export async function findGuestStayAccess(
+  bookingId: string,
+  now = new Date()
+): Promise<{ release: AccessRelease; access: GuestAccessDetails | null } | null> {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      status: true,
+      paymentStatus: true,
+      checkIn: true,
+      checkOut: true,
+      property: {
+        select: {
+          checkInTime: true,
+          checkOutTime: true,
+          accessAutoSend: true,
+          accessSendHoursBefore: true,
+        },
+      },
+      messages: {
+        where: { kind: 'ACCESS_DETAILS', status: 'SENT' },
+        select: { trigger: true },
+      },
+    },
+  })
+  if (!booking) return null
+
+  const { property, messages, ...stay } = booking
+  const release = accessRelease(
+    {
+      ...stay,
+      checkInTime: property.checkInTime,
+      checkOutTime: property.checkOutTime,
+      autoSend: property.accessAutoSend,
+      hoursBefore: property.accessSendHoursBefore,
+      // An unpaid booking shows codes only when the host sent them
+      sent: messages.some((message) => stay.paymentStatus === 'PAID' || message.trigger === 'MANUAL'),
+    },
+    now
+  )
+  if (!release.released) return { release, access: null }
+
+  const row = await db.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      property: {
+        select: {
+          accessCode: true,
+          wifiName: true,
+          wifiPassword: true,
+          floor: true,
+          accessInstructions: true,
+          contactPhone: true,
+        },
+      },
+    },
+  })
+  return { release, access: row?.property ?? null }
+}
+
+/** The property's contact phone of a booking the caller has already proved access to. */
+export async function findContactPhone(bookingId: string): Promise<string | null> {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    select: { property: { select: { contactPhone: true } } },
+  })
+  return booking?.property.contactPhone?.trim() || null
 }
 
 /** Constant-time comparison of two confirmation codes; an empty code never matches. */
@@ -187,13 +271,18 @@ export async function findGuestBookingByAccessProof(
  */
 export async function findGuestBookingByConfirmationProof(
   bookingId: string,
-  proof: { paymentIntent?: string; clientSecret?: string; code?: string; accessToken?: string }
+  proof: { paymentIntent?: string; clientSecret?: string; code?: string; accessToken?: string },
+  /** Called only when the Stripe proof matched: the one case that may mint a long-lived link */
+  onPaymentProven?: () => void
 ): Promise<(GuestBooking & { expiresAt?: Date | null }) | null> {
   const byPayment = await findGuestBookingByPaymentProof(bookingId, {
     paymentIntent: proof.paymentIntent,
     clientSecret: proof.clientSecret,
   })
-  if (byPayment) return byPayment
+  if (byPayment) {
+    onPaymentProven?.()
+    return byPayment
+  }
   if (!proof.code) return null
   return findGuestBookingByAccessProof(bookingId, proof.code, proof.accessToken)
 }

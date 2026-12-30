@@ -2,7 +2,15 @@ import { NextRequest } from 'next/server'
 import { NotificationType } from '@/generated/prisma/client'
 import { GET } from '../route'
 import { db } from '@/shared/lib/db'
-import { sendCheckInReminderToGuest, sendCheckInReminderToOwner } from '@/domains/notification/services/emailService'
+import { sendCheckInReminderToOwner } from '@/domains/notification/services/emailService'
+import {
+  queueGuestEmail,
+  retryGuestEmails,
+  sendDueAccessDetails,
+  sendDueConfirmations,
+  sendGuestReminder,
+  sendReviewInvitation,
+} from '@/domains/notification/services/guestMessageService'
 import { notifyAllOwnerAdmins } from '@/domains/notification/services/notificationService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
 import { cleanupExpiredRateLimits } from '@/shared/lib/rateLimiter'
@@ -16,10 +24,16 @@ jest.mock('@/shared/lib/db', () => ({
 }))
 jest.mock('@/domains/notification/services/emailService', () => ({
   EMAIL_BOOKING_SELECT: { id: true },
-  sendCheckInReminderToGuest: jest.fn(),
   sendCheckInReminderToOwner: jest.fn(),
   sendCheckOutReminderToOwner: jest.fn(),
-  sendReviewInvitationToGuest: jest.fn(),
+}))
+jest.mock('@/domains/notification/services/guestMessageService', () => ({
+  sendDueAccessDetails: jest.fn(),
+  sendDueConfirmations: jest.fn(),
+  queueGuestEmail: jest.fn(),
+  retryGuestEmails: jest.fn(),
+  sendGuestReminder: jest.fn(),
+  sendReviewInvitation: jest.fn(),
 }))
 jest.mock('@/domains/notification/services/notificationService', () => ({ notifyAllOwnerAdmins: jest.fn() }))
 jest.mock('@/shared/lib/webPush', () => ({ sendPushToOwner: jest.fn() }))
@@ -50,6 +64,11 @@ beforeEach(() => {
   ;(notifyAllOwnerAdmins as jest.Mock).mockResolvedValue(undefined)
   ;(sendPushToOwner as jest.Mock).mockResolvedValue(undefined)
   ;(cleanupExpiredRateLimits as jest.Mock).mockResolvedValue(0)
+  ;(sendDueAccessDetails as jest.Mock).mockResolvedValue({ sent: 0, failed: 0, missing: 0 })
+  ;(sendGuestReminder as jest.Mock).mockResolvedValue('sent')
+  ;(sendReviewInvitation as jest.Mock).mockResolvedValue('sent')
+  ;(sendDueConfirmations as jest.Mock).mockResolvedValue({ sent: 0, failed: 0 })
+  ;(retryGuestEmails as jest.Mock).mockResolvedValue({ sent: 0, failed: 0 })
 })
 afterEach(() => jest.useRealTimers())
 
@@ -64,7 +83,7 @@ describe('GET /api/cron/reminders — auth (preserved)', () => {
 describe('GET /api/cron/reminders — failures are logged (S30)', () => {
   it('logs a failed reminder with its scope and counts it as an error', async () => {
     mockDb.booking.findMany.mockResolvedValueOnce([{ id: 'b1' }])
-    ;(sendCheckInReminderToGuest as jest.Mock).mockResolvedValue({ success: false, error: 'resend down' })
+    ;(sendGuestReminder as jest.Mock).mockResolvedValue('failed')
     ;(sendCheckInReminderToOwner as jest.Mock).mockResolvedValue({ success: true })
 
     const res = await call()
@@ -131,7 +150,7 @@ describe('GET /api/cron/reminders — rate limit cleanup (T6)', () => {
   it('logs a cleanup failure but still runs the reminders and answers 200', async () => {
     ;(cleanupExpiredRateLimits as jest.Mock).mockRejectedValue(new Error('db down'))
     mockDb.booking.findMany.mockResolvedValueOnce([{ id: 'b1' }])
-    ;(sendCheckInReminderToGuest as jest.Mock).mockResolvedValue({ success: true })
+    ;(sendGuestReminder as jest.Mock).mockResolvedValue('sent')
     ;(sendCheckInReminderToOwner as jest.Mock).mockResolvedValue({ success: true })
 
     const res = await call()
@@ -191,5 +210,77 @@ describe('GET /api/cron/reminders — a failing reminder step', () => {
     expect(releaseAbandonedHolds).toHaveBeenCalledTimes(1)
     expect(res.status).toBe(500)
     expect(loggedScopes()).toEqual(['cron/reminders', 'cron/reminders holds'])
+  })
+})
+
+describe('GET /api/cron/reminders — guest messages', () => {
+  it('backs up the access emails before the reminders', async () => {
+    jest.useFakeTimers({ now: new Date('2027-06-09T08:00:00Z') })
+    ;(sendDueAccessDetails as jest.Mock).mockResolvedValue({ sent: 2, failed: 1, missing: 0 })
+    mockDb.booking.findMany.mockResolvedValueOnce([{ id: 'b1' }])
+    ;(sendCheckInReminderToOwner as jest.Mock).mockResolvedValue({ success: true })
+    ;(sendGuestReminder as jest.Mock).mockResolvedValue('skipped')
+
+    const res = await call()
+
+    expect(sendDueAccessDetails).toHaveBeenCalledWith({
+      deadline: Date.parse('2027-06-09T08:00:25Z'),
+    })
+    expect((sendDueAccessDetails as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      (sendGuestReminder as jest.Mock).mock.invocationCallOrder[0],
+    )
+    expect(await res.json()).toEqual({ data: { processed: 3, errors: 1 }, error: null })
+  })
+
+  it('still sends the reminders when the access backup fails', async () => {
+    ;(sendDueAccessDetails as jest.Mock).mockRejectedValue(new Error('db down'))
+    mockDb.booking.findMany.mockResolvedValueOnce([{ id: 'b1' }])
+    ;(sendCheckInReminderToOwner as jest.Mock).mockResolvedValue({ success: true })
+
+    const res = await call()
+
+    expect(res.status).toBe(200)
+    expect(sendGuestReminder).toHaveBeenCalledWith('b1')
+    expect(loggedScopes()).toEqual(['cron/reminders access'])
+  })
+
+  it.each([
+    ['the night the clocks go forward', '2027-03-27T23:30:00Z', '2027-03-28'],
+    ['just after Lisbon midnight in summer', '2027-06-09T23:30:00Z', '2027-06-11'],
+    ['just before Lisbon midnight in winter', '2027-01-09T23:30:00Z', '2027-01-10'],
+  ])('takes tomorrow from the Lisbon calendar: %s', async (_name, now, day) => {
+    jest.useFakeTimers({ now: new Date(now) })
+    await call()
+    const start = new Date(`${day}T00:00:00Z`)
+    expect(mockDb.booking.findMany.mock.calls[0][0].where.checkIn).toEqual({
+      gte: start,
+      lt: new Date(start.getTime() + 86_400_000),
+    })
+  })
+})
+
+describe('GET /api/cron/reminders — guest emails', () => {
+  it('sends access details with no look-ahead, then retries confirmations and guest emails', async () => {
+    await call()
+
+    expect(sendDueAccessDetails).toHaveBeenCalledWith({ deadline: expect.any(Number) })
+    expect(sendDueConfirmations).toHaveBeenCalledWith({ deadline: expect.any(Number) })
+    expect(retryGuestEmails).toHaveBeenCalledWith({ deadline: expect.any(Number) })
+  })
+
+  it('records the reminders and reviews owed before any email, so a run cut short loses none', async () => {
+    mockDb.booking.findMany
+      .mockResolvedValueOnce([{ id: 'eve' }]) // check-in tomorrow
+      .mockResolvedValueOnce([]) // check-out today
+      .mockResolvedValueOnce([{ id: 'left' }]) // check-out yesterday
+    // The run is cut while the first email is under way
+    ;(sendDueAccessDetails as jest.Mock).mockReturnValue(new Promise(() => {}))
+
+    void call()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(queueGuestEmail).toHaveBeenCalledWith('eve', 'CHECK_IN_REMINDER')
+    expect(queueGuestEmail).toHaveBeenCalledWith('left', 'REVIEW_INVITATION')
+    expect(sendGuestReminder).not.toHaveBeenCalled()
   })
 })

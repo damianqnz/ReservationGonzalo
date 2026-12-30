@@ -202,7 +202,7 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
           wifiPassword: null,
           floor: null,
           accessInstructions: null,
-          contactPhone: null,
+          contactPhone: null, accessAutoSend: true, accessSendHoursBefore: 24,
         }}
       />,
     )

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { contactEmail } from '@/shared/lib/contact'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -85,7 +86,9 @@ export default function LoginScreen() {
       }
 
       // The lookup response sets the httpOnly cookie that authorises the portal page
-      router.push(`/portal/${encodeURIComponent(data[0].confirmationCode)}`)
+      // A full load: a chat script of this document must not reach the codes
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/portal/${encodeURIComponent(data[0].confirmationCode)}`)
     } catch {
       setGuestError(t('notFoundData'))
     } finally {
@@ -292,6 +295,13 @@ export default function LoginScreen() {
                   </p>
                 </div>
 
+                {searchParams.get('link') === 'invalid' && (
+                  <div role="status" className="mb-5 flex items-start gap-2 rounded-lg border border-line bg-wash px-3 py-2.5 text-sm">
+                    <AlertCircle size={15} className="mt-0.5 shrink-0 text-primary" />
+                    <span>{t('linkInvalid')}</span>
+                  </div>
+                )}
+
                 <form onSubmit={handleGuestSearch} className="space-y-5">
                   <div>
                     <label
@@ -382,13 +392,17 @@ export default function LoginScreen() {
                     >
                       {t('helpCenter')}
                     </a>
-                    <span className="text-text-muted">|</span>
-                    <a
-                      href="mailto:reservas@reservationgonzalo.pt"
-                      className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
-                    >
-                      {t('contactSupport')}
-                    </a>
+                    {contactEmail() && (
+                      <>
+                        <span className="text-text-muted">|</span>
+                        <a
+                          href={`mailto:${contactEmail()}`}
+                          className="text-xs font-semibold text-text-main hover:text-primary transition-colors"
+                        >
+                          {t('contactSupport')}
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
               </>

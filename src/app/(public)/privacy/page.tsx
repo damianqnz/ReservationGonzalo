@@ -3,8 +3,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import Navbar from '@/shared/components/layout/Navbar'
 import Footer from '@/shared/components/layout/Footer'
-
-const CONTACT_EMAIL = 'reservas@reservationgonzalo.pt'
+import { contactEmail } from '@/shared/lib/contact'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Legal.privacy.metadata')
@@ -16,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PrivacyPage() {
   const t = await getTranslations('Legal.privacy')
+  const email = contactEmail()
 
   return (
     <div className="bg-background min-h-screen flex flex-col">
@@ -47,14 +47,14 @@ export default async function PrivacyPage() {
               <p>{t('s1.intro')}</p>
               <ul>
                 <li><strong>{t('s1.entityLabel')}</strong> {t('s1.entityValue')}</li>
-                <li><strong>{t('s1.emailLabel')}</strong>{' '}
-                  <a href={`mailto:${CONTACT_EMAIL}`}>
-                    {CONTACT_EMAIL}
-                  </a>
-                </li>
+                {email && (
+                  <li><strong>{t('s1.emailLabel')}</strong>{' '}
+                    <a href={`mailto:${email}`}>{email}</a>
+                  </li>
+                )}
                 <li><strong>{t('s1.addressLabel')}</strong> {t('s1.addressValue')}</li>
               </ul>
-              <p>{t('s1.contact')}</p>
+              <p>{t(email ? 's1.contact' : 's1.contactNoEmail')}</p>
             </section>
 
             {/* 2 */}
@@ -189,10 +189,14 @@ export default async function PrivacyPage() {
                 </li>
               </ul>
               <p>
-                {t('s7.contactBefore')}{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`}>
-                  {CONTACT_EMAIL}
-                </a>. {t('s7.contactAfter')}
+                {email ? (
+                  <>
+                    {t('s7.contactBefore')}{' '}
+                    <a href={`mailto:${email}`}>{email}</a>. {t('s7.contactAfter')}
+                  </>
+                ) : (
+                  <>{t('s7.contactNoEmail')} {t('s7.contactAfter')}</>
+                )}
               </p>
               <p>
                 {t('s7.complaintBefore')}{' '}

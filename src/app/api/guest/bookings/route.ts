@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
 import { getClientIp } from '@/shared/lib/clientIp'
 import {
-  createGuestAccessToken,
   GuestAccessConfigError,
   findGuestBookingByEmailAndCode,
-  guestAccessCookieName,
-  GUEST_ACCESS_MAX_AGE,
+  guestAccessCookie,
   logGuestAccess,
 } from '@/domains/booking/services/guestService'
 import { guestLookupSchema } from '@/domains/booking/validations/bookingSchema'
@@ -59,15 +57,7 @@ export async function GET(req: NextRequest) {
 
     // Proof of a verified lookup: lets the portal and the PDF/detail routes serve this booking
     const response = NextResponse.json({ data: [booking], error: null })
-    response.cookies.set({
-      name: guestAccessCookieName(booking.confirmationCode),
-      value: createGuestAccessToken(booking.confirmationCode),
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: GUEST_ACCESS_MAX_AGE,
-    })
+    response.cookies.set(guestAccessCookie(booking.confirmationCode))
     return response
   } catch (error) {
     logError('guest/bookings:GET', error)

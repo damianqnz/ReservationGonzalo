@@ -142,3 +142,40 @@ describe('checkout of a booking that can no longer be paid (S3)', () => {
     expect(text).not.toContain('preparingPayment')
   })
 })
+
+describe('test card hint (S10)', () => {
+  const saved = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  beforeEach(reset)
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = saved
+  })
+
+  it.each([
+    ['pk_test_abc', true],
+    ['pk_live_abc', false],
+    ['', false],
+  ])('with publishable key "%s" shown is %s', async (key, shown) => {
+    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = key
+    const tree = await view()
+    expect(tree.some((n) => n.type === 'card-element')).toBe(true)
+    expect(tree.map(textOf).join(' ').includes('4242 4242 4242 4242')).toBe(shown)
+  })
+})
+
+describe('checkout leaves for the confirmation with a full page load', () => {
+  beforeEach(reset)
+
+  it('does not carry this document, and any script in it, to the confirmation', async () => {
+    const assign = jest.fn()
+    Object.assign(window.location, { assign, replace: jest.fn() })
+    mockConfirmCardPayment.mockResolvedValue({})
+    mockRouter.push.mockClear()
+    await readyToPay()
+    await pay()
+
+    expect(assign).toHaveBeenCalledWith(
+      '/confirmacion?bookingId=b1&payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x',
+    )
+    expect(mockRouter.push).not.toHaveBeenCalled()
+  })
+})
