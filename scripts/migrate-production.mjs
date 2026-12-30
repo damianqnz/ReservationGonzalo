@@ -14,7 +14,7 @@ if (process.env.VERCEL_ENV === 'production') {
 
   if (status !== 0) {
     console.error(
-      'Database migration failed, so this build is stopped and the live version stays. See the Prisma error above.',
+      'Database migration failed, so this build is stopped and the live version stays. See the Prisma error above and README.md, "Failed migration".',
     )
     process.exit(1)
   }

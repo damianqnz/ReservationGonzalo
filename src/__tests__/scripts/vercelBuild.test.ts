@@ -69,6 +69,7 @@ describe('Vercel build command', () => {
 
     expect(status).not.toBe(0)
     expect(output).toContain('Database migration failed, so this build is stopped')
+    expect(output).toContain('README.md, "Failed migration"')
     expect(calls).toEqual([`${MIGRATE}|${DIRECT}`])
   })
 

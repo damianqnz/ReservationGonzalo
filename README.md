@@ -143,6 +143,8 @@ By default the guest receives the door code, wifi and arrival instructions by em
 
 **Deploy order.** The Vercel production build applies pending migrations before `next build` (`buildCommand` in `vercel.json` runs `scripts/migrate-production.mjs`), over `DATABASE_URL_UNPOOLED`, or `DATABASE_URL` when that is unset. A failed migration fails the build, so the live version stays; migrations already applied are not rolled back, so keep them compatible with the running code. Previews, CI and `pnpm build` never migrate: elsewhere, run `prisma migrate deploy` before deploying.
 
+**Failed migration.** Prisma records it as failed and every later production build stops with `P3009` until it is resolved; the live version keeps serving. Inspect the database to see what was applied, then run `DATABASE_URL="<direct connection>" pnpm exec prisma migrate resolve --rolled-back <name>` after undoing any partial changes (and fix the migration), or `--applied <name>` after completing them by hand. Then redeploy.
+
 ## Abandoned checkout holds
 
 A declined card never cancels a booking: the guest can retry until the 15-minute hold expires. `GET /api/cron/holds` then frees unpaid online holds 15 minutes past their expiry, cancelling the Stripe PaymentIntent first. The same workflow calls it every 30 minutes, and the daily `/api/cron/reminders` cron runs it as a backup. It answers counts only (`207` when some bookings could not be processed, `502` when none could, which fails the run). A paid hold found this way (lost webhook) is confirmed; one that cannot be confirmed alerts the owner and admins. A host cancelling an unpaid online booking cancels its PaymentIntent first and is refused if the payment succeeded, is processing or cannot be checked.
