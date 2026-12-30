@@ -142,6 +142,14 @@ describe('S10 settings has no clipped controls on phones', () => {
     expect((html.match(/disabled=""/g) ?? []).length).toBe(saving ? 2 : 0)
   })
 
+  it('cancels the parent stack spacing so the save bar stays flush with the tab bar', () => {
+    const html = renderMarkup(
+      <SettingsSaveBar dirty saving={false} onDiscard={() => {}} onSave={() => {}} />,
+    )
+    // A space-y parent gives the bar a bottom margin, which lifts a fixed element
+    expect(/<div class="([^"]*)"/.exec(html)?.[1].split(' ')).toContain('mb-0')
+  })
+
   it('renders no save bar without changes', () => {
     expect(
       renderMarkup(

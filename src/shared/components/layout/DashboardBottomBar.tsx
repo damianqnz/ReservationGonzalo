@@ -95,7 +95,7 @@ export default function DashboardBottomBar({
               {pendingTotal > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -right-2 -top-1 min-w-[1rem] rounded-full bg-primary px-1 text-center text-[9px] font-medium leading-4 text-background"
+                  className="absolute -top-1.5 left-[1.125rem] min-w-[1rem] rounded-full bg-primary px-1 text-center text-[9px] font-medium leading-4 text-background"
                 >
                   {formatBadgeCount(pendingTotal)}
                 </span>

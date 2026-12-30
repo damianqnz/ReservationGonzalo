@@ -301,6 +301,16 @@ describe('S3 bottom tab bar', () => {
     )
     expect(reviewsOnly).toContain('2 pending')
   })
+
+  it('places the More badge beside the icon instead of over its dots', () => {
+    const html = renderMarkup(
+      <DashboardBottomBar onOpenMore={() => {}} drawerOpen={false} unreadCount={12} />,
+    )
+    const badge = /<span aria-hidden="true" class="([^"]*)">9\+<\/span>/.exec(html)?.[1].split(' ') ?? []
+    // The icon is 20px wide and its last dot ends before 18px
+    expect(badge).toContain('left-[1.125rem]')
+    expect(badge.filter((name) => name.startsWith('-right') || name.startsWith('right'))).toEqual([])
+  })
 })
 
 describe('S4 sidebar collapse and badges', () => {

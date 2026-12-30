@@ -15,7 +15,7 @@ export default function SettingsSaveBar({ dirty, saving, onDiscard, onSave }: Se
   if (!dirty && !saving) return null
 
   return (
-    <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-20 flex items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3 sm:gap-3 sm:px-6 lg:bottom-0 lg:left-64 lg:right-0 lg:bg-surface/80 lg:px-8 lg:py-4 lg:backdrop-blur-md">
+    <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-20 mb-0 flex items-center justify-end gap-2 border-t border-line bg-surface px-4 py-3 sm:gap-3 sm:px-6 lg:bottom-0 lg:left-64 lg:right-0 lg:bg-surface/80 lg:px-8 lg:py-4 lg:backdrop-blur-md">
       <button
         type="button"
         onClick={onDiscard}
