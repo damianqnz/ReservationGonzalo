@@ -61,6 +61,7 @@ jest.mock('next/link', () => ({
 import NotificationsClient from '@/domains/notification/components/NotificationsClient'
 import ReviewsClient from '@/domains/review/components/ReviewsClient'
 import SettingsClient from '@/app/dashboard/settings/SettingsClient'
+import SettingsSaveBar from '@/app/dashboard/settings/SettingsSaveBar'
 
 function renderMarkup(node: ReactNode): string {
   mockLocale = 'pt'
@@ -106,7 +107,7 @@ describe('S10 analytics page fits 320px', () => {
 })
 
 describe('S10 settings has no clipped controls on phones', () => {
-  it('renders a mobile save bar above the tab bar and wraps account text', () => {
+  it('hides the save bar while nothing changed and wraps account text', () => {
     const html = renderMarkup(
       <SettingsClient
         user={{
@@ -119,12 +120,42 @@ describe('S10 settings has no clipped controls on phones', () => {
         initialMaintenance={false}
       />,
     )
+    expect(html).not.toContain('Guardar Configurações')
+    expect(html).not.toContain('Descartar Alterações')
+    expect(html).not.toMatch(/class="fixed /)
+    expect(html).toContain('break-all')
+  })
+
+  it.each([
+    ['unsaved changes', true, false],
+    ['a save in flight', false, true],
+  ])('shows the save bar above the tab bar with %s', (_case, dirty, saving) => {
+    const html = renderMarkup(
+      <SettingsSaveBar dirty={dirty} saving={saving} onDiscard={() => {}} onSave={() => {}} />,
+    )
     const bar = /<div[^>]*class="[^"]*fixed[^"]*"[^>]*>/.exec(html)?.[0] ?? ''
     expect(bar).toContain('left-0')
     expect(bar).toContain('lg:left-64')
     expect(bar).toContain('bottom-[calc(4rem+env(safe-area-inset-bottom,0px))]')
     expect(html).not.toMatch(/(^|\s)left-64(\s|")/)
-    expect(html).toContain('break-all')
+    expect(html).toContain('Descartar Alterações')
+    expect((html.match(/disabled=""/g) ?? []).length).toBe(saving ? 2 : 0)
+  })
+
+  it('cancels the parent stack spacing so the save bar stays flush with the tab bar', () => {
+    const html = renderMarkup(
+      <SettingsSaveBar dirty saving={false} onDiscard={() => {}} onSave={() => {}} />,
+    )
+    // A space-y parent gives the bar a bottom margin, which lifts a fixed element
+    expect(/<div class="([^"]*)"/.exec(html)?.[1].split(' ')).toContain('mb-0')
+  })
+
+  it('renders no save bar without changes', () => {
+    expect(
+      renderMarkup(
+        <SettingsSaveBar dirty={false} saving={false} onDiscard={() => {}} onSave={() => {}} />,
+      ),
+    ).toBe('')
   })
 })
 

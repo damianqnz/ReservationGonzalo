@@ -35,7 +35,7 @@ export default function DashboardBottomBar({
   return (
     <nav
       aria-label={tMobile('bottomNav')}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)] lg:hidden"
     >
       <ul className="grid h-16 grid-cols-5">
         {BOTTOM_BAR_ITEMS.map((item) => {
@@ -95,7 +95,7 @@ export default function DashboardBottomBar({
               {pendingTotal > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -right-2 -top-1 min-w-[1rem] rounded-full bg-primary px-1 text-center text-[9px] font-medium leading-4 text-background"
+                  className="absolute -top-1.5 left-[1.125rem] min-w-[1rem] rounded-full bg-primary px-1 text-center text-[9px] font-medium leading-4 text-background"
                 >
                   {formatBadgeCount(pendingTotal)}
                 </span>

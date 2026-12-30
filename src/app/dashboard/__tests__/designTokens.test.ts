@@ -32,6 +32,7 @@ const DIRS = [
 const FILES = [
   'src/shared/components/layout/DashboardSidebar.tsx',
   'src/shared/components/layout/DashboardTopbar.tsx',
+  'src/app/dashboard/settings/SettingsSaveBar.tsx',
   'src/shared/components/layout/DashboardLayout.tsx',
   'src/shared/components/layout/DashboardMobileDrawer.tsx',
   'src/shared/components/layout/DashboardBottomBar.tsx',

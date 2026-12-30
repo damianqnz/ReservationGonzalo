@@ -301,6 +301,16 @@ describe('S3 bottom tab bar', () => {
     )
     expect(reviewsOnly).toContain('2 pending')
   })
+
+  it('places the More badge beside the icon instead of over its dots', () => {
+    const html = renderMarkup(
+      <DashboardBottomBar onOpenMore={() => {}} drawerOpen={false} unreadCount={12} />,
+    )
+    const badge = /<span aria-hidden="true" class="([^"]*)">9\+<\/span>/.exec(html)?.[1].split(' ') ?? []
+    // The icon is 20px wide and its last dot ends before 18px
+    expect(badge).toContain('left-[1.125rem]')
+    expect(badge.filter((name) => name.startsWith('-right') || name.startsWith('right'))).toEqual([])
+  })
 })
 
 describe('S4 sidebar collapse and badges', () => {
@@ -352,13 +362,19 @@ describe('S4 sidebar collapse and badges', () => {
 })
 
 describe('S2 mobile drawer and shell', () => {
-  it('opens from the topbar menu button and every drawer link closes it on navigation', () => {
-    const topbar = renderMarkup(
-      <DashboardTopbar unreadCount={2} onOpenMenu={() => {}} drawerOpen={false} />,
+  it('opens only from More: the topbar has no menu button and every drawer link closes it', () => {
+    const topbar = renderMarkup(<DashboardTopbar unreadCount={2} />)
+    expect(topbar).not.toContain('dashboard-mobile-drawer')
+    expect(topbar).not.toContain('lucide-menu')
+    expect(topbar).not.toContain('aria-haspopup="dialog"')
+
+    const shell = renderMarkup(
+      <DashboardLayout>
+        <section>page</section>
+      </DashboardLayout>,
     )
-    const menuButton = buttonByLabel(topbar, 'Open navigation menu')
-    expect(menuButton).toContain('lg:hidden')
-    expect(menuButton).toContain('aria-haspopup="dialog"')
+    const triggers = shell.match(/<button\b[^>]*aria-haspopup="dialog"[^>]*>/g) ?? []
+    expect(triggers).toHaveLength(1)
 
     const drawer = renderMarkup(<DashboardMobileDrawer open onOpenChange={() => {}} />)
     expect(drawer).toContain('role="dialog"')
@@ -444,14 +460,14 @@ describe('S7 icons, tokens and weights', () => {
 })
 
 describe('S8 topbar and notification panel fit at 320px', () => {
-  it('keeps search flexible, menu visible below lg and hides secondary chat on phones', () => {
+  it('gives search the free space with a short placeholder and hides secondary chat on phones', () => {
     const html = renderMarkup(
-      <DashboardTopbar unreadCount={4} onOpenMenu={() => {}} drawerOpen={false} />,
+      <DashboardTopbar unreadCount={4} />,
     )
     expect(html).toMatch(/<form\b[^>]*role="search"[^>]*class="[^"]*\bmin-w-0\b/)
-    expect(html).toMatch(/<input\b[^>]*type="search"/)
+    expect(html).toMatch(/<input\b[^>]*type="search"[^>]*placeholder="Search"/)
+    expect(html).toContain('aria-label="Search reviews, bookings or properties..."')
     expect(anchorTag(html, '/dashboard/settings')).toBe('')
-    expect(buttonByLabel(html, 'Open navigation menu')).toContain('h-11 w-11')
     expect(buttonByLabel(html, 'Open inbox')).toContain('hidden sm:flex')
     expect(buttonByLabel(html, 'Notifications')).toContain('h-11 w-11')
   })
@@ -548,12 +564,6 @@ describe('S9 new navigation strings exist in every locale', () => {
       'Navegación del panel',
     ],
     [
-      'Layout.Dashboard.mobile.openMenu',
-      'Abrir menu de navegação',
-      'Open navigation menu',
-      'Abrir menú de navegación',
-    ],
-    [
       'Layout.Dashboard.mobile.closeMenu',
       'Fechar menu de navegação',
       'Close navigation menu',
@@ -605,10 +615,10 @@ describe('S9 new navigation strings exist in every locale', () => {
   })
 
   it.each([
-    ['en', 'Operations', 'More', 'Open navigation menu', 'Dashboard navigation'],
-    ['es', 'Operaciones', 'Más', 'Abrir menú de navegación', 'Navegación del panel'],
-    ['pt', 'Operações', 'Mais', 'Abrir menu de navegação', 'Navegação do painel'],
-  ] as const)('renders the new navigation copy in %s', (locale, heading, more, openMenu, bottomNav) => {
+    ['en', 'Operations', 'More', 'Search', 'Dashboard navigation'],
+    ['es', 'Operaciones', 'Más', 'Buscar', 'Navegación del panel'],
+    ['pt', 'Operações', 'Mais', 'Procurar', 'Navegação do painel'],
+  ] as const)('renders the new navigation copy in %s', (locale, heading, more, search, bottomNav) => {
     const sidebar = renderMarkup(
       <DashboardSidebar collapsed={false} onToggle={() => {}} />,
       { locale },
@@ -624,10 +634,10 @@ describe('S9 new navigation strings exist in every locale', () => {
     expect(bottom).toContain(bottomNav)
 
     const topbar = renderMarkup(
-      <DashboardTopbar unreadCount={0} onOpenMenu={() => {}} drawerOpen={false} />,
+      <DashboardTopbar unreadCount={0} />,
       { locale },
     )
-    expect(topbar).toContain(openMenu)
+    expect(topbar).toContain(`placeholder="${search}"`)
 
     const drawer = renderMarkup(
       <DashboardMobileDrawer open onOpenChange={() => {}} />,

@@ -3,64 +3,24 @@ import { auth } from '@/shared/lib/auth'
 import { db } from '@/shared/lib/db'
 import { BookingStatus, RoomType } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
-import {
-  startOfMonth, endOfMonth,
-  startOfWeek, endOfWeek,
-  format,
-} from 'date-fns'
 import CalendarClient from '@/domains/calendar/components/CalendarClient'
+import { addDays, monthGrid, parseMonth, todayIn, toDay } from '@/domains/calendar/lib/calendarDays'
+import type { CalendarBlockedDate, CalendarBooking, CalendarRoom } from '@/domains/calendar/types'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
-
-// ─── Types exported to client ─────────────────────────────────────────────────
-
-export interface CalendarBooking {
-  id: string
-  confirmationCode: string
-  guestName: string
-  guestEmail: string
-  guestPhone: string | null
-  guestCount: number
-  checkIn: string   // YYYY-MM-DD
-  checkOut: string  // YYYY-MM-DD
-  nights: number
-  totalPrice: number
-  status: string
-  propertyId: string
-  propertyTitle: string
-  roomId: string | null
-  roomName: string | null
-}
-
-export interface CalendarBlockedDate {
-  id: string
-  date: string  // YYYY-MM-DD
-  reason: string | null
-  type: 'property' | 'room'
-  propertyId: string
-  roomId: string | null
-  roomName?: string | null
-}
-
-export interface CalendarProperty {
-  id: string
-  title: string
-  hasRooms: boolean
-}
-
-export interface CalendarRoom {
-  id: string
-  name: string
-}
+import { TIME_ZONE } from '@/i18n/config'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 interface PageProps {
   searchParams: Promise<{
-    month?: string       // YYYY-MM
-    propertyId?: string
-    roomId?: string
+    month?: string | string[] // YYYY-MM
+    propertyId?: string | string[]
+    roomId?: string | string[]
   }>
 }
+
+/** A repeated URL parameter arrives as an array: the first value counts. */
+const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)
 
 export default async function CalendarPage({ searchParams }: PageProps) {
   const session = await auth()
@@ -69,19 +29,15 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const params = await searchParams
   const isAdmin = session.user.role === 'ADMIN'
 
-  // ── Month range ──────────────────────────────────────────────────────────
-  const monthParam = params.month
-  const baseDate = monthParam ? new Date(monthParam + '-01T00:00:00Z') : new Date()
-  const monthDate = new Date(Date.UTC(baseDate.getUTCFullYear(), baseDate.getUTCMonth(), 1))
+  // ── Month range (six Monday-first weeks, as calendar days) ─────────────
+  const today = todayIn(TIME_ZONE)
+  const month = parseMonth(first(params.month), today.slice(0, 7))
+  const grid = monthGrid(month)
+  const rangeStart = new Date(`${grid[0]}T00:00:00Z`)
+  const rangeEnd = new Date(`${grid[grid.length - 1]}T00:00:00Z`)
+  const afterRange = new Date(`${addDays(grid[grid.length - 1], 1)}T00:00:00Z`)
 
-  // Grid needs Mon-Sun week padding around the month
-  const monthStart = startOfMonth(monthDate)
-  const monthEnd = endOfMonth(monthDate)
-  const rangeStart = startOfWeek(monthStart, { weekStartsOn: 1 })
-  const rangeEnd = endOfWeek(monthEnd, { weekStartsOn: 1 })
-
-  const propertyIdFilter = params.propertyId ?? ''
-  const roomIdFilter = params.roomId ?? ''
+  const propertyParam = first(params.propertyId) ?? ''
 
   // ── Properties (role-based) ──────────────────────────────────────────────
   const properties = await db.property.findMany({
@@ -91,24 +47,31 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   })
 
   const propertyIds = properties.map((p) => p.id)
-  // The URL filter only narrows the caller's own properties
-  const activePropertyIds = propertyIdFilter
-    ? propertyIds.filter((id) => id === propertyIdFilter)
-    : propertyIds
+  // The URL filter only narrows the caller's own properties; anything else is ignored
+  const ownProperty = propertyIds.includes(propertyParam) ? propertyParam : ''
+  const activePropertyIds = ownProperty ? [ownProperty] : propertyIds
 
-  // ── Rooms for selected property ──────────────────────────────────────────
-  const rooms: CalendarRoom[] = propertyIdFilter
-    ? await db.room.findMany({
-        where: { propertyId: { in: activePropertyIds }, status: 'ACTIVE' },
-        orderBy: { order: 'asc' },
-        select: { id: true, name: true },
-      })
-    : []
+  // ── Rooms of those properties (filter, block form and the occupancy rule) ─
+  const rooms: CalendarRoom[] = await db.room.findMany({
+    where: { propertyId: { in: propertyIds } },
+    orderBy: { order: 'asc' },
+    select: { id: true, name: true, propertyId: true, type: true, status: true },
+  })
+
+  // Only an active room of those properties filters; alone, it names its property
+  const roomParam = first(params.roomId) ?? ''
+  const selectedRoom = rooms.find(
+    (r) => r.id === roomParam && r.status === 'ACTIVE' && activePropertyIds.includes(r.propertyId),
+  )
+  const roomIdFilter = selectedRoom?.id ?? ''
+  const propertyIdFilter = ownProperty || (selectedRoom?.propertyId ?? '')
+  const viewPropertyIds = selectedRoom ? [selectedRoom.propertyId] : activePropertyIds
 
   if (propertyIds.length === 0) {
     return (
       <CalendarClient
-        initialMonth={format(monthDate, 'yyyy-MM')}
+        initialMonth={month}
+        today={today}
         properties={[]}
         rooms={[]}
         bookings={[]}
@@ -119,14 +82,21 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     )
   }
 
+  // ── What occupies the view ───────────────────────────────────────────────
+  // A selected room is also taken by the whole house and the whole house by any
+  // of its rooms (same rule as availabilityService)
+  const wholeHouse = { type: RoomType.ENTIRE_PLACE }
+  const oneRoom = !!selectedRoom && selectedRoom.type !== RoomType.ENTIRE_PLACE
+
   // ── Bookings in range ────────────────────────────────────────────────────
   const rawBookings = await db.booking.findMany({
     where: {
-      propertyId: { in: activePropertyIds },
+      propertyId: { in: viewPropertyIds },
       status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.CANCELLED] },
-      checkIn: { lt: rangeEnd },
-      checkOut: { gt: rangeStart },
-      ...(roomIdFilter ? { roomId: roomIdFilter } : {}),
+      checkIn: { lt: afterRange },
+      // A departure on the first day of the grid is shown
+      checkOut: { gte: rangeStart },
+      ...(oneRoom ? { OR: [{ roomId: roomIdFilter }, { roomId: null }, { room: wholeHouse }] } : {}),
     },
     select: {
       id: true,
@@ -149,37 +119,22 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   })
 
   // ── Blocked dates in range ────────────────────────────────────────────────
-  // A selected room is also blocked by the whole apartment, and the whole
-  // apartment by any of its rooms (same rule as availabilityService)
-  const selectedRoom = roomIdFilter
-    ? await db.room.findFirst({
-        where: { id: roomIdFilter, propertyId: { in: activePropertyIds } },
-        select: { type: true, propertyId: true },
-      })
-    : null
-  let roomScope: Prisma.RoomWhereInput = { propertyId: { in: activePropertyIds } }
-  if (roomIdFilter) {
-    if (!selectedRoom) roomScope = { id: { in: [] } }
-    else if (selectedRoom.type === RoomType.ENTIRE_PLACE) roomScope = { propertyId: selectedRoom.propertyId }
-    else {
-      roomScope = {
-        propertyId: selectedRoom.propertyId,
-        OR: [{ id: roomIdFilter }, { type: RoomType.ENTIRE_PLACE }],
-      }
-    }
+  const roomScope: Prisma.RoomWhereInput = {
+    propertyId: { in: viewPropertyIds },
+    ...(oneRoom ? { OR: [{ id: roomIdFilter }, wholeHouse] } : {}),
   }
 
   const [propertyBlocked, roomBlocked] = await Promise.all([
     db.blockedDate.findMany({
       where: {
-        propertyId: { in: activePropertyIds },
+        propertyId: { in: viewPropertyIds },
         date: { gte: rangeStart, lte: rangeEnd },
       },
       select: { id: true, date: true, reason: true, propertyId: true },
     }),
     db.roomBlockedDate.findMany({
       where: { room: roomScope, date: { gte: rangeStart, lte: rangeEnd } },
-      select: { id: true, date: true, reason: true, roomId: true, room: { select: { name: true } } },
+      select: { id: true, date: true, reason: true, roomId: true, room: { select: { name: true, propertyId: true } } },
     }),
   ])
 
@@ -191,8 +146,8 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     guestEmail: b.guestEmail,
     guestPhone: b.guestPhone,
     guestCount: b.guestCount,
-    checkIn: format(b.checkIn, 'yyyy-MM-dd'),
-    checkOut: format(b.checkOut, 'yyyy-MM-dd'),
+    checkIn: toDay(b.checkIn),
+    checkOut: toDay(b.checkOut),
     nights: b.nights,
     totalPrice: getFinalPrice(b),
     status: b.status,
@@ -205,7 +160,7 @@ export default async function CalendarPage({ searchParams }: PageProps) {
   const blockedDates: CalendarBlockedDate[] = [
     ...propertyBlocked.map((d) => ({
       id: d.id,
-      date: format(d.date, 'yyyy-MM-dd'),
+      date: toDay(d.date),
       reason: d.reason,
       type: 'property' as const,
       propertyId: d.propertyId,
@@ -214,10 +169,10 @@ export default async function CalendarPage({ searchParams }: PageProps) {
     })),
     ...roomBlocked.map((d) => ({
       id: d.id,
-      date: format(d.date, 'yyyy-MM-dd'),
+      date: toDay(d.date),
       reason: d.reason,
       type: 'room' as const,
-      propertyId: '',
+      propertyId: d.room.propertyId,
       roomId: d.roomId,
       roomName: d.room.name,
     })),
@@ -225,7 +180,8 @@ export default async function CalendarPage({ searchParams }: PageProps) {
 
   return (
     <CalendarClient
-      initialMonth={format(monthDate, 'yyyy-MM')}
+      initialMonth={month}
+      today={today}
       properties={properties}
       rooms={rooms}
       bookings={bookings}

@@ -70,7 +70,6 @@
         }
       },
       "mobile": {
-        "openMenu": "Open navigation menu",
         "closeMenu": "Close navigation menu",
         "menuTitle": "Navigation",
         "menuDescription": "All dashboard sections and account actions",
@@ -2135,37 +2134,18 @@
       }
     },
     "calendar": {
-      "title": "Booking Calendar",
-      "subtitle": "Manage your bookings and availability.",
-      "clearSelection": "Clear selection",
-      "blockPeriod": "Block period",
-      "selectionHintStart": "Start:",
-      "selectionHintRest": "— click another date to finish the range",
-      "cancelSelection": "Cancel selection",
       "today": "Today",
-      "viewMonth": "Month",
-      "viewWeek": "Week",
-      "viewDay": "Day",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
       "allProperties": "All properties",
       "allRooms": "All rooms",
-      "legendConfirmed": "Confirmed",
-      "legendPending": "Pending",
-      "legendCancelled": "Cancelled",
-      "legendBlocked": "Blocked",
-      "legendSelected": "Selected",
       "empty": "No properties found.",
-      "selectionHintBottom": "Click any free day to start selecting a period to block.",
-      "moreDays": "+{count} more",
-      "blocked": "Blocked",
-      "start": "Start",
-      "selected": "Selected",
+      "blockDates": "Block dates",
       "unlock": "Unblock",
-      "blockDay": "Block day",
-      "blockedLabel": "Blocked: {reason}",
-      "noBookingsDay": "No bookings for this day.",
+      "manual": "Manual",
+      "wholeProperty": "Entire property",
       "nights": "{count, plural, =1 {# night} other {# nights}}",
       "guests": "{count, plural, =1 {# guest} other {# guests}}",
-      "dayCount": "{count, plural, =1 {# day} other {# days}}",
       "status": {
         "confirmed": "Confirmed",
         "pending": "Pending",
@@ -2177,39 +2157,47 @@
         "external": "External booking (Airbnb/Booking)",
         "other": "Other"
       },
+      "day": {
+        "arrival": "arrival {name}",
+        "departure": "departure {name}",
+        "staying": "staying {name}",
+        "blocked": "blocked {name}"
+      },
+      "agenda": {
+        "arrivals": "Arrivals",
+        "departures": "Departures",
+        "staying": "Staying",
+        "blocked": "Blocked",
+        "nextArrival": "Next arrival: {name}, {date}.",
+        "cancelled": "Cancelled this month ({count})"
+      },
       "blockModal": {
-        "title": "Block period",
-        "selectPropertyTitle": "Select a property",
-        "selectPropertyDesc": "You must choose a property to block the period",
-        "invalidDatesTitle": "Invalid dates",
-        "invalidDatesDesc": "The end date must be after the start date",
         "blockErrorFallback": "Error blocking the period",
-        "blockingToast": "Blocking period...",
         "blockedTitle": "Block complete!",
         "blockedDesc": "{count, plural, =1 {# day blocked successfully} other {# days blocked successfully}}",
-        "blockErrorTitle": "Error blocking",
-        "tryLater": "Please try again later",
-        "startLabel": "Start",
-        "endLabel": "End",
         "propertyLabel": "Property",
-        "select": "Select...",
         "roomLabel": "Room",
         "allRooms": "All rooms",
         "reasonLabel": "Reason",
         "notesLabel": "Notes",
         "notesPlaceholder": "Describe the reason for the block...",
         "blocking": "Blocking...",
-        "blockButton": "Block period"
+        "title": "Block dates",
+        "startLabel": "First night",
+        "endLabel": "Last night",
+        "invalidDatesDesc": "The last night cannot be before the first one.",
+        "conflictTitle": "Already taken in these dates",
+        "alreadyBlocked": "{count, plural, =1 {# night already blocked} other {# nights already blocked}}",
+        "partialCheck": "Overlaps are only checked against what the calendar is showing.",
+        "networkError": "Network error. The dates were not confirmed as blocked.",
+        "blockButton": "Block"
       },
       "unblockModal": {
         "errorFallback": "Error unblocking the day",
         "unblocking": "Unblocking...",
         "unlockedTitle": "Day unblocked!",
         "unlockedDesc": "Availability has been restored",
-        "unblockError": "Error unblocking",
-        "tryAgain": "Please try again",
         "title": "Blocked day",
-        "reasonLabel": "Reason",
         "unlockButton": "Unblock"
       },
       "ical": {
@@ -2249,6 +2237,12 @@
       "modal": {
         "checkIn": "Check-in",
         "checkOut": "Check-out"
+      },
+      "occupancy": {
+        "free": "Free night.",
+        "partial": "Partly occupied. Still free: {names}",
+        "full": "Fully occupied",
+        "none": "No active rooms"
       }
     },
     "room": {

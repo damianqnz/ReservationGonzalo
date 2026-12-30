@@ -2,7 +2,9 @@
 
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { sileo } from 'sileo'
 import ToggleSwitch from '@/shared/components/ui/ToggleSwitch'
+import SettingsSaveBar from './SettingsSaveBar'
 
 interface SettingsClientProps {
   user: {
@@ -14,8 +16,6 @@ interface SettingsClientProps {
   initialEmailNotifications: boolean
   initialMaintenance:        boolean
 }
-
-type Status = { kind: 'success' | 'error'; text: string } | null
 
 interface ApiResult {
   error?: unknown
@@ -52,7 +52,6 @@ export default function SettingsClient({
   const [name,               setName]               = useState(saved.name)
   const [emailNotifications, setEmailNotifications] = useState(saved.emailNotifications)
   const [saving,             setSaving]             = useState(false)
-  const [status,             setStatus]             = useState<Status>(null)
 
   // Maintenance mode saves immediately (it affects the public site), from server state.
   const [maintenance,        setMaintenance]        = useState(initialMaintenance)
@@ -63,12 +62,11 @@ export default function SettingsClient({
   async function handleSave() {
     const trimmed = name.trim()
     if (!trimmed) {
-      setStatus({ kind: 'error', text: t('nameRequired') })
+      sileo.error({ title: t('nameRequired') })
       return
     }
 
     setSaving(true)
-    setStatus(null)
     const next = { ...saved }
     let failed = false
 
@@ -94,14 +92,14 @@ export default function SettingsClient({
     }
 
     setSaved(next)
-    setStatus(failed ? { kind: 'error', text: t('saveError') } : { kind: 'success', text: t('saved') })
+    if (failed) sileo.error({ title: t('saveError') })
+    else sileo.success({ title: t('saved') })
     setSaving(false)
   }
 
   function handleDiscard() {
     setName(saved.name)
     setEmailNotifications(saved.emailNotifications)
-    setStatus(null)
   }
 
   async function handleMaintenance(enable: boolean) {
@@ -111,13 +109,12 @@ export default function SettingsClient({
     }
 
     setMaintenanceLoading(true)
-    setStatus(null)
     try {
       await send('/api/settings/maintenance', 'POST', { enabled: enable })
       setMaintenance(enable)
     } catch (error) {
       console.error('[SettingsClient] maintenance', error)
-      setStatus({ kind: 'error', text: t('maintenanceError') })
+      sileo.error({ title: t('maintenanceError') })
     } finally {
       setMaintenanceLoading(false)
     }
@@ -281,31 +278,12 @@ export default function SettingsClient({
         </div>
       </div>
 
-      {/* ── Sticky save bar ──────────────────────────────────────────────────── */}
-      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] left-0 right-0 z-20 flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface/80 px-4 py-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:bottom-0 lg:left-64 lg:right-0 lg:px-8 lg:py-4">
-        <p
-          role={status?.kind === 'error' ? 'alert' : 'status'}
-          className={`order-first w-full text-xs font-medium empty:hidden sm:order-none sm:mr-auto sm:w-auto sm:text-sm ${status?.kind === 'error' ? 'text-primary' : 'text-text-muted'}`}
-        >
-          {status?.text}
-        </p>
-        <button
-          type="button"
-          onClick={handleDiscard}
-          disabled={!dirty || saving}
-          className="flex min-h-11 flex-1 items-center justify-center rounded-lg border border-line px-2.5 py-2 text-center text-[11px] font-medium leading-tight text-text-muted transition-colors hover:bg-wash active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-6 sm:py-2.5 sm:text-sm"
-        >
-          {t('discardChanges')}
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={!dirty || saving}
-          className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-2.5 py-2 text-center text-[11px] font-medium leading-tight text-background shadow-lg shadow-red-900/10 transition-[opacity,transform] hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-8 sm:py-2.5 sm:text-sm"
-        >
-          {saving ? t('saving') : t('saveSettings')}
-        </button>
-      </div>
+      <SettingsSaveBar
+        dirty={dirty}
+        saving={saving}
+        onDiscard={handleDiscard}
+        onSave={handleSave}
+      />
 
       {/* ── Signature ────────────────────────────────────────────────────────── */}
       <div className="border-t border-line pt-8 pb-24 text-center space-y-1">

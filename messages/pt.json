@@ -70,7 +70,6 @@
         }
       },
       "mobile": {
-        "openMenu": "Abrir menu de navegação",
         "closeMenu": "Fechar menu de navegação",
         "menuTitle": "Navegação",
         "menuDescription": "Todas as secções do painel e ações da conta",
@@ -2135,37 +2134,18 @@
       }
     },
     "calendar": {
-      "title": "Calendário de Reservas",
-      "subtitle": "Gerencie as suas reservas e disponibilidade.",
-      "clearSelection": "Limpar seleção",
-      "blockPeriod": "Bloquear período",
-      "selectionHintStart": "Início:",
-      "selectionHintRest": "— clique noutra data para finalizar o intervalo",
-      "cancelSelection": "Cancelar seleção",
       "today": "Hoje",
-      "viewMonth": "Mês",
-      "viewWeek": "Semana",
-      "viewDay": "Dia",
+      "previousMonth": "Mês anterior",
+      "nextMonth": "Mês seguinte",
       "allProperties": "Todas as propriedades",
       "allRooms": "Todos os quartos",
-      "legendConfirmed": "Confirmada",
-      "legendPending": "Pendente",
-      "legendCancelled": "Cancelada",
-      "legendBlocked": "Bloqueado",
-      "legendSelected": "Selecionado",
       "empty": "Nenhuma propriedade encontrada.",
-      "selectionHintBottom": "Clique em qualquer dia livre para iniciar a seleção de um período a bloquear.",
-      "moreDays": "+{count} mais",
-      "blocked": "Bloqueado",
-      "start": "Início",
-      "selected": "Selecionado",
+      "blockDates": "Bloquear datas",
       "unlock": "Desbloquear",
-      "blockDay": "Bloquear dia",
-      "blockedLabel": "Bloqueado: {reason}",
-      "noBookingsDay": "Sem reservas para este dia.",
+      "manual": "Manual",
+      "wholeProperty": "Alojamento completo",
       "nights": "{count, plural, =1 {# noite} other {# noites}}",
       "guests": "{count, plural, =1 {# hóspede} other {# hóspedes}}",
-      "dayCount": "{count, plural, =1 {# dia} other {# dias}}",
       "status": {
         "confirmed": "Confirmada",
         "pending": "Pendente",
@@ -2177,39 +2157,47 @@
         "external": "Reserva externa (Airbnb/Booking)",
         "other": "Outro"
       },
+      "day": {
+        "arrival": "chegada de {name}",
+        "departure": "saída de {name}",
+        "staying": "estadia de {name}",
+        "blocked": "bloqueado {name}"
+      },
+      "agenda": {
+        "arrivals": "Chegadas",
+        "departures": "Saídas",
+        "staying": "Alojados",
+        "blocked": "Bloqueios",
+        "nextArrival": "Próxima chegada: {name}, {date}.",
+        "cancelled": "Canceladas este mês ({count})"
+      },
       "blockModal": {
-        "title": "Bloquear período",
-        "selectPropertyTitle": "Selecione uma propriedade",
-        "selectPropertyDesc": "É necessário escolher uma propriedade para bloquear o período",
-        "invalidDatesTitle": "Datas inválidas",
-        "invalidDatesDesc": "A data de fim deve ser posterior à data de início",
         "blockErrorFallback": "Erro ao bloquear o período",
-        "blockingToast": "A bloquear período...",
         "blockedTitle": "Bloqueio concluído!",
         "blockedDesc": "{count, plural, =1 {# dia bloqueado com sucesso} other {# dias bloqueados com sucesso}}",
-        "blockErrorTitle": "Erro ao bloquear",
-        "tryLater": "Tente novamente mais tarde",
-        "startLabel": "Início",
-        "endLabel": "Fim",
         "propertyLabel": "Propriedade",
-        "select": "Selecionar...",
         "roomLabel": "Quarto",
         "allRooms": "Todos os quartos",
         "reasonLabel": "Motivo",
         "notesLabel": "Notas",
         "notesPlaceholder": "Descreva o motivo do bloqueio...",
         "blocking": "A bloquear...",
-        "blockButton": "Bloquear período"
+        "title": "Bloquear datas",
+        "startLabel": "Primeira noite",
+        "endLabel": "Última noite",
+        "invalidDatesDesc": "A última noite não pode ser anterior à primeira.",
+        "conflictTitle": "Já ocupado nestas datas",
+        "alreadyBlocked": "{count, plural, =1 {# noite já bloqueada} other {# noites já bloqueadas}}",
+        "partialCheck": "As sobreposições só são verificadas com o que o calendário mostra.",
+        "networkError": "Erro de rede. O bloqueio não foi confirmado.",
+        "blockButton": "Bloquear"
       },
       "unblockModal": {
         "errorFallback": "Erro ao desbloquear o dia",
         "unblocking": "A desbloquear...",
         "unlockedTitle": "Dia desbloqueado!",
         "unlockedDesc": "A disponibilidade foi restaurada",
-        "unblockError": "Erro ao desbloquear",
-        "tryAgain": "Tente novamente",
         "title": "Dia bloqueado",
-        "reasonLabel": "Motivo",
         "unlockButton": "Desbloquear"
       },
       "ical": {
@@ -2249,6 +2237,12 @@
       "modal": {
         "checkIn": "Check-in",
         "checkOut": "Check-out"
+      },
+      "occupancy": {
+        "free": "Noite livre.",
+        "partial": "Parcialmente ocupado. Livre: {names}",
+        "full": "Totalmente ocupado",
+        "none": "Sem quartos ativos"
       }
     },
     "room": {

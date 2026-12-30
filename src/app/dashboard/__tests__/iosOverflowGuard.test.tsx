@@ -43,6 +43,7 @@ jest.mock('next/link', () => ({
 }))
 
 import DashboardTopbar from '@/shared/components/layout/DashboardTopbar'
+import DashboardBottomBar from '@/shared/components/layout/DashboardBottomBar'
 import RoomEditForm from '@/domains/room/components/RoomEditForm'
 
 const room = {
@@ -66,6 +67,12 @@ function source(relativePath: string): string {
   return readFileSync(join(process.cwd(), relativePath), 'utf8')
 }
 
+function expectOpaqueBelowLg(tag: string) {
+  const classes = /class="([^"]*)"/.exec(tag)?.[1].split(/\s+/) ?? []
+  expect(classes).toContain('bg-surface')
+  expect(classes.filter((name) => /^(sm:|md:)?(bg-surface\/|backdrop-blur)/.test(name))).toEqual([])
+}
+
 describe('S5 iOS horizontal pan guard on the dashboard shell', () => {
   it('clips horizontal overflow and disables horizontal overscroll without creating a scroll container', () => {
     const css = source('src/app/globals.css')
@@ -78,15 +85,15 @@ describe('S5 iOS horizontal pan guard on the dashboard shell', () => {
     expect(source('src/shared/components/layout/DashboardLayout.tsx')).toContain('dashboard-shell')
   })
 
-  it('keeps the topbar translucent but readable, with a solid surface fallback on iOS', () => {
+  it('keeps the topbar opaque below lg, translucent from lg with a solid fallback on iOS', () => {
     const html = renderToStaticMarkup(
-      <DashboardTopbar unreadCount={0} onOpenMenu={() => {}} drawerOpen={false} />,
+      <DashboardTopbar unreadCount={0} />,
     )
     const header = /<header\b[^>]*>/.exec(html)?.[0] ?? ''
 
-    expect(header).not.toContain('bg-surface/80')
-    expect(header).toContain('bg-surface/95')
-    expect(header).toContain('backdrop-blur-md')
+    expectOpaqueBelowLg(header)
+    expect(header).toContain('lg:bg-surface/95')
+    expect(header).toContain('lg:backdrop-blur-md')
     expect(header).toContain('dashboard-topbar')
 
     const css = source('src/app/globals.css')
@@ -95,6 +102,22 @@ describe('S5 iOS horizontal pan guard on the dashboard shell', () => {
     const iosBlock = css.slice(supportsIndex, supportsIndex + 300)
     expect(iosBlock).toContain('.dashboard-topbar')
     expect(iosBlock).toMatch(/background-color:\s*var\(--color-surface\)/)
+  })
+})
+
+describe('S2 nothing shows through phone bars', () => {
+  it('paints the tab bar with an opaque surface', () => {
+    const html = renderToStaticMarkup(<DashboardBottomBar onOpenMore={() => {}} drawerOpen={false} />)
+    expectOpaqueBelowLg(/<nav\b[^>]*>/.exec(html)?.[0] ?? '')
+  })
+
+  it.each([
+    ['src/app/dashboard/settings/SettingsSaveBar.tsx'],
+    ['src/app/dashboard/properties/new/_components/PropertyWizard.tsx'],
+  ])('paints the sticky action bar in %s opaque and flush with the tab bar', (file) => {
+    const bar = /className="(fixed bottom-[^"]*)"/.exec(source(file))?.[1] ?? ''
+    expectOpaqueBelowLg(`class="${bar}"`)
+    expect(bar).toContain('bottom-[calc(4rem+env(safe-area-inset-bottom,0px))]')
   })
 })
 

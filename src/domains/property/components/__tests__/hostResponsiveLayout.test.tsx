@@ -361,10 +361,11 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
     expect(html).toContain('flex flex-wrap items-center gap-2 sm:shrink-0')
   })
 
-  it('host calendar month/week grids and date modals fit narrow phones', () => {
+  it('host calendar month grid and date forms fit narrow phones', () => {
     const html = render(
       <CalendarClient
         initialMonth="2026-12"
+        today="2026-12-10"
         properties={[
           { id: 'prop-1', title: 'Casa M&O', hasRooms: false },
           { id: 'prop-2', title: 'Flat Alfama', hasRooms: false },
@@ -404,18 +405,28 @@ describe('T3 S3 host property pages fit 320-430px without sideways scroll', () =
       />,
     )
 
-    expect(html).toContain('flex w-full items-center gap-2 sm:w-auto')
-    expect(html).toContain('min-w-0 flex-1 text-center sm:min-w-[160px] sm:flex-none')
-    expect(html).toContain('w-full sm:w-auto min-w-0 max-w-full')
-    expect(html).toContain('min-w-0 min-h-[72px] sm:min-h-[100px] p-0.5 sm:p-1.5')
-    expect(html).toContain('w-5 h-5 sm:w-7 sm:h-7')
-    expect(html).toContain('flex items-center justify-between gap-0.5 mb-1 min-w-0')
+    // seven shrinkable columns, full bleed on phones so day targets stay 44px at 320px
+    expect(html).toContain('-mx-4 min-w-0 overflow-hidden')
+    // weekdays plus the five weeks December 2026 needs
+    expect(html.match(/role="row" class="[^"]*grid grid-cols-7/g)).toHaveLength(6)
+    expect(html.match(/role="gridcell" aria-selected="(true|false)" class="min-w-0"/g)).toHaveLength(35)
+    // long names are clipped inside their bar, never widening the grid
+    expect(html).toContain('min-w-0 items-center gap-0.5 overflow-hidden')
+    expect(html).toContain('<span class="truncate">Huésped con nombre muy largo</span>')
+    // header and filter shrink
+    // the month title wraps instead of being cut
+    expect(html).toContain('min-w-0 flex-1 font-display text-xl leading-[1.1]')
+    expect(html).toContain('relative block min-w-0 max-w-full flex-1')
+    expect(html).toContain('h-11 w-full min-w-0 appearance-none')
 
-    const calendar = source('src/domains/calendar/components/CalendarClient.tsx')
-    expect(calendar).toContain('min-w-0 min-h-[140px] sm:min-h-[180px] p-1 sm:p-2')
-    expect(calendar).toContain('grid grid-cols-1 sm:grid-cols-2 gap-3 [&>*]:min-w-0')
-    expect(calendar).toContain("const inputCls  = 'w-full min-w-0 max-w-full")
-    expect(calendar).toContain('flex-wrap')
+    // the block form only mounts when opened, so its narrow-phone rules are read from the source
+    const form = source('src/domains/calendar/components/BlockDatesSheet.tsx')
+    expect(form).toContain('grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 [&>*]:min-w-0')
+    expect(form).toContain('block h-11 w-full min-w-0 max-w-full')
+    expect(form).toContain('<SelectField')
+    expect(form).toContain('flex flex-wrap gap-2')
+    const sheet = source('src/domains/calendar/components/CalendarSheet.tsx')
+    expect(sheet).toContain('max-h-[90dvh] w-full overflow-y-auto')
   })
 
   it('delete property modal keeps controls and actions inside narrow modal', () => {
