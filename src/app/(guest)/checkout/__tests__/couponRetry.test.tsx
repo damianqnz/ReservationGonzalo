@@ -142,3 +142,22 @@ describe('checkout of a booking that can no longer be paid (S3)', () => {
     expect(text).not.toContain('preparingPayment')
   })
 })
+
+describe('test card hint (S10)', () => {
+  const saved = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  beforeEach(reset)
+  afterAll(() => {
+    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = saved
+  })
+
+  it.each([
+    ['pk_test_abc', true],
+    ['pk_live_abc', false],
+    ['', false],
+  ])('with publishable key "%s" shown is %s', async (key, shown) => {
+    process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = key
+    const tree = await view()
+    expect(tree.some((n) => n.type === 'card-element')).toBe(true)
+    expect(tree.map(textOf).join(' ').includes('4242 4242 4242 4242')).toBe(shown)
+  })
+})

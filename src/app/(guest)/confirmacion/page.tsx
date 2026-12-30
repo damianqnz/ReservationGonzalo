@@ -1,17 +1,25 @@
+import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
+import { ArrowRight, CheckCircle2 } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
   findGuestBookingByConfirmationProof,
   guestAccessCookieName,
 } from '@/domains/booking/services/guestService'
+import { guestAccessPath } from '@/domains/booking/services/guestLink'
+import { CopyButton } from '@/domains/booking/components/portal/CopyButton'
+import { card, pressable, screen } from '@/domains/booking/components/portal/styles'
 import { logError } from '@/shared/lib/logger'
 import { getFinalPrice } from '@/domains/pricing/services/finalPrice'
 import type { GuestBooking } from '@/domains/booking/types'
 import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { resolveLocale, type Locale } from '@/i18n/config'
 import PendingPolling from '@/domains/booking/components/PendingPolling'
+
+// The URL holds the PaymentIntent client secret: it must never travel in a Referer
+export const metadata: Metadata = { referrer: 'no-referrer', robots: { index: false, follow: false } }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -42,6 +50,7 @@ function formatDate(date: Date | string, locale: Locale): string {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone: 'UTC',
   })
 }
 
@@ -132,86 +141,61 @@ async function GenericConfirmationCard() {
   )
 }
 
-async function ConfirmedCard({ booking }: { booking: GuestBooking }) {
+async function ConfirmedCard({ booking, href }: { booking: GuestBooking; href: string }) {
   const t = await getTranslations('Guest.confirmation')
   const locale = resolveLocale(await getLocale())
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white/5 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-surface p-10 shadow-xl">
-        {/* Success header */}
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-500/15">
-            <span
-              className="material-symbols-outlined text-3xl text-green-400"
-              style={{ fontVariationSettings: '"FILL" 1' }}
-            >
-              check_circle
-            </span>
+    <main className={`${screen} flex flex-col justify-center`}>
+      <div className="mx-auto w-full max-w-md space-y-4 px-4 py-6">
+        <header>
+          <CheckCircle2 size={40} className="mb-3 text-green-400" aria-hidden />
+          <h1 className="font-display text-3xl leading-tight">{t('confirmedTitle')}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-text-muted">{t('confirmedDesc')}</p>
+        </header>
+
+        <div className={`${card} flex items-center justify-between gap-3`}>
+          <div className="min-w-0">
+            <p className="text-xs uppercase tracking-wider text-text-muted">{t('confirmationCode')}</p>
+            <p className="select-all break-all text-2xl font-medium tracking-widest">{booking.confirmationCode}</p>
           </div>
-          <h1 className="mb-2 text-2xl font-bold font-display">{t('confirmedTitle')}</h1>
-          <p className="text-text-muted">{t('confirmedDesc')}</p>
+          <CopyButton
+            kind="reference"
+            value={booking.confirmationCode}
+            label={t('copyCode')}
+            copiedLabel={t('copied')}
+          />
         </div>
 
-        {/* Confirmation code */}
-        <div className="mb-6 rounded-xl bg-green-500/10 px-6 py-4 text-center border border-green-500/30">
-          <p className="text-xs font-semibold uppercase tracking-widest text-green-400 mb-1">
-            {t('confirmationCode')}
-          </p>
-          <p className="text-3xl font-bold tracking-widest text-green-300 font-display">
-            {booking.confirmationCode}
-          </p>
-        </div>
-
-        {/* Booking summary */}
-        <div className="space-y-3 mb-8">
-          {booking.property && (
-            <SummaryRow
-              icon="home"
-              label={t('property')}
-              value={booking.property.title}
-            />
-          )}
-          <SummaryRow
-            icon="calendar_today"
-            label={t('checkIn')}
-            value={formatDate(booking.checkIn, locale)}
-          />
-          <SummaryRow
-            icon="calendar_today"
-            label={t('checkOut')}
-            value={formatDate(booking.checkOut, locale)}
-          />
-          <SummaryRow
-            icon="nights_stay"
-            label={t('nightsLabel')}
-            value={t('nightsValue', { count: booking.nights })}
-          />
-          <div className="flex justify-between border-t border-white/10 pt-3 font-bold">
+        <div className={`${card} space-y-3`}>
+          {booking.property && <SummaryRow label={t('property')} value={booking.property.title} />}
+          <SummaryRow label={t('checkIn')} value={formatDate(booking.checkIn, locale)} />
+          <SummaryRow label={t('checkOut')} value={formatDate(booking.checkOut, locale)} />
+          <SummaryRow label={t('nightsLabel')} value={t('nightsValue', { count: booking.nights })} />
+          <div className="flex justify-between border-t border-line pt-3 font-medium">
             <span>{t('totalPaid')}</span>
-            <span>{formatCurrency(getFinalPrice(booking), locale)}</span>
+            <span className="tabular-nums">{formatCurrency(getFinalPrice(booking), locale)}</span>
           </div>
         </div>
 
-        {/* CTA */}
+        {/* A plain anchor: the access route must be a full navigation, never a prefetch */}
         <a
-          href="/dashboard"
-          className="block w-full rounded-2xl bg-primary py-4 text-center text-lg font-bold text-background shadow-lg transition hover:bg-primary/80"
+          href={href}
+          referrerPolicy="no-referrer"
+          className={`flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary font-medium text-background ${pressable}`}
         >
           {t('viewDetails')}
+          <ArrowRight size={18} aria-hidden />
         </a>
       </div>
-    </div>
+    </main>
   )
 }
 
-function SummaryRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between text-sm">
-      <div className="flex items-center gap-2 text-text-muted">
-        <span className="material-symbols-outlined text-base">{icon}</span>
-        {label}
-      </div>
-      <span className="font-medium">{value}</span>
+    <div className="flex items-start justify-between gap-4 text-sm">
+      <span className="text-text-muted">{label}</span>
+      <span className="text-right font-medium">{value}</span>
     </div>
   )
 }
@@ -239,13 +223,20 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
   // PaymentIntent (verified with Stripe), or (nothing was paid: 100% coupon) the signed access
   // cookie issued by /api/checkout. The precedence lives in guestService.
   let booking: Awaited<ReturnType<typeof findGuestBookingByConfirmationProof>> = null
+  let paymentProven = false
   try {
-    booking = await findGuestBookingByConfirmationProof(bookingId, {
-      paymentIntent,
-      clientSecret,
-      code,
-      accessToken: code ? (await cookies()).get(guestAccessCookieName(code))?.value : undefined,
-    })
+    booking = await findGuestBookingByConfirmationProof(
+      bookingId,
+      {
+        paymentIntent,
+        clientSecret,
+        code,
+        accessToken: code ? (await cookies()).get(guestAccessCookieName(code))?.value : undefined,
+      },
+      () => {
+        paymentProven = true
+      },
+    )
   } catch (error) {
     // e.g. no signing secret configured: fail closed to the generic card, no booking data
     logError('guest/confirmacion:proof', error)
@@ -256,7 +247,11 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
   }
 
   if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.COMPLETED) {
-    return <ConfirmedCard booking={booking} />
+    // Only a verified payment mints a signed link; a cookie holder already has access
+    const href = paymentProven
+      ? guestAccessPath(booking)
+      : `/portal/${encodeURIComponent(booking.confirmationCode)}`
+    return <ConfirmedCard booking={booking} href={href} />
   }
 
   if (booking.paymentStatus === PaymentStatus.REFUNDED) {

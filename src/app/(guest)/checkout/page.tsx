@@ -565,9 +565,11 @@ function PaymentForm({
             }}
           />
         </div>
-        <p className="text-[11px] text-text-muted mt-1.5">
-          {t('testCardPrefix')} <span className="font-mono">4242 4242 4242 4242</span> {t('testCardSuffix')}
-        </p>
+        {process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.startsWith('pk_test_') && (
+          <p className="text-[11px] text-text-muted mt-1.5">
+            {t('testCardPrefix')} <span className="font-mono">4242 4242 4242 4242</span> {t('testCardSuffix')}
+          </p>
+        )}
       </div>
 
       {/* Coupon section */}

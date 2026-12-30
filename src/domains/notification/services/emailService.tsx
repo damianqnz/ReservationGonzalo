@@ -2,7 +2,8 @@ import * as React from 'react'
 import { Resend } from 'resend'
 import { createTranslator } from 'next-intl'
 import { cookies } from 'next/headers'
-import { DEFAULT_LOCALE, LOCALE_COOKIE, resolveLocale, type Locale } from '@/i18n/config'
+import { DEFAULT_LOCALE, LOCALE_COOKIE, normalizeLocale, resolveLocale, type Locale } from '@/i18n/config'
+import { guestAccessUrl } from '@/domains/booking/services/guestLink'
 import { NotificationType } from '@/generated/prisma/client'
 import { shouldEmailBookingOwner } from '@/domains/notification/services/notificationService'
 import { getFinalPrice, getNightsTotal } from '@/domains/pricing/services/finalPrice'
@@ -47,6 +48,7 @@ export const EMAIL_BOOKING_SELECT = {
   guestName: true,
   guestEmail: true,
   guestPhone: true,
+  guestLocale: true,
   guestCount: true,
   adults: true,
   children: true,
@@ -107,6 +109,11 @@ export async function getEmailsTranslator(
     locale: resolved,
     t: createTranslator({ locale: resolved, messages, namespace: 'Emails' }),
   }
+}
+
+/** Guest emails: explicit language, else the one chosen at booking, else the request's. */
+function getGuestTranslator(booking: BookingWithProperty, locale?: Locale) {
+  return getEmailsTranslator(locale ?? normalizeLocale(booking.guestLocale ?? undefined) ?? undefined)
 }
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
@@ -227,7 +234,6 @@ interface EmailTemplateProps {
 }
 
 function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   const guests = guestsSummary(booking, t)
   return (
     <Html lang={locale}>
@@ -322,7 +328,7 @@ function BookingConfirmationEmail({ booking, t, locale }: EmailTemplateProps) {
             <Hr style={styles.hr} />
 
             <Section style={{ textAlign: 'center' }}>
-              <Button href={`${appUrl}/confirmacion?bookingId=${booking.id}`} style={styles.button}>
+              <Button href={guestAccessUrl(booking)} style={styles.button}>
                 {t('bookingConfirmation.cta')}
               </Button>
             </Section>
@@ -451,6 +457,12 @@ function CheckInReminderGuestEmail({ booking, t, locale }: EmailTemplateProps) {
             <Text style={{ ...styles.textSmall, textAlign: 'center' }}>
               {t('checkInReminderGuest.footnote')}
             </Text>
+
+            <Section style={{ textAlign: 'center', marginTop: '16px' }}>
+              <Button href={guestAccessUrl(booking)} style={styles.button}>
+                {t('bookingConfirmation.cta')}
+              </Button>
+            </Section>
           </Section>
           <EmailFooter note={t('common.footerStay')} />
         </Container>
@@ -620,7 +632,7 @@ export async function sendBookingConfirmationToGuest(
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
-    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
     const { error } = await resend.emails.send({
       from: getFrom(),
       to: booking.guestEmail,
@@ -741,7 +753,7 @@ export async function sendCheckInReminderToGuest(
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
-    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
     const propertyTitle = booking.property?.title ?? t('common.guestFallbackProperty')
     const { error } = await resend.emails.send({
       from: getFrom(),
@@ -848,7 +860,7 @@ export async function sendReviewInvitationToGuest(
 ): Promise<EmailResult> {
   try {
     const resend = getResend()
-    const { locale: resolvedLocale, t } = await getEmailsTranslator(locale)
+    const { locale: resolvedLocale, t } = await getGuestTranslator(booking, locale)
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
     const token = createReviewInviteToken(booking.id)
     const reviewUrl = `${appUrl}/review/${booking.id}?token=${encodeURIComponent(token)}`

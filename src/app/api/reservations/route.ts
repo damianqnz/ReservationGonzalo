@@ -17,6 +17,7 @@ import {
 } from '@/domains/booking/validations/bookingSchema'
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
+import { LOCALE_COOKIE, normalizeLocale } from '@/i18n/config'
 
 function ruleErrorResponse(error: unknown): NextResponse | null {
   if (!error || typeof error !== 'object') return null
@@ -102,6 +103,7 @@ export async function POST(req: NextRequest) {
       acceptedTerms: validated.acceptedTerms,
       acceptedPrivacy: validated.acceptedPrivacy,
       sessionId,
+      guestLocale: normalizeLocale(req.cookies.get(LOCALE_COOKIE)?.value) ?? undefined,
     })
 
     return NextResponse.json(

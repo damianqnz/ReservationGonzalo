@@ -22,6 +22,8 @@ export type BookingWithProperty = {
   guestName: string
   guestEmail: string
   guestPhone?: string | null
+  /** Language chosen at booking (pt/es/en); absent on bookings made before it was stored */
+  guestLocale?: string | null
   /** Total guests (adults + children); legacy bookings may not carry a breakdown. */
   guestCount?: number
   adults?: number | null

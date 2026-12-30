@@ -5,6 +5,7 @@ import {
   CancellationPolicy,
   RoomType,
 } from '@/generated/prisma/client'
+import type { Locale } from '@/i18n/config'
 
 // ─── GuestBooking ─────────────────────────────────────────────────────────────
 
@@ -42,6 +43,16 @@ export type GuestBooking = {
   room: { name: string; type: RoomType } | null
 }
 
+/** The property's current access data, only ever loaded for a released booking. */
+export type GuestAccessDetails = {
+  accessCode: string | null
+  wifiName: string | null
+  wifiPassword: string | null
+  floor: string | null
+  accessInstructions: string | null
+  contactPhone: string | null
+}
+
 // ─── Reservation input types ──────────────────────────────────────────────────
 
 export interface CreateReservationInput {
@@ -57,6 +68,8 @@ export interface CreateReservationInput {
   children?: number
   guestMessage?: string
   guestCountry?: string
+  /** Language the guest booked in; used for every guest email */
+  guestLocale?: Locale
   acceptedTerms?: boolean
   acceptedPrivacy?: boolean
   acceptedMarketing?: boolean

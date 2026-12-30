@@ -1054,7 +1054,8 @@
       "footerPrivacy": "Privacidad",
       "footerTerms": "Términos",
       "footerSupport": "Soporte",
-      "footerAbout": "Sobre Casa M&O"
+      "footerAbout": "Sobre Casa M&O",
+      "linkInvalid": "No pudimos abrir ese enlace. Busca tu reserva con tu email y el código de confirmación."
     }
   },
   "Guest": {
@@ -1153,15 +1154,9 @@
       "viewDetails": "Ver detalles"
     },
     "portalDetail": {
-      "notFoundTitle": "Reserva no encontrada",
-      "notFoundDesc": "El código introducido no corresponde a ninguna reserva.",
-      "tryAgain": "Intentar de nuevo",
-      "back": "Volver",
-      "statusConfirmed": "Confirmada",
-      "statusPending": "Pendiente",
-      "statusCancelled": "Cancelada",
-      "statusCompleted": "Completada",
-      "statusNoShow": "No se presentó",
+      "notFoundTitle": "No pudimos abrir esta reserva",
+      "notFoundDesc": "Abre el enlace del email de tu reserva, o búscala con tu email y el código de confirmación.",
+      "tryAgain": "Buscar mi reserva",
       "paymentUnpaid": "Por pagar",
       "paymentPartial": "Parcialmente pagado",
       "paymentPaid": "Pagado",
@@ -1195,7 +1190,35 @@
       "cancellationPolicy": "Política de cancelación",
       "directions": "Cómo llegar",
       "openMaps": "Abrir en Google Maps",
-      "downloadPdf": "Descargar confirmación PDF"
+      "downloadPdf": "Descargar confirmación PDF",
+      "stateConfirmedTitle": "Tu estancia está confirmada",
+      "stateConfirmedDesc": "Todo lo que necesitas para tu estancia está en esta página.",
+      "statePendingTitle": "Aún sin confirmar",
+      "statePendingDesc": "Todavía estamos esperando la confirmación de esta reserva.",
+      "stateCancelledTitle": "Esta reserva fue cancelada",
+      "stateCancelledDesc": "No hay ninguna estancia que preparar. Escríbenos si tienes dudas.",
+      "stateRefundedTitle": "Esta reserva fue reembolsada",
+      "stateRefundedDesc": "El pago se devolvió. Escríbenos si tienes dudas.",
+      "statePastTitle": "Esta estancia ha terminado",
+      "statePastDesc": "Gracias por alojarte con nosotros.",
+      "stateNoShowTitle": "Registrada como no presentada",
+      "stateNoShowDesc": "Esta reserva figura como no presentada. Escríbenos si es un error.",
+      "confirmationCode": "Código de confirmación",
+      "getIn": "Cómo entrar",
+      "accessScheduled": "El código de la puerta y el wifi aparecerán aquí el {when} (hora de Lisboa).",
+      "accessHostSends": "Tu anfitrión te enviará el código de la puerta y el wifi antes de tu llegada.",
+      "accessAfterPayment": "El código de la puerta y el wifi se comparten cuando la reserva está confirmada y pagada.",
+      "accessMissing": "Los datos de acceso aún no están cargados. Contacta con tu anfitrión.",
+      "doorCode": "Código de la puerta",
+      "wifiName": "Red wifi",
+      "wifiPassword": "Contraseña wifi",
+      "floor": "Piso",
+      "instructions": "Instrucciones",
+      "contactPhone": "Llamar",
+      "copyValue": "Copiar {label}",
+      "copied": "Copiado",
+      "contactTitle": "¿Necesitas ayuda?",
+      "contactDesc": "Escríbenos e incluye tu código de confirmación."
     },
     "confirmation": {
       "paymentCancelledTitle": "Pago cancelado",
@@ -1221,7 +1244,9 @@
       "refundedDesc": "El pago de esta reserva ha sido reembolsado. Puedes volver a reservar tus fechas.",
       "unconfirmedTitle": "No hemos podido confirmar tu pago",
       "unconfirmedDesc": "El plazo para pagar esta reserva ha terminado sin un pago confirmado. Si se ha cargado tu tarjeta, recibirás un correo de confirmación o el anfitrión te contactará. Si no, vuelve a reservar.",
-      "bookAgain": "Reservar de nuevo"
+      "bookAgain": "Reservar de nuevo",
+      "copyCode": "Copiar código de confirmación",
+      "copied": "Copiado"
     },
     "polling": {
       "title": "Procesando el pago...",

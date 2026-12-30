@@ -292,6 +292,13 @@ export default function LoginScreen() {
                   </p>
                 </div>
 
+                {searchParams.get('link') === 'invalid' && (
+                  <div role="status" className="mb-5 flex items-start gap-2 rounded-lg border border-line bg-wash px-3 py-2.5 text-sm">
+                    <AlertCircle size={15} className="mt-0.5 shrink-0 text-primary" />
+                    <span>{t('linkInvalid')}</span>
+                  </div>
+                )}
+
                 <form onSubmit={handleGuestSearch} className="space-y-5">
                   <div>
                     <label

@@ -1054,7 +1054,8 @@
       "footerPrivacy": "Privacy",
       "footerTerms": "Terms",
       "footerSupport": "Support",
-      "footerAbout": "About Casa M&O"
+      "footerAbout": "About Casa M&O",
+      "linkInvalid": "We couldn't open that link. Find your booking with your email and confirmation code."
     }
   },
   "Guest": {
@@ -1153,15 +1154,9 @@
       "viewDetails": "View details"
     },
     "portalDetail": {
-      "notFoundTitle": "Booking not found",
-      "notFoundDesc": "The code you entered does not match any booking.",
-      "tryAgain": "Try again",
-      "back": "Back",
-      "statusConfirmed": "Confirmed",
-      "statusPending": "Pending",
-      "statusCancelled": "Cancelled",
-      "statusCompleted": "Completed",
-      "statusNoShow": "No-show",
+      "notFoundTitle": "We couldn't open this booking",
+      "notFoundDesc": "Open the link in your booking email, or find your booking with your email and confirmation code.",
+      "tryAgain": "Find my booking",
       "paymentUnpaid": "Unpaid",
       "paymentPartial": "Partially paid",
       "paymentPaid": "Paid",
@@ -1195,7 +1190,35 @@
       "cancellationPolicy": "Cancellation policy",
       "directions": "Getting there",
       "openMaps": "Open in Google Maps",
-      "downloadPdf": "Download confirmation PDF"
+      "downloadPdf": "Download confirmation PDF",
+      "stateConfirmedTitle": "Your stay is confirmed",
+      "stateConfirmedDesc": "Everything you need for your stay is on this page.",
+      "statePendingTitle": "Not confirmed yet",
+      "statePendingDesc": "We are still waiting for this booking to be confirmed.",
+      "stateCancelledTitle": "This booking was cancelled",
+      "stateCancelledDesc": "There is no stay to prepare. Contact us if you have questions.",
+      "stateRefundedTitle": "This booking was refunded",
+      "stateRefundedDesc": "The payment was returned. Contact us if you have questions.",
+      "statePastTitle": "This stay has ended",
+      "statePastDesc": "Thank you for staying with us.",
+      "stateNoShowTitle": "Marked as not arrived",
+      "stateNoShowDesc": "This booking was registered as a no-show. Contact us if this is wrong.",
+      "confirmationCode": "Confirmation code",
+      "getIn": "How to get in",
+      "accessScheduled": "Your door code and wifi will appear here on {when} (Lisbon time).",
+      "accessHostSends": "Your host will send the door code and wifi before you arrive.",
+      "accessAfterPayment": "The door code and wifi are shared once the booking is confirmed and paid.",
+      "accessMissing": "The access details are not loaded yet. Please contact your host.",
+      "doorCode": "Door code",
+      "wifiName": "Wifi network",
+      "wifiPassword": "Wifi password",
+      "floor": "Floor",
+      "instructions": "Instructions",
+      "contactPhone": "Call",
+      "copyValue": "Copy {label}",
+      "copied": "Copied",
+      "contactTitle": "Need help?",
+      "contactDesc": "Write to us and include your confirmation code."
     },
     "confirmation": {
       "paymentCancelledTitle": "Payment cancelled",
@@ -1221,7 +1244,9 @@
       "refundedDesc": "The payment for this booking has been refunded. You can book your dates again.",
       "unconfirmedTitle": "We could not confirm your payment",
       "unconfirmedDesc": "The time to pay this booking ran out without a confirmed payment. If your card was charged, you will receive a confirmation email or the host will contact you. Otherwise, please book again.",
-      "bookAgain": "Book again"
+      "bookAgain": "Book again",
+      "copyCode": "Copy confirmation code",
+      "copied": "Copied"
     },
     "polling": {
       "title": "Processing payment...",

@@ -1,0 +1,94 @@
+import { TIME_ZONE } from '@/i18n/config'
+
+export const DEFAULT_CHECK_IN_TIME = '15:00'
+export const DEFAULT_CHECK_OUT_TIME = '11:00'
+
+export interface StayBooking {
+  status: string
+  paymentStatus: string
+  checkOut: Date
+  checkOutTime: string
+}
+
+export interface AccessReleaseInput extends StayBooking {
+  checkIn: Date
+  checkInTime: string
+  /** properties.accessAutoSend */
+  autoSend: boolean
+  /** properties.accessSendHoursBefore */
+  hoursBefore: number
+  /** The access details were already sent successfully, automatically or by the host */
+  sent: boolean
+}
+
+export type AccessRelease =
+  | { released: true; releaseAt: Date | null; endsAt: Date }
+  | { released: false; reason: 'SCHEDULED'; releaseAt: Date }
+  | { released: false; reason: 'HOST_SENDS' | 'NOT_ELIGIBLE' | 'STAY_OVER'; releaseAt: null }
+
+const wallClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+})
+
+function offsetAt(instant: number): number {
+  const parts = Object.fromEntries(wallClock.formatToParts(instant).map((p) => [p.type, Number(p.value)]))
+  const wall = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
+  return wall - Math.floor(instant / 60_000) * 60_000
+}
+
+/** The instant of `time` on the property's clock, on the calendar day stored as UTC midnight. */
+export function stayInstant(day: Date, time: string, fallback: string): Date {
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time.trim()) ?? /^(\d\d):(\d\d)$/.exec(fallback)!
+  const asUtc = Date.UTC(
+    day.getUTCFullYear(),
+    day.getUTCMonth(),
+    day.getUTCDate(),
+    Number(match[1]),
+    Number(match[2]),
+  )
+  // Second pass: the offset at the guess can differ from the offset at the answer around DST
+  const guess = asUtc - offsetAt(asUtc)
+  return new Date(asUtc - offsetAt(guess))
+}
+
+const stayEnd = (booking: StayBooking) =>
+  stayInstant(booking.checkOut, booking.checkOutTime, DEFAULT_CHECK_OUT_TIME)
+
+/**
+ * The single rule for "are the access details released for this booking, and when will they be".
+ * The guest page and the sending jobs must both use it.
+ */
+export function accessRelease(input: AccessReleaseInput, now = new Date()): AccessRelease {
+  if (input.status !== 'CONFIRMED' || input.paymentStatus !== 'PAID') {
+    return { released: false, reason: 'NOT_ELIGIBLE', releaseAt: null }
+  }
+  const endsAt = stayEnd(input)
+  if (now >= endsAt) return { released: false, reason: 'STAY_OVER', releaseAt: null }
+
+  const releaseAt = input.autoSend
+    ? new Date(
+        stayInstant(input.checkIn, input.checkInTime, DEFAULT_CHECK_IN_TIME).getTime() -
+          input.hoursBefore * 60 * 60 * 1000,
+      )
+    : null
+  if (input.sent || (releaseAt && now >= releaseAt)) return { released: true, releaseAt, endsAt }
+  if (releaseAt) return { released: false, reason: 'SCHEDULED', releaseAt }
+  return { released: false, reason: 'HOST_SENDS', releaseAt: null }
+}
+
+export type GuestStayState = 'confirmed' | 'pending' | 'cancelled' | 'refunded' | 'past' | 'noShow'
+
+/** What the guest should be told first about their booking. */
+export function guestStayState(booking: StayBooking, now = new Date()): GuestStayState {
+  if (booking.paymentStatus === 'REFUNDED') return 'refunded'
+  if (booking.status === 'CANCELLED') return 'cancelled'
+  if (booking.status === 'NO_SHOW') return 'noShow'
+  if (booking.status === 'COMPLETED' || now >= stayEnd(booking)) return 'past'
+  return booking.status === 'CONFIRMED' ? 'confirmed' : 'pending'
+}

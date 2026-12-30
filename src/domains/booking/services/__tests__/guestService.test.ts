@@ -308,6 +308,22 @@ describe('findGuestBookingByConfirmationProof — /confirmacion precedence', () 
   })
 })
 
+describe('findGuestBookingByConfirmationProof — tells the page which proof matched', () => {
+  it('signals a verified Stripe payment only', async () => {
+    const onPaid = jest.fn()
+    await findGuestBookingByConfirmationProof('b1', { clientSecret: 'pi_123_secret_abc' }, onPaid)
+    expect(onPaid).toHaveBeenCalledTimes(1)
+
+    onPaid.mockClear()
+    await findGuestBookingByConfirmationProof(
+      'b1',
+      { clientSecret: 'pi_123_secret_wrong', code: 'RG-AAAAAA', accessToken: createGuestAccessToken('RG-AAAAAA') },
+      onPaid,
+    )
+    expect(onPaid).not.toHaveBeenCalled()
+  })
+})
+
 // ─── Audit write and signing secret ──────────────────────────────────────────
 
 describe('logGuestAccess (L11 R4-2)', () => {
