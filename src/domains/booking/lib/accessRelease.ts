@@ -54,6 +54,14 @@ export function stayDay(now: Date, offset = 0): Date {
   return new Date(new Date(`${lisbonDate.format(now)}T00:00:00Z`).getTime() + offset * 24 * 60 * 60 * 1000)
 }
 
+/**
+ * Automatic access emails and missing-data alerts start only until the end of the check-in day;
+ * later only one already started goes on, so a stay under way is never emailed out of the blue.
+ */
+export function autoAccessMayStart(checkIn: Date, now: Date): boolean {
+  return stayDay(now) <= checkIn
+}
+
 /** The instant of `time` on the property's clock, on the calendar day stored as UTC midnight. */
 export function stayInstant(day: Date, time: string, fallback: string): Date {
   const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time.trim()) ?? /^(\d\d):(\d\d)$/.exec(fallback)!

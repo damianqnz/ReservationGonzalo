@@ -63,6 +63,12 @@ describe('AccessDelivery', () => {
     expect(out).not.toContain('wa.me/')
   })
 
+  it('does not hand the codes of an unpaid booking to WhatsApp without the warning', () => {
+    const out = html({ unpaid: true })
+    expect(out).not.toContain('wa.me/')
+    expect(out).toMatch(/<button[^>]*>(?:<svg.*?<\/svg>)?WhatsApp<\/button>/)
+  })
+
   it('lists a failed reminder', () => {
     expect(html({ otherFailures: [{ kind: 'CHECK_IN_REMINDER', reason: 'TIMEOUT', at: AT, resendable: false }] })).toContain('reminderFailed')
   })
@@ -85,6 +91,13 @@ describe('AccessBadge', () => {
     expect(badge({ scheduledFor: AT })).toContain('badge.scheduled(')
     expect(badge({ hostSends: true })).toContain('badge.hostSends')
     expect(badge({ refusal: 'CANCELLED' })).toBe('')
+  })
+
+  it('is a button only when there is something to say', () => {
+    const open = (access: Partial<AccessSummary>) =>
+      renderToStaticMarkup(<AccessBadge access={{ ...summary, ...access }} onOpen={() => {}} />)
+    expect(open({})).toBe('')
+    expect(open({ hostSends: true })).toMatch(/^<button type="button"/)
   })
 })
 

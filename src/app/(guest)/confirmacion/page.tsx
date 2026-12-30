@@ -8,7 +8,7 @@ import {
   findGuestBookingByConfirmationProof,
   guestAccessCookieName,
 } from '@/domains/booking/services/guestService'
-import { guestAccessPath } from '@/domains/booking/services/guestLink'
+import { bookerCookieName, guestAccessPath, isBooker } from '@/domains/booking/services/guestLink'
 import { CopyButton } from '@/domains/booking/components/portal/CopyButton'
 import { card, pressable, screen } from '@/domains/booking/components/portal/styles'
 import { logError } from '@/shared/lib/logger'
@@ -141,7 +141,7 @@ async function GenericConfirmationCard() {
   )
 }
 
-async function ConfirmedCard({ booking, href }: { booking: GuestBooking; href: string }) {
+async function ConfirmedCard({ booking, href, action }: { booking: GuestBooking; href: string; action: 'viewDetails' | 'findBooking' }) {
   const t = await getTranslations('Guest.confirmation')
   const locale = resolveLocale(await getLocale())
   return (
@@ -183,7 +183,7 @@ async function ConfirmedCard({ booking, href }: { booking: GuestBooking; href: s
           referrerPolicy="no-referrer"
           className={`flex h-14 items-center justify-center gap-2 rounded-2xl bg-primary font-medium text-background ${pressable}`}
         >
-          {t('viewDetails')}
+          {t(action)}
           <ArrowRight size={18} aria-hidden />
         </a>
       </div>
@@ -220,8 +220,8 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
   }
 
   // Guest details are only shown to whoever holds the client secret of this booking's Stripe
-  // PaymentIntent (verified with Stripe), or (nothing was paid: 100% coupon) the signed access
-  // cookie issued by /api/checkout. The precedence lives in guestService.
+  // PaymentIntent (verified with Stripe), or the signed access cookie of a completed email + code
+  // lookup. The precedence lives in guestService.
   let booking: Awaited<ReturnType<typeof findGuestBookingByConfirmationProof>> = null
   let paymentProven = false
   try {
@@ -247,11 +247,19 @@ export default async function ConfirmacaoPage({ searchParams }: PageProps) {
   }
 
   if (booking.status === BookingStatus.CONFIRMED || booking.status === BookingStatus.COMPLETED) {
-    // Only a verified payment mints a signed link; a cookie holder already has access
-    const href = paymentProven
-      ? guestAccessPath(booking)
-      : `/portal/${encodeURIComponent(booking.confirmationCode)}`
-    return <ConfirmedCard booking={booking} href={href} />
+    if (!paymentProven) {
+      // A cookie holder already has access
+      return <ConfirmedCard booking={booking} href={`/portal/${encodeURIComponent(booking.confirmationCode)}`} action="viewDetails" />
+    }
+    // The client secret alone can be fetched with the booking id: only the browser that booked gets the signed link
+    const booker = isBooker(booking.id, (await cookies()).get(bookerCookieName(booking.id))?.value)
+    return (
+      <ConfirmedCard
+        booking={booking}
+        href={booker ? guestAccessPath(booking) : '/login?tab=guest'}
+        action={booker ? 'viewDetails' : 'findBooking'}
+      />
+    )
   }
 
   if (booking.paymentStatus === PaymentStatus.REFUNDED) {

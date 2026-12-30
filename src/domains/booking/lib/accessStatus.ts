@@ -1,4 +1,4 @@
-import { accessRelease, guestStayState, stayDay } from '@/domains/booking/lib/accessRelease'
+import { accessRelease, autoAccessMayStart, guestStayState, stayDay } from '@/domains/booking/lib/accessRelease'
 import { GUEST_LINK_DAYS_AFTER_CHECKOUT } from '@/domains/booking/services/guestLink'
 import { isInFlight } from '@/domains/notification/lib/messagePolicy'
 import type { SendFailureReason } from '@/domains/notification/lib/sendFailure'
@@ -145,6 +145,11 @@ export function summariseAccess(booking: AccessStatusInput, now = new Date()): A
   const state = guestStayState({ ...booking, checkOutTime: property.checkOutTime }, now)
   const refusal = REFUSALS[state] ?? null
   const unpaid = booking.paymentStatus !== 'PAID'
+  const stillStarts =
+    autoAccessMayStart(booking.checkIn, now) ||
+    newestFirst.some(
+      (row) => row.kind === 'ACCESS_MISSING_ALERT' || (row.kind === 'ACCESS_DETAILS' && row.trigger === 'AUTO'),
+    )
 
   const release = accessRelease(
     {
@@ -175,7 +180,7 @@ export function summariseAccess(booking: AccessStatusInput, now = new Date()): A
     sent,
     failure,
     sending,
-    scheduledFor: !sent && release.releaseAt ? release.releaseAt.toISOString() : null,
+    scheduledFor: !sent && stillStarts && release.releaseAt ? release.releaseAt.toISOString() : null,
     hostSends: !refusal && !property.accessAutoSend,
     missing: refusal ? [] : missingAccessData(property),
     refusal,

@@ -150,7 +150,7 @@ async function NotFound() {
 
 type Stay = Awaited<ReturnType<typeof findGuestStayAccess>>
 
-async function BookingDetail({ booking, stay, phone }: { booking: GuestBooking; stay: Stay; phone: string | null }) {
+async function BookingDetail({ booking, stay, phone }: { booking: GuestBooking; stay: Stay | 'unavailable'; phone: string | null }) {
   const t = await getTranslations('Guest.portalDetail')
   const email = contactEmail()
   const locale = resolveLocale(await getLocale())
@@ -158,8 +158,9 @@ async function BookingDetail({ booking, stay, phone }: { booking: GuestBooking; 
   const state = guestStayState({ ...booking, checkOutTime: booking.property.checkOutTime })
   const { key, Icon, tone } = STATES[state]
   // Codes exist only for stays still ahead; a closed booking has no "how to get in"
-  const showAccess = stay && (state === 'confirmed' || state === 'pending')
-  const releaseAt = stay?.release.releaseAt
+  const ahead = state === 'confirmed' || state === 'pending'
+  const loaded = stay === 'unavailable' ? null : stay
+  const releaseAt = loaded?.release.releaseAt
   const paymentKey = PAYMENT_STATUS_KEYS[booking.paymentStatus]
   const policyKey = POLICY_KEYS[booking.property.cancellationPolicy]
   const roomTypeKey = booking.room ? ROOM_TYPE_KEYS[booking.room.type] : undefined
@@ -241,13 +242,16 @@ async function BookingDetail({ booking, stay, phone }: { booking: GuestBooking; 
           </p>
         </section>
 
-        {showAccess && (
+        {ahead && loaded && (
           <AccessCard
             t={t}
-            release={stay.release}
-            access={stay.access}
+            release={loaded.release}
+            access={loaded.access}
             when={releaseAt ? formatMoment(releaseAt, locale) : null}
           />
+        )}
+        {ahead && stay === 'unavailable' && (
+          <p role="alert" className={`${card} text-sm leading-relaxed`}>{t('accessUnavailable')}</p>
         )}
 
         <section className={card}>
@@ -354,12 +358,15 @@ export default async function PortalCodePage({
   const token = (await cookies()).get(guestAccessCookieName(confirmationCode))?.value
 
   let booking: GuestBooking | null = null
-  let stay: Stay = null
+  let stay: Stay | 'unavailable' = null
   let phone: string | null = null
   try {
     booking = await findGuestBookingWithAccess(confirmationCode, token)
     if (booking) {
-      stay = await findGuestStayAccess(booking.id)
+      stay = await findGuestStayAccess(booking.id).catch((error: unknown) => {
+        logError('guest/portal:stayAccess', error)
+        return 'unavailable' as const
+      })
       if (!contactEmail()) phone = await findContactPhone(booking.id)
     }
   } catch (error) {

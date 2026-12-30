@@ -161,3 +161,21 @@ describe('test card hint (S10)', () => {
     expect(tree.map(textOf).join(' ').includes('4242 4242 4242 4242')).toBe(shown)
   })
 })
+
+describe('checkout leaves for the confirmation with a full page load', () => {
+  beforeEach(reset)
+
+  it('does not carry this document, and any script in it, to the confirmation', async () => {
+    const assign = jest.fn()
+    Object.assign(window.location, { assign, replace: jest.fn() })
+    mockConfirmCardPayment.mockResolvedValue({})
+    mockRouter.push.mockClear()
+    await readyToPay()
+    await pay()
+
+    expect(assign).toHaveBeenCalledWith(
+      '/confirmacion?bookingId=b1&payment_intent=pi_1&payment_intent_client_secret=pi_1_secret_x',
+    )
+    expect(mockRouter.push).not.toHaveBeenCalled()
+  })
+})

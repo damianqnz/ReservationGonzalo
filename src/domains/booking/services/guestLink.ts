@@ -9,7 +9,7 @@ export class GuestAccessConfigError extends Error {
 }
 
 /** HMAC of `<purpose>:<parts>`; each kind of token has its own purpose so none passes for another. */
-export function signGuestValue(purpose: 'guest-access' | 'guest-link', ...parts: string[]): Buffer {
+export function signGuestValue(purpose: 'guest-access' | 'guest-link' | 'guest-booker', ...parts: string[]): Buffer {
   const secret = process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET
   if (!secret) throw new GuestAccessConfigError()
   return createHmac('sha256', secret).update([purpose, ...parts].join(':')).digest()
@@ -17,6 +17,27 @@ export function signGuestValue(purpose: 'guest-access' | 'guest-link', ...parts:
 
 export function safeEqual(a: Buffer, b: Buffer): boolean {
   return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export const bookerCookieName = (bookingId: string) => `rg_booker_${bookingId.replace(/[^A-Za-z0-9_-]/g, '')}`
+
+const bookerProof = (bookingId: string) => signGuestValue('guest-booker', bookingId).toString('base64url')
+
+/** Marks the browser that made a booking: only it may be handed the long-lived link after paying. */
+export function bookerCookie(bookingId: string) {
+  return {
+    name: bookerCookieName(bookingId),
+    value: bookerProof(bookingId),
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24,
+  }
+}
+
+export function isBooker(bookingId: string, value: string | undefined): boolean {
+  return !!value && safeEqual(Buffer.from(value), Buffer.from(bookerProof(bookingId)))
 }
 
 export const GUEST_LINK_DAYS_AFTER_CHECKOUT = 5

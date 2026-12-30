@@ -9,7 +9,7 @@ import {
   findGuestBookingWithAccess,
   findGuestStayAccess,
 } from '@/domains/booking/services/guestService'
-import { verifyGuestLinkToken } from '@/domains/booking/services/guestLink'
+import { bookerCookie, verifyGuestLinkToken } from '@/domains/booking/services/guestLink'
 import { proxy, config } from '@/proxy'
 
 jest.mock('@/domains/booking/services/guestService', () => ({
@@ -24,7 +24,12 @@ jest.mock('next-intl/server', () => ({
     vars && 'when' in vars ? `${key}:${String(vars.when)}` : key),
   getLocale: jest.fn(async () => 'en'),
 }))
-jest.mock('next/headers', () => ({ cookies: jest.fn(async () => ({ get: () => undefined })) }))
+const mockJar = new Map<string, string>()
+jest.mock('next/headers', () => ({
+  cookies: jest.fn(async () => ({
+    get: (name: string) => (mockJar.has(name) ? { value: mockJar.get(name) } : undefined),
+  })),
+}))
 jest.mock('next/navigation', () => ({ redirect: jest.fn() }))
 jest.mock('@/domains/booking/components/PendingPolling', () => ({ __esModule: true, default: () => null }))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn(async () => null) }))
@@ -116,6 +121,12 @@ describe('portal page: how to get in', () => {
 })
 
 describe('confirmation page: view booking details (S1)', () => {
+  beforeAll(() => {
+    process.env.AUTH_SECRET ??= 'test-secret'
+  })
+  beforeEach(() => mockJar.clear())
+  const asBooker = (id = 'b1') => mockJar.set('rg_booker_b1', bookerCookie(id).value)
+
   async function card(viaStripe: boolean) {
     ;(findGuestBookingByConfirmationProof as jest.Mock).mockImplementation(
       async (_id: string, _proof: unknown, onPaymentProven?: () => void) => {
@@ -126,20 +137,53 @@ describe('confirmation page: view booking details (S1)', () => {
     const el = (await ConfirmacaoPage({ searchParams: Promise.resolve({ bookingId: 'b1' }) })) as ReactElement
     const html = renderToStaticMarkup(await (el.type as (p: unknown) => Promise<ReactElement>)(el.props))
     expect(html).not.toContain('href="/dashboard')
-    expect(html).not.toContain('href="/login')
     return html
   }
 
-  it('mints a personal link for a verified payment', async () => {
+  it('mints a personal link for a verified payment in the browser that booked', async () => {
+    asBooker()
     const html = await card(true)
     const token = /href="\/api\/guest\/access\?token=([^"]+)"/.exec(html)![1]
     expect(verifyGuestLinkToken(makeBooking(), token)).toBe(true)
+  })
+
+  it.each([
+    ['no cookie', () => {}],
+    ['the cookie of another booking', () => asBooker('b2')],
+  ])('confirms but offers the email and code form to a payment proof with %s', async (_name, arrange) => {
+    arrange()
+    const html = await card(true)
+    expect(text(html)).toContain('confirmedTitle')
+    expect(text(html)).toContain('findBooking')
+    expect(html).toContain('href="/login?tab=guest"')
+    expect(html).not.toContain('token=')
+    expect(html).not.toContain('href="/portal')
   })
 
   it('goes to the portal without minting a link when only the cookie proved access', async () => {
     const html = await card(false)
     expect(html).toContain('href="/portal/RG-AAAAAA"')
     expect(html).not.toContain('token=')
+  })
+})
+
+describe('portal page: the access section cannot be loaded', () => {
+  async function broken(over: Record<string, unknown> = {}) {
+    ;(findGuestBookingWithAccess as jest.Mock).mockResolvedValue(makeBooking(over))
+    ;(findGuestStayAccess as jest.Mock).mockRejectedValueOnce(new Error('db down'))
+    jest.spyOn(console, 'error').mockImplementation(() => {})
+    const page = (await PortalCodePage({ params: Promise.resolve({ code: 'RG-AAAAAA' }) })) as ReactElement
+    return text(renderToStaticMarkup(await (page.type as (p: unknown) => Promise<ReactElement>)(page.props)))
+  }
+
+  it('says so, and still shows the booking', async () => {
+    const out = await broken()
+    expect(out).toContain('accessUnavailable')
+    expect(out).toContain('stayDates')
+  })
+
+  it('says nothing for a booking with no way in to show', async () => {
+    expect(await broken({ status: 'CANCELLED' })).not.toContain('accessUnavailable')
   })
 })
 

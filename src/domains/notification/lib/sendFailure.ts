@@ -23,3 +23,8 @@ export function sendFailureReason(error: { statusCode?: number | null; name?: st
   if (statusCode === undefined) return 'UNKNOWN'
   return statusCode >= 500 ? 'PROVIDER_ERROR' : 'REJECTED'
 }
+
+/** The sender itself is wrong (domain, key): nothing about this message, so it costs no attempt. */
+export function isSenderConfigFailure(reason: string | null | undefined): boolean {
+  return reason === 'SENDER_NOT_VERIFIED' || reason === 'NOT_CONFIGURED'
+}

@@ -1,10 +1,15 @@
 import { NextRequest } from 'next/server'
 import { GET } from '../route'
-import { sendDueAccessDetails, sendDueConfirmations } from '@/domains/notification/services/guestMessageService'
+import {
+  retryGuestEmails,
+  sendDueAccessDetails,
+  sendDueConfirmations,
+} from '@/domains/notification/services/guestMessageService'
 
 jest.mock('@/domains/notification/services/guestMessageService', () => ({
   sendDueAccessDetails: jest.fn(),
   sendDueConfirmations: jest.fn(),
+  retryGuestEmails: jest.fn(),
 }))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 const mockSend = sendDueAccessDetails as jest.Mock
@@ -23,6 +28,7 @@ beforeEach(() => {
   process.env.CRON_SECRET = 'cron-secret'
   mockSend.mockResolvedValue({ sent: 0, failed: 0, missing: 0 })
   mockConfirmations.mockResolvedValue({ sent: 0, failed: 0 })
+  jest.mocked(retryGuestEmails).mockResolvedValue({ sent: 0, failed: 0 })
 })
 
 describe('GET /api/cron/access', () => {
@@ -60,10 +66,22 @@ describe('GET /api/cron/access', () => {
     expect(mockConfirmations).toHaveBeenCalledWith(mockSend.mock.calls[0][0])
   })
 
-  it('500 when the run fails', async () => {
-    mockSend.mockRejectedValue(new Error('db down'))
+  it('also retries reminders and review invitations', async () => {
+    jest.mocked(retryGuestEmails).mockResolvedValue({ sent: 2, failed: 0 })
+    expect(await (await call()).json()).toEqual({ data: { sent: 2, failed: 0, missing: 0 }, error: null })
+    expect(retryGuestEmails).toHaveBeenCalledWith(mockSend.mock.calls[0][0])
+  })
+
+  it.each([
+    ['access details', () => mockSend.mockRejectedValue(new Error('db down'))],
+    ['confirmations', () => mockConfirmations.mockRejectedValue(new Error('db down'))],
+  ])('runs the other jobs when %s fail, and answers 500', async (_name, broke) => {
+    broke()
     const res = await call()
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error.' })
+    expect(mockSend).toHaveBeenCalled()
+    expect(mockConfirmations).toHaveBeenCalled()
+    expect(retryGuestEmails).toHaveBeenCalled()
   })
 })

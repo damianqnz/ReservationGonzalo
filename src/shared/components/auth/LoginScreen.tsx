@@ -86,7 +86,9 @@ export default function LoginScreen() {
       }
 
       // The lookup response sets the httpOnly cookie that authorises the portal page
-      router.push(`/portal/${encodeURIComponent(data[0].confirmationCode)}`)
+      // A full load: a chat script of this document must not reach the codes
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign(`/portal/${encodeURIComponent(data[0].confirmationCode)}`)
     } catch {
       setGuestError(t('notFoundData'))
     } finally {

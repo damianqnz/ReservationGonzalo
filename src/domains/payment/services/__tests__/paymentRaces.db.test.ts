@@ -141,6 +141,8 @@ describeDb('payment races on a real database', () => {
     // Prisma reads an undefined filter as "every row"
     if (!ownerId || !propertyId) return
     await db.couponUsage.deleteMany({ where: { booking: { propertyId } } })
+    const own = await db.booking.findMany({ where: { propertyId }, select: { id: true } })
+    await db.processedStripeEvent.deleteMany({ where: { id: { in: own.map((b) => `confirmation-due:${b.id}`) } } })
     await db.booking.deleteMany({ where: { propertyId } })
     await db.coupon.deleteMany({ where: { id: { in: coupons.map((c) => c.id) } } })
     await db.property.deleteMany({ where: { id: propertyId } })
@@ -601,6 +603,7 @@ describeDb('payment races on a real database', () => {
       tally[booking.status === 'CONFIRMED' ? 'confirmed' : booking.status === 'CANCELLED' ? 'cancelled' : 'pending']++
       if (booking.couponUsage) tally.coupons++
       await db.couponUsage.deleteMany({ where: { bookingId: id } })
+      await db.processedStripeEvent.deleteMany({ where: { id: `confirmation-due:${id}` } })
       await db.booking.deleteMany({ where: { id } })
     }
     // The mix really reaches every outcome

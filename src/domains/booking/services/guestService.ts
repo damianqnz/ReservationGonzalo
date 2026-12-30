@@ -139,8 +139,7 @@ export async function findGuestStayAccess(
       },
       messages: {
         where: { kind: 'ACCESS_DETAILS', status: 'SENT' },
-        take: 1,
-        select: { id: true },
+        select: { trigger: true },
       },
     },
   })
@@ -154,7 +153,8 @@ export async function findGuestStayAccess(
       checkOutTime: property.checkOutTime,
       autoSend: property.accessAutoSend,
       hoursBefore: property.accessSendHoursBefore,
-      sent: messages.length > 0,
+      // An unpaid booking shows codes only when the host sent them
+      sent: messages.some((message) => stay.paymentStatus === 'PAID' || message.trigger === 'MANUAL'),
     },
     now
   )

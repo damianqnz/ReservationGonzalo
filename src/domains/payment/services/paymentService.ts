@@ -1,4 +1,5 @@
 import Stripe from 'stripe'
+import { after } from 'next/server'
 import { BookingSource, BookingStatus, NotificationType, PaymentStatus } from '@/generated/prisma/client'
 import type { Prisma } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
@@ -29,6 +30,7 @@ import {
   sendUnexpectedPaymentToOwner,
 } from '@/domains/notification/services/emailService'
 import {
+  markConfirmationOwed,
   queueBookingConfirmation,
   sendAccessIfDue,
   sendBookingConfirmation,
@@ -166,6 +168,28 @@ export class TermsRequiredError extends Error {
 }
 
 const MAX_PRICE_ATTEMPTS = 3
+
+/** The longest a payment confirmation waits for its emails; the rest is left to the cron. */
+const EMAIL_WAIT_MS = 5_000
+
+/** Waits for `work` until `deadline`. It is not cancelled: its claims keep the cron from doubling it. */
+async function waitUntilDeadline(work: Promise<void>, deadline: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const finished = await Promise.race([
+    work.then(() => true),
+    new Promise<false>((resolve) => {
+      timer = setTimeout(resolve, Math.max(0, deadline - Date.now()), false)
+    }),
+  ])
+  clearTimeout(timer)
+  if (finished) return
+  try {
+    // Keeps a serverless function alive until the sends end
+    after(work)
+  } catch {
+    // Outside a request there is nothing to keep alive
+  }
+}
 
 /** A coupon may be applied or rolled back while the amount is being set: no secret leaves until both agree. */
 async function isCurrentPrice(bookingId: string, amount: number): Promise<boolean> {
@@ -345,7 +369,11 @@ async function isRefunded(paymentIntentId: string): Promise<boolean> {
 }
 
 /** The one path for taken money, whether the webhook or the sweep found it. */
-async function applySucceededPayment(paymentIntent: Stripe.PaymentIntent, event?: Stripe.Event): Promise<void> {
+async function applySucceededPayment(
+  paymentIntent: Stripe.PaymentIntent,
+  event?: Stripe.Event,
+  runDeadline = Infinity,
+): Promise<void> {
   const result = await db.$transaction(async (tx) => {
     if (event && !(await claimOnce(tx, event.id, event.type))) return null
     const confirmation = await confirmInTransaction(tx, paymentIntent.id, paymentIntent.metadata?.bookingId, {
@@ -357,8 +385,11 @@ async function applySucceededPayment(paymentIntent: Stripe.PaymentIntent, event?
   })
   // Unmatched is permanent: it is acknowledged, never a 500 retry storm
   if (result?.kind !== 'matched') return
-  if (result.outcome.newlyConfirmed) await dispatchConfirmationEffects(result.outcome)
-  if (result.outcome.unexpectedPayment) await emailUnexpectedPayment(result.outcome.bookingId, paymentIntent.amount)
+  const deadline = Math.min(Date.now() + EMAIL_WAIT_MS, runDeadline)
+  if (result.outcome.newlyConfirmed) await dispatchConfirmationEffects(result.outcome, deadline)
+  if (result.outcome.unexpectedPayment) {
+    await waitUntilDeadline(emailUnexpectedPayment(result.outcome.bookingId, paymentIntent.amount), deadline)
+  }
 }
 
 /**
@@ -522,7 +553,7 @@ async function finishConfirmation(
     },
     tx,
   )
-  await queueBookingConfirmation(tx, booking.id)
+  await markConfirmationOwed(tx, booking.id)
 
   return { ...outcome, newlyConfirmed: true }
 }
@@ -621,7 +652,21 @@ async function confirmFreeInTransaction(
  * a 500: on a webhook retry the event id is already recorded, so a failure would mean
  * the effects are skipped forever anyway.
  */
-async function dispatchConfirmationEffects({ bookingId, ownerId }: ConfirmOutcome): Promise<void> {
+async function dispatchConfirmationEffects(
+  outcome: ConfirmOutcome,
+  deadline = Date.now() + EMAIL_WAIT_MS,
+): Promise<void> {
+  // Queued first: whatever is not sent in time, the cron finds here
+  try {
+    await queueBookingConfirmation(outcome.bookingId)
+  } catch (error) {
+    logError('paymentService confirmation queue', error, { bookingId: outcome.bookingId })
+  }
+  await waitUntilDeadline(sendConfirmationEffects(outcome), deadline)
+}
+
+/** Never rejects. */
+async function sendConfirmationEffects({ bookingId, ownerId }: ConfirmOutcome): Promise<void> {
   try {
     const fullBooking = await db.booking.findUnique({
       where: { id: bookingId },
@@ -696,9 +741,13 @@ const SWEEP_BATCH_SIZE = 20
 const SWEEP_BUDGET_MS = 40_000
 
 /** A hold whose money is taken or coming: confirm it, or make sure somebody knows. */
-async function settleHold(bookingId: string, paymentIntent: Stripe.PaymentIntent): Promise<void> {
+async function settleHold(
+  bookingId: string,
+  paymentIntent: Stripe.PaymentIntent,
+  deadline: number,
+): Promise<void> {
   if (paymentIntent.status === 'succeeded') {
-    await applySucceededPayment(paymentIntent)
+    await applySucceededPayment(paymentIntent, undefined, deadline)
   } else if (paymentIntent.status === 'requires_capture') {
     await db.$transaction(async (tx) => {
       const booking = await tx.booking.findFirst({ where: { id: bookingId }, select: CONFIRM_BOOKING_SELECT })
@@ -767,7 +816,7 @@ export async function releaseAbandonedHolds(now = new Date(), deadline = Date.no
           succeededWithUnreadableCharge(stripe, paymentIntentId, error),
         )
         if (settling && settling !== 'refunded') {
-          await settleHold(id, settling)
+          await settleHold(id, settling, deadline)
           counts.kept++
           await postpone(id)
           continue

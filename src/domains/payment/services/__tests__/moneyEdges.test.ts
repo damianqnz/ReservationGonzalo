@@ -12,6 +12,7 @@ jest.mock('stripe', () => jest.fn())
 import { sendBookingConfirmation } from '@/domains/notification/services/guestMessageService'
 
 jest.mock('@/domains/notification/services/guestMessageService', () => ({
+  markConfirmationOwed: jest.fn(),
   queueBookingConfirmation: jest.fn(),
   sendAccessIfDue: jest.fn(),
   sendBookingConfirmation: jest.fn(),

@@ -160,11 +160,41 @@ suite('guest messages (real database)', () => {
       expect(await rows(b.id)).toHaveLength(1)
     })
 
-    it('reaches a booking confirmed minutes before check-in, and data loaded late during the stay', async () => {
+    it.each([
+      ['before the check-in hour', '2027-06-10T08:00:00Z'],
+      ['after the check-in hour', '2027-06-10T20:00:00Z'],
+      ['until Lisbon midnight', '2027-06-10T22:59:00Z'],
+    ])('starts on the check-in day, %s', async (_name, now) => {
       const b = await booking()
-      expect((await run(b.id, at('2027-06-10T13:55:00Z'))).sent).toBe(1)
-      const during = await booking()
-      expect((await run(during.id, at('2027-06-12T09:00:00Z'))).sent).toBe(1)
+      expect((await run(b.id, at(now))).sent).toBe(1)
+    })
+
+    it.each([
+      ['just after Lisbon midnight', '2027-06-10T23:00:00Z'],
+      ['days into the stay', '2027-06-12T09:00:00Z'],
+    ])('starts nothing, no email and no alert, %s (stays already under way)', async (_name, now) => {
+      const b = await booking()
+      expect(await run(b.id, at(now))).toEqual({ sent: 0, failed: 0, missing: 0 })
+      await m.db.property.update({ where: { id: propertyId }, data: { accessCode: null, accessInstructions: null } })
+      expect(await run(b.id, at(now))).toEqual({ sent: 0, failed: 0, missing: 0 })
+      expect(send).not.toHaveBeenCalled()
+      expect(await rows(b.id)).toEqual([])
+    })
+
+    it('keeps retrying an automatic send that started before the check-in day ended', async () => {
+      const b = await booking()
+      send.mockImplementationOnce(rejected(500, 'internal_server_error'))
+      expect((await run(b.id, at('2027-06-10T20:00:00Z'))).failed).toBe(1)
+      expect((await run(b.id, at('2027-06-11T09:00:00Z'))).sent).toBe(1)
+    })
+
+    it('retries an unverified domain every six hours for as long as the stay lasts, then delivers', async () => {
+      const b = await booking()
+      send.mockImplementation(rejected(403, 'validation_error'))
+      for (let i = 0; i < 9; i++) await run(b.id, later(i * 7 * HOUR))
+      expect((await rows(b.id))[0]).toMatchObject({ status: 'FAILED', attempts: 0 })
+      send.mockImplementation(ok)
+      expect((await run(b.id, later(63 * HOUR))).sent).toBe(1)
     })
 
     it.each([
@@ -210,21 +240,13 @@ suite('guest messages (real database)', () => {
       expect(await rows(b.id)).toEqual([])
     })
 
-    it('includes, for the daily backup, a check-in that the next run would only reach after arrival', async () => {
+    it('never sends before the hours the host chose', async () => {
       await m.db.property.update({ where: { id: propertyId }, data: { accessSendHoursBefore: 2 } })
-      const today = await booking()
-      const nextWeek = await booking({ checkIn: at('2027-06-17T00:00:00Z'), checkOut: at('2027-06-20T00:00:00Z') })
-      const morning = at('2027-06-10T08:00:00Z')
-      expect((await run(today.id, morning)).sent).toBe(0)
-
-      const counts = await m.service.sendDueAccessDetails({
-        bookingIds: [today.id, nextWeek.id],
-        now: morning,
-        lookaheadMs: 25 * HOUR,
-      })
-
-      expect(counts.sent).toBe(1)
-      expect(calls()[0][0].to).toBe(today.guestEmail)
+      const b = await booking()
+      expect((await run(b.id, at('2027-06-10T08:00:00Z'))).sent).toBe(0)
+      expect((await run(b.id, at('2027-06-10T11:59:00Z'))).sent).toBe(0)
+      expect(send).not.toHaveBeenCalled()
+      expect((await run(b.id, at('2027-06-10T12:00:00Z'))).sent).toBe(1)
     })
   })
 
@@ -245,6 +267,42 @@ suite('guest messages (real database)', () => {
       await m.db.property.update({ where: { id: propertyId }, data: ACCESS })
       expect((await run(b.id, later(2 * HOUR))).sent).toBe(1)
       expect(calls()[1][0].to).toBe(b.guestEmail)
+    })
+  })
+
+  describe('missing access data after the check-in day', () => {
+    const noData = { accessCode: null, accessInstructions: null }
+
+    it('still sends once the data is loaded late, when the alert had been raised', async () => {
+      await m.db.property.update({ where: { id: propertyId }, data: noData })
+      const b = await booking()
+      expect((await run(b.id)).missing).toBe(1)
+      await m.db.property.update({ where: { id: propertyId }, data: ACCESS })
+      expect((await run(b.id, at('2027-06-12T09:00:00Z'))).sent).toBe(1)
+    })
+
+    it('tells the owner in the app once while the sender is not configured', async () => {
+      await m.db.property.update({ where: { id: propertyId }, data: noData })
+      const b = await booking()
+      send.mockImplementation(rejected(403, 'validation_error'))
+      for (let i = 0; i < 3; i++) await run(b.id, later(i * 7 * HOUR))
+      expect(send).toHaveBeenCalledTimes(3)
+      expect(
+        await m.db.notification.count({ where: { userId: ownerId, data: { path: ['bookingId'], equals: b.id } } }),
+      ).toBe(1)
+    })
+  })
+
+  describe('codes on the page of an unpaid booking', () => {
+    const released = async (id: string, now = DUE) => (await m.guest.findGuestStayAccess(id, now))?.release.released
+
+    it('come only from a send by the host, never from an automatic one', async () => {
+      const b = await booking()
+      await run(b.id)
+      await m.db.booking.update({ where: { id: b.id }, data: { paymentStatus: 'UNPAID' } })
+      expect(await released(b.id)).toBe(false)
+      await manual(b.id, later(HOUR), true)
+      expect(await released(b.id, later(HOUR))).toBe(true)
     })
   })
 
@@ -398,13 +456,52 @@ suite('guest messages (real database)', () => {
 
     it('invites to review once, and records a rejection as FAILED', async () => {
       const b = await booking({ status: 'COMPLETED' })
-      send.mockImplementationOnce(rejected(403, 'validation_error'))
+      send.mockImplementationOnce(rejected(500, 'internal_server_error'))
       expect(await m.service.sendReviewInvitation(b.id, at('2027-06-15T08:00:00Z'))).toBe('failed')
       const later15 = at('2027-06-15T09:00:00Z')
       await Promise.all([1, 2, 3].map(() => m.service.sendReviewInvitation(b.id, later15)))
       expect(await m.service.sendReviewInvitation(b.id, later15)).toBe('skipped')
       expect(send).toHaveBeenCalledTimes(2)
       expect(await rows(b.id)).toMatchObject([{ kind: 'REVIEW_INVITATION', status: 'SENT', attempts: 2 }])
+    })
+  })
+
+  describe('reminder and review not sent by their daily run', () => {
+    const EVE = at('2027-06-09T08:00:00Z')
+    const retry = (id: string, now: Date) => m.service.retryGuestEmails({ bookingIds: [id], now })
+
+    it('delivers a queued reminder on the eve only', async () => {
+      await m.db.property.update({ where: { id: propertyId }, data: { accessAutoSend: false } })
+      const b = await booking()
+      const late = await booking()
+      await m.service.queueGuestEmail(b.id, 'CHECK_IN_REMINDER', EVE)
+      await m.service.queueGuestEmail(late.id, 'CHECK_IN_REMINDER', EVE)
+
+      expect(await retry(b.id, at('2027-06-09T12:00:00Z'))).toEqual({ sent: 1, failed: 0 })
+      expect(await retry(b.id, at('2027-06-09T13:00:00Z'))).toEqual({ sent: 0, failed: 0 })
+      expect(await retry(late.id, at('2027-06-10T08:00:00Z'))).toEqual({ sent: 0, failed: 0 })
+      expect(send).toHaveBeenCalledTimes(1)
+    })
+
+    it('queues nothing for a reminder the access email already covers', async () => {
+      const b = await booking()
+      await m.service.queueGuestEmail(b.id, 'CHECK_IN_REMINDER', EVE)
+      expect(await rows(b.id)).toEqual([])
+    })
+
+    it('delivers a queued review invitation within a week of check-out, not later', async () => {
+      const b = await booking({ status: 'COMPLETED' })
+      const old = await booking({ status: 'COMPLETED' })
+      const unqueued = await booking({ status: 'COMPLETED' })
+      const after = at('2027-06-15T08:00:00Z')
+      await m.service.queueGuestEmail(b.id, 'REVIEW_INVITATION', after)
+      await m.service.queueGuestEmail(old.id, 'REVIEW_INVITATION', after)
+
+      expect(await retry(b.id, at('2027-06-18T08:00:00Z'))).toEqual({ sent: 1, failed: 0 })
+      expect(await retry(old.id, at('2027-06-25T08:00:00Z'))).toEqual({ sent: 0, failed: 0 })
+      // Without a record the invitation is never owed: the old code may have sent it
+      expect(await retry(unqueued.id, after)).toEqual({ sent: 0, failed: 0 })
+      expect(send).toHaveBeenCalledTimes(1)
     })
   })
 

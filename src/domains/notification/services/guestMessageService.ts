@@ -12,13 +12,13 @@ import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
 import {
   accessRelease,
-  DEFAULT_CHECK_IN_TIME,
+  autoAccessMayStart,
   guestStayState,
-  stayInstant,
+  stayDay,
 } from '@/domains/booking/lib/accessRelease'
 import { accessEmailCovers, isEmailDue, type GuestEmailKind } from '@/domains/booking/lib/accessStatus'
 import { canRetry, isInFlight, JUST_SENT_MS, MAX_ATTEMPTS } from '@/domains/notification/lib/messagePolicy'
-import type { SendFailureReason } from '@/domains/notification/lib/sendFailure'
+import { isSenderConfigFailure, type SendFailureReason } from '@/domains/notification/lib/sendFailure'
 import {
   EMAIL_BOOKING_SELECT,
   EMAIL_TIMEOUT_MS,
@@ -41,9 +41,16 @@ const { PENDING, SENT, FAILED } = BookingMessageStatus
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
-/** The longest a host can set, plus the daily backup's look-ahead. */
-const CANDIDATE_DAYS = 9
+/** The longest a host can set (168 h), plus a day. */
+const CANDIDATE_DAYS = 8
 const CONFIRMATION_KEY = 'confirmation'
+/** `processed_stripe_events` row saying this code confirmed a booking and owes it an email. */
+const OWED_TYPE = 'confirmation_due'
+const OWED_PREFIX = 'confirmation-due:'
+/** How far back a confirmation that could not be queued is still looked for. */
+const OWED_DAYS = 7
+/** A review invitation later than this after check-out is stale. */
+const REVIEW_RETRY_DAYS = 7
 
 const BOOKING_SELECT = {
   id: true,
@@ -57,6 +64,14 @@ const BOOKING_SELECT = {
   checkOut: true,
   propertyId: true,
   room: { select: { name: true } },
+  // Any row here means the automatic access messages already started
+  messages: {
+    where: {
+      OR: [{ kind: ACCESS_MISSING_ALERT }, { kind: ACCESS_DETAILS, trigger: BookingMessageTrigger.AUTO }],
+    },
+    take: 1,
+    select: { id: true },
+  },
   property: {
     select: {
       title: true,
@@ -81,7 +96,7 @@ const findBooking = (id: string) => db.booking.findUnique({ where: { id }, selec
 // ─── Claim and record ────────────────────────────────────────────────────────
 
 const CLAIM_SELECT = { id: true, attempts: true } as const
-type Claim = { id: string; attempts: number }
+type Claim = { id: string; attempts: number; first?: boolean }
 
 /** Serialises the decisions about one booking's messages, so two runs never both claim. */
 async function lockMessages(tx: Prisma.TransactionClient, bookingId: string) {
@@ -101,7 +116,7 @@ async function claimAuto(
     if (rows.some((row) => row.status === SENT || isInFlight(row, now))) return null
     const row = rows.find((r) => r.dedupeKey === dedupeKey)
     if (!row) {
-      return tx.bookingMessage.create({
+      const created = await tx.bookingMessage.create({
         data: {
           bookingId,
           kind,
@@ -113,6 +128,7 @@ async function claimAuto(
         },
         select: CLAIM_SELECT,
       })
+      return { ...created, first: true }
     }
     if (!canRetry(row, now)) return null
     return tx.bookingMessage.update({
@@ -179,7 +195,12 @@ async function sendClaimed(
   } else {
     await db.bookingMessage.updateMany({
       where: mine,
-      data: { status: FAILED, failureReason: result.reason ?? 'UNKNOWN', updatedAt: now },
+      data: {
+        status: FAILED,
+        failureReason: result.reason ?? 'UNKNOWN',
+        ...(isSenderConfigFailure(result.reason) && { attempts: claim.attempts - 1 }),
+        updatedAt: now,
+      },
     })
   }
   return result
@@ -187,11 +208,8 @@ async function sendClaimed(
 
 // ─── Access details ──────────────────────────────────────────────────────────
 
-/**
- * Whether the automatic email is due now. `lookaheadMs` also takes a check-in that is closer than
- * that, for a run whose next chance would come after the guest arrived.
- */
-function isAccessDue(booking: MessageBooking, now: Date, lookaheadMs: number): boolean {
+/** Whether the automatic email is due now: never before the hours the host chose. */
+function isAccessDue(booking: MessageBooking, now: Date): boolean {
   const { property } = booking
   const release = accessRelease(
     {
@@ -207,10 +225,8 @@ function isAccessDue(booking: MessageBooking, now: Date, lookaheadMs: number): b
     },
     now,
   )
-  if (release.released) return release.releaseAt !== null
-  if (release.reason !== 'SCHEDULED') return false
-  const arrival = stayInstant(booking.checkIn, property.checkInTime, DEFAULT_CHECK_IN_TIME)
-  return arrival.getTime() - now.getTime() < lookaheadMs
+  if (!release.released || release.releaseAt === null) return false
+  return autoAccessMayStart(booking.checkIn, now) || booking.messages.length > 0
 }
 
 function sendAccessEmail(booking: MessageBooking, idempotencyKey: string) {
@@ -237,7 +253,7 @@ async function alertMissingAccess(booking: MessageBooking, now: Date) {
   const claim = await claimAuto(booking.id, ACCESS_MISSING_ALERT, 'missing', now)
   if (!claim) return
   await sendClaimed(claim, now, async (key) => {
-    if (claim.attempts === 1) {
+    if (claim.first) {
       try {
         await createNotification({
           type: NotificationType.CHECK_IN_REMINDER,
@@ -256,8 +272,6 @@ async function alertMissingAccess(booking: MessageBooking, now: Date) {
 
 export interface DueFilter {
   now?: Date
-  /** Also send for check-ins closer than this: the daily backup uses it */
-  lookaheadMs?: number
   /** No send is started that could outlive this instant (epoch ms) */
   deadline?: number
   bookingIds?: string[]
@@ -273,7 +287,7 @@ export interface DueCounts {
 
 /** Sends every access email that is due. Safe to run repeatedly and concurrently. */
 export async function sendDueAccessDetails(filter: DueFilter = {}): Promise<DueCounts> {
-  const { now = new Date(), lookaheadMs = 0, deadline, bookingIds, propertyId } = filter
+  const { now = new Date(), deadline, bookingIds, propertyId } = filter
   const counts: DueCounts = { sent: 0, failed: 0, missing: 0 }
   const candidates = await db.booking.findMany({
     where: {
@@ -292,7 +306,7 @@ export async function sendDueAccessDetails(filter: DueFilter = {}): Promise<DueC
 
   for (const candidate of candidates) {
     if (deadline && Date.now() + EMAIL_TIMEOUT_MS > deadline) break
-    if (!isAccessDue(candidate, now, lookaheadMs)) continue
+    if (!isAccessDue(candidate, now)) continue
     try {
       if (missingAccessData(candidate.property).length) {
         counts.missing++
@@ -304,7 +318,7 @@ export async function sendDueAccessDetails(filter: DueFilter = {}): Promise<DueC
       const result = await sendClaimed(claim, now, async (key) => {
         // Read again: cancelled, refunded or changed since the list was made
         const booking = await findBooking(candidate.id)
-        if (!booking || !isAccessDue(booking, now, lookaheadMs)) return null
+        if (!booking || !isAccessDue(booking, now)) return null
         return missingAccessData(booking.property).length ? null : sendAccessEmail(booking, key)
       })
       if (result) counts[result.success ? 'sent' : 'failed']++
@@ -414,14 +428,45 @@ async function wasAccessSent(bookingId: string): Promise<boolean> {
 }
 
 /**
- * Records that this booking is owed its confirmation email, on the transaction that confirms it:
- * bookings without this row are never emailed.
+ * Records, on the transaction that confirms it, that this booking is owed its confirmation email.
+ * Deliberately not in booking_messages: nothing about messages may undo a payment. Bookings without
+ * this mark or a queued row are never emailed.
  */
-export async function queueBookingConfirmation(tx: Prisma.TransactionClient, bookingId: string) {
-  await tx.bookingMessage.createMany({
+export async function markConfirmationOwed(tx: Prisma.TransactionClient, bookingId: string) {
+  await tx.processedStripeEvent.createMany({
+    data: [{ id: `${OWED_PREFIX}${bookingId}`, type: OWED_TYPE }],
+    skipDuplicates: true,
+  })
+}
+
+/** Queues the confirmation email, after the confirmation committed. */
+export async function queueBookingConfirmation(bookingId: string) {
+  await db.bookingMessage.createMany({
     data: [{ bookingId, kind: BOOKING_CONFIRMATION, trigger: BookingMessageTrigger.AUTO, dedupeKey: CONFIRMATION_KEY }],
     skipDuplicates: true,
   })
+}
+
+/** Queues what a crash or a failed write left out. */
+async function queueMissedConfirmations(now: Date, bookingIds?: string[]) {
+  const marks = await db.processedStripeEvent.findMany({
+    where: { type: OWED_TYPE, processedAt: { gte: new Date(now.getTime() - OWED_DAYS * DAY_MS) } },
+    select: { id: true },
+  })
+  const ids = marks
+    .map((mark) => mark.id.slice(OWED_PREFIX.length))
+    .filter((id) => !bookingIds || bookingIds.includes(id))
+  if (!ids.length) return
+  const missed = await db.booking.findMany({
+    where: {
+      id: { in: ids },
+      status: BookingStatus.CONFIRMED,
+      paymentStatus: { not: PaymentStatus.REFUNDED },
+      messages: { none: { kind: BOOKING_CONFIRMATION } },
+    },
+    select: { id: true },
+  })
+  for (const { id } of missed) await queueBookingConfirmation(id)
 }
 
 export function sendBookingConfirmation(bookingId: string, now = new Date()): Promise<MessageOutcome> {
@@ -442,6 +487,12 @@ export async function sendDueConfirmations(
 ): Promise<{ sent: number; failed: number }> {
   const { now = new Date(), deadline, bookingIds } = filter
   const counts = { sent: 0, failed: 0 }
+  try {
+    await queueMissedConfirmations(now, bookingIds)
+  } catch (error) {
+    // What is already queued still goes out
+    logError('guestMessages missedConfirmations', error)
+  }
   const queued = await db.bookingMessage.findMany({
     where: {
       kind: BOOKING_CONFIRMATION,
@@ -473,29 +524,81 @@ export async function sendDueConfirmations(
   return counts
 }
 
-export function sendGuestReminder(bookingId: string, now = new Date()): Promise<MessageOutcome> {
-  return sendOnce(
-    bookingId,
-    CHECK_IN_REMINDER,
-    'reminder',
-    now,
-    async (booking) =>
+/** The emails a daily run owes: once per booking, under these keys. */
+const DAILY = {
+  CHECK_IN_REMINDER: {
+    key: 'reminder',
+    email: sendCheckInReminderToGuest,
+    allowed: async (booking: MessageBooking) =>
       booking.status === BookingStatus.CONFIRMED &&
       !accessEmailCovers(booking, await wasAccessSent(booking.id)),
-    sendCheckInReminderToGuest,
-  )
+  },
+  REVIEW_INVITATION: {
+    key: 'review',
+    email: sendReviewInvitationToGuest,
+    allowed: (booking: MessageBooking) =>
+      booking.status === BookingStatus.COMPLETED && booking.paymentStatus !== PaymentStatus.REFUNDED,
+  },
+}
+type DailyKind = keyof typeof DAILY
+
+function sendDaily(kind: DailyKind, bookingId: string, now: Date): Promise<MessageOutcome> {
+  const { key, allowed, email } = DAILY[kind]
+  return sendOnce(bookingId, BookingMessageKind[kind], key, now, allowed, email)
 }
 
-export function sendReviewInvitation(bookingId: string, now = new Date()): Promise<MessageOutcome> {
-  return sendOnce(
-    bookingId,
-    REVIEW_INVITATION,
-    'review',
-    now,
-    (booking) =>
-      booking.status === BookingStatus.COMPLETED && booking.paymentStatus !== PaymentStatus.REFUNDED,
-    sendReviewInvitationToGuest,
-  )
+export const sendGuestReminder = (bookingId: string, now = new Date()) =>
+  sendDaily('CHECK_IN_REMINDER', bookingId, now)
+
+export const sendReviewInvitation = (bookingId: string, now = new Date()) =>
+  sendDaily('REVIEW_INVITATION', bookingId, now)
+
+/** Records that the email is owed before anything slow, so a run cut short does not lose it. */
+export async function queueGuestEmail(bookingId: string, kind: DailyKind, now = new Date()) {
+  const booking = await findBooking(bookingId)
+  if (!booking || !(await DAILY[kind].allowed(booking))) return
+  await db.bookingMessage.createMany({
+    data: [
+      { bookingId, kind, trigger: BookingMessageTrigger.AUTO, dedupeKey: DAILY[kind].key, createdAt: now, updatedAt: now },
+    ],
+    skipDuplicates: true,
+  })
+}
+
+/**
+ * Sends the queued or failed reminders and review invitations that still make sense: a reminder
+ * only on the eve, an invitation within a week of check-out.
+ */
+export async function retryGuestEmails(
+  filter: Pick<DueFilter, 'now' | 'deadline' | 'bookingIds'> = {},
+): Promise<{ sent: number; failed: number }> {
+  const { now = new Date(), deadline, bookingIds } = filter
+  const counts = { sent: 0, failed: 0 }
+  const rows = await db.bookingMessage.findMany({
+    where: {
+      status: { not: SENT },
+      trigger: BookingMessageTrigger.AUTO,
+      ...(bookingIds && { bookingId: { in: bookingIds } }),
+      OR: [
+        { kind: CHECK_IN_REMINDER, booking: { checkIn: { gte: stayDay(now, 1), lt: stayDay(now, 2) } } },
+        { kind: REVIEW_INVITATION, booking: { checkOut: { gte: stayDay(now, -REVIEW_RETRY_DAYS), lt: stayDay(now, 1) } } },
+      ],
+    },
+    orderBy: { createdAt: 'asc' },
+    select: { bookingId: true, kind: true },
+  })
+
+  for (const { bookingId, kind } of rows) {
+    if (deadline && Date.now() + EMAIL_TIMEOUT_MS > deadline) break
+    try {
+      const outcome = await sendDaily(kind as DailyKind, bookingId, now)
+      if (outcome !== 'skipped') counts[outcome]++
+    } catch (error) {
+      counts.failed++
+      logError('guestMessages retry', error, { bookingId })
+    }
+  }
+  return counts
 }
 
 const RESENDABLE = {

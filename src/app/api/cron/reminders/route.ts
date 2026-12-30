@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { BookingStatus, NotificationType } from '@/generated/prisma/client'
+import { BookingStatus, NotificationType, type Prisma } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import {
   EMAIL_BOOKING_SELECT,
@@ -7,7 +7,10 @@ import {
   sendCheckOutReminderToOwner,
 } from '@/domains/notification/services/emailService'
 import {
+  queueGuestEmail,
+  retryGuestEmails,
   sendDueAccessDetails,
+  sendDueConfirmations,
   sendGuestReminder,
   sendReviewInvitation,
 } from '@/domains/notification/services/guestMessageService'
@@ -23,8 +26,8 @@ export const maxDuration = 60
 const SWEEP_DEADLINE_MS = 40_000
 /** The access emails go first and may not take the whole run. */
 const ACCESS_DEADLINE_MS = 25_000
-/** Past the next daily run, plus its scheduling drift. */
-const ACCESS_LOOKAHEAD_MS = 25 * 60 * 60 * 1000
+/** No retry of an earlier email runs past this, leaving time for the sweep. */
+const RETRY_DEADLINE_MS = 30_000
 /** Below this, the sweep is left to /api/cron/holds. */
 const SWEEP_MIN_MS = 10_000
 
@@ -34,10 +37,12 @@ const SWEEP_MIN_MS = 10_000
 // Protected by Authorization: Bearer <CRON_SECRET>.
 //
 // Days are Lisbon calendar days. Jobs:
-//   0. access details due, or due before the next run could reach the guest: backup of /api/cron/access
+//   0. record the reminders and review invitations owed today, so a run cut short loses none
+//      then access details already due (never before the host's hours): backup of /api/cron/access
 //   1. checkIn tomorrow + CONFIRMED → remind guest (unless the access email covers it) + owner
 //   2. checkOut today   + CONFIRMED → remind owner
 //   3. checkOut yesterday + COMPLETED → invite guest to leave a review
+//      then retries of confirmations, reminders and review invitations
 //   4. 1st of the month → monthly summary
 //   5. purge expired rate-limit buckets (housekeeping; a failure is only logged)
 //   6. free abandoned checkout holds: daily backup of /api/cron/holds (a failure is only logged)
@@ -63,11 +68,28 @@ export async function GET(req: NextRequest) {
   let errors = 0
   let failed = false
 
+  const bookings = (where: Prisma.BookingWhereInput) =>
+    db.booking.findMany({ where, select: EMAIL_BOOKING_SELECT })
+  const due = Promise.all([
+    bookings({ status: BookingStatus.CONFIRMED, checkIn: day(1) }),
+    bookings({ status: BookingStatus.CONFIRMED, checkOut: day(0) }),
+    bookings({ status: BookingStatus.COMPLETED, checkOut: day(-1) }),
+  ])
+
+  // A failed read is reported below, by the jobs that need it
+  const [eve, , left] = await due.catch(() => [[], [], []])
+  for (const [list, kind] of [[eve, 'CHECK_IN_REMINDER'], [left, 'REVIEW_INVITATION']] as const) {
+    for (const { id } of list) {
+      try {
+        await queueGuestEmail(id, kind)
+      } catch (queueError) {
+        logError('cron/reminders queue', queueError, { bookingId: id })
+      }
+    }
+  }
+
   try {
-    const access = await sendDueAccessDetails({
-      lookaheadMs: ACCESS_LOOKAHEAD_MS,
-      deadline: startedAt + ACCESS_DEADLINE_MS,
-    })
+    const access = await sendDueAccessDetails({ deadline: startedAt + ACCESS_DEADLINE_MS })
     processed += access.sent
     errors += access.failed
   } catch (accessError) {
@@ -76,13 +98,7 @@ export async function GET(req: NextRequest) {
 
   try {
     // ── 1. Check-in reminders (checkIn = tomorrow, status CONFIRMED) ──────────
-    const checkInTomorrow = await db.booking.findMany({
-      where: {
-        status: BookingStatus.CONFIRMED,
-        checkIn: day(1),
-      },
-      select: EMAIL_BOOKING_SELECT,
-    })
+    const [checkInTomorrow, checkOutToday, checkOutYesterday] = await due
 
     for (const booking of checkInTomorrow) {
       const results = await Promise.allSettled([
@@ -112,14 +128,6 @@ export async function GET(req: NextRequest) {
     }
 
     // ── 2. Check-out reminders (checkOut = today, status CONFIRMED) ───────────
-    const checkOutToday = await db.booking.findMany({
-      where: {
-        status: BookingStatus.CONFIRMED,
-        checkOut: day(0),
-      },
-      select: EMAIL_BOOKING_SELECT,
-    })
-
     for (const booking of checkOutToday) {
       const result = await sendCheckOutReminderToOwner(booking)
       if (result.success) {
@@ -131,20 +139,23 @@ export async function GET(req: NextRequest) {
     }
 
     // ── 3. Review invitations (checkOut = yesterday, status COMPLETED) ────────
-    const checkOutYesterday = await db.booking.findMany({
-      where: {
-        status: BookingStatus.COMPLETED,
-        checkOut: day(-1),
-      },
-      select: EMAIL_BOOKING_SELECT,
-    })
-
     for (const booking of checkOutYesterday) {
       const outcome = await sendReviewInvitation(booking.id)
       if (outcome === 'sent') processed++
       if (outcome === 'failed') {
         errors++
         logError('cron/reminders review', new Error('invitation failed'), { bookingId: booking.id })
+      }
+    }
+
+    // ── Retries: what an earlier run could not send and still makes sense ─────
+    for (const job of [sendDueConfirmations, retryGuestEmails]) {
+      try {
+        const result = await job({ deadline: startedAt + RETRY_DEADLINE_MS })
+        processed += result.sent
+        errors += result.failed
+      } catch (retryError) {
+        logError('cron/reminders retry', retryError)
       }
     }
 

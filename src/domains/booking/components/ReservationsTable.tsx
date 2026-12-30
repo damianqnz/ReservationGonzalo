@@ -273,9 +273,7 @@ export default function ReservationsTable({
                     <td className="px-5 py-4">
                       <p className="font-semibold text-text-main text-sm">{res.guestName}</p>
                       <p className="text-[11px] text-text-muted">{res.guestEmail}</p>
-                      <button type="button" onClick={() => setDetailBooking(res)} className="block text-left">
-                        <AccessBadge access={res.access} />
-                      </button>
+                      <AccessBadge access={res.access} onOpen={() => setDetailBooking(res)} />
                     </td>
 
                     {/* Estadia */}

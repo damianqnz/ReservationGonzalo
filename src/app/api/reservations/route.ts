@@ -7,6 +7,7 @@ import {
   createReservation,
   listReservations,
 } from '@/domains/booking/services/reservationService'
+import { bookerCookie } from '@/domains/booking/services/guestLink'
 import {
   assertBookingsOpen,
   MaintenanceModeError,
@@ -106,10 +107,17 @@ export async function POST(req: NextRequest) {
       guestLocale: normalizeLocale(req.cookies.get(LOCALE_COOKIE)?.value) ?? undefined,
     })
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       { data: reservation, error: null },
       { status: 201 }
     )
+    try {
+      response.cookies.set(bookerCookie(reservation.id))
+    } catch (error) {
+      // The booking stands; its browser is offered the email + code form after paying
+      logError('reservations:bookerCookie', error)
+    }
+    return response
   } catch (error) {
     if (error instanceof z.ZodError) {
       return invalid(error)

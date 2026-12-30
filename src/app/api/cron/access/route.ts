@@ -4,6 +4,7 @@ export const maxDuration = 60
 
 import { NextRequest, NextResponse } from 'next/server'
 import {
+  retryGuestEmails,
   sendDueAccessDetails,
   sendDueConfirmations,
 } from '@/domains/notification/services/guestMessageService'
@@ -13,7 +14,8 @@ import { logError } from '@/shared/lib/logger'
 const DEADLINE_MS = 45_000
 
 // ─── GET /api/cron/access ─────────────────────────────────────────────────────
-// Sends the access details that are due, then retries undelivered booking confirmations. Protected by Authorization: Bearer <CRON_SECRET>.
+// Sends the access details that are due, then retries undelivered confirmations, reminders and review invitations.
+// Each job runs even when another failed (500). Protected by Authorization: Bearer <CRON_SECRET>.
 // Answers counts only; 207 when some failed or a property lacks the data, 502 when every send failed.
 
 export async function GET(req: NextRequest) {
@@ -29,18 +31,21 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ data: null, error: 'Unauthorized.' }, { status: 401 })
   }
 
-  try {
-    const access = await sendDueAccessDetails({ deadline })
-    const confirmations = await sendDueConfirmations({ deadline })
-    const counts = {
-      ...access,
-      sent: access.sent + confirmations.sent,
-      failed: access.failed + confirmations.failed,
+  const counts = { sent: 0, failed: 0, missing: 0 }
+  let broken = false
+  for (const job of [sendDueAccessDetails, sendDueConfirmations, retryGuestEmails]) {
+    try {
+      const result = await job({ deadline })
+      counts.sent += result.sent
+      counts.failed += result.failed
+      counts.missing += 'missing' in result ? Number(result.missing) : 0
+    } catch (error) {
+      broken = true
+      logError('cron/access', error, { job: job.name })
     }
-    const status = counts.failed && !counts.sent ? 502 : counts.failed || counts.missing ? 207 : 200
-    return NextResponse.json({ data: counts, error: null }, { status })
-  } catch (error) {
-    logError('cron/access', error)
-    return NextResponse.json({ data: null, error: 'Internal server error.' }, { status: 500 })
   }
+  if (broken) return NextResponse.json({ data: null, error: 'Internal server error.' }, { status: 500 })
+
+  const status = counts.failed && !counts.sent ? 502 : counts.failed || counts.missing ? 207 : 200
+  return NextResponse.json({ data: counts, error: null }, { status })
 }

@@ -105,6 +105,21 @@ suite('booking confirmation email (real database)', () => {
       where: { bookingId, kind: 'BOOKING_CONFIRMATION' },
       orderBy: { createdAt: 'asc' },
     })
+  const trigger = `reject_msg_${mockRun}`
+  /** Every insert of a message for this booking fails, as a broken table would */
+  async function rejectMessages(bookingId: string) {
+    await m.db.$executeRawUnsafe(
+      `CREATE FUNCTION ${trigger}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'messages down'; END $$`,
+    )
+    await m.db.$executeRawUnsafe(
+      `CREATE TRIGGER ${trigger} BEFORE INSERT ON booking_messages FOR EACH ROW WHEN (NEW."bookingId" = '${bookingId.replace(/\W/g, '')}') EXECUTE FUNCTION ${trigger}()`,
+    )
+  }
+  async function acceptMessages() {
+    await m.db.$executeRawUnsafe(`DROP TRIGGER IF EXISTS ${trigger} ON booking_messages`)
+    await m.db.$executeRawUnsafe(`DROP FUNCTION IF EXISTS ${trigger}()`)
+  }
+  const marks = (id: string) => m.db.processedStripeEvent.count({ where: { id: `confirmation-due:${id}` } })
   const stored = (id: string) => m.db.booking.findUniqueOrThrow({ where: { id } })
   const sweep = (id: string, now = new Date()) => m.service.sendDueConfirmations({ bookingIds: [id], now })
 
@@ -138,7 +153,10 @@ suite('booking confirmation email (real database)', () => {
   afterAll(async () => {
     // Prisma reads an undefined filter as "every row"
     if (!ownerId || !propertyId) return
+    await acceptMessages()
     await m.db.notification.deleteMany({ where: { userId: ownerId } })
+    const own = await m.db.booking.findMany({ where: { propertyId }, select: { id: true } })
+    await m.db.processedStripeEvent.deleteMany({ where: { id: { in: own.map((b) => `confirmation-due:${b.id}`) } } })
     await m.db.booking.deleteMany({ where: { propertyId } })
     await m.db.property.delete({ where: { id: propertyId } })
     await m.db.user.delete({ where: { id: ownerId } })
@@ -171,15 +189,17 @@ suite('booking confirmation email (real database)', () => {
     }
   })
 
-  it('keeps the payment confirmed when Resend refuses, retries within the bounds, and says why', async () => {
-    answerGuests(forbidden)
+  const broken = async () => ({ data: null, error: { statusCode: 500, name: 'internal_server_error', message: 'x' } })
+
+  it('keeps the payment confirmed when Resend fails, retries within the bounds, and says why', async () => {
+    answerGuests(broken)
     const b = await booking()
     await expect(webhook(b)).resolves.toBeUndefined()
 
     expect(await stored(b.id)).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
     expect((await rows(b.id))[0]).toMatchObject({
       status: 'FAILED',
-      failureReason: 'SENDER_NOT_VERIFIED',
+      failureReason: 'PROVIDER_ERROR',
       sentAt: null,
       attempts: 1,
     })
@@ -191,8 +211,60 @@ suite('booking confirmation email (real database)', () => {
     expect((await rows(b.id))[0]).toMatchObject({ status: 'FAILED', attempts: 5 })
   })
 
-  it('is delivered by a later sweep once Resend accepts it', async () => {
+  it.each([
+    ['an unverified domain', 'SENDER_NOT_VERIFIED'],
+    ['a missing key', 'NOT_CONFIGURED'],
+  ])('retries %s every six hours without using up the attempts, then delivers', async (_name, reason) => {
+    const fix = () => {
+      process.env.RESEND_API_KEY = 're_test'
+      answerGuests(ok)
+    }
+    if (reason === 'NOT_CONFIGURED') delete process.env.RESEND_API_KEY
+    else answerGuests(forbidden)
+    const b = await booking()
+    await webhook(b)
+    let minutes = 0
+    for (let i = 0; i < 8; i++) await sweep(b.id, later((minutes += 400)))
+
+    expect((await rows(b.id))[0]).toMatchObject({ status: 'FAILED', failureReason: reason, attempts: 0 })
+    fix()
+    const before = toGuest(b.guestEmail).length
+    expect(await sweep(b.id, later(minutes + 300))).toEqual({ sent: 0, failed: 0 })
+    expect(await sweep(b.id, later(minutes + 361))).toEqual({ sent: 1, failed: 0 })
+    expect(toGuest(b.guestEmail)).toHaveLength(before + 1)
+  })
+
+  it('never delivers a pending confirmation once the stay is over', async () => {
     answerGuests(forbidden)
+    const b = await booking()
+    await webhook(b)
+    answerGuests(ok)
+
+    await sweep(b.id, new Date('2030-06-15T09:00:00Z'))
+    expect(toGuest(b.guestEmail)).toHaveLength(1)
+  })
+
+  it('confirms the payment when messages cannot be written, and the sweep queues and sends it later', async () => {
+    const b = await booking()
+    await rejectMessages(b.id)
+    try {
+      await expect(webhook(b)).resolves.toBeUndefined()
+      expect(await stored(b.id)).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+      expect(await rows(b.id)).toEqual([])
+      expect(await marks(b.id)).toBe(1)
+      expect(toGuest(b.guestEmail)).toEqual([])
+      expect(await sweep(b.id)).toEqual({ sent: 0, failed: 0 })
+    } finally {
+      await acceptMessages()
+    }
+
+    expect(await sweep(b.id)).toEqual({ sent: 1, failed: 0 })
+    await sweep(b.id, later(600))
+    expect(toGuest(b.guestEmail)).toHaveLength(1)
+  })
+
+  it('is delivered by a later sweep once Resend accepts it', async () => {
+    answerGuests(broken)
     const b = await booking()
     await webhook(b)
     answerGuests(ok)
@@ -203,7 +275,7 @@ suite('booking confirmation email (real database)', () => {
     expect((await rows(b.id))[0]).toMatchObject({ status: 'SENT', attempts: 2, failureReason: null })
   })
 
-  it('does not fail the webhook when Resend throws or never answers', async () => {
+  it('does not fail the webhook when Resend throws', async () => {
     const thrown = await booking()
     answerGuests(async () => {
       throw new Error('socket hang up')
@@ -211,11 +283,22 @@ suite('booking confirmation email (real database)', () => {
     await expect(webhook(thrown)).resolves.toBeUndefined()
     expect(await stored(thrown.id)).toMatchObject({ status: 'CONFIRMED' })
     expect((await rows(thrown.id))[0]).toMatchObject({ status: 'FAILED' })
+  })
 
+  it('waits about five seconds for emails at most and leaves the rest to a later run, sending once', async () => {
     const slow = await booking()
     answerGuests(() => new Promise(() => {}))
+    const started = Date.now()
     await expect(webhook(slow)).resolves.toBeUndefined()
+
+    expect(Date.now() - started).toBeLessThan(7_000)
     expect(await stored(slow.id)).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
+    expect((await rows(slow.id))[0]).toMatchObject({ status: 'PENDING' })
+    // Still claimed: a run that overlaps the slow send does not send again
+    await sweep(slow.id)
+    expect(toGuest(slow.guestEmail)).toHaveLength(1)
+    // The abandoned attempt gives up by itself
+    await new Promise((resolve) => setTimeout(resolve, 6_000))
     expect((await rows(slow.id))[0]).toMatchObject({ status: 'FAILED', failureReason: 'TIMEOUT' })
   }, 30_000)
 
@@ -265,9 +348,9 @@ suite('booking confirmation email (real database)', () => {
     })
   })
 
-  it('is picked up by the sweep when the run that confirmed died before sending', async () => {
+  it('is picked up by the sweep when the run that confirmed died before queueing', async () => {
     const b = await booking({ status: 'CONFIRMED', paymentStatus: 'PAID' })
-    await m.db.$transaction((tx) => m.service.queueBookingConfirmation(tx, b.id))
+    await m.db.$transaction((tx) => m.service.markConfirmationOwed(tx, b.id))
 
     expect(await sweep(b.id)).toEqual({ sent: 1, failed: 0 })
     expect(toGuest(b.guestEmail)).toHaveLength(1)

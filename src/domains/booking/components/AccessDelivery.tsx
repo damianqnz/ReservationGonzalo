@@ -45,7 +45,7 @@ function Line({ Icon, tone, children }: { Icon: LucideIcon; tone: string; childr
 
 // ─── Compact state for the reservations list ─────────────────────────────────
 
-export function AccessBadge({ access }: { access: AccessSummary }) {
+export function AccessBadge({ access, onOpen }: { access: AccessSummary; onOpen?: () => void }) {
   const t = useTranslations('Dashboard.booking.access')
   const locale = useLocale()
 
@@ -65,15 +65,18 @@ export function AccessBadge({ access }: { access: AccessSummary }) {
   if (access.otherFailures.length || access.confirmation?.failure) rows.push([AlertTriangle, 'text-red-300', t('badge.emailFailed')])
   if (!rows.length) return null
 
-  return (
-    <>
-      {rows.map(([Icon, tone, label]) => (
-        <span key={label} className={`mt-1 flex items-center gap-1 text-xs font-medium ${tone}`}>
-          <Icon size={12} aria-hidden className="shrink-0" />
-          {label}
-        </span>
-      ))}
-    </>
+  const lines = rows.map(([Icon, tone, label]) => (
+    <span key={label} className={`mt-1 flex items-center gap-1 text-xs font-medium ${tone}`}>
+      <Icon size={12} aria-hidden className="shrink-0" />
+      {label}
+    </span>
+  ))
+  return onOpen ? (
+    <button type="button" onClick={onOpen} className="block text-left">
+      {lines}
+    </button>
+  ) : (
+    <>{lines}</>
   )
 }
 
@@ -214,7 +217,7 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
   const router = useRouter()
   const [access, setAccess] = useState(booking.access)
   const [busy, setBusy] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState<'email' | 'whatsapp' | null>(null)
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null)
   const [otherFailures, setOtherFailures] = useState(access.otherFailures)
   const other = useResend(booking, (reason, at, kind) =>
@@ -243,12 +246,14 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
       .join('\n')
   }
 
+  const whatsAppUrl = `https://wa.me/${phone}?text=${encodeURIComponent(whatsAppText())}`
+
   async function send(confirmUnpaid: boolean) {
     if (access.unpaid && !confirmUnpaid) {
-      setConfirming(true)
+      setConfirming('email')
       return
     }
-    setConfirming(false)
+    setConfirming(null)
     setBusy(true)
     setNotice(null)
     const result = await requestAccessEmail(booking.id, confirmUnpaid)
@@ -262,7 +267,7 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
       setAccess({ ...access, failure: { at: new Date().toISOString(), reason }, sending: false })
       router.refresh()
     } else if (result.code === 'UNPAID_CONFIRM_REQUIRED') {
-      setConfirming(true)
+      setConfirming('email')
     } else {
       setNotice({ ok: false, text: t(`refusals.${result.code as 'UNEXPECTED'}`) })
     }
@@ -333,14 +338,27 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
       {!blocked && confirming && (
         <div role="alertdialog" aria-label={t('confirmTitle')} className="space-y-3 rounded-lg border border-line-strong p-3">
           <p className="text-sm font-medium text-text-main">{t('confirmTitle')}</p>
-          <p className="text-sm text-text-muted">{t('confirmBody')}</p>
+          <p className="text-sm text-text-muted">{t(confirming === 'whatsapp' ? 'confirmWhatsAppBody' : 'confirmBody')}</p>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setConfirming(false)} className={`${actionClass} border border-line text-text-main`}>
+            <button type="button" onClick={() => setConfirming(null)} className={`${actionClass} border border-line text-text-main`}>
               {t('confirmNo')}
             </button>
-            <button type="button" onClick={() => send(true)} className={`${actionClass} bg-primary text-background`}>
-              {t('confirmYes')}
-            </button>
+            {confirming === 'whatsapp' ? (
+              <a
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                // Closed after the click: removing the link during it would cancel the navigation
+                onClick={() => setTimeout(() => setConfirming(null))}
+                className={`${actionClass} bg-primary text-background`}
+              >
+                {t('confirmYes')}
+              </a>
+            ) : (
+              <button type="button" onClick={() => send(true)} className={`${actionClass} bg-primary text-background`}>
+                {t('confirmYes')}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -356,9 +374,18 @@ export function AccessDelivery({ booking }: { booking: BookingRow }) {
             <SendIcon busy={busy} />
             {busy ? t('sending') : access.failure ? t('retry') : access.sent ? t('resend') : t('send')}
           </button>
-          {phone ? (
+          {phone && access.unpaid ? (
+            <button
+              type="button"
+              onClick={() => setConfirming('whatsapp')}
+              className={`${actionClass} border border-line-strong text-text-main`}
+            >
+              <MessageCircle size={16} aria-hidden />
+              WhatsApp
+            </button>
+          ) : phone ? (
             <a
-              href={`https://wa.me/${phone}?text=${encodeURIComponent(whatsAppText())}`}
+              href={whatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={`${actionClass} border border-line-strong text-text-main`}

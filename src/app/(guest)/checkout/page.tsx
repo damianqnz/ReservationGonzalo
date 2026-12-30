@@ -285,7 +285,6 @@ function FreeConfirmForm({
   onPaymentInProgress: () => void
 }) {
   const t = useTranslations('Guest.checkout')
-  const router = useRouter()
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -317,7 +316,7 @@ function FreeConfirmForm({
         setConfirming(false)
         return
       }
-      router.push(confirmationUrl(json.data.bookingId))
+      window.location.assign(confirmationUrl(json.data.bookingId))
     } catch {
       setError(t('connectionRetry'))
       setConfirming(false)
@@ -393,7 +392,6 @@ function PaymentForm({
   const locale = resolveLocale(useLocale())
   const stripe = useStripe()
   const elements = useElements()
-  const router = useRouter()
   const [cardComplete, setCardComplete] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [paying, setPaying] = useState(false)
@@ -500,7 +498,7 @@ function PaymentForm({
         const json = (await res.json()) as CheckoutResponse
         if (json.code === PAYMENT_IN_PROGRESS) {
           // A payment of this booking already went through: go to the confirmation with its proof
-          router.push(confirmationUrl(bookingId, clientSecret))
+          window.location.assign(confirmationUrl(bookingId, clientSecret))
           return
         }
         if (!res.ok || json.error || !json.data || !('confirmedWithoutPayment' in json.data)) {
@@ -510,7 +508,7 @@ function PaymentForm({
           setPaying(false)
           return
         }
-        router.push(confirmationUrl(json.data.bookingId))
+        window.location.assign(confirmationUrl(json.data.bookingId))
       } catch {
         setPayError(t('connectionRetry'))
         setPaying(false)
@@ -540,7 +538,7 @@ function PaymentForm({
 
     // Stripe webhook confirms — redirect to confirmation page
     // The client secret (and the payment intent id inside it) is the proof the confirmation page verifies
-    router.push(confirmationUrl(bookingId, clientSecret))
+    window.location.assign(confirmationUrl(bookingId, clientSecret))
   }
 
   const canPay = !!(stripe && (cardComplete || finalTotal === 0) && termsAccepted && !paying && !expired)
@@ -879,10 +877,6 @@ function CheckoutInner() {
   // The effect must never re-run just because `router` or the translator got a new
   // identity — that re-fired POST /api/checkout and exhausted the rate limit (L14 R4-005).
   const [paymentInitAttempt, setPaymentInitAttempt] = useState(0)
-  const routerRef = useRef(router)
-  useEffect(() => {
-    routerRef.current = router
-  }, [router])
   const tRef = useRef(t)
   useEffect(() => {
     tRef.current = t
@@ -907,7 +901,7 @@ function CheckoutInner() {
 
         // Already paid → go to confirmation
         if (b.paymentStatus === 'PAID') {
-          router.replace(`/confirmacion?bookingId=${bookingId}`)
+          window.location.replace(`/confirmacion?bookingId=${bookingId}`)
           return
         }
 
@@ -995,7 +989,7 @@ function CheckoutInner() {
         }
         if ('confirmedWithoutPayment' in json.data) {
           // Nothing to pay (100% coupon already applied): the booking is confirmed
-          routerRef.current.replace(confirmationUrl(json.data.bookingId))
+          window.location.replace(confirmationUrl(json.data.bookingId))
           return
         }
         setClientSecret(json.data.clientSecret)
