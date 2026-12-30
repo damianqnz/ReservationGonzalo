@@ -141,7 +141,7 @@ By default the guest receives the door code, wifi and arrival instructions by em
 
 **Email setup.** Without a domain verified in Resend, Resend refuses every email to guests, and the reservation shows it (use the WhatsApp button meanwhile). Once you have a domain: verify it in Resend, set `RESEND_FROM_EMAIL` to an address on it and `NEXT_PUBLIC_CONTACT_EMAIL` to the public address, then redeploy. No code change is needed.
 
-**Deploy order.** Apply the migrations (`prisma migrate deploy`) before deploying this code.
+**Deploy order.** The Vercel production build applies pending migrations before `next build` (`buildCommand` in `vercel.json` runs `scripts/migrate-production.mjs`), over `DATABASE_URL_UNPOOLED`, or `DATABASE_URL` when that is unset. A failed migration fails the build, so the live version stays; migrations already applied are not rolled back, so keep them compatible with the running code. Previews, CI and `pnpm build` never migrate: elsewhere, run `prisma migrate deploy` before deploying.
 
 ## Abandoned checkout holds
 
