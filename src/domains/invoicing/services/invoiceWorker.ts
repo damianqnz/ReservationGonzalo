@@ -305,26 +305,23 @@ async function issue(job: Job, document: InvoiceXpressDocument, now: Date): Prom
       `A fatura ${document.sequenceNumber} de ${job.customerName} foi emitida, mas a reserva está cancelada ou reembolsada. Emita a nota de crédito no InvoiceXpress.`,
     )
   })
-  if (seriesId && !data.seriesName) await nameSeries(job, seriesId)
+  // Only from another invoice: asking the account would delay the jobs behind this one
+  if (seriesId && !data.seriesName) {
+    await copySeriesName(seriesId).catch((error: unknown) =>
+      logError('invoiceWorker series name', error, { invoiceId: job.id }),
+    )
+  }
 }
 
-/**
- * The provider's answer gives a series by id only. One the settings did not name (the account's
- * default) takes its name from an invoice that has it, or the account is asked. It runs after the
- * fiscal record is saved and a failure only leaves the name out, until the next invoice of the series.
- */
-async function nameSeries(job: Job, seriesId: string): Promise<void> {
-  try {
-    const named = await db.invoice.findFirst({
-      where: { seriesId, seriesName: { not: null } },
-      select: { seriesName: true },
-    })
-    const seriesName =
-      named?.seriesName ?? (await listSequences()).find((sequence) => String(sequence.id) === seriesId)?.name
-    if (seriesName) await db.invoice.updateMany({ where: { seriesId, seriesName: null }, data: { seriesName } })
-  } catch (error) {
-    logError('invoiceWorker series name', error, { invoiceId: job.id })
-  }
+/** Gives the unnamed invoices of a series the name another one has. False when none has it. */
+async function copySeriesName(seriesId: string): Promise<boolean> {
+  const named = await db.invoice.findFirst({
+    where: { seriesId, seriesName: { not: null } },
+    select: { seriesName: true },
+  })
+  if (!named?.seriesName) return false
+  await db.invoice.updateMany({ where: { seriesId, seriesName: null }, data: { seriesName: named.seriesName } })
+  return true
 }
 
 function describe(error: unknown) {
@@ -661,6 +658,34 @@ export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
     })
     return released.count > 0
   })
+}
+
+/**
+ * The provider's answers give a series by id only. Names the issued invoices of a series the settings
+ * did not name (the account's default), asking the account at most once for all of them. Meant to run
+ * after a run's work: it is skipped unless one request timeout is left before `deadline` (epoch ms),
+ * and ends within it. A failure only leaves names out, for a later run.
+ */
+export async function nameIssuedSeries({ deadline }: { deadline: number }): Promise<void> {
+  try {
+    const unnamed = await db.invoice.findMany({
+      where: { seriesId: { not: null }, seriesName: null, documentNumber: { not: null } },
+      distinct: ['seriesId'],
+      select: { seriesId: true },
+    })
+    const unknown: string[] = []
+    for (const { seriesId } of unnamed) {
+      if (seriesId && !(await copySeriesName(seriesId))) unknown.push(seriesId)
+    }
+    if (!unknown.length || Date.now() + REQUEST_TIMEOUT_MS > deadline) return
+    const account = await listSequences({ totalTimeoutMs: REQUEST_TIMEOUT_MS })
+    for (const seriesId of unknown) {
+      const seriesName = account.find((sequence) => String(sequence.id) === seriesId)?.name
+      if (seriesName) await db.invoice.updateMany({ where: { seriesId, seriesName: null }, data: { seriesName } })
+    }
+  } catch (error) {
+    logError('invoiceWorker series name', error)
+  }
 }
 
 /**

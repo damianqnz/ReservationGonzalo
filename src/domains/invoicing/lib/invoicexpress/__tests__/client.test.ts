@@ -756,3 +756,26 @@ describe('provider messages', () => {
     expect(error.providerMessages).toEqual([expected])
   })
 })
+
+describe('a bounded list of sequences', () => {
+  it('ends all its pages within one total time', async () => {
+    jest.useFakeTimers()
+    // The first page answers after 10 s, the second never
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(json({ sequences: [{ id: 1, serie_name: 'A' }], totals: { pages: 3 } })), 10_000)
+        }),
+    )
+    hang()
+    let settled: unknown
+    const listing = failure(listSequences({ totalTimeoutMs: REQUEST_TIMEOUT_MS })).then((error) => (settled = error))
+
+    await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1)
+    expect(settled).toBeUndefined()
+    await jest.advanceTimersByTimeAsync(1)
+    await listing
+    expect(settled).toMatchObject({ kind: 'temporary', message: 'InvoiceXpress list sequences timed out' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})

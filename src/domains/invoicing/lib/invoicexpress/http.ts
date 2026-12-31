@@ -43,6 +43,8 @@ export interface ApiRequest<T> {
   query?: Record<string, string>
   body?: unknown
   schema: z.ZodType<T>
+  /** Ends the request before its own timeout does. */
+  signal?: AbortSignal
   /** Returned on a 202, whose body is ignored. */
   accepted?: T
 }
@@ -73,6 +75,7 @@ export async function apiRequest<T>(request: ApiRequest<T>): Promise<T> {
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const signal = request.signal ? AbortSignal.any([controller.signal, request.signal]) : controller.signal
   let status: number
   let ok: boolean
   let text: string
@@ -84,7 +87,7 @@ export async function apiRequest<T>(request: ApiRequest<T>): Promise<T> {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: controller.signal,
+      signal,
       redirect: 'error',
       cache: 'no-store',
     })
@@ -92,7 +95,7 @@ export async function apiRequest<T>(request: ApiRequest<T>): Promise<T> {
     ok = response.ok
     text = await response.text()
   } catch (error) {
-    throw networkError(unanswered, `InvoiceXpress ${operation}`, controller.signal.aborted, error)
+    throw networkError(unanswered, `InvoiceXpress ${operation}`, signal.aborted, error)
   } finally {
     clearTimeout(timer)
   }

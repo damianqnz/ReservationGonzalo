@@ -112,14 +112,14 @@ function answer(doc: Doc, step: Step, status = 200) {
 }
 
 /** The series of the account, as asked for after issuing in a series the settings do not name */
-const account = { asked: 0, down: false }
+const account = { asked: 0, down: false, series: [] as number[] }
 
 async function fakeFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   const { pathname } = new URL(String(input))
   if (pathname.endsWith('/sequences')) {
     account.asked++
     if (account.down) return new Response('{}', { status: 500 })
-    const sequences = [{ id: 4, serie_name: 'DEFAULT' }]
+    const sequences = account.series.map((id) => ({ id, serie_name: `S${id}` }))
     return new Response(JSON.stringify({ sequences, totals: { pages: 1 } }))
   }
   const id = Number(pathname.match(/invoice_receipts\/(\d+)/)?.[1]) || undefined
@@ -1476,32 +1476,63 @@ describeDb('invoicing on a real database', () => {
   })
 
   describe("the name of the account's default series", () => {
+    let series = 40
+    beforeEach(async () => {
+      await settings({ seriesId: null, seriesName: null })
+      // Earlier tests leave series the account does not list: they would be asked for again
+      await db.invoice.updateMany({ where: { booking: { propertyId }, seriesName: null }, data: { seriesName: 'OLD' } })
+      // A series no invoice of this run has named yet
+      Object.assign(account, { asked: 0, down: false, series: [++series] })
+    })
+
     async function issuedInDefault() {
       const b = await job()
       // The provider puts the document in its default series
       ix.hooks.finalize = async () => {
-        documentOf(b.id).sequenceId = 4
+        documentOf(b.id).sequenceId = series
       }
       expect(await run(b.id)).toEqual(issued)
       return b
     }
+    const lookup = (timeLeft = 15_000 + 1_000) => worker.nameIssuedSeries({ deadline: Date.now() + timeLeft })
+    const nameOf = async (bookingId: string) => (await stored(bookingId)).seriesName
 
-    it('is stored when issuing, asking the account only while no invoice has it', async () => {
-      await settings({ seriesId: null, seriesName: null })
-      Object.assign(account, { asked: 0, down: true })
+    it('is not asked for while the jobs run, then once for all invoices of the series', async () => {
       const first = await issuedInDefault()
-      expect(await stored(first.id)).toMatchObject({ status: 'ISSUED', seriesId: '4', seriesName: null })
-
-      account.down = false
       const second = await issuedInDefault()
-      expect(account.asked).toBe(2)
-      expect(await stored(second.id)).toMatchObject({ seriesId: '4', seriesName: 'DEFAULT' })
-      // The one left without a name gets it too
-      expect((await stored(first.id)).seriesName).toBe('DEFAULT')
+      expect(account.asked).toBe(0)
+      await lookup()
+      expect(account.asked).toBe(1)
+      expect([await nameOf(first.id), await nameOf(second.id)]).toEqual([`S${series}`, `S${series}`])
+      await lookup()
+      expect(account.asked).toBe(1)
+    })
 
-      const third = await issuedInDefault()
-      expect(account.asked).toBe(2)
-      expect((await stored(third.id)).seriesName).toBe('DEFAULT')
+    it('is copied from another invoice as soon as one is issued, without asking', async () => {
+      await issuedInDefault()
+      await lookup()
+      const later = await issuedInDefault()
+      expect(await nameOf(later.id)).toBe(`S${series}`)
+      expect(account.asked).toBe(1)
+    })
+
+    it('is not asked for when the time left does not cover a request', async () => {
+      const b = await issuedInDefault()
+      await lookup(15_000 - 100)
+      expect(account.asked).toBe(0)
+      await lookup()
+      expect(await nameOf(b.id)).toBe(`S${series}`)
+    })
+
+    it('changes nothing when it fails, and a later run succeeds', async () => {
+      const b = await issuedInDefault()
+      const before = await stored(b.id)
+      account.down = true
+      await expect(lookup()).resolves.toBeUndefined()
+      expect(await stored(b.id)).toEqual(before)
+      account.down = false
+      await lookup()
+      expect(await stored(b.id)).toMatchObject({ status: 'ISSUED', seriesName: `S${series}` })
     })
   })
 

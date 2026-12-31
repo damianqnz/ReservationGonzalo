@@ -3,10 +3,13 @@
  */
 import { NextRequest } from 'next/server'
 import { GET, maxDuration } from '../invoices/route'
-import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
+import { nameIssuedSeries, processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
 import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
 
-jest.mock('@/domains/invoicing/services/invoiceWorker', () => ({ processInvoiceJobs: jest.fn() }))
+jest.mock('@/domains/invoicing/services/invoiceWorker', () => ({
+  processInvoiceJobs: jest.fn(),
+  nameIssuedSeries: jest.fn(),
+}))
 jest.mock('@/domains/invoicing/services/invoiceDeliveryService', () => ({ processInvoiceDeliveries: jest.fn() }))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 
@@ -94,6 +97,14 @@ describe('GET /api/cron/invoices', () => {
     expect(other()).toHaveBeenCalled()
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error.' })
+  })
+
+  it('looks up series names last, so a slow one takes nothing from issuing or the emails', async () => {
+    await call()
+    const naming = nameIssuedSeries as jest.Mock
+    expect(naming).toHaveBeenCalledTimes(1)
+    expect(naming.mock.calls[0][0].deadline).toBe(mockDeliver.mock.calls[0][0].deadline)
+    expect(naming.mock.invocationCallOrder[0]).toBeGreaterThan(mockDeliver.mock.invocationCallOrder[0])
   })
 
   it.each([
