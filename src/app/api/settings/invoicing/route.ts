@@ -17,6 +17,7 @@ const REFUSALS: Record<SettingsRefusal, [number, string]> = {
   FORBIDDEN_OWNER: [403, 'Forbidden.'],
   OWNER_HAS_NO_PROPERTY: [400, 'The owner must own at least one property.'],
   EXEMPTION_REQUIRED: [400, 'A VAT rate of 0 needs an exemption code.'],
+  EXEMPTION_NOT_APPLICABLE: [400, 'An exemption code only applies to a VAT rate of 0.'],
   SERIES_NOT_FOUND: [400, 'The series does not exist in the InvoiceXpress account.'],
   VAT_RATE_NOT_FOUND: [400, 'The VAT rate does not exist in the InvoiceXpress account.'],
   SETTINGS_INCOMPLETE: [409, 'Set the VAT rate, and the exemption code when the rate is 0, to issue automatically.'],

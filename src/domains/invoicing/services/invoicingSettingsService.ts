@@ -21,6 +21,7 @@ export type SettingsRefusal =
   | 'FORBIDDEN_OWNER'
   | 'OWNER_HAS_NO_PROPERTY'
   | 'EXEMPTION_REQUIRED'
+  | 'EXEMPTION_NOT_APPLICABLE'
   | 'SERIES_NOT_FOUND'
   | 'VAT_RATE_NOT_FOUND'
   | 'SETTINGS_INCOMPLETE'
@@ -119,6 +120,7 @@ export async function updateInvoicingSettings(
   const exemptionCode = vatRate === 0 ? exemption : null
   const autoIssue = input.autoIssue ?? row?.autoIssue ?? false
 
+  if (input.exemptionCode != null && vatRate !== 0) return refuse('EXEMPTION_NOT_APPLICABLE')
   if (autoIssue && !row?.autoIssue && !apiKeyConfigured()) return refuse('NOT_CONFIGURED')
   if (autoIssue && (vatRate === null || (vatRate === 0 && !exemptionCode))) return refuse('SETTINGS_INCOMPLETE')
   if (vatRate === 0 && !exemptionCode) return refuse('EXEMPTION_REQUIRED')

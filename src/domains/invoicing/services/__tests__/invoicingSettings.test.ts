@@ -181,6 +181,18 @@ describe('saving', () => {
     expect(row).toMatchObject({ vatRate: 6, exemptionCode: null })
   })
 
+  it.each<[string, Row | null, SettingsUpdate]>([
+    ['only a code and no row', null, { exemptionCode: 'M10' }],
+    ['a code with rate 6', null, { vatRate: 6, exemptionCode: 'M10' }],
+    ['a code while the stored rate is 6', complete(), { exemptionCode: 'M10' }],
+  ])('refuses %s, saving nothing and calling nothing', async (_name, stored, input) => {
+    row = stored
+    expect(await reason(update(owner, input))).toBe('EXEMPTION_NOT_APPLICABLE')
+    expect(written()).toBe(0)
+    expect(listTaxes).not.toHaveBeenCalled()
+    expect(listSequences).not.toHaveBeenCalled()
+  })
+
   it('turns automatic issuing on only with a key and complete settings', async () => {
     row = complete()
     delete process.env.INVOICEXPRESS_API_KEY

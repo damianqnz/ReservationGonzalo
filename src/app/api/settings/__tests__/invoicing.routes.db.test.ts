@@ -159,6 +159,13 @@ describeDb('invoicing settings routes', () => {
     expect(await row()).toBeNull()
   })())
 
+  it('PATCH answers 400 to a code that the rate does not take, and stores nothing', () => isolated(async () => {
+    const res = await patch({ vatRate: 6, exemptionCode: 'M10' })
+    expect(res.status).toBe(400)
+    expect(await res.json()).toMatchObject({ data: null, code: 'EXEMPTION_NOT_APPLICABLE' })
+    expect(await row()).toBeNull()
+  })())
+
   it('gives a second owner 409 everywhere, naming nobody and changing nothing', () => isolated(async () => {
     await patch({ vatRate: 6 })
     const before = await row()
