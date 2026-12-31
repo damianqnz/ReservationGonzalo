@@ -4,11 +4,15 @@
 import { NextRequest } from 'next/server'
 import { GET, maxDuration } from '../invoices/route'
 import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
+import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
 
 jest.mock('@/domains/invoicing/services/invoiceWorker', () => ({ processInvoiceJobs: jest.fn() }))
+jest.mock('@/domains/invoicing/services/invoiceDeliveryService', () => ({ processInvoiceDeliveries: jest.fn() }))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 
 const mockRun = processInvoiceJobs as jest.Mock
+const mockDeliver = processInvoiceDeliveries as jest.Mock
+const noEmails = { sent: 0, waiting: 0, retrying: 0, failed: 0 }
 const call = (authorization = 'Bearer cron-secret') =>
   GET(new NextRequest('http://localhost/api/cron/invoices', { headers: { authorization } }))
 
@@ -16,6 +20,7 @@ beforeEach(() => {
   jest.resetAllMocks()
   process.env.CRON_SECRET = 'cron-secret'
   mockRun.mockResolvedValue({ issued: 0, retrying: 0, failed: 0 })
+  mockDeliver.mockResolvedValue(noEmails)
 })
 
 describe('GET /api/cron/invoices', () => {
@@ -26,6 +31,7 @@ describe('GET /api/cron/invoices', () => {
       expect(res.status).toBe(401)
       expect(await res.json()).toEqual({ data: null, error: 'Unauthorized.' })
       expect(mockRun).not.toHaveBeenCalled()
+      expect(mockDeliver).not.toHaveBeenCalled()
     },
   )
 
@@ -47,12 +53,45 @@ describe('GET /api/cron/invoices', () => {
     mockRun.mockResolvedValue(counts)
     const res = await call()
     expect(res.status).toBe(status)
-    expect(await res.json()).toEqual({ data: counts, error: null })
+    expect(await res.json()).toEqual({ data: { ...counts, emails: noEmails }, error: null })
   })
 
-  it('500 when the run itself fails', async () => {
-    mockRun.mockRejectedValue(new Error('db down'))
+  const ok = { issued: 1, retrying: 0, failed: 0 }
+  const bad = { issued: 0, retrying: 1, failed: 0 }
+  const idle = { issued: 0, retrying: 0, failed: 0 }
+  it.each([
+    ['every email sent', ok, { sent: 2 }, 200],
+    ['a PDF still being generated', ok, { waiting: 1 }, 200],
+    ['some emails not sent', ok, { sent: 1, failed: 1 }, 207],
+    ['no email sent though invoices were issued', ok, { retrying: 1 }, 502],
+    ['nothing issued though an email was sent', bad, { sent: 1 }, 502],
+    ['only email failures', idle, { failed: 1 }, 502],
+  ])('neither side hides the other: %s', async (_label, counts, emails, status) => {
+    mockRun.mockResolvedValue(counts)
+    mockDeliver.mockResolvedValue({ ...noEmails, ...emails })
     const res = await call()
+    expect(res.status).toBe(status)
+    expect(await res.json()).toEqual({ data: { ...counts, emails: { ...noEmails, ...emails } }, error: null })
+  })
+
+  it('delivers after issuing, within the same time budget', async () => {
+    const before = Date.now()
+    await call()
+    const [[issuing]] = mockRun.mock.calls
+    const [[delivering]] = mockDeliver.mock.calls
+    expect(delivering.deadline).toBe(issuing.deadline)
+    expect(issuing.deadline).toBeGreaterThanOrEqual(before + 30_000)
+    expect(issuing.deadline).toBeLessThanOrEqual(Date.now() + 30_000)
+    expect(mockRun.mock.invocationCallOrder[0]).toBeLessThan(mockDeliver.mock.invocationCallOrder[0])
+  })
+
+  it.each([
+    ['issuing', () => mockRun, () => mockDeliver],
+    ['delivery', () => mockDeliver, () => mockRun],
+  ])('500 when the %s run itself fails, still running the other', async (_label, broken, other) => {
+    broken().mockRejectedValue(new Error('db down'))
+    const res = await call()
+    expect(other()).toHaveBeenCalled()
     expect(res.status).toBe(500)
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error.' })
   })

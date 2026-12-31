@@ -37,6 +37,7 @@ import {
 } from '@/domains/notification/services/guestMessageService'
 import { createInvoiceJob } from '@/domains/invoicing/services/invoiceJobService'
 import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
+import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
 
 // ─── Shared booking select ────────────────────────────────────────────────────
 
@@ -651,11 +652,15 @@ async function confirmFreeInTransaction(
 /** Best effort once the response is out; the cron takes whatever this leaves. */
 function issueInvoiceAfterResponse(bookingId: string): void {
   try {
-    after(() =>
-      processInvoiceJobs({ bookingIds: [bookingId] }).catch((error: unknown) =>
+    after(async () => {
+      const filter = { bookingIds: [bookingId] }
+      await processInvoiceJobs(filter).catch((error: unknown) =>
         logError('paymentService invoice', error, { bookingId }),
-      ),
-    )
+      )
+      await processInvoiceDeliveries(filter).catch((error: unknown) =>
+        logError('paymentService invoice email', error, { bookingId }),
+      )
+    })
   } catch {
     // Outside a request (the hold sweep run by hand, tests) there is no response to wait for
   }

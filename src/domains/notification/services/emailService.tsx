@@ -49,6 +49,7 @@ interface Delivery {
   to: string
   subject: string
   react: React.ReactElement
+  attachments?: { filename: string; content: Buffer; contentType: string }[]
 }
 
 async function deliver(scope: string, message: Delivery, idempotencyKey?: string): Promise<EmailResult> {
@@ -693,7 +694,55 @@ function ReviewInvitationEmail({ booking, t, locale, reviewUrl }: ReviewInvitati
   )
 }
 
+// ── 8. Invoice to guest ──────────────────────────────────────────────────────
+
+interface InvoiceEmailData {
+  guestName: string
+  confirmationCode: string
+  invoiceNumber: string
+}
+
+function InvoiceEmail({ data, t, locale }: { data: InvoiceEmailData; t: EmailTranslator; locale: Locale }) {
+  const values = { name: data.guestName, number: data.invoiceNumber, code: data.confirmationCode }
+  return (
+    <Html lang={locale}>
+      <Head />
+      <Body style={styles.body}>
+        <Container style={styles.container}>
+          <EmailHeader />
+          <Section style={styles.body_section}>
+            <Heading style={styles.heading}>{t('invoice.heading')}</Heading>
+            <Text style={styles.text}>{t('invoice.greeting', values)}</Text>
+            <Text style={styles.text}>{t('invoice.body', values)}</Text>
+            <Text style={styles.textSmall}>{t('invoice.footnote')}</Text>
+          </Section>
+          <EmailFooter note={t('common.footerDefault')} />
+        </Container>
+      </Body>
+    </Html>
+  )
+}
+
 // ─── Service functions ────────────────────────────────────────────────────────
+
+/** The guest's invoice, with its PDF attached. Only invoiceDeliveryService decides when it goes. */
+export async function sendInvoiceToGuest(
+  invoice: InvoiceEmailData & { guestEmail: string; guestLocale?: string | null; fileName: string; pdf: Uint8Array },
+  idempotencyKey: string,
+): Promise<EmailResult> {
+  try {
+    const { locale, t } = await getGuestTranslator(invoice)
+    const { guestName, confirmationCode, invoiceNumber } = invoice
+    return await deliver('sendInvoiceToGuest', {
+      to: invoice.guestEmail,
+      subject: t('invoice.subject', { number: invoiceNumber, code: confirmationCode }),
+      react: <InvoiceEmail data={{ guestName, confirmationCode, invoiceNumber }} t={t} locale={locale} />,
+      attachments: [{ filename: invoice.fileName, content: Buffer.from(invoice.pdf), contentType: 'application/pdf' }],
+    }, idempotencyKey)
+  } catch (err) {
+    return failed('sendInvoiceToGuest', err)
+  }
+}
 
 /**
  * Sends booking confirmation email to the guest after successful payment.

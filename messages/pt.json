@@ -2962,6 +2962,13 @@
       "body": "{guest} chega a {property} a {date}, mas o alojamento não tem código da porta nem instruções de chegada, por isso nada foi enviado. Preencha-os e são enviados automaticamente.",
       "cta": "Preencher os dados de acesso"
     },
+    "invoice": {
+      "subject": "Fatura {number} - reserva {code}",
+      "heading": "A sua fatura",
+      "greeting": "Olá {name},",
+      "body": "Enviamos em anexo a fatura {number} da sua reserva {code}.",
+      "footnote": "Em caso de dúvidas, contacte-nos respondendo a este email."
+    },
     "whatsapp": {
       "bookingLink": "Olá {name}, aqui está a sua reserva em {property}: {link}"
     }

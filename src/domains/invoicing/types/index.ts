@@ -24,3 +24,16 @@ export type InvoiceRunCounts = {
   retrying: number
   failed: number
 }
+
+export type InvoiceDeliveryCounts = {
+  sent: number
+  /** The PDF is still being generated */
+  waiting: number
+  retrying: number
+  failed: number
+}
+
+export type InvoicePdf =
+  | { status: 'ready'; bytes: Uint8Array; fileName: string }
+  | { status: 'generating' }
+  | { status: 'unavailable' }
