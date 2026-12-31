@@ -25,10 +25,17 @@ const describeDb = /@(localhost|127\.0\.0\.1):55432\//.test(process.env.DATABASE
 
 const KEY = 'ix-SECRET-KEY-123'
 let providerStatus = 200
+/** Runs once, while InvoiceXpress is being asked for the series */
+let duringSeries: (() => Promise<unknown>) | undefined
 
 async function fakeFetch(input: string | URL): Promise<Response> {
   const { pathname } = new URL(String(input))
   if (providerStatus !== 200) return new Response('{}', { status: providerStatus })
+  if (pathname.endsWith('/sequences')) {
+    const happens = duringSeries
+    duringSeries = undefined
+    await happens?.()
+  }
   const body = pathname.endsWith('/taxes')
     ? { taxes: [{ id: 1, name: 'IVA6', value: 6 }] }
     : pathname.endsWith('/sequences')
@@ -43,6 +50,8 @@ describeDb('invoicing settings routes', () => {
   let connection: typeof import('../invoicing/connection/route')
   let owner: { user: { id: string; role: string } }
   let other: { user: { id: string; role: string } }
+  /** Owns no property */
+  let lone: { user: { id: string; role: string } }
   const admin = { user: { id: `${mockRun}-admin`, role: 'ADMIN' } }
   const realFetch = global.fetch
 
@@ -51,25 +60,28 @@ describeDb('invoicing settings routes', () => {
     ;({ db } = await import('@/shared/lib/db'))
     settings = await import('../invoicing/route')
     connection = await import('../invoicing/connection/route')
-    for (const name of ['a', 'b']) {
+    for (const name of ['a', 'b', 'c']) {
       const user = await db.user.create({ data: { email: `${mockRun}-${name}@a.test`, role: 'OWNER' } })
       if (name === 'a') owner = { user: { id: user.id, role: 'OWNER' } }
-      else other = { user: { id: user.id, role: 'OWNER' } }
+      else if (name === 'b') other = { user: { id: user.id, role: 'OWNER' } }
+      else lone = { user: { id: user.id, role: 'OWNER' } }
     }
-    await db.property.create({
-      data: {
-        ownerId: other.user.id, title: 'Casa', slug: mockRun, description: 'x', address: 'x', city: 'Lisboa',
-        pricePerNight: 100,
-      },
-    })
+    for (const [index, { user }] of [owner, other].entries()) {
+      await db.property.create({
+        data: {
+          ownerId: user.id, title: 'Casa', slug: `${mockRun}-${index}`, description: 'x', address: 'x',
+          city: 'Lisboa', pricePerNight: 100,
+        },
+      })
+    }
   })
 
   afterAll(async () => {
     global.fetch = realFetch
     if (!owner || !other) return
     await db.rateLimitBucket.deleteMany({ where: { key: { startsWith: 'invoicing-check:' } } })
-    await db.property.deleteMany({ where: { slug: mockRun } })
-    await db.user.deleteMany({ where: { id: { in: [owner.user.id, other.user.id] } } })
+    await db.property.deleteMany({ where: { slug: { startsWith: mockRun } } })
+    await db.user.deleteMany({ where: { id: { in: [owner.user.id, other.user.id, lone.user.id] } } })
     await db.$disconnect()
   })
 
@@ -83,9 +95,22 @@ describeDb('invoicing settings routes', () => {
         await tx.$executeRaw`LOCK TABLE "invoicing_settings" IN EXCLUSIVE MODE`
         await tx.invoicingSettings.deleteMany({})
         const model = db.invoicingSettings
-        const spies = (['findUnique', 'create', 'updateMany', 'count'] as const).map((method) =>
-          jest.spyOn(model, method).mockImplementation(tx.invoicingSettings[method] as never),
-        )
+        const create = tx.invoicingSettings.create.bind(tx.invoicingSettings)
+        const spies = [
+          ...(['findUnique', 'updateMany', 'count'] as const).map((method) =>
+            jest.spyOn(model, method).mockImplementation(tx.invoicingSettings[method] as never),
+          ),
+          // A refused create would abort the whole transaction without a savepoint
+          jest.spyOn(model, 'create').mockImplementation((async (args: Parameters<typeof create>[0]) => {
+            await tx.$executeRaw`SAVEPOINT created`
+            try {
+              return await create(args)
+            } catch (error) {
+              await tx.$executeRaw`ROLLBACK TO SAVEPOINT created`
+              throw error
+            }
+          }) as never),
+        ]
         try {
           await body()
         } finally {
@@ -99,6 +124,7 @@ describeDb('invoicing settings routes', () => {
   }
 
   beforeEach(async () => {
+    duringSeries = undefined
     process.env.INVOICEXPRESS_API_KEY = KEY
     providerStatus = 200
     mockAuth.mockResolvedValue(owner)
@@ -190,9 +216,47 @@ describeDb('invoicing settings routes', () => {
     expect((await res.json()).code).toBe('OTHER_OWNER')
   })())
 
+  it('keeps autoIssue off when it is turned off while a series save waits', () => isolated(async () => {
+    await patch({ vatRate: 6, autoIssue: true })
+    duringSeries = async () => expect((await patch({ autoIssue: false })).status).toBe(200)
+    expect((await patch({ seriesId: '7' })).status).toBe(200)
+    expect(await row()).toMatchObject({ autoIssue: false, seriesId: '7' })
+  })())
+
+  it('answers 409 and keeps the new owner when the row changes hands during a slow save', () => isolated(async () => {
+    await patch({ vatRate: 6 })
+    duringSeries = () => db.invoicingSettings.updateMany({ where: { id: 1 }, data: { ownerId: other.user.id } })
+    const res = await patch({ seriesId: '7' })
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('OTHER_OWNER')
+    expect(await row()).toMatchObject({ ownerId: other.user.id, seriesId: null })
+  })())
+
+  it('accepts the first save of the same owner sent twice', () => isolated(async () => {
+    duringSeries = async () => expect((await patch({ vatRate: 6 })).status).toBe(200)
+    expect((await patch({ vatRate: 6, seriesId: '7' })).status).toBe(200)
+    expect(await row()).toMatchObject({ ownerId: owner.user.id, seriesId: '7' })
+  })())
+
+  it('does not let an OWNER without a property claim the row', () => isolated(async () => {
+    mockAuth.mockResolvedValue(lone)
+    const res = await patch({ vatRate: 6 })
+    expect(res.status).toBe(400)
+    expect((await res.json()).code).toBe('OWNER_HAS_NO_PROPERTY')
+    expect(await row()).toBeNull()
+  })())
+
+  it.each([
+    ['NUL in the owner', { ownerId: 'a\u0000b' }],
+    ['an owner that is not an id', { ownerId: 'a b' }],
+  ])('PATCH answers 400 to %s', (_name, body) => isolated(async () => {
+    mockAuth.mockResolvedValue(admin)
+    expect((await patch(body)).status).toBe(400)
+  })())
+
   it('lets an ADMIN set an owner with a property, and only such a one', () => isolated(async () => {
     mockAuth.mockResolvedValue(admin)
-    expect((await patch({ vatRate: 6, ownerId: owner.user.id })).status).toBe(400)
+    expect((await patch({ vatRate: 6, ownerId: lone.user.id })).status).toBe(400)
     expect(await row()).toBeNull()
     const res = await patch({ vatRate: 6, ownerId: other.user.id })
     expect(res.status).toBe(200)

@@ -67,6 +67,18 @@ describe('reservationsSearchHref (S27)', () => {
   })
 })
 
+describe('parsePagination with a page no query could skip to', () => {
+  it.each(['99999999999999999999', '9007199254740991'])('falls back to the first page for %s', (page) => {
+    expect(parsePagination({ page })).toEqual({ page: 1, pageSize: 20, skip: 0 })
+  })
+
+  it('keeps a large page it can skip to, and still caps a huge size', () => {
+    expect(parsePagination({ page: '1000000', pageSize: '99999999999999999999' })).toEqual({
+      page: 1000000, pageSize: 100, skip: 99999900,
+    })
+  })
+})
+
 describe('PaginationLinks server render (S26)', () => {
   it('renders translated previous and next links keeping params', () => {
     const html = renderToStaticMarkup(

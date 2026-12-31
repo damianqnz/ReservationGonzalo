@@ -21,6 +21,7 @@ const REFUSALS: Record<SettingsRefusal, [number, string]> = {
   SERIES_NOT_FOUND: [400, 'The series does not exist in the InvoiceXpress account.'],
   VAT_RATE_NOT_FOUND: [400, 'The VAT rate does not exist in the InvoiceXpress account.'],
   SETTINGS_INCOMPLETE: [409, 'Set the VAT rate, and the exemption code when the rate is 0, to issue automatically.'],
+  SETTINGS_CHANGED: [409, 'The settings changed meanwhile. Reload them and try again.'],
   NOT_CONFIGURED: [409, 'The InvoiceXpress API key is not configured.'],
   UNAUTHORIZED: [502, 'InvoiceXpress refused the API key.'],
   UNREACHABLE: [502, 'InvoiceXpress could not be reached.'],

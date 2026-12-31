@@ -7,7 +7,7 @@ import { db } from '@/shared/lib/db'
 import { isAdmin, type AuthUser } from '@/shared/lib/authz'
 import { addDays, todayIn, toDay } from '@/domains/calendar/lib/calendarDays'
 import { pageCount, type PageParams } from '@/app/api/dashboard/_lib/pagination'
-import { LOCK_MS } from '@/domains/invoicing/services/invoiceWorker'
+import { isBookingPayable, LOCK_MS } from '@/domains/invoicing/services/invoiceWorker'
 import type { InvoiceListFilters } from '@/domains/invoicing/validations/dashboardSchema'
 import type {
   InvoiceActions,
@@ -35,6 +35,7 @@ const LIST_SELECT = {
   issuedAt: true,
   createdAt: true,
   releasedAt: true,
+  finalizeRequestedAt: true,
   seriesId: true,
   seriesName: true,
   lastErrorCode: true,
@@ -44,6 +45,8 @@ const LIST_SELECT = {
     select: {
       id: true,
       confirmationCode: true,
+      status: true,
+      paymentStatus: true,
       checkIn: true,
       checkOut: true,
       property: { select: { title: true } },
@@ -85,16 +88,18 @@ function errorLogWhere(user: AuthUser): Prisma.InvoiceAttemptWhereInput {
 /** The stored permalink, only when it is an https address of InvoiceXpress. */
 export function invoiceXpressLink(permalink: string | null): string | null {
   const url = permalink ? URL.parse(permalink) : null
-  if (!url || url.protocol !== 'https:' || url.username || url.password) return null
+  // `port` is empty for the default one
+  if (!url || url.protocol !== 'https:' || url.port || url.username || url.password) return null
   const ours = url.hostname === 'invoicexpress.com' || url.hostname.endsWith('.invoicexpress.com')
   return ours ? url.href : null
 }
 
 function actionsOf(row: ListRow): InvoiceActions {
   const issued = row.status === ISSUED || row.status === CREDIT_NOTE_REQUIRED
+  const mayIssue = row.finalizeRequestedAt !== null || isBookingPayable(row.booking)
   return {
-    issue: row.status === PENDING && row.releasedAt === null,
-    retry: row.status === FAILED || row.status === RETRYING,
+    issue: mayIssue && row.status === PENDING && row.releasedAt === null,
+    retry: mayIssue && (row.status === FAILED || row.status === RETRYING),
     resend:
       row.status === ISSUED &&
       row.emailStatus !== 'SENT' &&
@@ -134,7 +139,8 @@ function lisbonStart(day: string): Date {
   return todayIn('Europe/Lisbon', summer) === day ? summer : utc
 }
 
-const contains = (value: string) => ({ contains: value, mode: 'insensitive' as const })
+/** Prisma passes `%` and `_` on to ILIKE, so they are escaped to be searched as written. */
+const contains = (value: string) => ({ contains: value.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const })
 
 function filtersWhere({ status, from, to, customer, booking, series }: InvoiceListFilters): Prisma.InvoiceWhereInput[] {
   const where: Prisma.InvoiceWhereInput[] = []

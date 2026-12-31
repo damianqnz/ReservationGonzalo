@@ -698,6 +698,21 @@ describeDb('invoice delivery on a real database', () => {
       const value = process.env[name]
       delete process.env[name]
       try {
+        logError.mockClear()
+        await run(id)
+        expect(logError.mock.calls.map(([scope, error, context]) => [scope, String(error), context])).toEqual([
+          ['invoiceDelivery', `Invoice email blocked: ${name} is not set`, { invoiceId: (await stored(id)).id }],
+        ])
+      } finally {
+        process.env[name] = value
+      }
+    })
+
+    it.each(['RESEND_API_KEY', 'RESEND_FROM_EMAIL'])('waits longer each time while %s is missing', async (name) => {
+      const id = await issued()
+      const value = process.env[name]
+      delete process.env[name]
+      try {
         expect(await retries(id, 3)).toEqual([5, 10, 20])
         expect(ix.requests).toEqual([])
         expect(mockSend).not.toHaveBeenCalled()

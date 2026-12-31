@@ -23,8 +23,10 @@ export function parsePagination(
   raw: { page?: string | null; pageSize?: string | null },
   { defaultSize = 20, maxSize = 100 }: PaginationOptions = {},
 ): PageParams {
-  const page = positiveInt(raw.page) ?? 1
   const pageSize = Math.min(positiveInt(raw.pageSize) ?? defaultSize, maxSize)
+  const asked = positiveInt(raw.page) ?? 1
+  // A page whose offset is no exact integer would fail the query
+  const page = Number.isSafeInteger((asked - 1) * pageSize) ? asked : 1
   return { page, pageSize, skip: (page - 1) * pageSize }
 }
 

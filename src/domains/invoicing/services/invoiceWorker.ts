@@ -16,6 +16,7 @@ import {
   createInvoiceReceiptDraft,
   finalizeInvoiceReceipt,
   getInvoiceReceipt,
+  listSequences,
   REQUEST_TIMEOUT_MS,
   updateInvoiceReceiptDraft,
   type InvoiceXpressDocument,
@@ -148,8 +149,12 @@ async function record(
 
 const findBooking = (id: string) => db.booking.findUniqueOrThrow({ where: { id }, select: BOOKING_SELECT })
 
+/** Whether an invoice may still be created or finalized for a booking. */
+export const isBookingPayable = (booking: Pick<JobBooking, 'status' | 'paymentStatus'>): boolean =>
+  booking.paymentStatus === PaymentStatus.PAID && booking.status !== BookingStatus.CANCELLED
+
 function assertPaid(booking: JobBooking): void {
-  if (booking.paymentStatus !== PaymentStatus.PAID || booking.status === BookingStatus.CANCELLED) {
+  if (!isBookingPayable(booking)) {
     throw new Refusal('BOOKING_NOT_PAID', 'The booking is not paid or was cancelled')
   }
 }
@@ -300,6 +305,26 @@ async function issue(job: Job, document: InvoiceXpressDocument, now: Date): Prom
       `A fatura ${document.sequenceNumber} de ${job.customerName} foi emitida, mas a reserva está cancelada ou reembolsada. Emita a nota de crédito no InvoiceXpress.`,
     )
   })
+  if (seriesId && !data.seriesName) await nameSeries(job, seriesId)
+}
+
+/**
+ * The provider's answer gives a series by id only. One the settings did not name (the account's
+ * default) takes its name from an invoice that has it, or the account is asked. It runs after the
+ * fiscal record is saved and a failure only leaves the name out, until the next invoice of the series.
+ */
+async function nameSeries(job: Job, seriesId: string): Promise<void> {
+  try {
+    const named = await db.invoice.findFirst({
+      where: { seriesId, seriesName: { not: null } },
+      select: { seriesName: true },
+    })
+    const seriesName =
+      named?.seriesName ?? (await listSequences()).find((sequence) => String(sequence.id) === seriesId)?.name
+    if (seriesName) await db.invoice.updateMany({ where: { seriesId, seriesName: null }, data: { seriesName } })
+  } catch (error) {
+    logError('invoiceWorker series name', error, { invoiceId: job.id })
+  }
 }
 
 function describe(error: unknown) {
@@ -582,14 +607,24 @@ async function finalize(job: Job, documentId: number, clock: Clock): Promise<Inv
 /**
  * The host's order to issue: releases a waiting job, queues a failed one again, or brings a retrying
  * one forward, both with their attempts reset. A pending finalize stays on record, and the current
- * fiscal settings apply to whatever is not finalized. It checks no permissions and never calls
+ * fiscal settings apply to whatever is not finalized. A booking that is not payable is refused,
+ * unless a finalize is pending: that job only reads. It checks no permissions and never calls
  * InvoiceXpress: the worker does. False for any other state. Safe to call concurrently.
  */
 export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
   return db.$transaction(async (tx) => {
     const now = new Date()
+    const found = await tx.invoice.findUnique({ where: { id: invoiceId }, select: { bookingId: true } })
+    if (!found) return false
+    // Booking first, as cancellations lock: one is either seen here or finds the job queued
+    await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${found.bookingId} FOR UPDATE`
+    const booking = await tx.booking.findUniqueOrThrow({
+      where: { id: found.bookingId },
+      select: { status: true, paymentStatus: true },
+    })
+    const allowed = isBookingPayable(booking) ? {} : { finalizeRequestedAt: { not: null } }
     const revived = await tx.invoice.updateMany({
-      where: { id: invoiceId, status: FAILED },
+      where: { id: invoiceId, status: FAILED, ...allowed },
       data: {
         status: PENDING,
         attempts: 0,
@@ -605,7 +640,7 @@ export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
         ? revived
         : // Past the cap it would only read and give up, so the attempts start over too
           await tx.invoice.updateMany({
-            where: { id: invoiceId, status: RETRYING },
+            where: { id: invoiceId, status: RETRYING, ...allowed },
             data: { attempts: 0, nextAttemptAt: now },
           })
     if (queued.count > 0) {
@@ -621,7 +656,7 @@ export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
       return true
     }
     const released = await tx.invoice.updateMany({
-      where: { id: invoiceId, status: PENDING, releasedAt: null },
+      where: { id: invoiceId, status: PENDING, releasedAt: null, ...allowed },
       data: { releasedAt: now, nextAttemptAt: now },
     })
     return released.count > 0

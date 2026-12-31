@@ -42,8 +42,12 @@ const fake = db as unknown as {
 
 const complete = (over: Row = {}): Row => ({
   id: 1, ownerId: 'o1', autoIssue: false, vatRate: 6, exemptionCode: null, seriesId: null, seriesName: null,
-  lastConnectionCheckAt: null, lastConnectionCheckOk: null, ...over,
+  lastConnectionCheckAt: null, lastConnectionCheckOk: null, updatedAt: new Date(0), ...over,
 })
+
+let version = 0
+/** What another request writes while this one waits */
+const meanwhile = (data: Row) => Object.assign(row!, data, { updatedAt: new Date(++version) })
 
 beforeEach(() => {
   jest.clearAllMocks()
@@ -51,8 +55,10 @@ beforeEach(() => {
   process.env.INVOICEXPRESS_API_KEY = KEY
   fake.invoicingSettings.findUnique.mockImplementation(async () => (row ? { ...row } : null))
   fake.invoicingSettings.create.mockImplementation(async ({ data }: { data: Row }) => (row = complete({ vatRate: null, ...data })))
-  fake.invoicingSettings.updateMany.mockImplementation(async ({ data }: { data: Row }) => {
-    Object.assign(row!, data)
+  fake.invoicingSettings.updateMany.mockImplementation(async ({ where, data }: { where: Row; data: Row }) => {
+    const changed = (key: string) => where[key] !== undefined && where[key]?.valueOf() !== row![key]?.valueOf()
+    if (changed('ownerId') || changed('updatedAt')) return { count: 0 }
+    meanwhile(data)
     return { count: 1 }
   })
   fake.property.count.mockResolvedValue(1)
@@ -164,14 +170,74 @@ describe('saving', () => {
   })
 
   it('refuses when another owner creates the row first', async () => {
-    fake.invoicingSettings.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }))
-    expect(await reason(update(owner, { vatRate: 6 }))).toBe('OTHER_OWNER')
+    fake.invoicingSettings.create.mockImplementation(async () => {
+      row = complete()
+      throw Object.assign(new Error('unique'), { code: 'P2002' })
+    })
+    expect(await reason(update(other, { vatRate: 6 }))).toBe('OTHER_OWNER')
   })
 
-  it('refuses when the row changed hands while saving', async () => {
+  /** A series lookup during which the given thing happens, the first time only */
+  const slowSeries = (happens: () => void) =>
+    jest.mocked(listSequences).mockImplementationOnce(async () => {
+      happens()
+      return [{ id: 7, name: 'WEB', isDefault: true }]
+    })
+
+  it.each([owner, admin])('refuses when the row changed hands while saving (%o)', async (user) => {
     row = complete()
-    fake.invoicingSettings.updateMany.mockResolvedValue({ count: 0 })
-    expect(await reason(update(owner, { autoIssue: true }))).toBe('OTHER_OWNER')
+    slowSeries(() => meanwhile({ ownerId: 'o2' }))
+    expect(await reason(update(user, { seriesId: '7' }))).toBe('OTHER_OWNER')
+    expect(row).toMatchObject({ ownerId: 'o2', seriesId: null })
+  })
+
+  it('keeps automatic issuing off when it was turned off during a slow save', async () => {
+    row = complete({ autoIssue: true })
+    slowSeries(() => meanwhile({ autoIssue: false }))
+    expect(await update(owner, { seriesId: '7' })).toMatchObject({ ok: true })
+    expect(row).toMatchObject({ autoIssue: false, seriesId: '7' })
+  })
+
+  it('judges the fresh row again, never combining two saves into an invalid one', async () => {
+    row = complete()
+    slowSeries(() => meanwhile({ vatRate: null }))
+    expect(await reason(update(owner, { autoIssue: true, seriesId: '7' }))).toBe('SETTINGS_INCOMPLETE')
+    expect(row).toMatchObject({ autoIssue: false, seriesId: null })
+  })
+
+  it('gives up after three saves of a row that keeps changing', async () => {
+    row = complete()
+    jest.mocked(listSequences).mockImplementation(async () => {
+      meanwhile({})
+      return [{ id: 7, name: 'WEB', isDefault: true }]
+    })
+    expect(await reason(update(owner, { seriesId: '7' }))).toBe('SETTINGS_CHANGED')
+    expect(listSequences).toHaveBeenCalledTimes(3)
+    expect(row).toMatchObject({ seriesId: null })
+  })
+
+  it('carries on when the caller turns out to have created the row meanwhile', async () => {
+    fake.invoicingSettings.create.mockImplementationOnce(async () => {
+      row = complete()
+      throw Object.assign(new Error('unique'), { code: 'P2002' })
+    })
+    expect(await update(owner, { vatRate: 6 })).toMatchObject({ ok: true })
+  })
+
+  it('refuses to create the row for an OWNER without a property', async () => {
+    fake.property.count.mockResolvedValue(0)
+    expect(await reason(update(owner, { vatRate: 6 }))).toBe('OWNER_HAS_NO_PROPERTY')
+    expect(written()).toBe(0)
+  })
+
+  it.each<[string, Row, string]>([
+    ['rate', { vatRate: 23 }, 'VAT_RATE_NOT_FOUND'],
+    ['series', { seriesId: '8', seriesName: 'OLD' }, 'SERIES_NOT_FOUND'],
+  ])('does not turn automatic issuing on with a stored %s the account no longer has', async (_name, stored, code) => {
+    row = complete(stored)
+    expect(await reason(update(owner, { autoIssue: true }))).toBe(code)
+    expect(row).toMatchObject({ autoIssue: false })
+    expect(written()).toBe(0)
   })
 
   it('keeps the exemption code only with rate 0', async () => {

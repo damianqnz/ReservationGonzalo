@@ -111,8 +111,17 @@ function answer(doc: Doc, step: Step, status = 200) {
   )
 }
 
+/** The series of the account, as asked for after issuing in a series the settings do not name */
+const account = { asked: 0, down: false }
+
 async function fakeFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   const { pathname } = new URL(String(input))
+  if (pathname.endsWith('/sequences')) {
+    account.asked++
+    if (account.down) return new Response('{}', { status: 500 })
+    const sequences = [{ id: 4, serie_name: 'DEFAULT' }]
+    return new Response(JSON.stringify({ sequences, totals: { pages: 1 } }))
+  }
   const id = Number(pathname.match(/invoice_receipts\/(\d+)/)?.[1]) || undefined
   const change = pathname.endsWith('/change-state.json') ? 'finalize' : 'update'
   const step: Step = init.method === 'POST' ? 'create' : init.method === 'PUT' ? change : 'read'
@@ -1436,7 +1445,8 @@ describeDb('invoicing on a real database', () => {
       await retry(b.id)
       expect(await run(b.id)).toEqual(issued)
       expect(ix.requests[0].body!.invoice_receipt.sequence_id).toBeUndefined()
-      expect(await stored(b.id)).toMatchObject({ seriesId: '7', seriesName: null })
+      // Named as the other invoices of that series are
+      expect(await stored(b.id)).toMatchObject({ seriesId: '7', seriesName: 'T' })
     })
 
     it('never finalizes a draft in another series than the settings name', async () => {
@@ -1462,6 +1472,36 @@ describeDb('invoicing on a real database', () => {
       Object.assign(documentOf(b.id), { status: 'settled', sequenceId: 9 })
       expect(await run(b.id, later(HOUR))).toEqual(issued)
       expect((await stored(b.id)).seriesId).toBe('9')
+    })
+  })
+
+  describe("the name of the account's default series", () => {
+    async function issuedInDefault() {
+      const b = await job()
+      // The provider puts the document in its default series
+      ix.hooks.finalize = async () => {
+        documentOf(b.id).sequenceId = 4
+      }
+      expect(await run(b.id)).toEqual(issued)
+      return b
+    }
+
+    it('is stored when issuing, asking the account only while no invoice has it', async () => {
+      await settings({ seriesId: null, seriesName: null })
+      Object.assign(account, { asked: 0, down: true })
+      const first = await issuedInDefault()
+      expect(await stored(first.id)).toMatchObject({ status: 'ISSUED', seriesId: '4', seriesName: null })
+
+      account.down = false
+      const second = await issuedInDefault()
+      expect(account.asked).toBe(2)
+      expect(await stored(second.id)).toMatchObject({ seriesId: '4', seriesName: 'DEFAULT' })
+      // The one left without a name gets it too
+      expect((await stored(first.id)).seriesName).toBe('DEFAULT')
+
+      const third = await issuedInDefault()
+      expect(account.asked).toBe(2)
+      expect((await stored(third.id)).seriesName).toBe('DEFAULT')
     })
   })
 

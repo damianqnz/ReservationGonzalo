@@ -440,7 +440,11 @@ async function runJob(job: Job, now: Date): Promise<JobResult> {
   }
 
   // Nothing can be sent, so the PDF is not fetched either
-  if (!isEmailConfigured()) return settleBlocked(job, null, 'NOT_CONFIGURED', now)
+  if (!isEmailConfigured()) {
+    const missing = process.env.RESEND_API_KEY ? 'RESEND_FROM_EMAIL' : 'RESEND_API_KEY'
+    logError('invoiceDelivery', `Invoice email blocked: ${missing} is not set`, { invoiceId: job.id })
+    return settleBlocked(job, null, 'NOT_CONFIGURED', now)
+  }
 
   // Counted before the step, so a worker that keeps dying on it reaches the cap
   if (job.pdfAttempts >= MAX_ATTEMPTS) {

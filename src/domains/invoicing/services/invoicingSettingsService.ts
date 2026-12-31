@@ -25,6 +25,7 @@ export type SettingsRefusal =
   | 'SERIES_NOT_FOUND'
   | 'VAT_RATE_NOT_FOUND'
   | 'SETTINGS_INCOMPLETE'
+  | 'SETTINGS_CHANGED'
   | InvoicingAccountError
 
 type Refused = { ok: false; reason: SettingsRefusal }
@@ -39,7 +40,11 @@ const SELECT = {
   seriesName: true,
   lastConnectionCheckAt: true,
   lastConnectionCheckOk: true,
+  updatedAt: true,
 } as const
+
+/** A save judged on a row that changed meanwhile starts again from the fresh one, this many times in all. */
+const SAVE_ATTEMPTS = 3
 
 const findRow = () => db.invoicingSettings.findUnique({ where: { id: 1 }, select: SELECT })
 
@@ -100,17 +105,28 @@ export async function getInvoicingSettings(
   }
 }
 
-/** Creates or edits the row. Only the values given are checked against the account. */
-export async function updateInvoicingSettings(
-  user: AuthUser,
-  input: SettingsUpdate,
-): Promise<{ ok: true; view: InvoicingSettingsSaved } | Refused> {
-  const row = await findRow()
-  if (belongsToAnother(row, user)) return refuse('OTHER_OWNER')
+type Saved = { ok: true; view: InvoicingSettingsSaved } | Refused
+
+/** Creates or edits the row. The row is written whole, so only over the one the values were judged on. */
+export async function updateInvoicingSettings(user: AuthUser, input: SettingsUpdate): Promise<Saved> {
+  let ownerRead: string | undefined
+  for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt++) {
+    const row = await findRow()
+    const changedHands = ownerRead !== undefined && row?.ownerId !== ownerRead
+    if (belongsToAnother(row, user) || changedHands) return refuse('OTHER_OWNER')
+    ownerRead = row?.ownerId
+    const result = await saveOver(row, user, input)
+    if (result !== 'STALE') return result
+  }
+  return refuse('SETTINGS_CHANGED')
+}
+
+/** `STALE`: the row is no longer as given, so nothing was written. */
+async function saveOver(row: Row | null, user: AuthUser, input: SettingsUpdate): Promise<Saved | 'STALE'> {
   if (!isAdmin(user) && input.ownerId !== undefined && input.ownerId !== user.id) return refuse('FORBIDDEN_OWNER')
 
   const ownerId = input.ownerId ?? row?.ownerId ?? user.id
-  if (isAdmin(user) && ownerId !== row?.ownerId && (await db.property.count({ where: { ownerId } })) === 0) {
+  if (ownerId !== row?.ownerId && (await db.property.count({ where: { ownerId } })) === 0) {
     return refuse('OWNER_HAS_NO_PROPERTY')
   }
 
@@ -125,19 +141,18 @@ export async function updateInvoicingSettings(
   if (autoIssue && (vatRate === null || (vatRate === 0 && !exemptionCode))) return refuse('SETTINGS_INCOMPLETE')
   if (vatRate === 0 && !exemptionCode) return refuse('EXEMPTION_REQUIRED')
 
-  let seriesId = row?.seriesId ?? null
-  let seriesName = row?.seriesName ?? null
+  // Turning automatic issuing on vouches for what is stored too, not only for what was sent
+  const turningOn = autoIssue && !row?.autoIssue
+  const seriesId = input.seriesId !== undefined ? input.seriesId : (row?.seriesId ?? null)
+  let seriesName = seriesId === null ? null : (row?.seriesName ?? null)
   try {
-    if (input.vatRate !== undefined && input.vatRate !== null) {
+    if (vatRate !== null && (input.vatRate !== undefined || turningOn)) {
       const taxes = await listTaxes()
-      if (!taxes.some((tax) => tax.value === input.vatRate)) return refuse('VAT_RATE_NOT_FOUND')
+      if (!taxes.some((tax) => tax.value === vatRate)) return refuse('VAT_RATE_NOT_FOUND')
     }
-    if (input.seriesId === null) {
-      seriesId = seriesName = null
-    } else if (input.seriesId !== undefined) {
-      const series = (await listSequences()).find((sequence) => String(sequence.id) === input.seriesId)
+    if (seriesId !== null && (input.seriesId !== undefined || turningOn)) {
+      const series = (await listSequences()).find((sequence) => String(sequence.id) === seriesId)
       if (!series) return refuse('SERIES_NOT_FOUND')
-      seriesId = input.seriesId
       seriesName = series.name
     }
   } catch (error) {
@@ -149,13 +164,14 @@ export async function updateInvoicingSettings(
     try {
       await db.invoicingSettings.create({ data: { id: 1, ...data } })
     } catch (error) {
-      // P2002: the one row was created meanwhile
-      if (error instanceof Error && 'code' in error && error.code === 'P2002') return refuse('OTHER_OWNER')
+      // P2002: the one row was created meanwhile, by this caller or by another
+      if (error instanceof Error && 'code' in error && error.code === 'P2002') return 'STALE'
       throw error
     }
   } else {
-    const { count } = await db.invoicingSettings.updateMany({ where: { id: 1, ownerId: row.ownerId }, data })
-    if (count === 0) return refuse('OTHER_OWNER')
+    const where = { id: 1, ownerId: row.ownerId, updatedAt: row.updatedAt }
+    const { count } = await db.invoicingSettings.updateMany({ where, data })
+    if (count === 0) return 'STALE'
   }
 
   const saved = await findRow()

@@ -346,28 +346,35 @@ describeDb('invoice dashboard routes', () => {
     expect(mockAfter).toHaveBeenCalledTimes(1)
   })
 
-  it('retrying a cancelled booking is accepted, but the job refuses without calling InvoiceXpress', async () => {
+  it('409 for retrying a cancelled booking, queuing nothing', async () => {
     const { id, bookingId } = await createInvoice(null, 'PENDING')
     const { syncInvoiceWithBooking } = await import('@/domains/invoicing/services/invoiceCancellationService')
     await db.$transaction(async (tx) => {
       await tx.booking.update({ where: { id: bookingId }, data: { status: 'CANCELLED' } })
       await syncInvoiceWithBooking(tx, bookingId)
     })
+    const res = await issue(id)
+    expect(res.status).toBe(409)
+    expect((await res.json()).code).toBe('NOT_ISSUABLE')
     expect(await stored(id)).toMatchObject({ status: 'FAILED', lastErrorCode: 'BOOKING_CANCELLED' })
+    expect(mockAfter).not.toHaveBeenCalled()
+  })
 
-    const actual = jest.requireActual<typeof import('@/domains/invoicing/services/invoiceWorker')>(
-      '@/domains/invoicing/services/invoiceWorker',
-    )
-    mockProcessJobs.mockImplementation(actual.processInvoiceJobs)
-    const fetch = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('no network in tests'))
-    try {
-      expect((await issue(id)).status).toBe(202)
-      await mockAfter.mock.calls[0][0]()
-      expect(fetch).not.toHaveBeenCalled()
-    } finally {
-      fetch.mockRestore()
+  it.each([
+    '?page=99999999999999999999',
+    '?page=9007199254740991&pageSize=100',
+  ])('list, errors and detail answer %s with the first page', async (query) => {
+    for (const res of [await list(query), await errors(query), await detail(invoiceId, query)]) {
+      expect(res.status).toBe(200)
+      const { data } = await res.json()
+      expect(data.attempts?.page ?? data.page).toBe(1)
     }
-    expect(await stored(id)).toMatchObject({ status: 'FAILED', lastErrorCode: 'BOOKING_NOT_PAID' })
+  })
+
+  it.each([
+    '?from=0000-01-01', '?to=0000-01-01', '?to=9999-12-31', '?customer=a%00b', '?booking=%00', '?series=%00',
+  ])('list answers 400 to %s', async (query) => {
+    expect((await list(query)).status).toBe(400)
   })
 
   it('pdf streams inline, or as an attachment on request, without shared caching', async () => {
@@ -426,6 +433,8 @@ describeDb('invoice dashboard routes', () => {
     ['a lookalike host', 'https://evilinvoicexpress.com/PUBLICTOKEN'],
     ['the domain as a subdomain', 'https://invoicexpress.com.evil.test/PUBLICTOKEN'],
     ['the domain as user info', 'https://invoicexpress.com@evil.test/PUBLICTOKEN'],
+    ['user info on our host', 'https://u:p@demo.app.invoicexpress.com/PUBLICTOKEN'],
+    ['another port', 'https://demo.app.invoicexpress.com:8443/PUBLICTOKEN'],
     ['a script URL', 'javascript:alert(1)'],
     ['not a URL', 'PUBLICTOKEN'],
   ])('open refuses %s', async (_name, permalink) => {

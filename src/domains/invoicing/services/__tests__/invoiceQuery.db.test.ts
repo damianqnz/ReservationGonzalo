@@ -161,6 +161,22 @@ describeDb('invoice dashboard queries on a real database', () => {
   const found = async (filters: InvoiceListFilters, user = ownerA) =>
     (await query.listInvoices(user, filters, page())).invoices.map((invoice) => keyOf(invoice.id)).sort()
 
+  it.each(['%', '_', '\\', 'M%a', 'Mari_'])('takes %s literally in the customer and booking filters', async (text) => {
+    expect(await found({ customer: text })).toEqual([])
+    expect(await found({ booking: text })).toEqual([])
+  })
+
+  it('finds the wildcard characters where they are', async () => {
+    const set = (customerName: string) => db.invoice.update({ where: { id: ids.first }, data: { customerName } })
+    const { customerName } = await db.invoice.findUniqueOrThrow({ where: { id: ids.first } })
+    try {
+      await set(`${mockRun} 100%_a\\b`)
+      expect(await found({ customer: '100%_a\\b' })).toEqual(['first'])
+    } finally {
+      await set(customerName)
+    }
+  })
+
   const ALL_A = ['after', 'before', 'first', 'last', 'late', 'winter', 'winterNext']
 
   it('lists only the invoices of the caller, and every invoice for an ADMIN', async () => {
@@ -309,6 +325,44 @@ describeDb('invoice dashboard queries on a real database', () => {
 
     expect({ issue: actions.issue || actions.retry, resend: actions.resend }).toEqual({ issue: issued, resend: delivered })
     expect(actions.issue && actions.retry).toBe(false)
+  })
+
+  const bookings = [
+    { paymentStatus: 'PAID', status: 'CONFIRMED' },
+    { paymentStatus: 'PAID', status: 'CANCELLED' },
+    { paymentStatus: 'REFUNDED', status: 'CONFIRMED' },
+    { paymentStatus: 'UNPAID', status: 'PENDING' },
+  ] as const
+  const issueCombinations = STATUSES.flatMap((status) =>
+    [null, new Date('2026-01-01T00:00:00Z')].flatMap((releasedAt) =>
+      [null, new Date('2026-01-02T00:00:00Z')].flatMap((finalizeRequestedAt) =>
+        bookings.map((booking) => ({
+          name: `${status}, ${releasedAt ? 'released' : 'held'}, finalize ${finalizeRequestedAt ? 'pending' : 'none'}, ${booking.paymentStatus} ${booking.status}`,
+          state: { status, releasedAt, finalizeRequestedAt },
+          booking,
+        })),
+      ),
+    ),
+  )
+
+  it.each(issueCombinations)('issue follows the booking: $name', async ({ state, booking }) => {
+    const { bookingId } = await db.invoice.update({ where: { id: ids.flags }, data: state })
+    await db.booking.update({ where: { id: bookingId }, data: booking })
+    const { actions } = (await query.getInvoice(ownerC, ids.flags, page()))!
+    const issued = await worker.requestInvoiceIssue(ids.flags)
+    const after = await db.invoice.findUniqueOrThrow({ where: { id: ids.flags } })
+    await db.invoice.update({
+      where: { id: ids.flags },
+      data: { status: 'ISSUED', releasedAt: null, finalizeRequestedAt: null },
+    })
+    await db.booking.update({ where: { id: bookingId }, data: { paymentStatus: 'PAID', status: 'CONFIRMED' } })
+
+    const payable = booking.paymentStatus === 'PAID' && booking.status !== 'CANCELLED'
+    const queueable =
+      state.status === 'FAILED' || state.status === 'RETRYING' || (state.status === 'PENDING' && !state.releasedAt)
+    expect(issued).toBe(queueable && (payable || state.finalizeRequestedAt !== null))
+    expect(actions.issue || actions.retry).toBe(issued)
+    if (!issued) expect(after).toMatchObject(state)
   })
 
   it('keeps the markers of the services out of the error log, and in the attempt log', async () => {
