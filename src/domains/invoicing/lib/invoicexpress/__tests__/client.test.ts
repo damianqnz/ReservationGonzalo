@@ -740,3 +740,19 @@ describe('downloadPdf', () => {
     expect(error.message).not.toContain('signature')
   })
 })
+
+describe('provider messages', () => {
+  it.each([
+    ['https://api-v3.app.invoicexpress.com/x?api_key=KEY', 'a [url] b'],
+    ['www.example.test/path', 'a [url] b'],
+    ['api-v3.app.invoicexpress.com/invoice_receipts/1', 'a [url] b'],
+    ['/api/v3/invoice_receipts?page=2', 'a [url] b'],
+    ['1.5/2 and sales@example.test', 'a 1.5/2 and sales@example.test b'],
+  ])('carry no URL: %s', async (text, expected) => {
+    fetchMock.mockResolvedValue(json({ errors: [{ error: `a ${text} b` }] }, 422))
+
+    const error = await failure(getInvoiceReceipt(42))
+
+    expect(error.providerMessages).toEqual([expected])
+  })
+})

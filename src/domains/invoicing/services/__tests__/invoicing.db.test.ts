@@ -40,7 +40,7 @@ jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 type Step = 'create' | 'read' | 'update' | 'finalize'
 /** `lost`: applied but never answered. `down`: never reached. A number: that HTTP status, nothing applied. */
 type Fault = 'lost' | 'down' | number
-type Doc = { id: number; status: 'draft' | 'settled'; totalCents: number; taxesCents: number; date: string; fiscalId: string; type?: string }
+type Doc = { id: number; status: 'draft' | 'settled' | 'canceled' | 'deleted'; totalCents: number; taxesCents: number; date: string; fiscalId: string; type?: string }
 type Request = { step: Step; id?: number; body?: CreateBody }
 type CreateBody = {
   proprietary_uid: string
@@ -61,6 +61,10 @@ const ix = {
   faults: {} as Partial<Record<Step, Fault[]>>,
   hooks: {} as Partial<Record<Step, () => Promise<void>>>,
   extraCents: 0,
+  /** Steps whose answers carry no document number. */
+  numberless: [] as Step[],
+  finalizeStaysDraft: false,
+  errorText: '',
   newType: 'InvoiceReceipt' as string | undefined,
   afterUpdate: undefined as ((doc: Doc) => unknown) | undefined,
   next: 1000,
@@ -71,6 +75,9 @@ const ix = {
     this.faults = {}
     this.hooks = {}
     this.extraCents = 0
+    this.numberless = []
+    this.finalizeStaysDraft = false
+    this.errorText = ''
     this.newType = 'InvoiceReceipt'
     this.afterUpdate = undefined
   },
@@ -79,7 +86,7 @@ const ix = {
   },
 }
 
-function answer(doc: Doc, status = 200) {
+function answer(doc: Doc, step: Step, status = 200) {
   const final = doc.status === 'settled'
   return new Response(
     JSON.stringify({
@@ -88,7 +95,7 @@ function answer(doc: Doc, status = 200) {
         type: doc.type,
         status: doc.status,
         date: doc.date,
-        sequence_number: final ? `${doc.id}/T` : null,
+        sequence_number: final && !ix.numberless.includes(step) ? `${doc.id}/T` : null,
         sequence_id: 7,
         atcud: final ? `ATCUD-${doc.id}` : 'N/D',
         client: { fiscal_id: doc.fiscalId },
@@ -117,7 +124,7 @@ async function fakeFetch(input: string | URL, init: RequestInit = {}): Promise<R
   const fault = ix.faults[step]?.shift()
   if (fault === 'down') throw new TypeError('network down')
   if (typeof fault === 'number') {
-    return new Response(JSON.stringify({ errors: [{ error: `refused ${fault}` }] }), { status: fault })
+    return new Response(JSON.stringify({ errors: [{ error: ix.errorText || `refused ${fault}` }] }), { status: fault })
   }
 
   let doc: Doc
@@ -136,12 +143,12 @@ async function fakeFetch(input: string | URL, init: RequestInit = {}): Promise<R
     }
   } else {
     doc = ix.docs.get(id!)!
-    if (step === 'finalize') doc.status = 'settled'
+    if (step === 'finalize' && !ix.finalizeStaysDraft) doc.status = 'settled'
     if (body) doc.date = body.invoice_receipt.date
     if (step === 'update') ix.afterUpdate?.(doc)
   }
   if (fault === 'lost') throw new TypeError('socket hang up')
-  return answer(doc, step === 'create' ? 201 : 200)
+  return answer(doc, step, step === 'create' ? 201 : 200)
 }
 
 const describeDb = /@(localhost|127\.0\.0\.1):55432\//.test(process.env.DATABASE_URL ?? '') ? describe : describe.skip
@@ -241,7 +248,7 @@ describeDb('invoicing on a real database', () => {
   const steps = () => ix.requests.map((r) => r.step)
   const documentOf = (bookingId: string) => ix.docs.get(ix.byUid.get(`invoice:${bookingId}`)!)!
   const run = (bookingId: string, now = T0, extra: Record<string, unknown> = {}) =>
-    worker.processInvoiceJobs({ bookingIds: [bookingId], now, ...extra })
+    worker.processInvoiceJobs({ bookingIds: [bookingId], clock: () => now, ...extra })
   const invoice = (bookingId: string) =>
     db.invoice.findUnique({ where: { bookingId }, include: { attemptLog: { orderBy: { createdAt: 'asc' } } } })
   const stored = async (bookingId: string) => (await invoice(bookingId))!
@@ -462,6 +469,7 @@ describeDb('invoicing on a real database', () => {
       await db.booking.update({ where: { id: b.id }, data: { paymentStatus: 'REFUNDED' } })
       expect(await run(b.id, later(DAY))).toEqual({ issued: 1, retrying: 0, failed: 0 })
       expect([ix.count('create'), ix.count('finalize'), ix.docs.size]).toEqual([1, 1, 1])
+      expect((await stored(b.id)).status).toBe('CREDIT_NOTE_REQUIRED')
     })
 
     it.each(['create', 'finalize'] as const)('a 5xx on %s goes through the same safe path', async (step) => {
@@ -642,7 +650,7 @@ describeDb('invoicing on a real database', () => {
 
     it('takes a bounded number of jobs and starts none past its deadline', async () => {
       const ids = [(await job()).id, (await job()).id, (await job()).id]
-      const all = (extra: Record<string, unknown>) => worker.processInvoiceJobs({ bookingIds: ids, now: T0, ...extra })
+      const all = (extra: Record<string, unknown>) => worker.processInvoiceJobs({ bookingIds: ids, clock: () => T0, ...extra })
       expect(await all({ deadline: Date.now() - 1 })).toEqual({ issued: 0, retrying: 0, failed: 0 })
       expect(ix.requests).toEqual([])
       expect(await all({ limit: 2 })).toEqual({ issued: 2, retrying: 0, failed: 0 })
@@ -749,6 +757,340 @@ describeDb('invoicing on a real database', () => {
       expect(Number((await stored(b.id)).vatRate)).toBe(6)
       expect(ix.count('finalize')).toBe(0)
     })
+  })
+
+  const HOURS_6 = 6 * HOUR
+  const waitOf = async (bookingId: string, now: Date) => (await stored(bookingId)).nextAttemptAt.getTime() - now.getTime()
+  const messages = async (bookingId: string) =>
+    (
+      await db.notification.findMany({
+        where: { userId: ownerId, data: { path: ['bookingId'], equals: bookingId } },
+        select: { title: true, message: true },
+      })
+    ).map((n) => `${n.title} | ${n.message}`)
+  const UNCONFIRMED =
+    'Fatura por confirmar | Não foi possível confirmar se a fatura de Ana Sousa foi emitida. Verifique no InvoiceXpress antes de emitir outra fatura.'
+  const set = (bookingId: string, data: Prisma.InvoiceUpdateInput) => db.invoice.update({ where: { bookingId }, data })
+  const retrying = { issued: 0, retrying: 1, failed: 0 }
+  const failed = { issued: 0, retrying: 0, failed: 1 }
+  const issued = { issued: 1, retrying: 0, failed: 0 }
+  const idle = { issued: 0, retrying: 0, failed: 0 }
+
+  /** A job whose draft exists and whose finalize was never asked for. */
+  async function drafted() {
+    const b = await job()
+    ix.faults.finalize = ['down']
+    await run(b.id)
+    await set(b.id, { finalizeRequestedAt: null })
+    ix.requests = []
+    return b
+  }
+
+  describe('ISSUED only with proof', () => {
+    it('a finalize and a reread without a number go back to the queue', async () => {
+      const b = await job()
+      ix.numberless = ['finalize', 'read']
+      expect(await run(b.id)).toEqual(retrying)
+      expect(await stored(b.id)).toMatchObject({ status: 'RETRYING', lastErrorCode: 'NOT_CONFIRMED', documentNumber: null })
+      expect(steps()).toEqual(['create', 'finalize', 'read'])
+      // The recovery read without a number is no proof either
+      expect(await run(b.id, later(HOUR))).toEqual(retrying)
+      expect(await stored(b.id)).toMatchObject({ status: 'RETRYING', issuedAt: null })
+      ix.numberless = []
+      expect(await run(b.id, later(2 * HOUR))).toEqual(issued)
+      expect(ix.count('finalize')).toBe(1)
+    })
+
+    it('a finalize answer without a number is completed by the reread', async () => {
+      const b = await job()
+      ix.numberless = ['finalize']
+      expect(await run(b.id)).toEqual(issued)
+      expect((await stored(b.id)).documentNumber).toEqual(expect.any(String))
+    })
+
+    it('a provider that still answers draft is never ISSUED', async () => {
+      const b = await job()
+      ix.finalizeStaysDraft = true
+      expect(await run(b.id)).toEqual(retrying)
+      expect(await stored(b.id)).toMatchObject({ status: 'RETRYING', lastErrorCode: 'NOT_CONFIRMED' })
+    })
+  })
+
+  describe('unknown finalize outcome', () => {
+    it('records the request before the call leaves', async () => {
+      const b = await job()
+      let requested: Date | null | undefined
+      ix.hooks.finalize = async () => {
+        requested = (await stored(b.id)).finalizeRequestedAt
+      }
+      await run(b.id)
+      expect(requested).toEqual(T0)
+    })
+
+    it('a lost finalize on the last attempt is not reported as not issued', async () => {
+      const b = await job()
+      await set(b.id, { attempts: worker.MAX_ATTEMPTS - 1 })
+      ix.faults.finalize = ['lost']
+      expect(await run(b.id)).toEqual(retrying)
+      expect(await stored(b.id)).toMatchObject({ status: 'RETRYING', lastErrorCode: 'FINALIZE_UNCONFIRMED' })
+      expect(await waitOf(b.id, T0)).toBe(HOURS_6)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+      expect(await run(b.id, later(HOURS_6))).toEqual(issued)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+      expect(ix.count('finalize')).toBe(1)
+    })
+
+    it.each<Fault>(['down', 401, 422])(
+      'a recovery read that keeps failing (%s) never ends in FAILED and notifies once',
+      async (fault) => {
+        const b = await job()
+        ix.faults.finalize = ['lost']
+        await run(b.id)
+        ix.faults.read = Array<Fault>(20).fill(fault)
+        for (let attempt = 2; attempt <= worker.MAX_ATTEMPTS + 3; attempt++) {
+          expect(await run(b.id, later(attempt * DAY))).toEqual(retrying)
+          if (attempt < worker.MAX_ATTEMPTS) expect(await messages(b.id)).toEqual([])
+        }
+        expect(await stored(b.id)).toMatchObject({ status: 'RETRYING' })
+        expect(await waitOf(b.id, later((worker.MAX_ATTEMPTS + 3) * DAY))).toBe(HOURS_6)
+        expect(await messages(b.id)).toEqual([UNCONFIRMED])
+        expect(ix.count('finalize')).toBe(1)
+        ix.faults.read = []
+        expect(await run(b.id, later(30 * DAY))).toEqual(issued)
+      },
+    )
+
+    it('a finalize refused with 401 waits the maximum backoff instead of failing', async () => {
+      const b = await job()
+      ix.faults.finalize = [401]
+      expect(await run(b.id)).toEqual(retrying)
+      expect(await waitOf(b.id, T0)).toBe(HOURS_6)
+    })
+
+    /** 422 with the document in the given state. */
+    async function refusedFinalize(status: Doc['status']) {
+      const b = await job()
+      ix.faults.finalize = [422]
+      ix.hooks.finalize = async () => {
+        documentOf(b.id).status = status
+      }
+      return b
+    }
+
+    it('a 422 on an already finalized document is read and recorded', async () => {
+      const b = await refusedFinalize('settled')
+      expect(await run(b.id)).toEqual(issued)
+      expect(steps()).toEqual(['create', 'finalize', 'read'])
+    })
+
+    it('a 422 on a document that is still a draft fails, with the request cleared', async () => {
+      const b = await refusedFinalize('draft')
+      expect(await run(b.id)).toEqual(failed)
+      expect(await stored(b.id)).toMatchObject({ status: 'FAILED', lastErrorCode: 'rejected', finalizeRequestedAt: null })
+      expect(steps()).toEqual(['create', 'finalize', 'read'])
+      expect((await stored(b.id)).attemptLog.filter((row) => row.step === 'FINALIZE')).toHaveLength(1)
+    })
+
+    it('a 422 whose read fails stays in the queue', async () => {
+      const b = await refusedFinalize('draft')
+      ix.faults.read = ['down']
+      expect(await run(b.id)).toEqual(retrying)
+      expect((await stored(b.id)).finalizeRequestedAt).not.toBeNull()
+    })
+
+    it.each(['canceled', 'deleted'] as const)('a read showing the document %s clears the request and fails', async (status) => {
+      const b = await job()
+      ix.faults.finalize = ['lost']
+      await run(b.id)
+      documentOf(b.id).status = status
+      expect(await run(b.id, later(HOUR))).toEqual(failed)
+      expect(await stored(b.id)).toMatchObject({ lastErrorCode: 'DOCUMENT_VOID', finalizeRequestedAt: null })
+    })
+
+    it('a void draft is never finalized', async () => {
+      const b = await drafted()
+      documentOf(b.id).status = 'deleted'
+      expect(await run(b.id, later(HOUR))).toEqual(failed)
+      expect(await stored(b.id)).toMatchObject({ lastErrorCode: 'DOCUMENT_VOID' })
+      expect(ix.count('finalize')).toBe(0)
+    })
+
+    it('a worker that lost its lock just before finalizing never asks for it', async () => {
+      const b = await drafted()
+      ix.hooks.read = async () => {
+        await set(b.id, { lockedAt: later(1) })
+      }
+      expect(await run(b.id, later(HOUR))).toEqual(idle)
+      expect(ix.count('finalize')).toBe(0)
+    })
+  })
+
+  describe('attempts cap of a worker that keeps dying', () => {
+    /** The job as the last allowed attempt left it when its process died. */
+    async function died(b: { id: string }, data: Prisma.InvoiceUpdateInput = {}) {
+      await set(b.id, { status: 'PROCESSING', attempts: worker.MAX_ATTEMPTS, lockedAt: later(-DAY), nextAttemptAt: T0, ...data })
+      ix.requests = []
+    }
+
+    it('fails without running again', async () => {
+      const b = await job()
+      await died(b)
+      expect(await run(b.id)).toEqual(failed)
+      expect(await stored(b.id)).toMatchObject({ status: 'FAILED', lastErrorCode: 'ATTEMPTS_EXHAUSTED' })
+      expect(ix.requests).toEqual([])
+      expect(await notices(b.id)).toBe(1)
+    })
+
+    it.each([
+      ['finalized', 'settled', issued, ['read']],
+      ['still a draft', 'draft', failed, ['read']],
+    ] as const)('only reads when a finalize was requested and the document is %s', async (_label, status, result, expected) => {
+      const b = await drafted()
+      documentOf(b.id).status = status
+      await died(b, { finalizeRequestedAt: T0 })
+      expect(await run(b.id)).toEqual(result)
+      expect(steps()).toEqual(expected)
+    })
+
+    it('stays in the queue when that read fails', async () => {
+      const b = await drafted()
+      await died(b, { finalizeRequestedAt: T0 })
+      ix.faults.read = ['down']
+      expect(await run(b.id)).toEqual(retrying)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+    })
+  })
+
+  describe('midnight in Lisbon', () => {
+    it('a run that crosses it moves the draft to the new day before finalizing', async () => {
+      const b = await job()
+      // 23:59:50 on 30 June in Lisbon, then 00:00:10
+      let now = new Date('2031-06-30T22:59:50Z')
+      ix.hooks.create = async () => {
+        now = new Date('2031-06-30T23:00:10Z')
+      }
+      expect(await run(b.id, now, { clock: () => now })).toEqual(issued)
+      expect(steps()).toEqual(['create', 'update', 'finalize'])
+      expect(ix.requests[0].body!.invoice_receipt.date).toBe('2031-06-30')
+      expect(documentOf(b.id).date).toBe('2031-07-01')
+      expect((await stored(b.id)).issuedAt).toEqual(now)
+    })
+  })
+
+  describe('fiscal settings of an unanswered create', () => {
+    it('a later refusal does not clear them', async () => {
+      const b = await job()
+      ix.faults.create = ['lost', 422]
+      await run(b.id)
+      expect(await run(b.id, later(HOUR))).toEqual(failed)
+      expect(await stored(b.id)).toMatchObject({ status: 'FAILED', seriesId: '7' })
+      expect(Number((await stored(b.id)).vatRate)).toBe(6)
+    })
+
+    it('a create that made nothing releases them', async () => {
+      const b = await job()
+      ix.faults.create = [429]
+      expect(await run(b.id)).toEqual(retrying)
+      expect((await stored(b.id)).vatRate).toBeNull()
+    })
+  })
+
+  describe('draft date update in the log', () => {
+    it.each([
+      ['', [], 'SUCCESS'],
+      ['refused ', [422], 'PERMANENT_ERROR'],
+    ])('a %supdate is logged under its own step', async (_label, faults, outcome) => {
+      const b = await drafted()
+      const before = (await stored(b.id)).attemptLog.length
+      ix.faults.update = [...faults]
+      await run(b.id, later(DAY))
+      const rows = (await stored(b.id)).attemptLog.slice(before).map((a) => [a.step, a.outcome])
+      expect(rows).toContainEqual(['UPDATE_DRAFT', outcome])
+      expect(rows.filter(([step]) => step === 'FINALIZE')).toHaveLength(faults.length ? 0 : 1)
+    })
+  })
+
+  describe('cancellation while the invoice is saved', () => {
+    const CREDIT_NOTE = (number: string) =>
+      `Nota de crédito necessária | A fatura ${number} de Ana Sousa foi emitida, mas a reserva está cancelada ou reembolsada. Emita a nota de crédito no InvoiceXpress.`
+
+    it.each([
+      ['cancelled', { status: 'CANCELLED' as const }],
+      ['refunded', { paymentStatus: 'REFUNDED' as const }],
+    ])('a booking %s during the finalize needs a credit note', async (_label, change) => {
+      const b = await job()
+      ix.hooks.finalize = async () => {
+        await db.booking.update({ where: { id: b.id }, data: change })
+      }
+      expect(await run(b.id)).toEqual(issued)
+      const id = ix.byUid.get(`invoice:${b.id}`)!
+      expect(await stored(b.id)).toMatchObject({
+        status: 'CREDIT_NOTE_REQUIRED',
+        documentNumber: `${id}/T`,
+        atcud: `ATCUD-${id}`,
+        permalink: `https://example.test/doc/${id}`,
+        seriesId: '7',
+        seriesName: 'T',
+        issuedAt: T0,
+        lockedAt: null,
+      })
+      expect(await messages(b.id)).toEqual([CREDIT_NOTE(`${id}/T`)])
+      expect(await run(b.id, later(DAY))).toEqual(idle)
+      expect(await messages(b.id)).toHaveLength(1)
+    })
+
+    it('waits for a cancellation that holds the booking, then sees it', async () => {
+      const b = await job()
+      let cancelling!: Promise<unknown>
+      ix.hooks.finalize = () =>
+        new Promise<void>((locked) => {
+          cancelling = db.$transaction(async (tx) => {
+            await tx.booking.update({ where: { id: b.id }, data: { status: 'CANCELLED' } })
+            locked()
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          })
+        })
+      expect(await run(b.id)).toEqual(issued)
+      await cancelling
+      expect((await stored(b.id)).status).toBe('CREDIT_NOTE_REQUIRED')
+    })
+  })
+
+  it('stores a provider message without its URL', async () => {
+    ix.faults.create = [422]
+    ix.errorText = 'see https://api.example.test/x?api_key=ix-test-key now'
+    const b = await job()
+    await run(b.id)
+    const saved = JSON.stringify(await stored(b.id))
+    expect(saved).not.toContain('example.test')
+    expect(saved).toContain('see [url] now')
+  })
+
+  it('starts no job that could outlive the deadline', async () => {
+    const b = await job()
+    const longest = 4 * 15_000
+    expect(await run(b.id, T0, { deadline: Date.now() + longest - 1000 })).toEqual(idle)
+    expect(ix.requests).toEqual([])
+    expect(await run(b.id, T0, { deadline: Date.now() + longest + 1000 })).toEqual(issued)
+  })
+
+  it('a payment confirmation that fails at commit leaves no job', async () => {
+    const b = await booking(unpaid)
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION t3_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'commit refused'; END $$`,
+    )
+    await db.$executeRawUnsafe(
+      `CREATE CONSTRAINT TRIGGER t3_commit AFTER UPDATE ON bookings DEFERRABLE INITIALLY DEFERRED
+       FOR EACH ROW WHEN (NEW.id = '${b.id}') EXECUTE FUNCTION t3_refuse()`,
+    )
+    try {
+      await expect(webhook(b)).rejects.toThrow()
+    } finally {
+      await db.$executeRawUnsafe('DROP TRIGGER t3_commit ON bookings')
+      await db.$executeRawUnsafe('DROP FUNCTION t3_refuse')
+    }
+    expect((await db.booking.findUniqueOrThrow({ where: { id: b.id } })).status).toBe('PENDING')
+    expect(await invoice(b.id)).toBeNull()
   })
 
   describe('trigger after a payment', () => {

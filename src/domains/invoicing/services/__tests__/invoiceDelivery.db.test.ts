@@ -187,14 +187,15 @@ describeDb('invoice delivery on a real database', () => {
     expect(await run(id)).toEqual({ ...none, waiting: 1 })
     expect(await stored(id)).toMatchObject({
       pdfStatus: 'PENDING', pdfAttempts: 0, emailStatus: 'PENDING', emailAttempts: 0, lockedAt: null,
-      nextAttemptAt: later(MINUTE), attemptLog: [],
+      nextAttemptAt: later(MINUTE),
     })
+    expect(await log(id)).toEqual([['FETCH_PDF', 'RETRYABLE_ERROR', 'PDF_GENERATING']])
     expect(await run(id, later(1000))).toEqual(none)
     expect(mockSend).not.toHaveBeenCalled()
 
     expect(await run(id, later(MINUTE))).toEqual({ ...none, sent: 1 })
     expect(await stored(id)).toMatchObject({ pdfStatus: 'READY', emailStatus: 'SENT', emailSentAt: later(MINUTE), lockedAt: null })
-    expect(await log(id)).toEqual([['FETCH_PDF', 'SUCCESS', null], ['SEND_EMAIL', 'SUCCESS', null]])
+    expect((await log(id)).slice(1)).toEqual([['FETCH_PDF', 'SUCCESS', null], ['SEND_EMAIL', 'SUCCESS', null]])
     expect(await fiscal(id)).toEqual(before)
     expect(await run(id, later(48 * HOUR))).toEqual(none)
     expect(mockSend).toHaveBeenCalledTimes(1)
@@ -389,7 +390,7 @@ describeDb('invoice delivery on a real database', () => {
   it('a delivery under way is invisible to the issuing worker', async () => {
     const id = await issued()
     ix.onDownload = async () => {
-      expect(await worker.processInvoiceJobs({ bookingIds: [id], now: later(HOUR) })).toEqual({
+      expect(await worker.processInvoiceJobs({ bookingIds: [id], clock: () => later(HOUR) })).toEqual({
         issued: 0, retrying: 0, failed: 0,
       })
     }
@@ -397,11 +398,47 @@ describeDb('invoice delivery on a real database', () => {
     expect((await stored(id)).attempts).toBe(1)
   })
 
+  it('gives up on a PDF still generating after 24 hours, notifying once', async () => {
+    const id = await issued()
+    const before = await fiscal(id)
+    ix.answers = Array(10).fill('generating')
+    expect(await run(id)).toEqual({ ...none, waiting: 1 })
+    expect(await run(id, later(12 * HOUR))).toEqual({ ...none, waiting: 1 })
+    expect(await notices(id)).toBe(0)
+    expect(await run(id, later(24 * HOUR))).toEqual({ ...none, failed: 1 })
+    expect(await stored(id)).toMatchObject({ status: 'ISSUED', pdfStatus: 'FAILED', emailStatus: 'PENDING', lockedAt: null })
+    // One row for the wait, one for giving up
+    expect(await log(id)).toEqual([
+      ['FETCH_PDF', 'RETRYABLE_ERROR', 'PDF_GENERATING'],
+      ['FETCH_PDF', 'PERMANENT_ERROR', 'PDF_TIMEOUT'],
+    ])
+    expect(await run(id, later(48 * HOUR))).toEqual(none)
+    expect(await notices(id)).toBe(1)
+    expect(mockSend).not.toHaveBeenCalled()
+    expect(await fiscal(id)).toEqual(before)
+  })
+
+  it('a refusal for a changed PDF after an unanswered send means it was accepted', async () => {
+    const id = await issued()
+    mockSend.mockImplementationOnce(async (payload: Payload, options: { idempotencyKey: string }) => {
+      await resend(payload, options)
+      throw new Error('socket hang up')
+    })
+    expect(await run(id)).toEqual({ ...none, retrying: 1 })
+    ix.pdf = '%PDF-1.7 rendered again'
+    expect(await run(id, later(HOUR))).toEqual({ ...none, sent: 1 })
+    expect(await stored(id)).toMatchObject({ emailStatus: 'SENT' })
+    expect(mailbox.size).toBe(1)
+  })
+
   it('takes a bounded batch and starts no send that could outlive the deadline', async () => {
     const ids = [await issued(), await issued(), await issued()]
     const all = (extra: Record<string, unknown>) => delivery.processInvoiceDeliveries({ bookingIds: ids, now: T0, ...extra })
-    expect(await all({ deadline: Date.now() + 5000 })).toEqual(none)
+    // PDF link, download and send, each at its timeout
+    const longest = 15_000 + 30_000 + 10_000
+    expect(await all({ deadline: Date.now() + longest - 1000 })).toEqual(none)
     expect(ix.requests).toEqual([])
+    expect(await all({ deadline: Date.now() + longest + 1000, limit: 1 })).toEqual({ ...none, sent: 1 })
     expect(await all({ limit: 2 })).toEqual({ ...none, sent: 2 })
   })
 })

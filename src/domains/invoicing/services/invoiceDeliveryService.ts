@@ -10,9 +10,14 @@ import {
 } from '@/generated/prisma/client'
 import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
-import { downloadPdf, getInvoiceReceiptPdf } from '@/domains/invoicing/lib/invoicexpress/client'
+import {
+  downloadPdf,
+  getInvoiceReceiptPdf,
+  PDF_TIMEOUT_MS,
+  REQUEST_TIMEOUT_MS,
+} from '@/domains/invoicing/lib/invoicexpress/client'
 import { InvoiceXpressError } from '@/domains/invoicing/lib/invoicexpress/errors'
-import { LOCK_MS, MAX_ATTEMPTS } from '@/domains/invoicing/services/invoiceWorker'
+import { LOCK_MS, MAX_ATTEMPTS, RUN_BUDGET_MS } from '@/domains/invoicing/services/invoiceWorker'
 import type { InvoiceDeliveryCounts, InvoicePdf } from '@/domains/invoicing/types'
 import { EMAIL_TIMEOUT_MS, sendInvoiceToGuest } from '@/domains/notification/services/emailService'
 import { createNotification } from '@/domains/notification/services/notificationService'
@@ -29,7 +34,12 @@ const MAX_BACKOFF_MS = 6 * 60 * MINUTE_MS
 /** Resend keeps idempotency keys for 24 hours; the hour left over is margin. */
 const RESEND_KEY_MS = 23 * 60 * MINUTE_MS
 const BATCH_SIZE = 10
-const BUDGET_MS = 30_000
+/** A PDF still being generated after this long is given up. */
+const PDF_GENERATION_LIMIT_MS = 24 * 60 * MINUTE_MS
+/** PDF link, download and send, each at its timeout. */
+const LONGEST_JOB_MS = REQUEST_TIMEOUT_MS + PDF_TIMEOUT_MS + EMAIL_TIMEOUT_MS
+/** Recorded on the first answer that the PDF is not ready: the wait is counted from it. */
+const GENERATING = 'PDF_GENERATING'
 
 const { ISSUED, CREDIT_NOTE_REQUIRED } = InvoiceStatus
 const { FETCH_PDF, SEND_EMAIL } = InvoiceAttemptStep
@@ -179,6 +189,31 @@ async function settlePdfError(job: Job, error: unknown, now: Date): Promise<JobR
   return 'failed'
 }
 
+/** The PDF is still being generated: ask again, up to the limit. */
+async function waitForPdf(job: Job, now: Date): Promise<JobResult> {
+  const since = await db.invoiceAttempt.findFirst({
+    where: { invoiceId: job.id, step: FETCH_PDF, errorCode: GENERATING },
+    select: { createdAt: true },
+  })
+  const failed = since !== null && now.getTime() - since.createdAt.getTime() >= PDF_GENERATION_LIMIT_MS
+  const owned = await writeLocked(job, {
+    lockedAt: null,
+    ...(failed ? { pdfStatus: InvoicePdfStatus.FAILED } : { nextAttemptAt: new Date(now.getTime() + PDF_WAIT_MS) }),
+  })
+  if (!owned) return 'skipped'
+  if (failed) {
+    const failure = { code: 'PDF_TIMEOUT', message: 'InvoiceXpress did not finish generating the PDF' }
+    await record(job, FETCH_PDF, PERMANENT_ERROR, now, failure)
+    await notifyFailure(job, 'o PDF não ficou disponível em 24 horas.')
+    return 'failed'
+  }
+  if (!since) {
+    const failure = { code: GENERATING, message: 'InvoiceXpress is still generating the PDF' }
+    await record(job, FETCH_PDF, RETRYABLE_ERROR, now, failure)
+  }
+  return 'waiting'
+}
+
 /** Why no further send is safe or allowed, or null. */
 async function sendingExhausted(job: Job, now: Date): Promise<Failure | null> {
   const forgotten = await db.invoiceAttempt.count({
@@ -299,10 +334,7 @@ async function runJob(job: Job, now: Date): Promise<JobResult> {
   } catch (error) {
     return settlePdfError(job, error, now)
   }
-  if (!pdf) {
-    const owned = await writeLocked(job, { lockedAt: null, nextAttemptAt: new Date(now.getTime() + PDF_WAIT_MS) })
-    return owned ? 'waiting' : 'skipped'
-  }
+  if (!pdf) return waitForPdf(job, now)
   await record(job, FETCH_PDF, SUCCESS, now)
   const result = await send(job, pdf, now)
   // Still held when the invoice stopped being ISSUED meanwhile
@@ -317,7 +349,7 @@ async function runJob(job: Job, now: Date): Promise<JobResult> {
 export async function processInvoiceDeliveries({
   bookingIds,
   now,
-  deadline = Date.now() + BUDGET_MS,
+  deadline = Date.now() + RUN_BUDGET_MS,
   limit = BATCH_SIZE,
 }: { bookingIds?: string[]; now?: Date; deadline?: number; limit?: number } = {}): Promise<InvoiceDeliveryCounts> {
   const counts: InvoiceDeliveryCounts = { sent: 0, waiting: 0, retrying: 0, failed: 0 }
@@ -329,7 +361,7 @@ export async function processInvoiceDeliveries({
   })
 
   for (const { id } of due) {
-    if (Date.now() + EMAIL_TIMEOUT_MS > deadline) break
+    if (Date.now() + LONGEST_JOB_MS > deadline) break
     try {
       const clock = now ?? new Date()
       const job = await claim(id, clock)

@@ -80,8 +80,8 @@ describe('GET /api/cron/invoices', () => {
     const [[issuing]] = mockRun.mock.calls
     const [[delivering]] = mockDeliver.mock.calls
     expect(delivering.deadline).toBe(issuing.deadline)
-    expect(issuing.deadline).toBeGreaterThanOrEqual(before + 30_000)
-    expect(issuing.deadline).toBeLessThanOrEqual(Date.now() + 30_000)
+    expect(issuing.deadline).toBeGreaterThanOrEqual(before + 110_000)
+    expect(issuing.deadline).toBeLessThanOrEqual(Date.now() + 110_000)
     expect(mockRun.mock.invocationCallOrder[0]).toBeLessThan(mockDeliver.mock.invocationCallOrder[0])
   })
 
@@ -96,7 +96,7 @@ describe('GET /api/cron/invoices', () => {
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error.' })
   })
 
-  it('allows the function 60 seconds', () => {
-    expect(maxDuration).toBe(60)
+  it('allows the function 120 seconds', () => {
+    expect(maxDuration).toBe(120)
   })
 })

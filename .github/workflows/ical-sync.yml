@@ -159,7 +159,7 @@ jobs:
             # The header goes through stdin so the secret is not in the process arguments.
             status=$(printf 'Authorization: Bearer %s\n' "$CRON_SECRET" |
               curl --silent --header @- --output /dev/null --write-out '%{http_code}' \
-                --connect-timeout 10 --max-time 60 "$INVOICES_URL" 2>/dev/null) || curl_exit=$?
+                --connect-timeout 10 --max-time 130 "$INVOICES_URL" 2>/dev/null) || curl_exit=$?
 
             if [ "$curl_exit" -eq 0 ]; then
               echo "HTTP status: $status"
@@ -167,7 +167,7 @@ jobs:
                 exit 0
               fi
               if [ "$status" = "207" ]; then
-                echo "::warning::Some invoices could not be issued yet."
+                echo "::warning::Some invoices could not be issued or emailed yet."
                 exit 0
               fi
               echo "::error::Issuing invoices failed with HTTP status $status."

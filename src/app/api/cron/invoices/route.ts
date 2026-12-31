@@ -1,6 +1,6 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-export const maxDuration = 60
+export const maxDuration = 120
 
 import { timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -13,8 +13,11 @@ import { logError } from '@/shared/lib/logger'
 // Answers counts only, the emails under `emails`. Each side is judged alone and the worse one wins:
 // 207 when some were not issued or sent, 502 when none of those tried was.
 
-/** Shared by both runs, inside maxDuration. */
-const BUDGET_MS = 30_000
+// Time budget. Neither run starts a job that could outlive the shared deadline, taking each provider
+// call at its timeout: issuing 4 x 15 s = 60 s, delivery 15 s + 30 s + 10 s = 55 s. So the deadline
+// must exceed 60 s; 110 s lets jobs start during the first 50 s (issuing) and 55 s (delivery), and
+// leaves 10 s of maxDuration (120 s) for database work and the answer. The caller must wait longer.
+const BUDGET_MS = (maxDuration - 10) * 1000
 
 const statusOf = (done: number, notDone: number) => (!notDone ? 200 : done ? 207 : 502)
 
