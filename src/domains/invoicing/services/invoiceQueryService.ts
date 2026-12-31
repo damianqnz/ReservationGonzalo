@@ -7,6 +7,7 @@ import { db } from '@/shared/lib/db'
 import { isAdmin, type AuthUser } from '@/shared/lib/authz'
 import { addDays, todayIn, toDay } from '@/domains/calendar/lib/calendarDays'
 import { pageCount, type PageParams } from '@/app/api/dashboard/_lib/pagination'
+import { netCents } from '@/domains/invoicing/lib/netAmount'
 import { isBookingPayable, LOCK_MS } from '@/domains/invoicing/services/invoiceWorker'
 import type { InvoiceListFilters } from '@/domains/invoicing/validations/dashboardSchema'
 import type {
@@ -31,6 +32,9 @@ const LIST_SELECT = {
   emailStatus: true,
   customerName: true,
   totalCents: true,
+  accommodationCents: true,
+  cleaningFeeCents: true,
+  vatRate: true,
   currency: true,
   issuedAt: true,
   createdAt: true,
@@ -123,6 +127,7 @@ function toListItem(row: ListRow): InvoiceListItem {
     checkOut: toDay(row.booking.checkOut),
     propertyTitle: row.booking.property.title,
     totalCents: row.totalCents,
+    netCents: netCents([row.accommodationCents, row.cleaningFeeCents], row.vatRate === null ? null : Number(row.vatRate)),
     currency: row.currency,
     issuedAt: row.issuedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -241,9 +246,6 @@ export async function getInvoice(user: AuthUser, id: string, log: PageParams): P
       customerPostalCode: true,
       customerCity: true,
       customerCountry: true,
-      accommodationCents: true,
-      cleaningFeeCents: true,
-      vatRate: true,
       exemptionCode: true,
       atcud: true,
     },

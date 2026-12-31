@@ -131,6 +131,7 @@ const NAV_ROOTS = [
   '/dashboard/clients',
   '/dashboard/reviews',
   '/dashboard/coupons',
+  '/dashboard/facturacion',
   '/dashboard/analytics',
   '/dashboard/notifications',
 ]
@@ -181,7 +182,13 @@ describe('S5 one shared grouped navigation config', () => {
       ],
       [
         'management',
-        ['/dashboard/properties', '/dashboard/clients', '/dashboard/reviews', '/dashboard/coupons'],
+        [
+        '/dashboard/properties',
+        '/dashboard/clients',
+        '/dashboard/reviews',
+        '/dashboard/coupons',
+        '/dashboard/facturacion',
+      ],
       ],
       ['insights', ['/dashboard/analytics', '/dashboard/notifications']],
     ])

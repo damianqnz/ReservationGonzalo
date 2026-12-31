@@ -66,7 +66,8 @@
           "analytics": "Analytics",
           "coupons": "Coupons",
           "notifications": "Notifications",
-          "settings": "Settings"
+          "settings": "Settings",
+          "invoicing": "Invoicing"
         }
       },
       "mobile": {
@@ -2860,6 +2861,294 @@
       "maxImages": "Maximum {max} images allowed.",
       "categoryError": "Error saving category",
       "reorderError": "Error saving the photo order."
+    },
+    "invoicing": {
+      "title": "Invoicing",
+      "count": "{count, plural, =1 {# invoice} other {# invoices}}",
+      "nav": {
+        "label": "Invoicing sections",
+        "invoices": "Invoices",
+        "errors": "Error log",
+        "settings": "Settings"
+      },
+      "filters": {
+        "search": "Search customer by name, email or tax number",
+        "searchPlaceholder": "Name, email or NIF",
+        "button": "Filters",
+        "active": "{count, plural, =1 {# active filter} other {# active filters}}",
+        "clear": "Clear filters",
+        "loading": "Searching...",
+        "from": "Issued from",
+        "to": "Issued until",
+        "status": "Status",
+        "booking": "Booking code",
+        "series": "Series",
+        "all": "All",
+        "apply": "Apply"
+      },
+      "table": {
+        "number": "Number",
+        "noNumber": "Not issued yet",
+        "customer": "Customer",
+        "booking": "Booking",
+        "date": "Date",
+        "net": "Without VAT",
+        "total": "Total",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "status": {
+        "PENDING": "To be issued",
+        "PROCESSING": "Issuing",
+        "DRAFT_CREATED": "Finishing",
+        "RETRYING": "Trying again",
+        "ISSUED": "Issued",
+        "FAILED": "Not issued",
+        "CREDIT_NOTE_REQUIRED": "Credit note needed",
+        "UNCONFIRMED": "Needs checking"
+      },
+      "delivery": {
+        "email": "Email not sent",
+        "pdf": "PDF unavailable"
+      },
+      "actions": {
+        "menu": "Actions for invoice {invoice}",
+        "pdf": "View PDF",
+        "download": "Download PDF",
+        "open": "Open in InvoiceXpress",
+        "issue": "Issue invoice",
+        "retry": "Try again",
+        "checkAgain": "Check again",
+        "resend": "Send to guest again",
+        "booking": "View booking"
+      },
+      "confirm": {
+        "issue": "Issue this invoice? An issued invoice cannot be undone here.",
+        "resend": "Send the invoice again? The guest may receive a second email."
+      },
+      "feedback": {
+        "issueQueued": "Request received. Issuing continues in the background and this page updates itself for a minute.",
+        "resendQueued": "Request received. The email is sent in the background and this page updates itself for a minute.",
+        "unauthorized": "Your session has ended. Sign in again.",
+        "forbidden": "Your account is not allowed to do this.",
+        "notFound": "This invoice could not be found. Refresh the list.",
+        "conflict": "This invoice has changed and the action is no longer possible. Check its current status.",
+        "server": "The request could not be completed. Try again in a moment.",
+        "network": "The server could not be reached. Check your connection and the invoice status before trying again.",
+        "dismiss": "Dismiss message"
+      },
+      "empty": {
+        "title": "No invoices yet",
+        "body": "Each booking paid on the website adds its invoice here. With automatic issuing off, it waits until you issue it.",
+        "noResultsTitle": "No results",
+        "noResultsBody": "No invoice matches this search or these filters."
+      },
+      "notFound": {
+        "title": "Invoice not found",
+        "body": "It does not exist or does not belong to one of your properties."
+      },
+      "detail": {
+        "back": "Back to invoices",
+        "title": "Invoice {invoice}"
+      },
+      "document": {
+        "title": "Invoice",
+        "billTo": "Bill to",
+        "details": "Details",
+        "taxNumber": "Tax number {number}",
+        "finalConsumer": "Final consumer",
+        "number": "Number",
+        "date": "Date",
+        "booking": "Booking",
+        "stay": "Stay",
+        "series": "Series",
+        "atcud": "ATCUD",
+        "description": "Description",
+        "amount": "Amount",
+        "accommodation": "Accommodation",
+        "cleaning": "Cleaning fee",
+        "nights": "{count, plural, =1 {# night} other {# nights}}",
+        "subtotal": "Subtotal without VAT",
+        "vat": "VAT ({rate}%)",
+        "vatExempt": "VAT exempt ({code})",
+        "vatUnknown": "VAT not set yet",
+        "total": "Total",
+        "summaryOnly": "This is a summary, not the fiscal document. The valid document is the PDF issued by InvoiceXpress."
+      },
+      "notice": {
+        "creditTitle": "A credit note is needed",
+        "unconfirmedTitle": "We do not know whether the invoice was issued",
+        "failedTitle": "The invoice was not issued",
+        "retryingTitle": "Issuing failed and will be repeated automatically",
+        "waitingTitle": "Waiting for you",
+        "queuedTitle": "In the queue",
+        "processingTitle": "Being issued",
+        "deliveryTitle": "Invoice issued, but it did not reach the guest",
+        "waiting": "This booking is not issued automatically. Check the details and issue the invoice when you are ready.",
+        "queued": "It will be issued in the background. There is nothing you need to do.",
+        "processing": "Issuing is in progress. Come back to this page in a moment."
+      },
+      "history": {
+        "title": "History",
+        "empty": "There have been no attempts yet.",
+        "steps": {
+          "PRECHECK": "Checks before issuing",
+          "CREATE_DRAFT": "Creating the draft",
+          "READ_DOCUMENT": "Reading the document",
+          "UPDATE_DRAFT": "Updating the draft",
+          "FINALIZE": "Issuing",
+          "FETCH_PDF": "Getting the PDF",
+          "SEND_EMAIL": "Email to the guest"
+        },
+        "outcomes": {
+          "SUCCESS": "done",
+          "RETRYABLE_ERROR": "failed, will be repeated",
+          "PERMANENT_ERROR": "failed"
+        },
+        "notes": {
+          "DELIVERY_REQUESTED": "you asked to send it again",
+          "SETTINGS_REFRESH": "you asked to issue again",
+          "PDF_GENERATING": "the PDF was still being generated",
+          "SEND_UNCONFIRMED": "sending started, result unknown"
+        }
+      },
+      "errors": {
+        "generic": "Something went wrong that we do not recognise. See the invoice history and check the document in InvoiceXpress before trying again.",
+        "CREDIT_NOTE_REQUIRED": "The booking was cancelled or refunded after the invoice was issued. Create the credit note in InvoiceXpress; it is not made from here.",
+        "FINALIZE_UNCONFIRMED": "InvoiceXpress did not confirm the result. Check there whether the document was finalised before issuing another invoice for this booking.",
+        "BOOKING_NOT_PAID": "The booking is not paid or was cancelled. Review the booking.",
+        "BOOKING_CANCELLED": "The booking was cancelled or refunded before issuing. No invoice is needed.",
+        "SETTINGS_OWNER": "The invoicing settings do not belong to the owner of this property. Contact the administrator.",
+        "SETTINGS_INCOMPLETE": "The VAT rate or the exemption code is missing. Complete the settings and try again.",
+        "AMOUNT_CHANGED": "The booking amounts changed after the invoice was requested. Review the booking and, if needed, issue it by hand in InvoiceXpress.",
+        "DOCUMENT_VOID": "The document was cancelled or deleted in InvoiceXpress. Handle it there.",
+        "DOCUMENT_TYPE": "The document in InvoiceXpress is not an invoice-receipt. Check it there.",
+        "SERIES_MISMATCH": "The draft is in a different series from the configured one. Check the series in InvoiceXpress and in the settings.",
+        "SERIES_REMOVED": "The draft is in a series that is no longer configured. Choose a series in the settings and try again.",
+        "TOTAL_MISMATCH": "The total in InvoiceXpress differs from the booking total. Nothing was finalised. Check the draft there.",
+        "TAX_MISMATCH": "The VAT calculated by InvoiceXpress does not match the configured rate. Check the rate in the settings.",
+        "CLIENT_MISMATCH": "The customer's tax number in InvoiceXpress differs from the one given with the booking. Correct the client there and try again.",
+        "DATE_NOT_UPDATED": "InvoiceXpress kept the old date of the draft. Update the date there and try again.",
+        "DATE_CHANGED": "The day changed while issuing. It will be repeated with today's date.",
+        "NOT_CONFIRMED": "InvoiceXpress has not confirmed the document yet. It will be checked again.",
+        "ATTEMPTS_EXHAUSTED": "The automatic attempts ran out. See the history, fix the cause and try again.",
+        "INTERNAL": "An internal error occurred. If it happens again, contact support.",
+        "not_configured": "The InvoiceXpress key is missing on the server. Contact whoever manages the site.",
+        "unauthorized": "InvoiceXpress refused the access key. Check the account and the key.",
+        "rejected": "InvoiceXpress refused the request. Check the customer details and the settings before trying again.",
+        "temporary": "InvoiceXpress is temporarily unavailable. It will be tried again.",
+        "unknown_outcome": "InvoiceXpress gave no clear answer. It will be checked again without duplicating the document.",
+        "PDF_TIMEOUT": "InvoiceXpress did not finish the PDF within 24 hours. Check the document there and send it again.",
+        "SEND_UNCONFIRMED_EXPIRED": "The email may have been sent. Check with the guest or in Resend before sending it again.",
+        "SENDER_NOT_VERIFIED": "Resend refused the sender or the recipient. Check the sender domain and the guest's email address.",
+        "NOT_CONFIGURED": "Email sending is not set up on the server. Contact whoever manages the site.",
+        "RATE_LIMITED": "Resend reached its sending limit. It will be tried again.",
+        "TIMEOUT": "The email service took too long to answer. The guest may already have the invoice.",
+        "UNREACHABLE": "The email service could not be reached. It will be tried again.",
+        "REJECTED": "Resend refused the email. Check the guest's address.",
+        "PROVIDER_ERROR": "The email service failed. It will be tried again.",
+        "INTERRUPTED": "Sending was interrupted. The guest may already have the invoice.",
+        "UNKNOWN": "It is not known whether the email left. Check with the guest before sending it again.",
+        "SEND_UNCONFIRMED": "The email was being sent and the result is not known. The guest may already have the invoice."
+      },
+      "metadata": {
+        "list": "Invoicing — Dashboard",
+        "detail": "Invoice — Dashboard",
+        "errors": "Invoicing error log — Dashboard",
+        "settings": "Invoicing settings — Dashboard"
+      },
+      "errorLog": {
+        "count": "{count, plural, =1 {# recorded error} other {# recorded errors}}",
+        "invoice": "View invoice",
+        "emptyTitle": "All is well",
+        "emptyBody": "There are no issuing or sending errors. If something fails, it will show up here."
+      },
+      "pdf": {
+        "title": "The PDF did not open",
+        "generating": "InvoiceXpress is still generating the PDF. Open it again in a moment.",
+        "unavailable": "This invoice has no PDF available.",
+        "provider": "The PDF could not be fetched from InvoiceXpress. Try again later or open the document in InvoiceXpress.",
+        "error": "Something went wrong while preparing the PDF. Try again."
+      },
+      "settings": {
+        "notChosen": "Not chosen",
+        "saved": "Settings saved.",
+        "reload": "Reload settings",
+        "otherOwner": {
+          "title": "Invoicing is managed by another account",
+          "body": "This installation has a single InvoiceXpress account and it is already set up by another account. If this is wrong, contact the administrator."
+        },
+        "owner": {
+          "title": "Owner",
+          "label": "Owner of these settings",
+          "help": "Only owners with a property. The invoices of their properties use this account.",
+          "current": "Settings of {owner}"
+        },
+        "connection": {
+          "title": "InvoiceXpress connection",
+          "apiKeyLabel": "API key",
+          "configured": "Set on the server",
+          "notConfigured": "Not set",
+          "apiKeyHelp": "The key is set on the server, in the variable INVOICEXPRESS_API_KEY, and is never typed here. Ask whoever manages the site.",
+          "lastCheck": "Last check",
+          "never": "Never checked",
+          "passed": "Successful, {date}",
+          "failed": "Failed, {date}",
+          "test": "Test connection",
+          "testing": "Testing...",
+          "success": "Connected: InvoiceXpress accepted the key."
+        },
+        "fiscal": {
+          "title": "Fiscal data",
+          "loading": "Loading the options from InvoiceXpress...",
+          "needsKey": "The rates and series of the account appear once the key is set.",
+          "savedKept": "The saved values stay in effect.",
+          "retry": "Load again",
+          "vat": "VAT rate",
+          "accountant": "Confirm the rate with your accountant.",
+          "series": "Series",
+          "defaultSeries": "Default series of the account",
+          "exemption": "Exemption code",
+          "exemptionHelp": "Required at a rate of 0: the letter M followed by two digits. Ask your accountant for the code."
+        },
+        "auto": {
+          "title": "Automatic issuing",
+          "label": "Issue invoices automatically",
+          "on": "On: each new booking paid on the website is invoiced without you doing anything.",
+          "off": "Off: the invoice of each booking waits until you issue it.",
+          "newOnly": "A change applies only to new bookings. Those already waiting keep waiting.",
+          "confirm": "Turn automatic issuing on? The invoices it issues cannot be undone here.",
+          "missingTitle": "Automatic issuing still needs:",
+          "missing": {
+            "apiKey": "the API key on the server",
+            "vatRate": "choosing the VAT rate",
+            "exemptionCode": "entering the exemption code",
+            "owner": "choosing the owner"
+          },
+          "waiting": "{count, plural, =1 {# invoice to be issued} other {# invoices to be issued}}",
+          "seeWaiting": "See the list"
+        },
+        "refusals": {
+          "OTHER_OWNER": "Invoicing is already set up by another account.",
+          "SETTINGS_CHANGED": "The settings changed meanwhile. Reload them; your unsaved changes are kept.",
+          "SETTINGS_INCOMPLETE": "To issue automatically, choose the VAT rate and, at a rate of 0, the exemption code.",
+          "NOT_CONFIGURED": "The API key is missing on the server (INVOICEXPRESS_API_KEY).",
+          "UNAUTHORIZED": "InvoiceXpress refused the API key. Check the key on the server.",
+          "UNREACHABLE": "InvoiceXpress could not be reached. Try again in a moment.",
+          "VAT_RATE_NOT_FOUND": "That VAT rate does not exist in the InvoiceXpress account. Choose another.",
+          "SERIES_NOT_FOUND": "That series no longer exists in the InvoiceXpress account. Choose another.",
+          "EXEMPTION_REQUIRED": "A rate of 0 needs an exemption code (M and two digits).",
+          "EXEMPTION_NOT_APPLICABLE": "An exemption code only applies to a rate of 0.",
+          "OWNER_HAS_NO_PROPERTY": "The chosen owner has no property.",
+          "FORBIDDEN_OWNER": "You cannot set up invoicing for someone else.",
+          "RATE_LIMIT": "Too many requests in a row. Wait a few minutes.",
+          "invalid": "One of the values is not valid. Check the fields.",
+          "network": "The server could not be reached. Your changes are still here; try again."
+        },
+        "subtitle": "InvoiceXpress account and automatic issuing",
+        "saving": "Saving... The fields are locked until it finishes.",
+        "reloading": "Reloading... The fields are locked until it finishes."
+      }
     }
   },
   "Emails": {

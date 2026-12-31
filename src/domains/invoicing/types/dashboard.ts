@@ -30,6 +30,8 @@ export interface InvoiceListItem {
   checkOut: string
   propertyTitle: string
   totalCents: number
+  /** Without VAT; null while the rate is unknown */
+  netCents: number | null
   currency: string
   issuedAt: string | null
   createdAt: string
@@ -110,6 +112,12 @@ export interface InvoicingSettingsData {
   seriesName: string | null
   lastConnectionCheckAt: string | null
   lastConnectionCheckOk: boolean | null
+}
+
+export interface InvoicingOwner {
+  id: string
+  name: string | null
+  email: string
 }
 
 export interface InvoicingSettingsSaved {

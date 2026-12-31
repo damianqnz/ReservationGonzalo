@@ -12,6 +12,7 @@ import { db } from '@/shared/lib/db'
 import { logError } from '@/shared/lib/logger'
 import { todayIn } from '@/domains/calendar/lib/calendarDays'
 import { getInvoiceAmounts } from '@/domains/invoicing/lib/invoiceAmounts'
+import { includedVatCents } from '@/domains/invoicing/lib/netAmount'
 import {
   createInvoiceReceiptDraft,
   finalizeInvoiceReceipt,
@@ -255,7 +256,7 @@ function assertMatches(job: Job, document: InvoiceXpressDocument, vatRate: numbe
     throw new Refusal('TOTAL_MISMATCH', 'The InvoiceXpress total differs from the booking total')
   }
   const lines = invoiceLines(job)
-  const taxes = lines.reduce((sum, { cents }) => sum + cents - Math.round(cents / (1 + vatRate / 100)), 0)
+  const taxes = lines.reduce((sum, { cents }) => sum + includedVatCents(cents, vatRate), 0)
   // One cent of rounding per line
   if (Math.abs(document.taxesCents - taxes) > lines.length) {
     throw new Refusal('TAX_MISMATCH', 'The InvoiceXpress taxes do not match the VAT rate of the settings')
