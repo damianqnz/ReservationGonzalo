@@ -2962,6 +2962,13 @@
       "body": "{guest} checks in at {property} on {date}, but the property has no door code or arrival instructions, so nothing was sent. Add them and they are sent automatically.",
       "cta": "Add the access details"
     },
+    "invoice": {
+      "subject": "Invoice {number} - booking {code}",
+      "heading": "Your invoice",
+      "greeting": "Hello {name},",
+      "body": "Please find attached invoice {number} for your booking {code}.",
+      "footnote": "If you have any questions, simply reply to this email."
+    },
     "whatsapp": {
       "bookingLink": "Hello {name}, here is your booking at {property}: {link}"
     }

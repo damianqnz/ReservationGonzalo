@@ -14,12 +14,19 @@ import {
 } from '@/domains/notification/services/emailService'
 import { sendAccessIfDue, sendBookingConfirmation } from '@/domains/notification/services/guestMessageService'
 import { sendPushToOwner } from '@/shared/lib/webPush'
+import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
+import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
 import type Stripe from 'stripe'
 
 const mockStripe = {
   paymentIntents: { create: jest.fn(), retrieve: jest.fn(), update: jest.fn(), cancel: jest.fn() },
 }
 jest.mock('stripe', () => jest.fn())
+const mockAfter: (() => Promise<unknown>)[] = []
+jest.mock('next/server', () => ({ after: (work: () => Promise<unknown>) => mockAfter.push(work) }))
+jest.mock('@/domains/invoicing/services/invoiceWorker', () => ({ processInvoiceJobs: jest.fn() }))
+jest.mock('@/domains/invoicing/services/invoiceDeliveryService', () => ({ processInvoiceDeliveries: jest.fn() }))
+jest.mock('@/domains/invoicing/services/invoiceJobService', () => ({ createInvoiceJob: jest.fn() }))
 jest.mock('@/domains/notification/services/guestMessageService', () => ({
   markConfirmationOwed: jest.fn(),
   queueBookingConfirmation: jest.fn(),
@@ -886,5 +893,46 @@ describe('createCheckoutSession — booking no longer payable (S3)', () => {
       code: 'BOOKING_NOT_PAYABLE',
     })
     expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledWith('pi_new')
+  })
+})
+
+describe('invoicing after the response', () => {
+  const jobs = processInvoiceJobs as jest.Mock
+  const deliveries = processInvoiceDeliveries as jest.Mock
+
+  async function confirm() {
+    mockAfter.length = 0
+    makeWorld(pendingBooking())
+    await processStripeEvent(succeeded())
+    expect(mockAfter).toHaveLength(1)
+  }
+
+  it('answers Stripe without waiting, then issues and delivers', async () => {
+    jobs.mockReturnValue(new Promise(() => {}))
+    await confirm()
+    expect(jobs).not.toHaveBeenCalled()
+    expect(deliveries).not.toHaveBeenCalled()
+
+    jobs.mockResolvedValue({})
+    deliveries.mockResolvedValue({})
+    await mockAfter[0]()
+    expect(jobs).toHaveBeenCalledWith({ bookingIds: ['b1'] })
+    expect(deliveries).toHaveBeenCalledWith({ bookingIds: ['b1'] })
+    expect(jobs.mock.invocationCallOrder[0]).toBeLessThan(deliveries.mock.invocationCallOrder[0])
+  })
+
+  it('delivers even when issuing fails, and logs each failure on its own', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    jobs.mockRejectedValue(new Error('issue down'))
+    deliveries.mockRejectedValue(new Error('delivery down'))
+    await confirm()
+
+    await expect(mockAfter[0]()).resolves.not.toThrow()
+
+    expect(loggedEntries(errorSpy)).toEqual([
+      expect.objectContaining({ scope: 'paymentService invoice', message: 'issue down' }),
+      expect.objectContaining({ scope: 'paymentService invoice email', message: 'delivery down' }),
+    ])
+    errorSpy.mockRestore()
   })
 })

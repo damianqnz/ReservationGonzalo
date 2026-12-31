@@ -5,6 +5,7 @@ import { releaseCouponUsage, validateCoupon } from '@/domains/pricing/services/c
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
 jest.mock('stripe', () => jest.fn())
+jest.mock('@/domains/invoicing/services/invoiceJobService', () => ({ createInvoiceJob: jest.fn() }))
 jest.mock('@/domains/notification/services/guestMessageService', () => ({
   markConfirmationOwed: jest.fn(),
   queueBookingConfirmation: jest.fn(),

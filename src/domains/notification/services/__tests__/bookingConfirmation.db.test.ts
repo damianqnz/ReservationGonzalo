@@ -157,6 +157,8 @@ suite('booking confirmation email (real database)', () => {
     await m.db.notification.deleteMany({ where: { userId: ownerId } })
     const own = await m.db.booking.findMany({ where: { propertyId }, select: { id: true } })
     await m.db.processedStripeEvent.deleteMany({ where: { id: { in: own.map((b) => `confirmation-due:${b.id}`) } } })
+    await m.db.invoiceAttempt.deleteMany({ where: { invoice: { booking: { propertyId } } } })
+    await m.db.invoice.deleteMany({ where: { booking: { propertyId } } })
     await m.db.booking.deleteMany({ where: { propertyId } })
     await m.db.property.delete({ where: { id: propertyId } })
     await m.db.user.delete({ where: { id: ownerId } })

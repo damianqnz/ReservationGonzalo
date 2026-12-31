@@ -5,6 +5,8 @@ const BASE_URL = 'https://api-v3.app.invoicexpress.com'
 export const REQUEST_TIMEOUT_MS = 15_000
 const MAX_MESSAGES = 5
 const MAX_MESSAGE_LENGTH = 200
+/** With a scheme, `www.`, a host with a path, or a path with a query: an echoed link can carry tokens. */
+const URL_LIKE = /(?:\b[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\b[\w-]+(?:\.[a-z][\w-]*)+\/|(?<![\w.])\/[\w./-]+\?)\S*/gi
 
 const MAX_INVALID_FIELDS = 10
 
@@ -142,7 +144,7 @@ function providerMessages(text: string, apiKey: string): string[] {
   // Redact before truncating, so a cut can never leave part of the key behind
   return parsed.data.errors
     .slice(0, MAX_MESSAGES)
-    .map(({ error }) => error.replace(key, '[redacted]').slice(0, MAX_MESSAGE_LENGTH))
+    .map(({ error }) => error.replace(key, '[redacted]').replace(URL_LIKE, '[url]').slice(0, MAX_MESSAGE_LENGTH))
 }
 
 /** The key as typed, as sent in the URL and percent-encoded, in any letter case. */

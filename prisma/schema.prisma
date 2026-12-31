@@ -711,13 +711,15 @@ model Invoice {
   status         InvoiceStatus @default(PENDING)
 
   // Queue
-  attempts         Int       @default(0)
-  nextAttemptAt    DateTime  @default(now())
-  lockedAt         DateTime?
+  attempts            Int       @default(0)
+  nextAttemptAt       DateTime  @default(now())
+  lockedAt            DateTime?
+  /// Set just before asking to finalize; while set the document may be issued, so the job never fails
+  finalizeRequestedAt DateTime?
   /// Null while the job waits for the host to press issue
-  releasedAt       DateTime?
-  lastErrorCode    String?
-  lastErrorMessage String?
+  releasedAt          DateTime?
+  lastErrorCode       String?
+  lastErrorMessage    String?
 
   // Snapshot
   customerName       String
@@ -828,6 +830,7 @@ enum InvoiceAttemptStep {
   FINALIZE
   FETCH_PDF
   SEND_EMAIL
+  UPDATE_DRAFT
 }
 
 enum InvoiceAttemptOutcome {
