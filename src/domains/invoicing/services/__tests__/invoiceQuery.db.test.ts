@@ -244,6 +244,7 @@ describeDb('invoice dashboard queries on a real database', () => {
       checkOut: '2026-05-04',
       propertyTitle: 'Casa a',
       totalCents: 30000,
+      netCents: null,
       currency: 'EUR',
       issuedAt: '2026-07-09T23:00:00.000Z',
       createdAt: expect.any(String),
@@ -252,6 +253,19 @@ describeDb('invoice dashboard queries on a real database', () => {
       actions: { issue: false, retry: false, resend: false, pdf: true, open: true },
     })
     expect(JSON.stringify(result)).not.toMatch(/SECRETPERMALINK|invoicexpress\.com/)
+  })
+
+  it('gives the amount without VAT once the rate is known', async () => {
+    const netOf = async () => {
+      const list = await query.listInvoices(ownerA, { booking: `${mockRun}-winter` }, page())
+      const detail = await query.getInvoice(ownerA, ids.winter, page())
+      return [list.invoices.find((row) => row.id === ids.winter)?.netCents, detail?.netCents]
+    }
+    await db.invoice.update({ where: { id: ids.winter }, data: { vatRate: 6 } })
+    // 270.00 and 30.00 with 6% included, rounded per line
+    expect(await netOf()).toEqual([28302, 28302])
+    await db.invoice.update({ where: { id: ids.winter }, data: { vatRate: null } })
+    expect(await netOf()).toEqual([null, null])
   })
 
   it('returns the detail with fiscal data, amounts and a paginated attempt log', async () => {

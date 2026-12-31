@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   CalendarDays,
   LayoutDashboard,
+  ReceiptText,
   Settings,
   Star,
   Ticket,
@@ -20,6 +21,7 @@ export type NavLabelKey =
   | 'clients'
   | 'reviews'
   | 'coupons'
+  | 'invoicing'
   | 'analytics'
   | 'notifications'
   | 'settings'
@@ -56,6 +58,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { labelKey: 'clients', icon: Users, href: '/dashboard/clients' },
       { labelKey: 'reviews', icon: Star, href: '/dashboard/reviews', badge: 'reviews' },
       { labelKey: 'coupons', icon: Ticket, href: '/dashboard/coupons' },
+      { labelKey: 'invoicing', icon: ReceiptText, href: '/dashboard/facturacion' },
     ],
   },
   {

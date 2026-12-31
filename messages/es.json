@@ -66,7 +66,8 @@
           "analytics": "Análisis",
           "coupons": "Cupones",
           "notifications": "Notificaciones",
-          "settings": "Configuración"
+          "settings": "Configuración",
+          "invoicing": "Facturación"
         }
       },
       "mobile": {
@@ -2860,6 +2861,195 @@
       "maxImages": "Máximo {max} imágenes permitidas.",
       "categoryError": "Error al guardar la categoría",
       "reorderError": "Error al guardar el orden de las fotos."
+    },
+    "invoicing": {
+      "title": "Facturación",
+      "count": "{count, plural, =1 {# factura} other {# facturas}}",
+      "nav": {
+        "label": "Secciones de facturación",
+        "invoices": "Facturas",
+        "errors": "Registro de errores",
+        "settings": "Configuración"
+      },
+      "filters": {
+        "search": "Buscar cliente por nombre, email o NIF",
+        "searchPlaceholder": "Nombre, email o NIF",
+        "button": "Filtros",
+        "active": "{count, plural, =1 {# filtro activo} other {# filtros activos}}",
+        "clear": "Quitar filtros",
+        "loading": "Buscando...",
+        "from": "Emitida desde",
+        "to": "Emitida hasta",
+        "status": "Estado",
+        "booking": "Código de reserva",
+        "series": "Serie",
+        "all": "Todas",
+        "apply": "Aplicar"
+      },
+      "table": {
+        "number": "Número",
+        "noNumber": "Aún sin emitir",
+        "customer": "Cliente",
+        "booking": "Reserva",
+        "date": "Fecha",
+        "net": "Sin IVA",
+        "total": "Total",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "status": {
+        "PENDING": "Por emitir",
+        "PROCESSING": "Emitiendo",
+        "DRAFT_CREATED": "Finalizando",
+        "RETRYING": "Reintentando",
+        "ISSUED": "Emitida",
+        "FAILED": "No emitida",
+        "CREDIT_NOTE_REQUIRED": "Falta nota de crédito",
+        "UNCONFIRMED": "Por confirmar"
+      },
+      "delivery": {
+        "email": "Email no enviado",
+        "pdf": "PDF no disponible"
+      },
+      "actions": {
+        "menu": "Acciones de la factura {invoice}",
+        "pdf": "Ver PDF",
+        "download": "Descargar PDF",
+        "open": "Abrir en InvoiceXpress",
+        "issue": "Emitir factura",
+        "retry": "Reintentar",
+        "checkAgain": "Comprobar de nuevo",
+        "resend": "Reenviar al huésped",
+        "booking": "Ver la reserva"
+      },
+      "confirm": {
+        "issue": "¿Emitir esta factura? Una factura emitida no se puede deshacer aquí.",
+        "resend": "¿Reenviar la factura? El huésped puede recibir un segundo email."
+      },
+      "feedback": {
+        "issueQueued": "Solicitud registrada. La emisión continúa en segundo plano y la página se actualiza sola durante un minuto.",
+        "resendQueued": "Solicitud registrada. El email se envía en segundo plano y la página se actualiza sola durante un minuto.",
+        "unauthorized": "Tu sesión ha terminado. Vuelve a iniciar sesión.",
+        "forbidden": "Tu cuenta no puede hacer esta acción.",
+        "notFound": "No se ha encontrado esta factura. Actualiza la lista.",
+        "conflict": "El estado de esta factura ha cambiado y la acción ya no es posible. Revisa su estado actual.",
+        "server": "No se ha podido completar la solicitud. Inténtalo de nuevo en un momento.",
+        "network": "No se ha podido conectar con el servidor. Revisa tu conexión y el estado antes de repetir.",
+        "dismiss": "Cerrar mensaje"
+      },
+      "empty": {
+        "title": "Todavía no hay facturas",
+        "body": "Cada reserva pagada en la web crea aquí su factura. Con la emisión automática desactivada, espera hasta que la emitas.",
+        "noResultsTitle": "Sin resultados",
+        "noResultsBody": "Ninguna factura coincide con esta búsqueda o estos filtros."
+      },
+      "notFound": {
+        "title": "Factura no encontrada",
+        "body": "No existe o no pertenece a una de tus propiedades."
+      },
+      "detail": {
+        "back": "Volver a las facturas",
+        "title": "Factura {invoice}"
+      },
+      "document": {
+        "title": "Factura",
+        "billTo": "Facturar a",
+        "details": "Detalles",
+        "taxNumber": "NIF {number}",
+        "finalConsumer": "Consumidor final",
+        "number": "Número",
+        "date": "Fecha",
+        "booking": "Reserva",
+        "stay": "Estancia",
+        "series": "Serie",
+        "atcud": "ATCUD",
+        "description": "Descripción",
+        "amount": "Importe",
+        "accommodation": "Alojamiento",
+        "cleaning": "Tasa de limpieza",
+        "nights": "{count, plural, =1 {# noche} other {# noches}}",
+        "subtotal": "Subtotal sin IVA",
+        "vat": "IVA ({rate}%)",
+        "vatExempt": "Exento de IVA ({code})",
+        "vatUnknown": "IVA aún sin definir",
+        "total": "Total",
+        "summaryOnly": "Esto es un resumen, no el documento fiscal. El documento válido es el PDF emitido por InvoiceXpress."
+      },
+      "notice": {
+        "creditTitle": "Hace falta una nota de crédito",
+        "unconfirmedTitle": "No sabemos si la factura se emitió",
+        "failedTitle": "La factura no se ha emitido",
+        "retryingTitle": "La emisión ha fallado y se repetirá automáticamente",
+        "waitingTitle": "Esperando tu orden",
+        "queuedTitle": "En cola",
+        "processingTitle": "Emitiéndose",
+        "deliveryTitle": "Factura emitida, pero no ha llegado al huésped",
+        "waiting": "Esta reserva no se emite automáticamente. Revisa los datos y emite la factura cuando quieras.",
+        "queued": "Se emitirá en segundo plano. No tienes que hacer nada.",
+        "processing": "La emisión está en curso. Vuelve a esta página en un momento."
+      },
+      "history": {
+        "title": "Historial",
+        "empty": "Todavía no ha habido intentos.",
+        "steps": {
+          "PRECHECK": "Comprobación antes de emitir",
+          "CREATE_DRAFT": "Creación del borrador",
+          "READ_DOCUMENT": "Consulta del documento",
+          "UPDATE_DRAFT": "Actualización del borrador",
+          "FINALIZE": "Emisión",
+          "FETCH_PDF": "Obtención del PDF",
+          "SEND_EMAIL": "Email al huésped"
+        },
+        "outcomes": {
+          "SUCCESS": "completado",
+          "RETRYABLE_ERROR": "ha fallado, se repetirá",
+          "PERMANENT_ERROR": "ha fallado"
+        },
+        "notes": {
+          "DELIVERY_REQUESTED": "pediste un nuevo envío",
+          "SETTINGS_REFRESH": "pediste emitir de nuevo",
+          "PDF_GENERATING": "el PDF aún se estaba generando",
+          "SEND_UNCONFIRMED": "envío iniciado, resultado desconocido"
+        }
+      },
+      "errors": {
+        "generic": "Ha ocurrido un error que no reconocemos. Mira el historial de abajo y revisa el documento en InvoiceXpress antes de repetir.",
+        "CREDIT_NOTE_REQUIRED": "La reserva se canceló o reembolsó después de emitir la factura. Crea la nota de crédito en InvoiceXpress; no se hace desde aquí.",
+        "FINALIZE_UNCONFIRMED": "InvoiceXpress no ha confirmado el resultado. Comprueba allí si el documento se finalizó antes de emitir otra factura para esta reserva.",
+        "BOOKING_NOT_PAID": "La reserva no está pagada o se canceló. Revisa la reserva.",
+        "BOOKING_CANCELLED": "La reserva se canceló o reembolsó antes de emitir. No hace falta factura.",
+        "SETTINGS_OWNER": "La configuración de facturación no pertenece al propietario de este alojamiento. Contacta con el administrador.",
+        "SETTINGS_INCOMPLETE": "Falta el tipo de IVA o el código de exención. Completa la configuración y reintenta.",
+        "AMOUNT_CHANGED": "Los importes de la reserva cambiaron después de pedir la factura. Revisa la reserva y, si procede, emítela a mano en InvoiceXpress.",
+        "DOCUMENT_VOID": "El documento se anuló o borró en InvoiceXpress. Gestiónalo allí.",
+        "DOCUMENT_TYPE": "El documento de InvoiceXpress no es una factura-recibo. Revísalo allí.",
+        "SERIES_MISMATCH": "El borrador está en una serie distinta de la configurada. Revisa la serie en InvoiceXpress y en la configuración.",
+        "SERIES_REMOVED": "El borrador está en una serie que ya no está configurada. Elige una serie en la configuración y reintenta.",
+        "TOTAL_MISMATCH": "El total en InvoiceXpress es distinto del total de la reserva. No se ha finalizado nada. Revisa el borrador allí.",
+        "TAX_MISMATCH": "El IVA calculado por InvoiceXpress no coincide con el tipo configurado. Revisa el tipo en la configuración.",
+        "CLIENT_MISMATCH": "El NIF del cliente en InvoiceXpress es distinto del indicado en la reserva. Corrige el cliente allí y reintenta.",
+        "DATE_NOT_UPDATED": "InvoiceXpress mantuvo la fecha antigua del borrador. Actualiza la fecha allí y reintenta.",
+        "DATE_CHANGED": "El día cambió durante la emisión. Se repetirá con la fecha de hoy.",
+        "NOT_CONFIRMED": "InvoiceXpress aún no ha confirmado el documento. Se volverá a consultar.",
+        "ATTEMPTS_EXHAUSTED": "Se agotaron los intentos automáticos. Mira el historial, corrige la causa y reintenta.",
+        "INTERNAL": "Ha ocurrido un error interno. Si se repite, contacta con soporte.",
+        "not_configured": "Falta la clave de InvoiceXpress en el servidor. Contacta con quien gestiona la web.",
+        "unauthorized": "InvoiceXpress ha rechazado la clave de acceso. Revisa la cuenta y la clave.",
+        "rejected": "InvoiceXpress ha rechazado la solicitud. Revisa los datos del cliente y la configuración antes de repetir.",
+        "temporary": "InvoiceXpress no está disponible temporalmente. Se volverá a intentar.",
+        "unknown_outcome": "InvoiceXpress no ha dado una respuesta clara. Se comprobará de nuevo sin duplicar el documento.",
+        "PDF_TIMEOUT": "InvoiceXpress no terminó el PDF en 24 horas. Revisa el documento allí y reenvíalo.",
+        "SEND_UNCONFIRMED_EXPIRED": "El email puede haberse enviado. Confirma con el huésped o en Resend antes de reenviarlo.",
+        "SENDER_NOT_VERIFIED": "Resend ha rechazado el remitente o el destinatario. Revisa el dominio del remitente y el email del huésped.",
+        "NOT_CONFIGURED": "El envío de email no está configurado en el servidor. Contacta con quien gestiona la web.",
+        "RATE_LIMITED": "Resend ha alcanzado su límite de envíos. Se volverá a intentar.",
+        "TIMEOUT": "El servicio de email tardó demasiado en responder. El huésped puede haber recibido ya la factura.",
+        "UNREACHABLE": "No se pudo contactar con el servicio de email. Se volverá a intentar.",
+        "REJECTED": "Resend ha rechazado el email. Revisa la dirección del huésped.",
+        "PROVIDER_ERROR": "El servicio de email ha fallado. Se volverá a intentar.",
+        "INTERRUPTED": "El envío se interrumpió. El huésped puede haber recibido ya la factura.",
+        "UNKNOWN": "No se sabe si el email salió. Confirma con el huésped antes de reenviarlo."
+      }
     }
   },
   "Emails": {

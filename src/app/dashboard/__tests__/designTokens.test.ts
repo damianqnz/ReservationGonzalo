@@ -22,6 +22,7 @@ const DIRS = [
   'src/domains/analytics/components',
   'src/domains/booking/components',
   'src/domains/calendar/components',
+  'src/domains/invoicing/components',
   'src/domains/notification/components',
   'src/domains/pricing/components',
   'src/domains/property/components',
