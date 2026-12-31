@@ -16,6 +16,7 @@ import {
   createInvoiceReceiptDraft,
   finalizeInvoiceReceipt,
   getInvoiceReceipt,
+  listSequences,
   REQUEST_TIMEOUT_MS,
   updateInvoiceReceiptDraft,
   type InvoiceXpressDocument,
@@ -148,8 +149,12 @@ async function record(
 
 const findBooking = (id: string) => db.booking.findUniqueOrThrow({ where: { id }, select: BOOKING_SELECT })
 
+/** Whether an invoice may still be created or finalized for a booking. */
+export const isBookingPayable = (booking: Pick<JobBooking, 'status' | 'paymentStatus'>): boolean =>
+  booking.paymentStatus === PaymentStatus.PAID && booking.status !== BookingStatus.CANCELLED
+
 function assertPaid(booking: JobBooking): void {
-  if (booking.paymentStatus !== PaymentStatus.PAID || booking.status === BookingStatus.CANCELLED) {
+  if (!isBookingPayable(booking)) {
     throw new Refusal('BOOKING_NOT_PAID', 'The booking is not paid or was cancelled')
   }
 }
@@ -241,6 +246,11 @@ function assertUsable(document: InvoiceXpressDocument): void {
 /** What must hold before a document is finalized or recorded as ours. */
 function assertMatches(job: Job, document: InvoiceXpressDocument, vatRate: number): void {
   assertUsable(document)
+  // A finalized document is recorded as it is; only a draft can still be kept out of the wrong series
+  const wrongSeries = job.seriesId && document.sequenceId !== null && document.sequenceId !== Number(job.seriesId)
+  if (document.status === 'draft' && wrongSeries) {
+    throw new Refusal('SERIES_MISMATCH', 'The InvoiceXpress draft is not in the series of the settings')
+  }
   if (document.totalCents !== job.totalCents) {
     throw new Refusal('TOTAL_MISMATCH', 'The InvoiceXpress total differs from the booking total')
   }
@@ -295,6 +305,23 @@ async function issue(job: Job, document: InvoiceXpressDocument, now: Date): Prom
       `A fatura ${document.sequenceNumber} de ${job.customerName} foi emitida, mas a reserva está cancelada ou reembolsada. Emita a nota de crédito no InvoiceXpress.`,
     )
   })
+  // Only from another invoice: asking the account would delay the jobs behind this one
+  if (seriesId && !data.seriesName) {
+    await copySeriesName(seriesId).catch((error: unknown) =>
+      logError('invoiceWorker series name', error, { invoiceId: job.id }),
+    )
+  }
+}
+
+/** Gives the unnamed invoices of a series the name another one has. False when none has it. */
+async function copySeriesName(seriesId: string): Promise<boolean> {
+  const named = await db.invoice.findFirst({
+    where: { seriesId, seriesName: { not: null } },
+    select: { seriesName: true },
+  })
+  if (!named?.seriesName) return false
+  await db.invoice.updateMany({ where: { seriesId, seriesName: null }, data: { seriesName: named.seriesName } })
+  return true
 }
 
 function describe(error: unknown) {
@@ -398,14 +425,30 @@ async function clearFinalizeRequest(
   if (!job.finalizeRequestedAt || document.status === 'finalized') return
   const early = now.getTime() - job.finalizeRequestedAt.getTime() < PROOF_AFTER_MS
   if (document.status === 'draft' && early && !refused) return
-  await writeLocked(job, { finalizeRequestedAt: null })
-  job.finalizeRequestedAt = null
+  // With the doubt gone, a later unconfirmed finalize is news again
+  const data = { finalizeRequestedAt: null, ...(job.lastErrorCode === UNCONFIRMED_CODE && { lastErrorCode: null }) }
+  await writeLocked(job, data)
+  Object.assign(job, data)
 }
 
 /** A create that surely made nothing: the settings it froze would only hold back a corrected retry. */
 async function releaseFiscalSettings(job: Job, error: unknown): Promise<void> {
   if (!(error instanceof InvoiceXpressError) || error.kind === 'unknown_outcome') return
   await writeLocked(job, { vatRate: null, exemptionCode: null, seriesId: null, seriesName: null })
+}
+
+/**
+ * A draft cannot be taken out of a series: no value that clears it is documented. So one still in a
+ * series the settings dropped is refused, and any other is free of it.
+ */
+async function leaveSeries(job: Job, document: InvoiceXpressDocument, removed: string): Promise<void> {
+  if (document.sequenceId === Number(removed)) {
+    const message = 'The draft is in a series the settings no longer name: choose a series in the settings and retry'
+    throw new Refusal('SERIES_REMOVED', message)
+  }
+  const none = { seriesId: null, seriesName: null }
+  await writeLocked(job, none)
+  Object.assign(job, none)
 }
 
 /** Whether the host asked to issue again and no draft update has applied the settings since. */
@@ -472,12 +515,16 @@ async function runJob(job: Job, clock: Clock): Promise<JobResult> {
       refresh = await refreshRequested(job)
       const { booking, fiscal } = await precheck(job, refresh)
       await record(job, step)
+      // The series sent before and no longer named: kept on the job until a draft is shown not to be in it
+      const removed = refresh && !fiscal.seriesId ? job.seriesId : null
+      const { vatRate, exemptionCode } = fiscal
+      const settled = removed ? { vatRate, exemptionCode } : fiscal
       if (!document) {
         step = CREATE_DRAFT
         // Settings already frozen mean an earlier create may have been applied
         firstCreate = job.vatRate === null
-        await writeLocked(job, fiscal)
-        Object.assign(job, fiscal)
+        await writeLocked(job, settled)
+        Object.assign(job, settled)
         document = await createInvoiceReceiptDraft(newDocument(job, booking, fiscal, clock()))
         firstCreate = false
         await record(job, step)
@@ -487,9 +534,10 @@ async function runJob(job: Job, clock: Clock): Promise<JobResult> {
           providerDocumentType: document.documentType,
         })
       } else if (refresh) {
-        await writeLocked(job, fiscal)
-        Object.assign(job, fiscal)
+        await writeLocked(job, settled)
+        Object.assign(job, settled)
       }
+      if (removed && document.status === 'draft') await leaveSeries(job, document, removed)
     }
 
     assertUsable(document)
@@ -554,16 +602,26 @@ async function finalize(job: Job, documentId: number, clock: Clock): Promise<Inv
 }
 
 /**
- * The host's order to issue: releases a waiting job, queues a failed one again with its attempts
- * reset, or brings a retrying one forward. A pending finalize stays on record, and the current
- * fiscal settings apply to whatever is not finalized. It checks no permissions and never calls
+ * The host's order to issue: releases a waiting job, queues a failed one again, or brings a retrying
+ * one forward, both with their attempts reset. A pending finalize stays on record, and the current
+ * fiscal settings apply to whatever is not finalized. A booking that is not payable is refused,
+ * unless a finalize is pending: that job only reads. It checks no permissions and never calls
  * InvoiceXpress: the worker does. False for any other state. Safe to call concurrently.
  */
 export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
   return db.$transaction(async (tx) => {
     const now = new Date()
+    const found = await tx.invoice.findUnique({ where: { id: invoiceId }, select: { bookingId: true } })
+    if (!found) return false
+    // Booking first, as cancellations lock: one is either seen here or finds the job queued
+    await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${found.bookingId} FOR UPDATE`
+    const booking = await tx.booking.findUniqueOrThrow({
+      where: { id: found.bookingId },
+      select: { status: true, paymentStatus: true },
+    })
+    const allowed = isBookingPayable(booking) ? {} : { finalizeRequestedAt: { not: null } }
     const revived = await tx.invoice.updateMany({
-      where: { id: invoiceId, status: FAILED },
+      where: { id: invoiceId, status: FAILED, ...allowed },
       data: {
         status: PENDING,
         attempts: 0,
@@ -577,7 +635,11 @@ export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
     const queued =
       revived.count > 0
         ? revived
-        : await tx.invoice.updateMany({ where: { id: invoiceId, status: RETRYING }, data: { nextAttemptAt: now } })
+        : // Past the cap it would only read and give up, so the attempts start over too
+          await tx.invoice.updateMany({
+            where: { id: invoiceId, status: RETRYING, ...allowed },
+            data: { attempts: 0, nextAttemptAt: now },
+          })
     if (queued.count > 0) {
       await tx.invoiceAttempt.create({
         data: {
@@ -591,11 +653,39 @@ export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
       return true
     }
     const released = await tx.invoice.updateMany({
-      where: { id: invoiceId, status: PENDING, releasedAt: null },
+      where: { id: invoiceId, status: PENDING, releasedAt: null, ...allowed },
       data: { releasedAt: now, nextAttemptAt: now },
     })
     return released.count > 0
   })
+}
+
+/**
+ * The provider's answers give a series by id only. Names the issued invoices of a series the settings
+ * did not name (the account's default), asking the account at most once for all of them. Meant to run
+ * after a run's work: it is skipped unless one request timeout is left before `deadline` (epoch ms),
+ * and ends within it. A failure only leaves names out, for a later run.
+ */
+export async function nameIssuedSeries({ deadline }: { deadline: number }): Promise<void> {
+  try {
+    const unnamed = await db.invoice.findMany({
+      where: { seriesId: { not: null }, seriesName: null, documentNumber: { not: null } },
+      distinct: ['seriesId'],
+      select: { seriesId: true },
+    })
+    const unknown: string[] = []
+    for (const { seriesId } of unnamed) {
+      if (seriesId && !(await copySeriesName(seriesId))) unknown.push(seriesId)
+    }
+    if (!unknown.length || Date.now() + REQUEST_TIMEOUT_MS > deadline) return
+    const account = await listSequences({ totalTimeoutMs: REQUEST_TIMEOUT_MS })
+    for (const seriesId of unknown) {
+      const seriesName = account.find((sequence) => String(sequence.id) === seriesId)?.name
+      if (seriesName) await db.invoice.updateMany({ where: { seriesId, seriesName: null }, data: { seriesName } })
+    }
+  } catch (error) {
+    logError('invoiceWorker series name', error)
+  }
 }
 
 /**

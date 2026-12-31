@@ -111,8 +111,17 @@ function answer(doc: Doc, step: Step, status = 200) {
   )
 }
 
+/** The series of the account, as asked for after issuing in a series the settings do not name */
+const account = { asked: 0, down: false, series: [] as number[] }
+
 async function fakeFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
   const { pathname } = new URL(String(input))
+  if (pathname.endsWith('/sequences')) {
+    account.asked++
+    if (account.down) return new Response('{}', { status: 500 })
+    const sequences = account.series.map((id) => ({ id, serie_name: `S${id}` }))
+    return new Response(JSON.stringify({ sequences, totals: { pages: 1 } }))
+  }
   const id = Number(pathname.match(/invoice_receipts\/(\d+)/)?.[1]) || undefined
   const change = pathname.endsWith('/change-state.json') ? 'finalize' : 'update'
   const step: Step = init.method === 'POST' ? 'create' : init.method === 'PUT' ? change : 'read'
@@ -1347,6 +1356,183 @@ describeDb('invoicing on a real database', () => {
       expect(await run(b.id)).toEqual(issued)
       expect(steps()).toEqual(['read'])
       expect(Number((await stored(b.id)).vatRate)).toBe(6)
+    })
+  })
+
+  describe('manual issue of a job past the cap', () => {
+    it('really tries again, keeping the pending finalize and the single notice', async () => {
+      const b = await job()
+      await set(b.id, { attempts: worker.MAX_ATTEMPTS - 1 })
+      ix.faults.finalize = ['down']
+      await run(b.id)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+
+      expect(await worker.requestInvoiceIssue((await stored(b.id)).id)).toBe(true)
+      expect(await stored(b.id)).toMatchObject({
+        status: 'RETRYING', attempts: 0, finalizeRequestedAt: T0, lastErrorCode: 'FINALIZE_UNCONFIRMED',
+      })
+      ix.faults.read = [401]
+      expect(await run(b.id, later(HOUR))).toEqual(retrying)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+      expect(await run(b.id, later(DAY))).toEqual(issued)
+      expect(ix.count('finalize')).toBe(2)
+    })
+  })
+
+  describe('a finalize that a read disproved', () => {
+    it('lets a later unconfirmed finalize notify again', async () => {
+      const b = await job()
+      ix.faults.finalize = ['down', 'down']
+      await run(b.id)
+      ix.faults.read = [401]
+      await run(b.id, later(HOUR))
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+
+      // The draft proves the first one did not happen; the second is lost in turn
+      expect(await run(b.id, later(DAY))).toEqual(retrying)
+      expect((await stored(b.id)).lastErrorCode).toBe('unknown_outcome')
+      expect(ix.count('finalize')).toBe(2)
+      ix.faults.read = [401]
+      await run(b.id, later(2 * DAY))
+      expect(await messages(b.id)).toEqual([UNCONFIRMED, UNCONFIRMED])
+    })
+  })
+
+  describe('series', () => {
+    const retry = async (bookingId: string) => worker.requestInvoiceIssue((await stored(bookingId)).id)
+    const NONE = { seriesId: null, seriesName: null }
+    const refusal = async (bookingId: string) => (await stored(bookingId)).lastErrorCode
+
+    /** A job given up with a draft, or a lost create, sent in series 3. */
+    async function sentInSeries(kind: 'saved draft' | 'lost create' | 'create never arrived') {
+      await settings({ seriesId: '3' })
+      const b = await job()
+      if (kind === 'saved draft') ix.faults.finalize = [422]
+      else {
+        await set(b.id, { attempts: worker.MAX_ATTEMPTS - 1 })
+        ix.faults.create = [kind === 'lost create' ? 'lost' : 'down']
+      }
+      await run(b.id)
+      expect((await stored(b.id)).status).toBe('FAILED')
+      ix.requests = []
+      return b
+    }
+
+    it.each(['saved draft', 'lost create'] as const)(
+      'never finalizes a %s in a series the settings no longer have',
+      async (kind) => {
+        const b = await sentInSeries(kind)
+        await settings(NONE)
+        for (const day of [1, 2]) {
+          await retry(b.id)
+          expect(await run(b.id, later(day * DAY))).toEqual(failed)
+          expect(await refusal(b.id)).toBe('SERIES_REMOVED')
+        }
+        expect([ix.count('update'), ix.count('finalize')]).toEqual([0, 0])
+        expect((await stored(b.id)).lastErrorMessage).toContain('series')
+        // Naming a series again moves the draft into it
+        await settings()
+        await retry(b.id)
+        expect(await run(b.id, later(3 * DAY))).toEqual(issued)
+        expect(documentOf(b.id).sequenceId).toBe(7)
+        expect((await stored(b.id)).seriesId).toBe('7')
+      },
+    )
+
+    it('issues a create that never arrived in the default series once none is named', async () => {
+      const b = await sentInSeries('create never arrived')
+      await settings(NONE)
+      await retry(b.id)
+      expect(await run(b.id)).toEqual(issued)
+      expect(ix.requests[0].body!.invoice_receipt.sequence_id).toBeUndefined()
+      // Named as the other invoices of that series are
+      expect(await stored(b.id)).toMatchObject({ seriesId: '7', seriesName: 'T' })
+    })
+
+    it('never finalizes a draft in another series than the settings name', async () => {
+      const b = await job()
+      ix.hooks.create = async () => {
+        ix.requests.at(-1)!.body!.invoice_receipt.sequence_id = 9
+      }
+      expect(await run(b.id)).toEqual(failed)
+      expect(await refusal(b.id)).toBe('SERIES_MISMATCH')
+      expect(ix.count('finalize')).toBe(0)
+    })
+
+    it('never finalizes when the update kept the old series', async () => {
+      const b = await drafted()
+      ix.afterUpdate = (doc) => (doc.sequenceId = 9)
+      expect(await run(b.id, later(DAY))).toEqual(failed)
+      expect(await refusal(b.id)).toBe('SERIES_MISMATCH')
+      expect(ix.count('finalize')).toBe(0)
+    })
+
+    it('records a finalized document whatever its series', async () => {
+      const b = await drafted()
+      Object.assign(documentOf(b.id), { status: 'settled', sequenceId: 9 })
+      expect(await run(b.id, later(HOUR))).toEqual(issued)
+      expect((await stored(b.id)).seriesId).toBe('9')
+    })
+  })
+
+  describe("the name of the account's default series", () => {
+    let series = 40
+    beforeEach(async () => {
+      await settings({ seriesId: null, seriesName: null })
+      // Earlier tests leave series the account does not list: they would be asked for again
+      await db.invoice.updateMany({ where: { booking: { propertyId }, seriesName: null }, data: { seriesName: 'OLD' } })
+      // A series no invoice of this run has named yet
+      Object.assign(account, { asked: 0, down: false, series: [++series] })
+    })
+
+    async function issuedInDefault() {
+      const b = await job()
+      // The provider puts the document in its default series
+      ix.hooks.finalize = async () => {
+        documentOf(b.id).sequenceId = series
+      }
+      expect(await run(b.id)).toEqual(issued)
+      return b
+    }
+    const lookup = (timeLeft = 15_000 + 1_000) => worker.nameIssuedSeries({ deadline: Date.now() + timeLeft })
+    const nameOf = async (bookingId: string) => (await stored(bookingId)).seriesName
+
+    it('is not asked for while the jobs run, then once for all invoices of the series', async () => {
+      const first = await issuedInDefault()
+      const second = await issuedInDefault()
+      expect(account.asked).toBe(0)
+      await lookup()
+      expect(account.asked).toBe(1)
+      expect([await nameOf(first.id), await nameOf(second.id)]).toEqual([`S${series}`, `S${series}`])
+      await lookup()
+      expect(account.asked).toBe(1)
+    })
+
+    it('is copied from another invoice as soon as one is issued, without asking', async () => {
+      await issuedInDefault()
+      await lookup()
+      const later = await issuedInDefault()
+      expect(await nameOf(later.id)).toBe(`S${series}`)
+      expect(account.asked).toBe(1)
+    })
+
+    it('is not asked for when the time left does not cover a request', async () => {
+      const b = await issuedInDefault()
+      await lookup(15_000 - 100)
+      expect(account.asked).toBe(0)
+      await lookup()
+      expect(await nameOf(b.id)).toBe(`S${series}`)
+    })
+
+    it('changes nothing when it fails, and a later run succeeds', async () => {
+      const b = await issuedInDefault()
+      const before = await stored(b.id)
+      account.down = true
+      await expect(lookup()).resolves.toBeUndefined()
+      expect(await stored(b.id)).toEqual(before)
+      account.down = false
+      await lookup()
+      expect(await stored(b.id)).toMatchObject({ status: 'ISSUED', seriesName: `S${series}` })
     })
   })
 

@@ -26,6 +26,15 @@ import { PATCH as settingsProfile } from '@/app/api/settings/profile/route'
 import { GET as maintenanceGet, POST as maintenancePost } from '@/app/api/settings/maintenance/route'
 import { GET as notifPrefsGet, PATCH as notifPrefsPatch } from '@/app/api/settings/notifications/route'
 import { DELETE as icalDelete } from '@/app/api/ical/import/route'
+import { GET as invoices } from '@/app/api/dashboard/invoices/route'
+import { GET as invoiceErrors } from '@/app/api/dashboard/invoices/errors/route'
+import { GET as invoiceDetail } from '@/app/api/dashboard/invoices/[id]/route'
+import { POST as invoiceIssue } from '@/app/api/dashboard/invoices/[id]/issue/route'
+import { POST as invoiceResend } from '@/app/api/dashboard/invoices/[id]/resend/route'
+import { GET as invoicePdf } from '@/app/api/dashboard/invoices/[id]/pdf/route'
+import { GET as invoiceOpen } from '@/app/api/dashboard/invoices/[id]/open/route'
+import { GET as invoicingGet, PATCH as invoicingPatch } from '@/app/api/settings/invoicing/route'
+import { POST as invoicingCheck } from '@/app/api/settings/invoicing/connection/route'
 
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
@@ -68,6 +77,11 @@ const invalidRequests: [string, () => Promise<Response>][] = [
   ['GET /api/guest/bookings', () => guestBookings(get('/api/guest/bookings?email=not-an-email&code=x'))],
   ['POST /api/ical/import', () => icalImport(post('/api/ical/import'))],
   ['GET /api/dashboard/clients', () => clients(get('/api/dashboard/clients?period=bogus'))],
+  ['GET /api/dashboard/invoices', () => invoices(get('/api/dashboard/invoices?status=bogus'))],
+  [
+    'PATCH /api/settings/invoicing',
+    () => invoicingPatch(new NextRequest('http://localhost/api/settings/invoicing', { method: 'PATCH', body: '{}' })),
+  ],
 ]
 
 beforeEach(() => {
@@ -111,6 +125,16 @@ const ownerOnlyRoutes: [string, () => Promise<Response>][] = [
   ['POST /api/emails/checkin', () => emailCheckin(post('/api/emails/checkin', { bookingId: 'b' }))],
   ['POST /api/ical/import', () => icalImport(post('/api/ical/import'))],
   ['DELETE /api/ical/import', () => icalDelete(new NextRequest('http://localhost/api/ical/import?syncId=s', { method: 'DELETE' }))],
+  ['GET /api/dashboard/invoices', () => invoices(get('/api/dashboard/invoices'))],
+  ['GET /api/dashboard/invoices/errors', () => invoiceErrors(get('/api/dashboard/invoices/errors'))],
+  ['GET /api/dashboard/invoices/[id]', () => invoiceDetail(get('/api/dashboard/invoices/x'), params)],
+  ['POST /api/dashboard/invoices/[id]/issue', () => invoiceIssue(post('/api/dashboard/invoices/x/issue'), params)],
+  ['POST /api/dashboard/invoices/[id]/resend', () => invoiceResend(post('/api/dashboard/invoices/x/resend'), params)],
+  ['GET /api/dashboard/invoices/[id]/pdf', () => invoicePdf(get('/api/dashboard/invoices/x/pdf'), params)],
+  ['GET /api/dashboard/invoices/[id]/open', () => invoiceOpen(get('/api/dashboard/invoices/x/open'), params)],
+  ['GET /api/settings/invoicing', () => invoicingGet()],
+  ['PATCH /api/settings/invoicing', () => invoicingPatch(patch('/api/settings/invoicing', { autoIssue: false }))],
+  ['POST /api/settings/invoicing/connection', () => invoicingCheck()],
 ]
 
 const sessionOnlyRoutes: [string, () => Promise<Response>][] = [

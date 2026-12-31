@@ -45,6 +45,9 @@ function getFrom(): string {
 /** A send that does not answer in this time counts as failed; its idempotency key makes a retry safe. */
 export const EMAIL_TIMEOUT_MS = 10_000
 
+/** The cheap half of a configuration fault, known before anything is built or sent. */
+export const isEmailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL)
+
 interface Delivery {
   to: string
   subject: string
@@ -64,7 +67,7 @@ async function deliver(
 ): Promise<EmailResult> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+    if (!isEmailConfigured()) {
       const error = new Error(`${process.env.RESEND_API_KEY ? 'RESEND_FROM_EMAIL' : 'RESEND_API_KEY'} is not set`)
       logError(`emailService ${scope}`, error)
       return { success: false, error: error.message, reason: 'NOT_CONFIGURED' }

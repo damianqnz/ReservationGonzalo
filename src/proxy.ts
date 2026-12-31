@@ -48,7 +48,8 @@ function withLocaleCookie(request: NextRequest, response: NextResponse): NextRes
 
 export async function proxy(request: NextRequest) {
   // next.config's global Referrer-Policy would replace the route's own: override it from here
-  if (request.nextUrl.pathname === '/api/guest/access') {
+  const { pathname } = request.nextUrl
+  if (pathname === '/api/guest/access' || /^\/api\/dashboard\/invoices\/[^/]+\/open$/.test(pathname)) {
     const response = NextResponse.next()
     response.headers.set('Referrer-Policy', 'no-referrer')
     return response
@@ -111,5 +112,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)', '/api/guest/access'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)', '/api/guest/access', '/api/dashboard/invoices/:id/open'],
 }

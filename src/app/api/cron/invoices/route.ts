@@ -5,7 +5,7 @@ export const maxDuration = 180
 import { timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
-import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
+import { nameIssuedSeries, processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
 import { logError } from '@/shared/lib/logger'
 
 // ─── GET /api/cron/invoices ───────────────────────────────────────────────────
@@ -17,6 +17,7 @@ import { logError } from '@/shared/lib/logger'
 // its timeout: issuing 4 x 15 s = 60 s, delivery 15 s + 30 s + 10 s = 55 s. The run has 170 s of the
 // 180 s of maxDuration (10 s for database work and the answer). Issuing must end 55 s earlier, so it
 // starts jobs during the first 55 s and at least one email always has time. The caller waits longer.
+// Series names are looked up last, only with 15 s left, the whole lookup bounded by those 15 s.
 const BUDGET_MS = (maxDuration - 10) * 1000
 const DELIVERY_RESERVE_MS = 55_000
 
@@ -45,6 +46,8 @@ export async function GET(req: NextRequest) {
     await settle('cron/invoices', () => processInvoiceJobs({ deadline: deadline - DELIVERY_RESERVE_MS })),
     await settle('cron/invoices emails', () => processInvoiceDeliveries({ deadline })),
   ]
+  // After both, so that it delays neither; not part of the answer
+  await nameIssuedSeries({ deadline })
   if (!issuing || !delivery) {
     return NextResponse.json({ data: null, error: 'Internal server error.' }, { status: 500 })
   }

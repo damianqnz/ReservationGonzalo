@@ -231,8 +231,23 @@ export async function listTaxes(): Promise<InvoiceXpressTax[]> {
   }))
 }
 
-/** Series that are not archived, from every page; fails rather than return part of them. */
-export async function listSequences(): Promise<InvoiceXpressSequence[]> {
+/**
+ * Series that are not archived, from every page; fails rather than return part of them.
+ * `totalTimeoutMs` bounds all the pages together, on top of the timeout of each one.
+ */
+export async function listSequences({ totalTimeoutMs }: { totalTimeoutMs?: number } = {}): Promise<
+  InvoiceXpressSequence[]
+> {
+  const total = new AbortController()
+  const timer = totalTimeoutMs === undefined ? undefined : setTimeout(() => total.abort(), totalTimeoutMs)
+  try {
+    return await readSequences(total.signal)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function readSequences(signal: AbortSignal): Promise<InvoiceXpressSequence[]> {
   const sequences: InvoiceXpressSequence[] = []
   let pages = 1
   for (let page = 1; page <= pages; page++) {
@@ -242,6 +257,7 @@ export async function listSequences(): Promise<InvoiceXpressSequence[]> {
       path: '/api/v3/sequences',
       query: { archived: 'false', per_page: '100', page: String(page) },
       schema: sequencesResponseSchema,
+      signal,
     })
     pages = data.totals.pages
     if (pages > MAX_SEQUENCE_PAGES) {
