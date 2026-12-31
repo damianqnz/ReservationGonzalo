@@ -1,0 +1,20 @@
+export type InvoiceLineKind = 'ACCOMMODATION' | 'CLEANING_FEE'
+
+export type InvoiceLine = {
+  kind: InvoiceLineKind
+  amountCents: number
+}
+
+export type InvoiceAmounts =
+  | { invoiceable: false }
+  | {
+      invoiceable: true
+      lines: InvoiceLine[]
+      accommodationCents: number
+      cleaningFeeCents: number
+      totalCents: number
+    }
+
+export type TaxNumberError = 'EMPTY' | 'INVALID_CHARACTERS' | 'INVALID_LENGTH' | 'INVALID_CHECK_DIGIT'
+
+export type TaxNumberResult = { ok: true; value: string } | { ok: false; reason: TaxNumberError }
