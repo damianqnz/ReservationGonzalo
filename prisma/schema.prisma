@@ -24,6 +24,7 @@ model User {
   pushSubscriptions  PushSubscription[]
   notificationPrefs  Json?
   coupons            Coupon[]       @relation("CouponCreator")
+  invoicingSettings  InvoicingSettings?
 
   @@map("users")
 }
@@ -247,6 +248,14 @@ model Booking {
   discountAmount   Float?        @default(0)
   searchEvents     SearchEvent[]
   messages         BookingMessage[]
+  // Fiscal data the guest asked to have on the invoice
+  fiscalName       String?
+  fiscalTaxNumber  String?
+  fiscalAddress    String?
+  fiscalPostalCode String?
+  fiscalCity       String?
+  fiscalCountry    String?
+  invoice          Invoice?
 
   @@index([propertyId])
   @@index([roomId])
@@ -690,4 +699,139 @@ model RateLimitBucket {
 
   @@index([resetAt])
   @@map("rate_limit_buckets")
+}
+
+// ─── INVOICING ───────────────────────────────────────────────────────────────
+
+/// Both the issuing job and the fiscal record. Customer data and amounts are a snapshot.
+model Invoice {
+  id             String        @id @default(cuid())
+  bookingId      String        @unique
+  idempotencyKey String        @unique
+  status         InvoiceStatus @default(PENDING)
+
+  // Queue
+  attempts         Int       @default(0)
+  nextAttemptAt    DateTime  @default(now())
+  lockedAt         DateTime?
+  /// Null while the job waits for the host to press issue
+  releasedAt       DateTime?
+  lastErrorCode    String?
+  lastErrorMessage String?
+
+  // Snapshot
+  customerName       String
+  customerEmail      String
+  customerTaxNumber  String?
+  customerAddress    String?
+  customerPostalCode String?
+  customerCity       String?
+  customerCountry    String?
+  accommodationCents Int
+  cleaningFeeCents   Int
+  totalCents         Int
+  currency           String   @default("EUR")
+  vatRate            Decimal? @db.Decimal(5, 2)
+  exemptionCode      String?
+  seriesId           String?
+  seriesName         String?
+
+  // Provider
+  providerDocumentId   String?
+  providerDocumentType String?
+  documentNumber       String?
+  atcud                String?
+  permalink            String?
+  issuedAt             DateTime?
+
+  // Delivery, independent from the fiscal status
+  pdfStatus     InvoicePdfStatus   @default(PENDING)
+  pdfAttempts   Int                @default(0)
+  emailStatus   InvoiceEmailStatus @default(PENDING)
+  emailAttempts Int                @default(0)
+  emailSentAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking    Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  attemptLog InvoiceAttempt[]
+
+  @@index([status, nextAttemptAt])
+  @@index([issuedAt])
+  @@index([seriesId])
+  @@map("invoices")
+}
+
+/// One row per step tried. Never stores keys, URLs or provider bodies.
+model InvoiceAttempt {
+  id         String                @id @default(cuid())
+  invoiceId  String
+  step       InvoiceAttemptStep
+  outcome    InvoiceAttemptOutcome
+  httpStatus Int?
+  errorCode  String?
+  message    String?
+  createdAt  DateTime              @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, createdAt])
+  @@map("invoice_attempts")
+}
+
+/// One InvoiceXpress account per deployment: a CHECK in the migration allows only id 1.
+model InvoicingSettings {
+  id                    Int       @id @default(1)
+  ownerId               String    @unique
+  autoIssue             Boolean   @default(false)
+  vatRate               Decimal?  @db.Decimal(5, 2)
+  exemptionCode         String?
+  seriesId              String?
+  seriesName            String?
+  lastConnectionCheckAt DateTime?
+  lastConnectionCheckOk Boolean?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  owner User @relation(fields: [ownerId], references: [id])
+
+  @@map("invoicing_settings")
+}
+
+enum InvoiceStatus {
+  PENDING
+  PROCESSING
+  DRAFT_CREATED
+  RETRYING
+  ISSUED
+  FAILED
+  CREDIT_NOTE_REQUIRED
+}
+
+enum InvoicePdfStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+enum InvoiceEmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum InvoiceAttemptStep {
+  PRECHECK
+  CREATE_DRAFT
+  READ_DOCUMENT
+  FINALIZE
+  FETCH_PDF
+  SEND_EMAIL
+}
+
+enum InvoiceAttemptOutcome {
+  SUCCESS
+  RETRYABLE_ERROR
+  PERMANENT_ERROR
 }
