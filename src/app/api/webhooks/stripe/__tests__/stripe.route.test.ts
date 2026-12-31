@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { POST } from '../route'
+import { maxDuration, POST } from '../route'
 import { processStripeEvent } from '@/domains/payment/services/paymentService'
 
 const constructEvent = jest.fn()
@@ -27,6 +27,10 @@ beforeEach(() => {
 })
 
 describe('POST /api/webhooks/stripe', () => {
+  it('allows time for the invoicing run that follows the answer', () => {
+    expect(maxDuration).toBe(150)
+  })
+
   it('rejects an invalid signature with 400 and processes nothing', async () => {
     constructEvent.mockImplementation(() => {
       throw new Error('bad signature')

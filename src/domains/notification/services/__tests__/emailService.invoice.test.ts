@@ -1,5 +1,4 @@
 /** @jest-environment node */
-import { createHash } from 'node:crypto'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { sendInvoiceToGuest } from '../emailService'
 
@@ -74,12 +73,9 @@ describe('invoice email', () => {
     expect(html).not.toMatch(/https?:|href=|re_test/)
   })
 
-  it('uses a content hashed idempotency key, the same whatever the PDF bytes are', async () => {
+  it('keeps one idempotency key per invoice, so a changed text is refused instead of sent twice', async () => {
     await sendInvoiceToGuest(invoice, 'invoice-email/i1')
-    await sendInvoiceToGuest({ ...invoice, pdf: new TextEncoder().encode('%PDF-other') }, 'invoice-email/i1')
-    const keys = send.mock.calls.map(([, options]) => options.idempotencyKey)
-    expect(keys[0]).toMatch(/^invoice-email\/i1\/[0-9a-f]{32}$/)
-    expect(keys[1]).toBe(keys[0])
-    expect(keys[0]).not.toContain(createHash('sha256').update('').digest('hex').slice(0, 32))
+    await sendInvoiceToGuest({ ...invoice, invoiceNumber: '13/T', guestName: 'Other' }, 'invoice-email/i1')
+    expect(send.mock.calls.map(([, options]) => options.idempotencyKey)).toEqual(['invoice-email/i1', 'invoice-email/i1'])
   })
 })

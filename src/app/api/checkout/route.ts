@@ -12,6 +12,9 @@ import { assertBookingsOpen, MaintenanceModeError } from '@/domains/settings/ser
 import { invalid } from '@/shared/lib/apiResponse'
 import { logError } from '@/shared/lib/logger'
 
+// Room for the invoicing run after a free confirmation (paymentService, AFTER_RUN_BUDGET_MS)
+export const maxDuration = 150
+
 // ─── POST /api/checkout ───────────────────────────────────────────────────────
 
 export async function POST(req: NextRequest) {

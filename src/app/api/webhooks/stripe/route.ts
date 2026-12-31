@@ -1,5 +1,7 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+// Room for the invoicing run after the answer (paymentService, AFTER_RUN_BUDGET_MS)
+export const maxDuration = 150
 
 import Stripe from 'stripe'
 import { NextRequest } from 'next/server'

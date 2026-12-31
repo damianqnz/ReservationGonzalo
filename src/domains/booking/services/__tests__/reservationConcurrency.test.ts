@@ -1,6 +1,7 @@
 import { createReservation, createManualBooking, updateReservation } from '../reservationService'
 import { db } from '@/shared/lib/db'
 
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('@/shared/lib/db', () => ({
   db: {
     property: { findUnique: jest.fn() },

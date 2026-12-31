@@ -23,6 +23,8 @@ export type InvoiceRunCounts = {
   issued: number
   retrying: number
   failed: number
+  /** Due jobs left for the next run for lack of time; absent when none */
+  deferred?: number
 }
 
 export type InvoiceDeliveryCounts = {
@@ -31,6 +33,8 @@ export type InvoiceDeliveryCounts = {
   waiting: number
   retrying: number
   failed: number
+  /** Due emails left for the next run for lack of time; absent when none */
+  deferred?: number
 }
 
 export type InvoicePdf =

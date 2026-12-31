@@ -36,6 +36,10 @@ import {
   sendBookingConfirmation,
 } from '@/domains/notification/services/guestMessageService'
 import { createInvoiceJob } from '@/domains/invoicing/services/invoiceJobService'
+import {
+  notifyPartialRefund,
+  syncInvoiceWithBooking,
+} from '@/domains/invoicing/services/invoiceCancellationService'
 import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
 import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
 
@@ -338,6 +342,8 @@ async function claimOnce(tx: Prisma.TransactionClient, id: string, type: string)
  *
  * Handles:
  *   - payment_intent.succeeded → confirms a PENDING booking; money that cannot confirm one is flagged
+ *   - charge.refunded → a full refund marks the payment REFUNDED; a partial one only warns about the
+ *     invoice. Neither cancels the booking or frees its dates.
  *
  * A declined card (payment_intent.payment_failed) changes nothing: the guest may retry until
  * the hold expires, and releaseAbandonedHolds frees it afterwards.
@@ -354,10 +360,43 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
       break
     }
 
+    case 'charge.refunded':
+      await applyRefund(event.data.object as Stripe.Charge, event)
+      break
+
     default:
       // Ignore unhandled event types
       break
   }
+}
+
+/** A refund of a PaymentIntent that no booking holds changes nothing. */
+async function applyRefund(charge: Stripe.Charge, event: Stripe.Event): Promise<void> {
+  const intent = charge.payment_intent
+  const paymentIntentId = typeof intent === 'string' ? intent : intent?.id
+  if (!paymentIntentId) return
+  await db.$transaction(async (tx) => {
+    if (!(await claimOnce(tx, event.id, event.type))) return
+    const booking = await tx.booking.findFirst({ where: { paymentIntentId }, select: { id: true } })
+    if (!booking) return
+    if (!charge.refunded) {
+      await notifyPartialRefund(tx, booking.id, charge.amount_refunded)
+      return
+    }
+    await claimOnce(tx, refundMarker(paymentIntentId), 'refund_recorded')
+    await tx.booking.updateMany({
+      where: { id: booking.id, paymentIntentId },
+      data: { paymentStatus: PaymentStatus.REFUNDED },
+    })
+    await syncInvoiceWithBooking(tx, booking.id)
+  })
+}
+
+/** Written when charge.refunded reports a full refund: proof for a key that may not read charges. */
+const refundMarker = (paymentIntentId: string) => `refunded:${paymentIntentId}`
+
+async function refundRecorded(client: Prisma.TransactionClient, paymentIntentId: string): Promise<boolean> {
+  return !!(await client.processedStripeEvent.findUnique({ where: { id: refundMarker(paymentIntentId) } }))
 }
 
 /** False too when the key may not read charges: unknown must not block a paid booking. */
@@ -389,7 +428,8 @@ async function applySucceededPayment(
   // Unmatched is permanent: it is acknowledged, never a 500 retry storm
   if (result?.kind !== 'matched') return
   const deadline = Math.min(Date.now() + EMAIL_WAIT_MS, runDeadline)
-  if (result.outcome.newlyConfirmed) await dispatchConfirmationEffects(result.outcome, deadline)
+  // The hold sweep (no event) runs in routes too short for invoicing: the invoices cron takes over
+  if (result.outcome.newlyConfirmed) await dispatchConfirmationEffects(result.outcome, deadline, Boolean(event))
   if (result.outcome.unexpectedPayment) {
     await waitUntilDeadline(emailUnexpectedPayment(result.outcome.bookingId, paymentIntent.amount), deadline)
   }
@@ -607,6 +647,17 @@ async function confirmInTransaction(
     }
 
     if (!owned && booking.paymentIntentId !== null && booking.paymentIntentId !== paymentIntentId) return refuse()
+    if (booking.paymentStatus === PaymentStatus.REFUNDED) {
+      // Stripe itself reported the money as given back: nothing to confirm, nothing to tell
+      if (await refundRecorded(tx, paymentIntentId)) {
+        return {
+          kind: 'matched',
+          outcome: { bookingId: booking.id, ownerId: booking.property.ownerId, newlyConfirmed: false },
+        }
+      }
+      // Marked by hand, while Stripe does not show it
+      return refuse()
+    }
     if (money && booking.status === BookingStatus.PENDING && !matchesBookingPrice(money, booking)) {
       if (await isSettledMismatch(tx, booking.id, money)) return refuse()
       continue
@@ -649,11 +700,17 @@ async function confirmFreeInTransaction(
   return finishConfirmation(tx, count, booking, null)
 }
 
+/**
+ * One budget for issuing and delivery after the response. Each longest job fits (60 s, then 55 s),
+ * inside the maxDuration of 150 s of the webhook and checkout routes.
+ */
+const AFTER_RUN_BUDGET_MS = 120_000
+
 /** Best effort once the response is out; the cron takes whatever this leaves. */
 function issueInvoiceAfterResponse(bookingId: string): void {
   try {
     after(async () => {
-      const filter = { bookingIds: [bookingId] }
+      const filter = { bookingIds: [bookingId], deadline: Date.now() + AFTER_RUN_BUDGET_MS }
       await processInvoiceJobs(filter).catch((error: unknown) =>
         logError('paymentService invoice', error, { bookingId }),
       )
@@ -676,8 +733,9 @@ function issueInvoiceAfterResponse(bookingId: string): void {
 async function dispatchConfirmationEffects(
   outcome: ConfirmOutcome,
   deadline = Date.now() + EMAIL_WAIT_MS,
+  invoiceNow = true,
 ): Promise<void> {
-  issueInvoiceAfterResponse(outcome.bookingId)
+  if (invoiceNow) issueInvoiceAfterResponse(outcome.bookingId)
   // Queued first: whatever is not sent in time, the cron finds here
   try {
     await queueBookingConfirmation(outcome.bookingId)
@@ -809,7 +867,8 @@ async function succeededWithUnreadableCharge(
 export async function releaseAbandonedHolds(now = new Date(), deadline = Date.now() + SWEEP_BUDGET_MS) {
   const abandoned = {
     status: BookingStatus.PENDING,
-    paymentStatus: PaymentStatus.UNPAID,
+    // REFUNDED: a hold whose money was given back before it could be confirmed
+    paymentStatus: { in: [PaymentStatus.UNPAID, PaymentStatus.REFUNDED] },
     source: BookingSource.WEBSITE,
     expiresAt: { lt: new Date(now.getTime() - HOLD_GRACE_MINUTES * 60 * 1000) },
   }
@@ -832,11 +891,13 @@ export async function releaseAbandonedHolds(now = new Date(), deadline = Date.no
     if (Date.now() >= deadline) break
     try {
       let settling: Awaited<ReturnType<typeof voidPaymentIntent>> = null
+      // A stored REFUNDED may have been set by hand: Stripe decides whether the intent is done with
       if (paymentIntentId) {
         const stripe = sweepStripe()
-        settling = await voidPaymentIntent(stripe, paymentIntentId).catch((error: unknown) =>
-          succeededWithUnreadableCharge(stripe, paymentIntentId, error),
-        )
+        settling = await voidPaymentIntent(stripe, paymentIntentId).catch(async (error: unknown) => {
+          if (isStripePermissionError(error) && (await refundRecorded(db, paymentIntentId))) return 'refunded'
+          return succeededWithUnreadableCharge(stripe, paymentIntentId, error)
+        })
         if (settling && settling !== 'refunded') {
           await settleHold(id, settling, deadline)
           counts.kept++

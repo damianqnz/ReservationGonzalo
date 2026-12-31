@@ -52,7 +52,16 @@ interface Delivery {
   attachments?: { filename: string; content: Buffer; contentType: string }[]
 }
 
-async function deliver(scope: string, message: Delivery, idempotencyKey?: string): Promise<EmailResult> {
+/**
+ * `hashContent: false` keeps the key as given, for a message that must go out once whatever its text:
+ * Resend then refuses a changed payload, which is read as already accepted.
+ */
+async function deliver(
+  scope: string,
+  message: Delivery,
+  idempotencyKey?: string,
+  { hashContent = true } = {},
+): Promise<EmailResult> {
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
@@ -62,7 +71,7 @@ async function deliver(scope: string, message: Delivery, idempotencyKey?: string
     }
     const payload = { from: getFrom(), ...message }
     let request
-    if (idempotencyKey) {
+    if (idempotencyKey && hashContent) {
       // Changed content (new codes) must be a new key, or Resend would refuse or swallow it
       const props = message.react.props as { data?: unknown; booking?: unknown }
       const content = createHash('sha256')
@@ -70,6 +79,8 @@ async function deliver(scope: string, message: Delivery, idempotencyKey?: string
         .digest('hex')
         .slice(0, 32)
       request = getResend().emails.send(payload, { idempotencyKey: `${idempotencyKey}/${content}` })
+    } else if (idempotencyKey) {
+      request = getResend().emails.send(payload, { idempotencyKey })
     } else {
       request = getResend().emails.send(payload)
     }
@@ -738,7 +749,7 @@ export async function sendInvoiceToGuest(
       subject: t('invoice.subject', { number: invoiceNumber, code: confirmationCode }),
       react: <InvoiceEmail data={{ guestName, confirmationCode, invoiceNumber }} t={t} locale={locale} />,
       attachments: [{ filename: invoice.fileName, content: Buffer.from(invoice.pdf), contentType: 'application/pdf' }],
-    }, idempotencyKey)
+    }, idempotencyKey, { hashContent: false })
   } catch (err) {
     return failed('sendInvoiceToGuest', err)
   }

@@ -4,6 +4,7 @@ import { evaluateBookingOption } from '../availabilityService'
 import type { CreateReservationInput } from '@/domains/booking/types'
 import { randomInt } from 'crypto'
 
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('crypto', () => {
   const actual = jest.requireActual<typeof import('crypto')>('crypto')
   return { ...actual, randomInt: jest.fn(actual.randomInt) }

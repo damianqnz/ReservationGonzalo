@@ -5,6 +5,7 @@ import { PATCH } from '../route'
 import { db, resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('stripe', () => jest.fn(() => mockStripe))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
