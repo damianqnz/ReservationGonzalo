@@ -114,6 +114,12 @@ export interface InvoicingSettingsData {
   lastConnectionCheckOk: boolean | null
 }
 
+export interface InvoicingOwner {
+  id: string
+  name: string | null
+  email: string
+}
+
 export interface InvoicingSettingsSaved {
   apiKeyConfigured: boolean
   settings: InvoicingSettingsData | null

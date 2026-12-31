@@ -11,6 +11,7 @@ import type { SettingsUpdate } from '@/domains/invoicing/validations/settingsSch
 import type {
   InvoicingAccountError,
   InvoicingConnectionCheck,
+  InvoicingOwner,
   InvoicingSettingsData,
   InvoicingSettingsSaved,
   InvoicingSettingsView,
@@ -103,6 +104,25 @@ export async function getInvoicingSettings(
       options: await accountOptions(),
     },
   }
+}
+
+/** The stored settings alone, without asking InvoiceXpress: what a page can render at once. */
+export async function getSavedInvoicingSettings(
+  user: AuthUser,
+): Promise<{ ok: true; saved: InvoicingSettingsSaved } | Refused> {
+  const row = await findRow()
+  if (belongsToAnother(row, user)) return refuse('OTHER_OWNER')
+  return { ok: true, saved: { apiKeyConfigured: apiKeyConfigured(), settings: row && toData(row, user) } }
+}
+
+/** Who the settings can belong to. Empty for anyone but an ADMIN. */
+export async function listInvoicingOwners(user: AuthUser): Promise<InvoicingOwner[]> {
+  if (!isAdmin(user)) return []
+  return db.user.findMany({
+    where: { properties: { some: {} } },
+    select: { id: true, name: true, email: true },
+    orderBy: { email: 'asc' },
+  })
 }
 
 type Saved = { ok: true; view: InvoicingSettingsSaved } | Refused

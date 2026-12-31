@@ -18,6 +18,7 @@ export default function InvoiceNotice({ notice }: { notice: InvoiceNoticeContent
       <div className="min-w-0">
         <h3 className="font-body text-sm font-medium text-text-main">{t(notice.titleKey)}</h3>
         <p className="mt-1 text-sm text-text-muted">{t(notice.bodyKey)}</p>
+        {notice.detail && <p className="mt-2 break-words text-xs text-text-muted">{notice.detail}</p>}
       </div>
     </section>
   )

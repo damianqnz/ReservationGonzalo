@@ -87,6 +87,7 @@ export const ERROR_CODES = [
   'PROVIDER_ERROR',
   'INTERRUPTED',
   'UNKNOWN',
+  'SEND_UNCONFIRMED',
 ] as const
 
 const KNOWN: ReadonlySet<string> = new Set(ERROR_CODES)
@@ -98,6 +99,8 @@ export interface InvoiceNoticeContent {
   tone: 'danger' | 'warning' | 'info'
   titleKey: string
   bodyKey: string
+  /** What InvoiceXpress answered, as stored */
+  detail?: string
 }
 
 const notice = (tone: InvoiceNoticeContent['tone'], title: string, bodyKey: string): InvoiceNoticeContent => ({
@@ -106,13 +109,26 @@ const notice = (tone: InvoiceNoticeContent['tone'], title: string, bodyKey: stri
   bodyKey,
 })
 
+/** The provider's answer explains a refused request; other stored messages only repeat the code. */
+export const providerMessage = (code: string | null | undefined, message: string | null | undefined) =>
+  code === 'rejected' && message ? message : undefined
+
+const PDF_FAILURES = ['generating', 'unavailable', 'provider', 'error']
+
+/** `reason` comes from the address the PDF route redirects to. */
+export function pdfNotice(reason: string | string[] | undefined): InvoiceNoticeContent | null {
+  if (typeof reason !== 'string' || !PDF_FAILURES.includes(reason)) return null
+  return { tone: 'warning', titleKey: 'pdf.title', bodyKey: `pdf.${reason}` }
+}
+
 /** What happened and what the host should do, or null when there is nothing to do. */
 export function invoiceNotice(invoice: InvoiceDetail): InvoiceNoticeContent | null {
   const { status, lastError } = invoice
   if (status === 'CREDIT_NOTE_REQUIRED') return notice('warning', 'creditTitle', errorKey('CREDIT_NOTE_REQUIRED'))
   if (isUnconfirmed(invoice)) return notice('warning', 'unconfirmedTitle', errorKey(UNCONFIRMED_CODE))
-  if (status === 'FAILED') return notice('danger', 'failedTitle', errorKey(lastError?.code))
-  if (status === 'RETRYING') return notice('warning', 'retryingTitle', errorKey(lastError?.code))
+  const said = providerMessage(lastError?.code, lastError?.message)
+  if (status === 'FAILED') return { ...notice('danger', 'failedTitle', errorKey(lastError?.code)), detail: said }
+  if (status === 'RETRYING') return { ...notice('warning', 'retryingTitle', errorKey(lastError?.code)), detail: said }
   if (status === 'PENDING') {
     return invoice.actions.issue
       ? notice('info', 'waitingTitle', 'notice.waiting')
@@ -126,7 +142,10 @@ export function invoiceNotice(invoice: InvoiceDetail): InvoiceNoticeContent | nu
       item.outcome !== 'SUCCESS' &&
       !isNote(item.errorCode),
   )
-  return notice('warning', 'deliveryTitle', errorKey(failed?.errorCode))
+  return {
+    ...notice('warning', 'deliveryTitle', errorKey(failed?.errorCode)),
+    detail: providerMessage(failed?.errorCode, failed?.message),
+  }
 }
 
 /** Rows the services log to remember something, not because it failed. */

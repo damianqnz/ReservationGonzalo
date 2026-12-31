@@ -9,6 +9,8 @@ import { checkConnection, listSequences, listTaxes } from '@/domains/invoicing/l
 import {
   checkInvoicingConnection,
   getInvoicingSettings,
+  getSavedInvoicingSettings,
+  listInvoicingOwners,
   updateInvoicingSettings,
 } from '../invoicingSettingsService'
 import { settingsUpdateSchema, type SettingsUpdate } from '@/domains/invoicing/validations/settingsSchema'
@@ -19,6 +21,7 @@ jest.mock('@/shared/lib/db', () => ({
   db: {
     invoicingSettings: { findUnique: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
     property: { count: jest.fn() },
+    user: { findMany: jest.fn() },
   },
 }))
 jest.mock('@/domains/invoicing/lib/invoicexpress/client', () => ({
@@ -331,5 +334,33 @@ describe('connection check', () => {
     row = complete()
     expect(await checkInvoicingConnection(other)).toEqual({ ok: false, reason: 'OTHER_OWNER' })
     expect(checkConnection).not.toHaveBeenCalled()
+  })
+})
+
+describe('reading for the settings page (S8, S11)', () => {
+  it('gives the saved values without calling InvoiceXpress', async () => {
+    row = complete()
+    const result = await getSavedInvoicingSettings(owner)
+    expect(result).toMatchObject({ ok: true, saved: { apiKeyConfigured: true, settings: { vatRate: 6 } } })
+    expect(listTaxes).not.toHaveBeenCalled()
+    expect(listSequences).not.toHaveBeenCalled()
+    expect(JSON.stringify(result)).not.toContain(KEY)
+  })
+
+  it('refuses the settings of another owner', async () => {
+    row = complete()
+    expect(await getSavedInvoicingSettings(other)).toEqual({ ok: false, reason: 'OTHER_OWNER' })
+  })
+
+  it('lists the owners with a property to an ADMIN only', async () => {
+    const users = (db as unknown as { user: { findMany: jest.Mock } }).user.findMany
+    users.mockResolvedValue([{ id: 'o1', name: 'G', email: 'g@x.test' }])
+    expect(await listInvoicingOwners(owner)).toEqual([])
+    expect(users).not.toHaveBeenCalled()
+    expect(await listInvoicingOwners(admin)).toEqual([{ id: 'o1', name: 'G', email: 'g@x.test' }])
+    expect(users.mock.calls[0][0]).toMatchObject({
+      where: { properties: { some: {} } },
+      select: { id: true, name: true, email: true },
+    })
   })
 })

@@ -52,8 +52,17 @@ jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/domains/invoicing/services/invoiceQueryService', () => ({
   listInvoices: jest.fn(),
   getInvoice: jest.fn(),
+  listInvoiceErrors: jest.fn(),
+}))
+jest.mock('@/domains/invoicing/services/invoicingSettingsService', () => ({
+  getSavedInvoicingSettings: jest.fn(),
+  listInvoicingOwners: jest.fn(),
 }))
 
+import ErrorsPage, { generateMetadata as errorsMetadata } from '@/app/dashboard/facturacion/errores/page'
+import SettingsPage, { generateMetadata as settingsMetadata } from '@/app/dashboard/facturacion/configuracion/page'
+import { generateMetadata as detailMetadata } from '@/app/dashboard/facturacion/[id]/page'
+import { generateMetadata as listMetadata } from '@/app/dashboard/facturacion/page'
 import ListPage from '@/app/dashboard/facturacion/page'
 import DetailPage from '@/app/dashboard/facturacion/[id]/page'
 
@@ -178,5 +187,120 @@ describe('detail page (S14, S16)', () => {
       ...detail, netCents: 30000, amounts: { ...detail.amounts, vatRate: 0, exemptionCode: 'M10' },
     })
     expect(await detailPage()).toContain('M10')
+  })
+})
+
+const settingsService = jest.requireMock('@/domains/invoicing/services/invoicingSettingsService') as {
+  getSavedInvoicingSettings: jest.Mock
+  listInvoicingOwners: jest.Mock
+}
+const serviceErrors = service as typeof service & { listInvoiceErrors: jest.Mock }
+
+const entry = {
+  id: 'e1', createdAt: '2026-05-05T10:00:00.000Z', step: 'CREATE_DRAFT', outcome: 'PERMANENT_ERROR', httpStatus: 422,
+  errorCode: 'rejected', message: 'Fiscal id is invalid', invoiceId: 'i1', documentNumber: null,
+  customerName: 'Ana Silva', bookingId: 'b1', bookingCode: 'RG-ABC123',
+}
+const errorList = (errors: unknown[], total = errors.length) => ({ errors, total, page: 1, pageSize: 20, totalPages: 1 })
+const errorsPage = async (searchParams: Record<string, string> = {}) =>
+  renderToStaticMarkup(await ErrorsPage({ searchParams: Promise.resolve(searchParams) }))
+
+const stored = {
+  autoIssue: false, vatRate: 6, exemptionCode: null, seriesId: '7', seriesName: 'WEB',
+  lastConnectionCheckAt: '2026-05-05T10:00:00.000Z', lastConnectionCheckOk: true,
+}
+const savedAs = (apiKeyConfigured: boolean, settings: unknown) => ({ ok: true, saved: { apiKeyConfigured, settings } })
+const settingsPage = async () => renderToStaticMarkup(await SettingsPage())
+
+describe('error log (S14)', () => {
+  beforeEach(() => serviceErrors.listInvoiceErrors.mockResolvedValue(errorList([entry])))
+
+  it('tells what failed, when, and where to go', async () => {
+    const html = await errorsPage({ page: '2' })
+    expect(html).not.toContain('MISSING')
+    for (const text of ['Ana Silva', 'RG-ABC123', en.Dashboard.invoicing.errors.rejected, 'Fiscal id is invalid', 'rejected · HTTP 422', 'May 5, 2026']) {
+      expect(html).toContain(text.replace(/'/g, '&#x27;'))
+    }
+    expect(html).toContain('href="/dashboard/facturacion/i1"')
+    expect(html).toContain('href="/dashboard/reservations?search=RG-ABC123"')
+    expect(serviceErrors.listInvoiceErrors).toHaveBeenCalledWith(owner, { page: 2, pageSize: 20, skip: 20 })
+  })
+
+  it('reads as good news when empty', async () => {
+    serviceErrors.listInvoiceErrors.mockResolvedValue(errorList([]))
+    expect(await errorsPage()).toContain(en.Dashboard.invoicing.errorLog.emptyTitle)
+  })
+
+  it('reads nothing for someone who may not', async () => {
+    auth.mockResolvedValue(null)
+    await expect(errorsPage()).rejects.toThrow('redirect:/login')
+    expect(serviceErrors.listInvoiceErrors).not.toHaveBeenCalled()
+  })
+})
+
+describe('settings page (S8, S11)', () => {
+  beforeEach(() => {
+    settingsService.getSavedInvoicingSettings.mockResolvedValue(savedAs(true, stored))
+    settingsService.listInvoicingOwners.mockResolvedValue([])
+    service.listInvoices.mockResolvedValue({ ...list([item]), statusCounts: { ...list([]).statusCounts, PENDING: 3 } })
+  })
+
+  it('shows the saved values at once, without asking InvoiceXpress', async () => {
+    const html = await settingsPage()
+    expect(html).not.toContain('MISSING')
+    expect(html).toContain('WEB')
+    expect(html).toContain('6%')
+    expect(html).toMatch(/role="switch" aria-checked="false"/)
+    expect(html).toContain('href="/dashboard/facturacion?status=PENDING"')
+    expect(html).not.toContain('type="password"')
+  })
+
+  it('says where the missing key goes and offers no field for it', async () => {
+    settingsService.getSavedInvoicingSettings.mockResolvedValue(savedAs(false, null))
+    const html = await settingsPage()
+    expect(html).toContain('INVOICEXPRESS_API_KEY')
+    expect(html).toMatch(/role="switch"[^>]*disabled=""/)
+    expect(html).toContain(en.Dashboard.invoicing.settings.auto.missing.apiKey)
+  })
+
+  it('does not say whose the settings of another owner are', async () => {
+    settingsService.getSavedInvoicingSettings.mockResolvedValue({ ok: false, reason: 'OTHER_OWNER' })
+    const html = await settingsPage()
+    expect(html).toContain(en.Dashboard.invoicing.settings.otherOwner.title)
+    expect(html).not.toContain('role="switch"')
+  })
+
+  it('tells an ADMIN whose settings they are, or lets them choose', async () => {
+    auth.mockResolvedValue({ user: { id: 'a1', role: 'ADMIN' } })
+    settingsService.listInvoicingOwners.mockResolvedValue([{ id: 'o1', name: 'Gonzalo', email: 'g@x.test' }])
+    settingsService.getSavedInvoicingSettings.mockResolvedValue(savedAs(true, { ...stored, ownerId: 'o1' }))
+    expect(await settingsPage()).toContain('Gonzalo (g@x.test)')
+    settingsService.getSavedInvoicingSettings.mockResolvedValue(savedAs(true, null))
+    expect(await settingsPage()).toMatch(/<select[^>]*id="invoicing-owner"/)
+  })
+})
+
+describe('detail, history and PDF failures (S14)', () => {
+  it('pages the history by 10', async () => {
+    await detailPage({ page: '2' })
+    expect(service.getInvoice).toHaveBeenCalledWith(owner, 'i1', { page: 2, pageSize: 10, skip: 10 })
+  })
+
+  it('says why the PDF did not open', async () => {
+    expect(await detailPage({ pdf: 'generating' })).toContain(en.Dashboard.invoicing.pdf.generating)
+  })
+
+  it('links the PDF without forcing a download of whatever comes back', async () => {
+    expect(await listPage()).not.toMatch(/download=""/)
+  })
+})
+
+describe('browser titles (S16)', () => {
+  it('names each page', async () => {
+    const titles = await Promise.all(
+      [listMetadata, detailMetadata, errorsMetadata, settingsMetadata].map(async (metadata) => (await metadata()).title),
+    )
+    expect(new Set(titles).size).toBe(4)
+    for (const title of titles) expect(title).not.toContain('MISSING')
   })
 })

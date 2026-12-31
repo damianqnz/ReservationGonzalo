@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import PaginationLinks from '@/shared/components/ui/PaginationLinks'
 import { formatDateTime } from '@/domains/invoicing/lib/dashboard/format'
-import { attemptLabel } from '@/domains/invoicing/lib/dashboard/invoiceView'
+import { attemptLabel, providerMessage } from '@/domains/invoicing/lib/dashboard/invoiceView'
 import type { InvoiceDetail } from '@/domains/invoicing/types/dashboard'
 
 interface Props {
@@ -26,6 +26,7 @@ export default function InvoiceHistory({ attempts, list }: Props) {
           {attempts.items.map((attempt) => {
             const { stepKey, resultKey } = attemptLabel(attempt)
             const code = [attempt.errorCode, attempt.httpStatus && `HTTP ${attempt.httpStatus}`].filter(Boolean)
+            const said = providerMessage(attempt.errorCode, attempt.message)
             return (
               <li key={attempt.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-3 text-sm">
                 <div className="min-w-0">
@@ -33,6 +34,7 @@ export default function InvoiceHistory({ attempts, list }: Props) {
                     {t(stepKey)}: {t(resultKey)}
                   </p>
                   {code.length > 0 && <p className="break-all font-mono text-xs text-text-muted">{code.join(' · ')}</p>}
+                  {said && <p className="break-words text-xs text-text-muted">{said}</p>}
                 </div>
                 <time dateTime={attempt.createdAt} className="text-text-muted">
                   {formatDateTime(attempt.createdAt, locale)}

@@ -18,6 +18,11 @@ interface Props {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
+export async function generateMetadata() {
+  const t = await getTranslations('Dashboard.invoicing')
+  return { title: t('metadata.list') }
+}
+
 export default async function InvoicingPage({ searchParams }: Props) {
   const user = await requireInvoicingUser()
   const t = await getTranslations('Dashboard.invoicing')

@@ -3013,7 +3013,7 @@
         }
       },
       "errors": {
-        "generic": "Ha ocurrido un error que no reconocemos. Mira el historial de abajo y revisa el documento en InvoiceXpress antes de repetir.",
+        "generic": "Ha ocurrido un error que no reconocemos. Mira el historial de la factura y revisa el documento en InvoiceXpress antes de repetir.",
         "CREDIT_NOTE_REQUIRED": "La reserva se canceló o reembolsó después de emitir la factura. Crea la nota de crédito en InvoiceXpress; no se hace desde aquí.",
         "FINALIZE_UNCONFIRMED": "InvoiceXpress no ha confirmado el resultado. Comprueba allí si el documento se finalizó antes de emitir otra factura para esta reserva.",
         "BOOKING_NOT_PAID": "La reserva no está pagada o se canceló. Revisa la reserva.",
@@ -3048,7 +3048,104 @@
         "REJECTED": "Resend ha rechazado el email. Revisa la dirección del huésped.",
         "PROVIDER_ERROR": "El servicio de email ha fallado. Se volverá a intentar.",
         "INTERRUPTED": "El envío se interrumpió. El huésped puede haber recibido ya la factura.",
-        "UNKNOWN": "No se sabe si el email salió. Confirma con el huésped antes de reenviarlo."
+        "UNKNOWN": "No se sabe si el email salió. Confirma con el huésped antes de reenviarlo.",
+        "SEND_UNCONFIRMED": "El envío del email empezó y no se conoce el resultado. El huésped puede haber recibido ya la factura."
+      },
+      "metadata": {
+        "list": "Facturación — Panel",
+        "detail": "Factura — Panel",
+        "errors": "Registro de errores de facturación — Panel",
+        "settings": "Configuración de facturación — Panel"
+      },
+      "errorLog": {
+        "count": "{count, plural, =1 {# error registrado} other {# errores registrados}}",
+        "invoice": "Ver la factura",
+        "emptyTitle": "Todo en orden",
+        "emptyBody": "No hay ningún error de emisión ni de envío. Si algo falla, aparecerá aquí."
+      },
+      "pdf": {
+        "title": "El PDF no se ha abierto",
+        "generating": "InvoiceXpress todavía está generando el PDF. Vuelve a abrirlo en un momento.",
+        "unavailable": "Esta factura no tiene PDF disponible.",
+        "provider": "No se ha podido obtener el PDF de InvoiceXpress. Inténtalo más tarde o abre el documento en InvoiceXpress.",
+        "error": "Ha ocurrido un error al preparar el PDF. Inténtalo de nuevo."
+      },
+      "settings": {
+        "notChosen": "Sin elegir",
+        "saved": "Configuración guardada.",
+        "reload": "Recargar la configuración",
+        "otherOwner": {
+          "title": "La facturación la gestiona otra cuenta",
+          "body": "Esta instalación tiene una sola cuenta de InvoiceXpress y ya la ha configurado otra cuenta. Si no es correcto, contacta con el administrador."
+        },
+        "owner": {
+          "title": "Propietario",
+          "label": "Propietario de esta configuración",
+          "help": "Solo propietarios con un alojamiento. Las facturas de sus alojamientos usan esta cuenta.",
+          "current": "Configuración de {owner}"
+        },
+        "connection": {
+          "title": "Conexión con InvoiceXpress",
+          "apiKeyLabel": "Clave de API",
+          "configured": "Configurada en el servidor",
+          "notConfigured": "Sin configurar",
+          "apiKeyHelp": "La clave se define en el servidor, en la variable INVOICEXPRESS_API_KEY, y nunca se escribe aquí. Pídelo a quien gestiona la web.",
+          "lastCheck": "Última comprobación",
+          "never": "Nunca comprobada",
+          "passed": "Correcta, {date}",
+          "failed": "Fallida, {date}",
+          "test": "Probar conexión",
+          "testing": "Probando...",
+          "success": "Conexión correcta: InvoiceXpress ha aceptado la clave."
+        },
+        "fiscal": {
+          "title": "Datos fiscales",
+          "loading": "Cargando las opciones de InvoiceXpress...",
+          "needsKey": "Los tipos y series de la cuenta aparecen cuando la clave esté configurada.",
+          "savedKept": "Los valores guardados siguen vigentes.",
+          "retry": "Volver a cargar",
+          "vat": "Tipo de IVA",
+          "accountant": "Confirma el tipo con tu contable.",
+          "series": "Serie",
+          "defaultSeries": "Serie por defecto de la cuenta",
+          "exemption": "Código de exención",
+          "exemptionHelp": "Obligatorio con tipo 0: la letra M seguida de dos cifras. Pide el código a tu contable."
+        },
+        "auto": {
+          "title": "Emisión automática",
+          "label": "Emitir facturas automáticamente",
+          "on": "Activada: cada nueva reserva pagada en la web se factura sin que hagas nada.",
+          "off": "Desactivada: la factura de cada reserva espera hasta que la emitas.",
+          "newOnly": "El cambio solo afecta a las reservas nuevas. Las que ya esperan siguen esperando.",
+          "confirm": "¿Activar la emisión automática? Las facturas que emite no se pueden deshacer aquí.",
+          "missingTitle": "Para la emisión automática falta:",
+          "missing": {
+            "apiKey": "la clave de API en el servidor",
+            "vatRate": "elegir el tipo de IVA",
+            "exemptionCode": "indicar el código de exención",
+            "owner": "elegir el propietario"
+          },
+          "waiting": "{count, plural, =1 {# factura por emitir} other {# facturas por emitir}}",
+          "seeWaiting": "Ver la lista"
+        },
+        "refusals": {
+          "OTHER_OWNER": "La facturación ya la ha configurado otra cuenta.",
+          "SETTINGS_CHANGED": "La configuración ha cambiado entretanto. Recárgala; tus cambios sin guardar se mantienen.",
+          "SETTINGS_INCOMPLETE": "Para emitir automáticamente, elige el tipo de IVA y, con tipo 0, el código de exención.",
+          "NOT_CONFIGURED": "Falta la clave de API en el servidor (INVOICEXPRESS_API_KEY).",
+          "UNAUTHORIZED": "InvoiceXpress ha rechazado la clave de API. Revisa la clave en el servidor.",
+          "UNREACHABLE": "No se ha podido contactar con InvoiceXpress. Inténtalo en un momento.",
+          "VAT_RATE_NOT_FOUND": "Ese tipo de IVA no existe en la cuenta de InvoiceXpress. Elige otro.",
+          "SERIES_NOT_FOUND": "Esa serie ya no existe en la cuenta de InvoiceXpress. Elige otra.",
+          "EXEMPTION_REQUIRED": "Con un tipo 0 hace falta un código de exención (M y dos cifras).",
+          "EXEMPTION_NOT_APPLICABLE": "El código de exención solo se aplica con un tipo 0.",
+          "OWNER_HAS_NO_PROPERTY": "El propietario elegido no tiene ningún alojamiento.",
+          "FORBIDDEN_OWNER": "No puedes configurar la facturación de otra persona.",
+          "RATE_LIMIT": "Demasiadas solicitudes seguidas. Espera unos minutos.",
+          "invalid": "Hay un valor que no es válido. Revisa los campos.",
+          "network": "No se ha podido conectar con el servidor. Tus cambios siguen aquí; inténtalo de nuevo."
+        },
+        "subtitle": "Cuenta de InvoiceXpress y emisión automática"
       }
     }
   },

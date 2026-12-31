@@ -3013,7 +3013,7 @@
         }
       },
       "errors": {
-        "generic": "Something went wrong that we do not recognise. See the history below and check the document in InvoiceXpress before trying again.",
+        "generic": "Something went wrong that we do not recognise. See the invoice history and check the document in InvoiceXpress before trying again.",
         "CREDIT_NOTE_REQUIRED": "The booking was cancelled or refunded after the invoice was issued. Create the credit note in InvoiceXpress; it is not made from here.",
         "FINALIZE_UNCONFIRMED": "InvoiceXpress did not confirm the result. Check there whether the document was finalised before issuing another invoice for this booking.",
         "BOOKING_NOT_PAID": "The booking is not paid or was cancelled. Review the booking.",
@@ -3048,7 +3048,104 @@
         "REJECTED": "Resend refused the email. Check the guest's address.",
         "PROVIDER_ERROR": "The email service failed. It will be tried again.",
         "INTERRUPTED": "Sending was interrupted. The guest may already have the invoice.",
-        "UNKNOWN": "It is not known whether the email left. Check with the guest before sending it again."
+        "UNKNOWN": "It is not known whether the email left. Check with the guest before sending it again.",
+        "SEND_UNCONFIRMED": "The email was being sent and the result is not known. The guest may already have the invoice."
+      },
+      "metadata": {
+        "list": "Invoicing — Dashboard",
+        "detail": "Invoice — Dashboard",
+        "errors": "Invoicing error log — Dashboard",
+        "settings": "Invoicing settings — Dashboard"
+      },
+      "errorLog": {
+        "count": "{count, plural, =1 {# recorded error} other {# recorded errors}}",
+        "invoice": "View invoice",
+        "emptyTitle": "All is well",
+        "emptyBody": "There are no issuing or sending errors. If something fails, it will show up here."
+      },
+      "pdf": {
+        "title": "The PDF did not open",
+        "generating": "InvoiceXpress is still generating the PDF. Open it again in a moment.",
+        "unavailable": "This invoice has no PDF available.",
+        "provider": "The PDF could not be fetched from InvoiceXpress. Try again later or open the document in InvoiceXpress.",
+        "error": "Something went wrong while preparing the PDF. Try again."
+      },
+      "settings": {
+        "notChosen": "Not chosen",
+        "saved": "Settings saved.",
+        "reload": "Reload settings",
+        "otherOwner": {
+          "title": "Invoicing is managed by another account",
+          "body": "This installation has a single InvoiceXpress account and it is already set up by another account. If this is wrong, contact the administrator."
+        },
+        "owner": {
+          "title": "Owner",
+          "label": "Owner of these settings",
+          "help": "Only owners with a property. The invoices of their properties use this account.",
+          "current": "Settings of {owner}"
+        },
+        "connection": {
+          "title": "InvoiceXpress connection",
+          "apiKeyLabel": "API key",
+          "configured": "Set on the server",
+          "notConfigured": "Not set",
+          "apiKeyHelp": "The key is set on the server, in the variable INVOICEXPRESS_API_KEY, and is never typed here. Ask whoever manages the site.",
+          "lastCheck": "Last check",
+          "never": "Never checked",
+          "passed": "Successful, {date}",
+          "failed": "Failed, {date}",
+          "test": "Test connection",
+          "testing": "Testing...",
+          "success": "Connected: InvoiceXpress accepted the key."
+        },
+        "fiscal": {
+          "title": "Fiscal data",
+          "loading": "Loading the options from InvoiceXpress...",
+          "needsKey": "The rates and series of the account appear once the key is set.",
+          "savedKept": "The saved values stay in effect.",
+          "retry": "Load again",
+          "vat": "VAT rate",
+          "accountant": "Confirm the rate with your accountant.",
+          "series": "Series",
+          "defaultSeries": "Default series of the account",
+          "exemption": "Exemption code",
+          "exemptionHelp": "Required at a rate of 0: the letter M followed by two digits. Ask your accountant for the code."
+        },
+        "auto": {
+          "title": "Automatic issuing",
+          "label": "Issue invoices automatically",
+          "on": "On: each new booking paid on the website is invoiced without you doing anything.",
+          "off": "Off: the invoice of each booking waits until you issue it.",
+          "newOnly": "A change applies only to new bookings. Those already waiting keep waiting.",
+          "confirm": "Turn automatic issuing on? The invoices it issues cannot be undone here.",
+          "missingTitle": "Automatic issuing still needs:",
+          "missing": {
+            "apiKey": "the API key on the server",
+            "vatRate": "choosing the VAT rate",
+            "exemptionCode": "entering the exemption code",
+            "owner": "choosing the owner"
+          },
+          "waiting": "{count, plural, =1 {# invoice to be issued} other {# invoices to be issued}}",
+          "seeWaiting": "See the list"
+        },
+        "refusals": {
+          "OTHER_OWNER": "Invoicing is already set up by another account.",
+          "SETTINGS_CHANGED": "The settings changed meanwhile. Reload them; your unsaved changes are kept.",
+          "SETTINGS_INCOMPLETE": "To issue automatically, choose the VAT rate and, at a rate of 0, the exemption code.",
+          "NOT_CONFIGURED": "The API key is missing on the server (INVOICEXPRESS_API_KEY).",
+          "UNAUTHORIZED": "InvoiceXpress refused the API key. Check the key on the server.",
+          "UNREACHABLE": "InvoiceXpress could not be reached. Try again in a moment.",
+          "VAT_RATE_NOT_FOUND": "That VAT rate does not exist in the InvoiceXpress account. Choose another.",
+          "SERIES_NOT_FOUND": "That series no longer exists in the InvoiceXpress account. Choose another.",
+          "EXEMPTION_REQUIRED": "A rate of 0 needs an exemption code (M and two digits).",
+          "EXEMPTION_NOT_APPLICABLE": "An exemption code only applies to a rate of 0.",
+          "OWNER_HAS_NO_PROPERTY": "The chosen owner has no property.",
+          "FORBIDDEN_OWNER": "You cannot set up invoicing for someone else.",
+          "RATE_LIMIT": "Too many requests in a row. Wait a few minutes.",
+          "invalid": "One of the values is not valid. Check the fields.",
+          "network": "The server could not be reached. Your changes are still here; try again."
+        },
+        "subtitle": "InvoiceXpress account and automatic issuing"
       }
     }
   },

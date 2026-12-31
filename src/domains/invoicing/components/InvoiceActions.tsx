@@ -135,7 +135,8 @@ function OptionControl({
   }
   if (option === 'download') {
     return (
-      <a {...shared} href={`${api}/pdf?download=1`} download>
+      // No `download` attribute: a failure redirects to a page, which must not be saved as the file
+      <a {...shared} href={`${api}/pdf?download=1`}>
         {label}
       </a>
     )

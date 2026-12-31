@@ -10,6 +10,8 @@ import {
   errorKey,
   invoiceNotice,
   invoiceOptions,
+  pdfNotice,
+  providerMessage,
   primaryOption,
   statusBadge,
 } from '../invoiceView'
@@ -161,5 +163,37 @@ describe('history in plain words (S14)', () => {
       expect(resultKey).toBe(`history.notes.${errorCode}`)
       for (const catalog of [en, es, pt]) expect(typeof lookup(catalog, resultKey)).toBe('string')
     }
+  })
+})
+
+describe('what InvoiceXpress said on a refusal (S14)', () => {
+  const message = 'InvoiceXpress create document failed with HTTP 422; Fiscal id is invalid'
+
+  it('is shown for a rejected request only', () => {
+    expect(providerMessage('rejected', message)).toBe(message)
+    expect(providerMessage('temporary', message)).toBeUndefined()
+    expect(providerMessage('rejected', null)).toBeUndefined()
+    expect(invoiceNotice(invoice({ status: 'FAILED', lastError: { code: 'rejected', message } }))?.detail).toBe(message)
+    expect(invoiceNotice(failedWith('TAX_MISMATCH'))?.detail).toBeUndefined()
+  })
+
+  it('has a text for a send whose result was never known', () => {
+    expect(errorKey('SEND_UNCONFIRMED')).toBe('errors.SEND_UNCONFIRMED')
+  })
+})
+
+describe('why the PDF did not open (S14)', () => {
+  it.each(['generating', 'unavailable', 'provider', 'error'])('has words for %s', (code) => {
+    const notice = pdfNotice(code)
+    for (const catalog of [en, es, pt]) {
+      expect(typeof lookup(catalog, notice!.titleKey)).toBe('string')
+      expect(typeof lookup(catalog, notice!.bodyKey)).toBe('string')
+    }
+  })
+
+  it('ignores anything else in the address', () => {
+    expect(pdfNotice('<script>')).toBeNull()
+    expect(pdfNotice(['generating'])).toBeNull()
+    expect(pdfNotice(undefined)).toBeNull()
   })
 })
