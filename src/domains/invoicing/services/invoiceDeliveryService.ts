@@ -19,7 +19,7 @@ import {
 import { InvoiceXpressError } from '@/domains/invoicing/lib/invoicexpress/errors'
 import { LOCK_MS, MAX_ATTEMPTS, RUN_BUDGET_MS } from '@/domains/invoicing/services/invoiceWorker'
 import type { InvoiceDeliveryCounts, InvoicePdf } from '@/domains/invoicing/types'
-import { EMAIL_TIMEOUT_MS, sendInvoiceToGuest } from '@/domains/notification/services/emailService'
+import { EMAIL_TIMEOUT_MS, isEmailConfigured, sendInvoiceToGuest } from '@/domains/notification/services/emailService'
 import { createNotification } from '@/domains/notification/services/notificationService'
 import { isSenderConfigFailure, type SendFailureReason } from '@/domains/notification/lib/sendFailure'
 
@@ -34,6 +34,8 @@ const MAX_BACKOFF_MS = 6 * 60 * MINUTE_MS
 /** Resend keeps idempotency keys for 24 hours; the hour left over is margin. */
 const RESEND_KEY_MS = 23 * 60 * MINUTE_MS
 const BATCH_SIZE = 10
+/** A send blocked for this long by the configuration, or by a refusal that looks like it, is given up. */
+const BLOCKED_LIMIT_MS = 7 * 24 * 60 * MINUTE_MS
 /** A PDF still being generated after this long is given up. */
 const PDF_GENERATION_LIMIT_MS = 24 * 60 * MINUTE_MS
 /** PDF link, download and send, each at its timeout. */
@@ -331,54 +333,100 @@ async function send(job: Job, pdf: Uint8Array, now: Date): Promise<JobResult> {
     return 'sent'
   }
 
-  return settleSendError(job, attemptId, result.reason ?? 'UNKNOWN', attempts, now)
+  const reason = result.reason ?? 'UNKNOWN'
+  return isSenderConfigFailure(reason)
+    ? settleBlocked(job, attemptId, reason, now)
+    : settleRefusal(job, attemptId, reason, attempts, now)
 }
 
-const BLOCKED_TITLE = 'Envio de faturas bloqueado'
-const BLOCKED_MESSAGE =
-  'As faturas não estão a ser enviadas por email devido à configuração do envio. Verifique na Resend o domínio do remetente e as variáveis RESEND_API_KEY e RESEND_FROM_EMAIL. O envio é repetido automaticamente.'
+const attemptResult = (outcome: InvoiceAttemptOutcome, reason: SendFailureReason) => ({
+  outcome,
+  errorCode: reason,
+  message: SEND_FAILURES[reason] ?? 'Resend did not confirm the email',
+})
 
-/**
- * A fault of the sender's configuration is nothing about this invoice: it spends no attempt, never
- * fails it, and is told once. Any other refusal counts, up to the cap.
- */
-async function settleSendError(
+/** A send that failed for this invoice: it counts, up to the cap. */
+async function settleRefusal(
   job: Job,
   attemptId: string,
   reason: SendFailureReason,
   attempts: number,
   now: Date,
 ): Promise<JobResult> {
-  const blocked = isSenderConfigFailure(reason)
-  const failed = !blocked && attempts >= MAX_ATTEMPTS
-  const since = blocked ? await sinceRequest(job) : {}
+  const failed = attempts >= MAX_ATTEMPTS
   return db.$transaction(async (tx) => {
-    const told =
-      blocked &&
-      (await tx.invoiceAttempt.count({
-        where: { invoiceId: job.id, id: { not: attemptId }, errorCode: { in: CONFIG_FAILURES }, ...since },
-      })) > 0
-    await tx.invoiceAttempt.update({
-      where: { id: attemptId },
-      data: {
-        outcome: failed ? PERMANENT_ERROR : RETRYABLE_ERROR,
-        errorCode: reason,
-        message: SEND_FAILURES[reason] ?? 'Resend did not confirm the email',
-      },
-    })
+    const outcome = failed ? PERMANENT_ERROR : RETRYABLE_ERROR
+    await tx.invoiceAttempt.update({ where: { id: attemptId }, data: attemptResult(outcome, reason) })
     const owned = await writeLocked(
       job,
       {
         lockedAt: null,
-        ...(blocked && { emailAttempts: job.emailAttempts }),
         ...(failed ? { emailStatus: InvoiceEmailStatus.FAILED } : { nextAttemptAt: retryAt(attempts, now) }),
       },
       tx,
     )
     if (!owned) return 'skipped'
-    if (blocked && !told) await notify(tx, job, BLOCKED_TITLE, BLOCKED_MESSAGE)
     if (!failed) return 'retrying'
     await notifyFailure(tx, job, 'o envio do email falhou.')
+    return 'failed'
+  })
+}
+
+const BLOCKED_TITLE = 'Envio de faturas bloqueado'
+const BLOCKED_MESSAGE =
+  'As faturas não estão a ser enviadas por email devido à configuração do envio. Verifique na Resend o domínio do remetente e as variáveis RESEND_API_KEY e RESEND_FROM_EMAIL. O envio é repetido automaticamente.'
+const GIVEN_UP_REASON =
+  'o envio está bloqueado há 7 dias. A causa é a configuração do envio (domínio do remetente na Resend, RESEND_API_KEY, RESEND_FROM_EMAIL) ou um endereço do hóspede que a Resend recusa. Depois de corrigir, pode reenviá-la no painel de faturação.'
+
+/** When the blocked attempts since the last request were made, and since when without another result. */
+async function blockedAttempts(job: Job, attemptId: string | null) {
+  const rows = await db.invoiceAttempt.findMany({
+    where: {
+      invoiceId: job.id,
+      step: SEND_EMAIL,
+      errorCode: { not: REQUESTED },
+      ...(attemptId && { id: { not: attemptId } }),
+      ...(await sinceRequest(job)),
+    },
+    orderBy: { createdAt: 'asc' },
+    select: { errorCode: true, createdAt: true },
+  })
+  const isBlocked = (code: string | null) => CONFIG_FAILURES.some((reason) => reason === code)
+  const streak = rows.slice(rows.findLastIndex((row) => !isBlocked(row.errorCode)) + 1)
+  return { count: rows.filter((row) => isBlocked(row.errorCode)).length, since: streak[0]?.createdAt }
+}
+
+/**
+ * A send the sender's configuration stops, or a refusal Resend answers the same way. It spends no
+ * attempt and waits longer each time; the host is told once, and once more when it is given up.
+ * `attemptId` is null when nothing was sent.
+ */
+async function settleBlocked(
+  job: Job,
+  attemptId: string | null,
+  reason: SendFailureReason,
+  now: Date,
+): Promise<JobResult> {
+  const before = await blockedAttempts(job, attemptId)
+  const failed = before.since !== undefined && now.getTime() - before.since.getTime() >= BLOCKED_LIMIT_MS
+  const row = attemptResult(failed ? PERMANENT_ERROR : RETRYABLE_ERROR, reason)
+  return db.$transaction(async (tx) => {
+    const owned = await writeLocked(
+      job,
+      {
+        lockedAt: null,
+        emailAttempts: job.emailAttempts,
+        ...(failed ? { emailStatus: InvoiceEmailStatus.FAILED } : { nextAttemptAt: retryAt(before.count + 1, now) }),
+      },
+      tx,
+    )
+    // The result of a send is logged even when the job was taken over
+    if (attemptId) await tx.invoiceAttempt.update({ where: { id: attemptId }, data: row })
+    else if (owned) await tx.invoiceAttempt.create({ data: { invoiceId: job.id, step: SEND_EMAIL, createdAt: now, ...row } })
+    if (!owned) return 'skipped'
+    if (before.count === 0) await notify(tx, job, BLOCKED_TITLE, BLOCKED_MESSAGE)
+    if (!failed) return 'retrying'
+    await notifyFailure(tx, job, GIVEN_UP_REASON)
     return 'failed'
   })
 }
@@ -390,6 +438,9 @@ async function runJob(job: Job, now: Date): Promise<JobResult> {
     const data = { emailStatus: InvoiceEmailStatus.FAILED }
     return giveUp(job, data, SEND_EMAIL, now, exhausted, 'confirme na Resend se o hóspede a recebeu antes de a reenviar.')
   }
+
+  // Nothing can be sent, so the PDF is not fetched either
+  if (!isEmailConfigured()) return settleBlocked(job, null, 'NOT_CONFIGURED', now)
 
   // Counted before the step, so a worker that keeps dying on it reaches the cap
   if (job.pdfAttempts >= MAX_ATTEMPTS) {

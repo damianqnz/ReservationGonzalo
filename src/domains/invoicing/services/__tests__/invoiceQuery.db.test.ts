@@ -331,10 +331,18 @@ describeDb('invoice dashboard queries on a real database', () => {
     process.env.INVOICEXPRESS_API_KEY = 'ix-test-key'
     const realFetch = global.fetch
     global.fetch = (async () => new Response('', { status: 202 })) as typeof fetch
+    // Without a configured sender no PDF is asked for
+    const { RESEND_API_KEY, RESEND_FROM_EMAIL } = process.env
+    Object.assign(process.env, { RESEND_API_KEY: 're_test_dummy', RESEND_FROM_EMAIL: 'dummy@example.test' })
     try {
       expect(await delivery.processInvoiceDeliveries({ bookingIds: [bookingId] })).toMatchObject({ waiting: 1 })
     } finally {
       global.fetch = realFetch
+      // Assigning undefined would store the text "undefined"
+      if (RESEND_API_KEY === undefined) delete process.env.RESEND_API_KEY
+      else process.env.RESEND_API_KEY = RESEND_API_KEY
+      if (RESEND_FROM_EMAIL === undefined) delete process.env.RESEND_FROM_EMAIL
+      else process.env.RESEND_FROM_EMAIL = RESEND_FROM_EMAIL
     }
     await db.invoice.update({ where: { id }, data: { providerDocumentId: null } })
     // SEND_UNCONFIRMED, while its send is still running

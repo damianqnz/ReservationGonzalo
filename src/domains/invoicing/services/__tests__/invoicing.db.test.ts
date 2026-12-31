@@ -1350,6 +1350,121 @@ describeDb('invoicing on a real database', () => {
     })
   })
 
+  describe('manual issue of a job past the cap', () => {
+    it('really tries again, keeping the pending finalize and the single notice', async () => {
+      const b = await job()
+      await set(b.id, { attempts: worker.MAX_ATTEMPTS - 1 })
+      ix.faults.finalize = ['down']
+      await run(b.id)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+
+      expect(await worker.requestInvoiceIssue((await stored(b.id)).id)).toBe(true)
+      expect(await stored(b.id)).toMatchObject({
+        status: 'RETRYING', attempts: 0, finalizeRequestedAt: T0, lastErrorCode: 'FINALIZE_UNCONFIRMED',
+      })
+      ix.faults.read = [401]
+      expect(await run(b.id, later(HOUR))).toEqual(retrying)
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+      expect(await run(b.id, later(DAY))).toEqual(issued)
+      expect(ix.count('finalize')).toBe(2)
+    })
+  })
+
+  describe('a finalize that a read disproved', () => {
+    it('lets a later unconfirmed finalize notify again', async () => {
+      const b = await job()
+      ix.faults.finalize = ['down', 'down']
+      await run(b.id)
+      ix.faults.read = [401]
+      await run(b.id, later(HOUR))
+      expect(await messages(b.id)).toEqual([UNCONFIRMED])
+
+      // The draft proves the first one did not happen; the second is lost in turn
+      expect(await run(b.id, later(DAY))).toEqual(retrying)
+      expect((await stored(b.id)).lastErrorCode).toBe('unknown_outcome')
+      expect(ix.count('finalize')).toBe(2)
+      ix.faults.read = [401]
+      await run(b.id, later(2 * DAY))
+      expect(await messages(b.id)).toEqual([UNCONFIRMED, UNCONFIRMED])
+    })
+  })
+
+  describe('series', () => {
+    const retry = async (bookingId: string) => worker.requestInvoiceIssue((await stored(bookingId)).id)
+    const NONE = { seriesId: null, seriesName: null }
+    const refusal = async (bookingId: string) => (await stored(bookingId)).lastErrorCode
+
+    /** A job given up with a draft, or a lost create, sent in series 3. */
+    async function sentInSeries(kind: 'saved draft' | 'lost create' | 'create never arrived') {
+      await settings({ seriesId: '3' })
+      const b = await job()
+      if (kind === 'saved draft') ix.faults.finalize = [422]
+      else {
+        await set(b.id, { attempts: worker.MAX_ATTEMPTS - 1 })
+        ix.faults.create = [kind === 'lost create' ? 'lost' : 'down']
+      }
+      await run(b.id)
+      expect((await stored(b.id)).status).toBe('FAILED')
+      ix.requests = []
+      return b
+    }
+
+    it.each(['saved draft', 'lost create'] as const)(
+      'never finalizes a %s in a series the settings no longer have',
+      async (kind) => {
+        const b = await sentInSeries(kind)
+        await settings(NONE)
+        for (const day of [1, 2]) {
+          await retry(b.id)
+          expect(await run(b.id, later(day * DAY))).toEqual(failed)
+          expect(await refusal(b.id)).toBe('SERIES_REMOVED')
+        }
+        expect([ix.count('update'), ix.count('finalize')]).toEqual([0, 0])
+        expect((await stored(b.id)).lastErrorMessage).toContain('series')
+        // Naming a series again moves the draft into it
+        await settings()
+        await retry(b.id)
+        expect(await run(b.id, later(3 * DAY))).toEqual(issued)
+        expect(documentOf(b.id).sequenceId).toBe(7)
+        expect((await stored(b.id)).seriesId).toBe('7')
+      },
+    )
+
+    it('issues a create that never arrived in the default series once none is named', async () => {
+      const b = await sentInSeries('create never arrived')
+      await settings(NONE)
+      await retry(b.id)
+      expect(await run(b.id)).toEqual(issued)
+      expect(ix.requests[0].body!.invoice_receipt.sequence_id).toBeUndefined()
+      expect(await stored(b.id)).toMatchObject({ seriesId: '7', seriesName: null })
+    })
+
+    it('never finalizes a draft in another series than the settings name', async () => {
+      const b = await job()
+      ix.hooks.create = async () => {
+        ix.requests.at(-1)!.body!.invoice_receipt.sequence_id = 9
+      }
+      expect(await run(b.id)).toEqual(failed)
+      expect(await refusal(b.id)).toBe('SERIES_MISMATCH')
+      expect(ix.count('finalize')).toBe(0)
+    })
+
+    it('never finalizes when the update kept the old series', async () => {
+      const b = await drafted()
+      ix.afterUpdate = (doc) => (doc.sequenceId = 9)
+      expect(await run(b.id, later(DAY))).toEqual(failed)
+      expect(await refusal(b.id)).toBe('SERIES_MISMATCH')
+      expect(ix.count('finalize')).toBe(0)
+    })
+
+    it('records a finalized document whatever its series', async () => {
+      const b = await drafted()
+      Object.assign(documentOf(b.id), { status: 'settled', sequenceId: 9 })
+      expect(await run(b.id, later(HOUR))).toEqual(issued)
+      expect((await stored(b.id)).seriesId).toBe('9')
+    })
+  })
+
   describe('trigger after a payment', () => {
     it('calls InvoiceXpress only after the webhook has answered', async () => {
       const b = await booking(unpaid)

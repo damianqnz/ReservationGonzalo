@@ -630,4 +630,84 @@ describeDb('invoice delivery on a real database', () => {
     expect(await delivery.processInvoiceDeliveries({ bookingIds: [first, second], now: T0 })).toEqual({ ...none, sent: 1 })
     expect(mockSend).toHaveBeenCalledTimes(1)
   })
+
+  describe('a send blocked by the sender configuration', () => {
+    const DAY = 24 * HOUR
+    const GIVEN_UP = (number: string | null) =>
+      `Fatura não enviada | A fatura ${number} de Ana Sousa não foi enviada: o envio está bloqueado há 7 dias. A causa é a configuração do envio (domínio do remetente na Resend, RESEND_API_KEY, RESEND_FROM_EMAIL) ou um endereço do hóspede que a Resend recusa. Depois de corrigir, pode reenviá-la no painel de faturação.`
+
+    /** Runs each retry when it falls due, returning the waits in minutes. */
+    async function retries(id: string, count: number) {
+      const waits: number[] = []
+      let now = (await stored(id)).nextAttemptAt
+      for (let i = 0; i < count; i++) {
+        await run(id, now)
+        const next = (await stored(id)).nextAttemptAt
+        waits.push((next.getTime() - now.getTime()) / MINUTE)
+        now = next
+      }
+      return waits
+    }
+
+    it('waits longer each time, up to six hours', async () => {
+      const id = await issued()
+      mockSend.mockImplementation(refused(403))
+      expect(await retries(id, 10)).toEqual([5, 10, 20, 40, 80, 160, 320, 360, 360, 360])
+    })
+
+    it('gives up after seven days, saying both causes once, and can be sent again', async () => {
+      const id = await issued()
+      mockSend.mockImplementation(refused(403))
+      await run(id)
+      expect(await run(id, later(7 * DAY - MINUTE))).toEqual({ ...none, retrying: 1 })
+      expect(await run(id, later(8 * DAY))).toEqual({ ...none, failed: 1 })
+      expect(await stored(id)).toMatchObject({ status: 'ISSUED', emailStatus: 'FAILED', emailAttempts: 0, lockedAt: null })
+      expect(await run(id, later(9 * DAY))).toEqual(none)
+      expect((await messages(id)).sort()).toEqual([BLOCKED, GIVEN_UP((await stored(id)).documentNumber)].sort())
+
+      mockSend.mockImplementation(resend)
+      expect(await delivery.requestInvoiceDelivery((await stored(id)).id)).toBe(true)
+      expect(await run(id, new Date())).toEqual({ ...none, sent: 1 })
+    })
+
+    it('counts the seven days again after another kind of failure', async () => {
+      const id = await issued()
+      mockSend.mockImplementation(refused(403))
+      await run(id)
+      mockSend.mockImplementationOnce(refused(429, 'rate_limit_exceeded'))
+      await run(id, later(DAY))
+      expect(await run(id, later(8 * DAY))).toEqual({ ...none, retrying: 1 })
+      expect(await run(id, later(14 * DAY))).toEqual({ ...none, retrying: 1 })
+      expect(await run(id, later(15 * DAY + MINUTE))).toEqual({ ...none, failed: 1 })
+    })
+
+    it('saves the give-up only with its notice', async () => {
+      const id = await issued()
+      mockSend.mockImplementation(refused(403))
+      await run(id)
+      await refusingNotices(id, async () => {
+        await run(id, later(8 * DAY))
+        expect((await stored(id)).emailStatus).toBe('PENDING')
+      })
+      expect(await run(id, later(9 * DAY))).toEqual({ ...none, failed: 1 })
+      expect(await messages(id)).toHaveLength(2)
+    })
+
+    it.each(['RESEND_API_KEY', 'RESEND_FROM_EMAIL'])('does not touch InvoiceXpress while %s is missing', async (name) => {
+      const id = await issued()
+      const value = process.env[name]
+      delete process.env[name]
+      try {
+        expect(await retries(id, 3)).toEqual([5, 10, 20])
+        expect(ix.requests).toEqual([])
+        expect(mockSend).not.toHaveBeenCalled()
+        expect(await stored(id)).toMatchObject({ emailStatus: 'PENDING', emailAttempts: 0, pdfAttempts: 0 })
+        expect(await log(id)).toEqual(Array(3).fill(['SEND_EMAIL', 'RETRYABLE_ERROR', 'NOT_CONFIGURED']))
+        expect(await messages(id)).toEqual([BLOCKED])
+        expect(await run(id, later(8 * DAY))).toEqual({ ...none, failed: 1 })
+      } finally {
+        process.env[name] = value
+      }
+    })
+  })
 })
