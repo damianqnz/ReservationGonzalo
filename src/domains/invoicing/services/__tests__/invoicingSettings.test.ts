@@ -1,0 +1,257 @@
+/**
+ * @jest-environment node
+ *
+ * Rules of the invoicing settings, with the database and InvoiceXpress faked.
+ */
+import { db } from '@/shared/lib/db'
+import { InvoiceXpressError } from '@/domains/invoicing/lib/invoicexpress/errors'
+import { checkConnection, listSequences, listTaxes } from '@/domains/invoicing/lib/invoicexpress/client'
+import {
+  checkInvoicingConnection,
+  getInvoicingSettings,
+  updateInvoicingSettings,
+} from '../invoicingSettingsService'
+import { settingsUpdateSchema, type SettingsUpdate } from '@/domains/invoicing/validations/settingsSchema'
+
+jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
+jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
+jest.mock('@/shared/lib/db', () => ({
+  db: {
+    invoicingSettings: { findUnique: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
+    property: { count: jest.fn() },
+  },
+}))
+jest.mock('@/domains/invoicing/lib/invoicexpress/client', () => ({
+  checkConnection: jest.fn(),
+  listSequences: jest.fn(),
+  listTaxes: jest.fn(),
+}))
+
+const KEY = 'ix-SECRET-KEY-123'
+const owner = { id: 'o1', role: 'OWNER' }
+const other = { id: 'o2', role: 'OWNER' }
+const admin = { id: 'a1', role: 'ADMIN' }
+
+type Row = Record<string, unknown>
+let row: Row | null
+
+const fake = db as unknown as {
+  invoicingSettings: { findUnique: jest.Mock; create: jest.Mock; updateMany: jest.Mock }
+  property: { count: jest.Mock }
+}
+
+const complete = (over: Row = {}): Row => ({
+  id: 1, ownerId: 'o1', autoIssue: false, vatRate: 6, exemptionCode: null, seriesId: null, seriesName: null,
+  lastConnectionCheckAt: null, lastConnectionCheckOk: null, ...over,
+})
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  row = null
+  process.env.INVOICEXPRESS_API_KEY = KEY
+  fake.invoicingSettings.findUnique.mockImplementation(async () => (row ? { ...row } : null))
+  fake.invoicingSettings.create.mockImplementation(async ({ data }: { data: Row }) => (row = complete({ vatRate: null, ...data })))
+  fake.invoicingSettings.updateMany.mockImplementation(async ({ data }: { data: Row }) => {
+    Object.assign(row!, data)
+    return { count: 1 }
+  })
+  fake.property.count.mockResolvedValue(1)
+  jest.mocked(listSequences).mockResolvedValue([{ id: 7, name: 'WEB', isDefault: true }])
+  jest.mocked(listTaxes).mockResolvedValue([
+    { id: 1, name: 'IVA6', value: 6, code: null, region: 'PT', isDefault: false },
+    { id: 2, name: 'Isento', value: 0, code: null, region: 'PT', isDefault: false },
+  ])
+  jest.mocked(checkConnection).mockResolvedValue({ organizationName: 'Org' })
+})
+
+const update = (user: typeof owner, input: SettingsUpdate) => updateInvoicingSettings(user, input)
+const reason = async (result: Promise<{ ok: boolean; reason?: string }>) => (await result).reason
+const written = () => fake.invoicingSettings.create.mock.calls.length + fake.invoicingSettings.updateMany.mock.calls.length
+
+describe('input', () => {
+  it.each([
+    ['a bad exemption code', { exemptionCode: 'M1' }],
+    ['a lowercase exemption code', { exemptionCode: 'm10' }],
+    ['a negative rate', { vatRate: -1 }],
+    ['a rate over 100', { vatRate: 101 }],
+    ['a rate with three decimals', { vatRate: 6.125 }],
+    ['a non numeric series', { seriesId: 'abc' }],
+    ['an unknown field', { seriesName: 'x' }],
+    ['a text autoIssue', { autoIssue: 'yes' }],
+    ['nothing', {}],
+  ])('rejects %s', (_name, input) => {
+    expect(settingsUpdateSchema.safeParse(input).success).toBe(false)
+  })
+
+  it('accepts a complete update', () => {
+    const input = { autoIssue: true, vatRate: 0, exemptionCode: 'M10', seriesId: '7', ownerId: 'o1' }
+    expect(settingsUpdateSchema.parse(input)).toEqual(input)
+  })
+})
+
+describe('reading', () => {
+  it('offers the series and rates of the account and says only that the key is set', async () => {
+    const result = await getInvoicingSettings(owner)
+    expect(result).toEqual({
+      ok: true,
+      view: {
+        apiKeyConfigured: true,
+        settings: null,
+        options: {
+          series: [{ id: '7', name: 'WEB', isDefault: true }],
+          vatRates: [{ value: 6, name: 'IVA6', region: 'PT' }, { value: 0, name: 'Isento', region: 'PT' }],
+          error: null,
+        },
+      },
+    })
+    expect(JSON.stringify(result)).not.toContain('SECRET')
+  })
+
+  it('without a key offers nothing and calls nothing', async () => {
+    delete process.env.INVOICEXPRESS_API_KEY
+    const result = await getInvoicingSettings(owner)
+    expect(result).toMatchObject({
+      ok: true,
+      view: { apiKeyConfigured: false, options: { series: [], vatRates: [], error: 'NOT_CONFIGURED' } },
+    })
+    expect(listTaxes).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['unauthorized', 'UNAUTHORIZED'],
+    ['temporary', 'UNREACHABLE'],
+  ] as const)('still returns the settings when the account answers %s', async (kind, code) => {
+    row = complete()
+    jest.mocked(listTaxes).mockRejectedValue(new InvoiceXpressError(kind, 'x'))
+    const result = await getInvoicingSettings(owner)
+    expect(result).toMatchObject({ ok: true, view: { settings: { vatRate: 6 }, options: { error: code } } })
+  })
+
+  it('refuses another owner without naming the one who has them, and tells an ADMIN', async () => {
+    row = complete()
+    expect(await getInvoicingSettings(other)).toEqual({ ok: false, reason: 'OTHER_OWNER' })
+    expect(listTaxes).not.toHaveBeenCalled()
+    expect(await getInvoicingSettings(admin)).toMatchObject({ ok: true, view: { settings: { ownerId: 'o1' } } })
+    expect(await getInvoicingSettings(owner)).not.toHaveProperty('view.settings.ownerId')
+  })
+})
+
+describe('saving', () => {
+  it('creates the row of the caller with automatic issuing off', async () => {
+    const result = await update(owner, { vatRate: 6, seriesId: '7' })
+    expect(result).toMatchObject({
+      ok: true,
+      view: { apiKeyConfigured: true, settings: { autoIssue: false, vatRate: 6, seriesId: '7', seriesName: 'WEB' } },
+    })
+    expect(row).toMatchObject({ ownerId: 'o1', vatRate: 6, seriesId: '7', seriesName: 'WEB' })
+  })
+
+  it.each([
+    ['a series the account does not have', { seriesId: '8' }, 'SERIES_NOT_FOUND'],
+    ['a rate the account does not have', { vatRate: 23 }, 'VAT_RATE_NOT_FOUND'],
+    ['rate 0 without exemption code', { vatRate: 0 }, 'EXEMPTION_REQUIRED'],
+    ['automatic issuing without a rate', { autoIssue: true }, 'SETTINGS_INCOMPLETE'],
+    ["another owner's id", { ownerId: 'o2' }, 'FORBIDDEN_OWNER'],
+  ])('rejects %s and saves nothing', async (_name, input, expected) => {
+    expect(await reason(update(owner, input))).toBe(expected)
+    expect(written()).toBe(0)
+  })
+
+  it('refuses a second owner, saving nothing', async () => {
+    row = complete()
+    expect(await update(other, { vatRate: 6 })).toEqual({ ok: false, reason: 'OTHER_OWNER' })
+    expect(written()).toBe(0)
+  })
+
+  it('refuses when another owner creates the row first', async () => {
+    fake.invoicingSettings.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }))
+    expect(await reason(update(owner, { vatRate: 6 }))).toBe('OTHER_OWNER')
+  })
+
+  it('refuses when the row changed hands while saving', async () => {
+    row = complete()
+    fake.invoicingSettings.updateMany.mockResolvedValue({ count: 0 })
+    expect(await reason(update(owner, { autoIssue: true }))).toBe('OTHER_OWNER')
+  })
+
+  it('keeps the exemption code only with rate 0', async () => {
+    await update(owner, { vatRate: 0, exemptionCode: 'M10' })
+    expect(row).toMatchObject({ vatRate: 0, exemptionCode: 'M10' })
+    await update(owner, { vatRate: 6 })
+    expect(row).toMatchObject({ vatRate: 6, exemptionCode: null })
+  })
+
+  it('turns automatic issuing on only with a key and complete settings', async () => {
+    row = complete()
+    delete process.env.INVOICEXPRESS_API_KEY
+    expect(await reason(update(owner, { autoIssue: true }))).toBe('NOT_CONFIGURED')
+    process.env.INVOICEXPRESS_API_KEY = KEY
+    expect(await update(owner, { autoIssue: true })).toMatchObject({ ok: true })
+    expect(await reason(update(owner, { vatRate: null }))).toBe('SETTINGS_INCOMPLETE')
+    expect(row).toMatchObject({ autoIssue: true, vatRate: 6 })
+  })
+
+  it('turns automatic issuing off without asking the account', async () => {
+    row = complete({ autoIssue: true })
+    jest.mocked(listTaxes).mockRejectedValue(new InvoiceXpressError('temporary', 'x'))
+    expect(await update(owner, { autoIssue: false })).toMatchObject({ ok: true })
+    expect(listTaxes).not.toHaveBeenCalled()
+    expect(row).toMatchObject({ autoIssue: false })
+  })
+
+  it.each([
+    ['not_configured', 'NOT_CONFIGURED'],
+    ['unauthorized', 'UNAUTHORIZED'],
+    ['temporary', 'UNREACHABLE'],
+  ] as const)('saves nothing when the account answers %s', async (kind, code) => {
+    jest.mocked(listTaxes).mockRejectedValue(new InvoiceXpressError(kind, 'x'))
+    expect(await reason(update(owner, { vatRate: 6 }))).toBe(code)
+    expect(written()).toBe(0)
+  })
+
+  it('lets an ADMIN set the owner, who must own a property', async () => {
+    fake.property.count.mockResolvedValueOnce(0)
+    expect(await reason(update(admin, { vatRate: 6 }))).toBe('OWNER_HAS_NO_PROPERTY')
+    fake.property.count.mockImplementation(async ({ where }: { where: { ownerId: string } }) => (where.ownerId === 'o2' ? 1 : 0))
+    expect(await reason(update(admin, { vatRate: 6 }))).toBe('OWNER_HAS_NO_PROPERTY')
+    expect(written()).toBe(0)
+    expect(await update(admin, { vatRate: 6, ownerId: 'o2' })).toMatchObject({ ok: true, view: { settings: { ownerId: 'o2' } } })
+    expect(await reason(update(admin, { ownerId: 'o3' }))).toBe('OWNER_HAS_NO_PROPERTY')
+    expect(row).toMatchObject({ ownerId: 'o2' })
+    // Editing without naming an owner keeps it
+    expect(await update(admin, { autoIssue: true })).toMatchObject({ ok: true })
+    expect(row).toMatchObject({ ownerId: 'o2', autoIssue: true })
+  })
+})
+
+describe('connection check', () => {
+  it('saves the time and a success', async () => {
+    row = complete()
+    const result = await checkInvoicingConnection(owner)
+    expect(result).toEqual({ ok: true, check: { connected: true, reason: null, checkedAt: expect.any(String) } })
+    expect(row).toMatchObject({ lastConnectionCheckOk: true, lastConnectionCheckAt: expect.any(Date) })
+  })
+
+  it.each([
+    ['not_configured', 'NOT_CONFIGURED'],
+    ['unauthorized', 'UNAUTHORIZED'],
+    ['temporary', 'UNREACHABLE'],
+    ['rejected', 'UNREACHABLE'],
+  ] as const)('reports and saves a %s failure', async (kind, code) => {
+    row = complete()
+    jest.mocked(checkConnection).mockRejectedValue(new InvoiceXpressError(kind, 'x'))
+    expect(await checkInvoicingConnection(owner)).toMatchObject({ ok: true, check: { connected: false, reason: code } })
+    expect(row).toMatchObject({ lastConnectionCheckOk: false })
+  })
+
+  it('creates no row when there is none', async () => {
+    expect(await checkInvoicingConnection(owner)).toMatchObject({ ok: true, check: { connected: true } })
+    expect(written()).toBe(0)
+  })
+
+  it('refuses another owner without calling the account', async () => {
+    row = complete()
+    expect(await checkInvoicingConnection(other)).toEqual({ ok: false, reason: 'OTHER_OWNER' })
+    expect(checkConnection).not.toHaveBeenCalled()
+  })
+})
