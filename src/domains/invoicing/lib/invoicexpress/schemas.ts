@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 export type InvoiceXpressDocumentStatus = 'draft' | 'finalized' | 'canceled' | 'deleted'
 
+export type InvoiceXpressPdf = { status: 'ready'; url: string } | { status: 'generating' }
+
 /** One shape for every endpoint that returns a document. */
 export interface InvoiceXpressDocument {
   id: number
@@ -15,6 +17,8 @@ export interface InvoiceXpressDocument {
   sequenceId: number | null
   atcud: string | null
   permalink: string | null
+  /** Tax number of the client on the document; null when the answer does not carry one. */
+  clientTaxNumber: string | null
 }
 
 const STATUSES = {
@@ -55,13 +59,18 @@ const rawDocumentSchema = z.looseObject({
   sequence_id: idSchema.nullish(),
   atcud: z.string().nullish(),
   permalink: z.string().nullish(),
+  fiscal_id: z.string().nullish(),
+  client: z.object({ fiscal_id: z.string().nullish() }).nullish(),
 })
 
 const documentSchema = rawDocumentSchema.transform((raw, context): InvoiceXpressDocument => {
   // Totals live under `summary`, except in the change-state answer where they sit at the root
   const totals = totalsSchema.safeParse(raw.summary ?? raw)
   if (!totals.success) {
-    context.addIssue({ code: 'custom', message: 'Missing document totals' })
+    const prefix = raw.summary ? ['summary'] : []
+    for (const issue of totals.error.issues) {
+      context.addIssue({ code: 'custom', path: [...prefix, ...issue.path], message: 'Invalid total' })
+    }
     return z.NEVER
   }
   return {
@@ -76,17 +85,24 @@ const documentSchema = rawDocumentSchema.transform((raw, context): InvoiceXpress
     // "N/D" is the placeholder of a document with no ATCUD
     atcud: raw.atcud && raw.atcud !== 'N/D' ? raw.atcud : null,
     permalink: raw.permalink || null,
+    clientTaxNumber: raw.client?.fiscal_id || raw.fiscal_id || null,
   }
 })
 
-export const documentResponseSchema = z.union([
-  z.object({ invoice_receipt: documentSchema }).transform((body) => body.invoice_receipt),
-  z.object({ invoice: documentSchema }).transform((body) => body.invoice),
-])
+const wrapperSchema = z.looseObject({ invoice: z.unknown() })
 
-export const pdfResponseSchema = z.object({
-  pdf: z.object({ url: z.string().optional(), message: z.string().optional() }),
-})
+// Some answers use `invoice` as the wrapper; one key keeps the failing field paths readable
+export const documentResponseSchema = z.preprocess(
+  (body) => {
+    const wrapper = wrapperSchema.safeParse(body).data
+    return wrapper?.invoice ? { invoice_receipt: wrapper.invoice } : body
+  },
+  z.object({ invoice_receipt: documentSchema }).transform((body) => body.invoice_receipt),
+)
+
+export const pdfResponseSchema = z
+  .object({ pdf: z.object({ url: z.string().min(1) }) })
+  .transform(({ pdf }): InvoiceXpressPdf => ({ status: 'ready', url: pdf.url }))
 
 export const taxesResponseSchema = z.object({
   taxes: z.array(

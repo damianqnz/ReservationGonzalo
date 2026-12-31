@@ -186,6 +186,40 @@ describe('requests', () => {
       sequenceId: 7,
       atcud: null,
       permalink: 'https://example.test/documents/tok',
+      clientTaxNumber: null,
+    })
+  })
+
+  it.each([
+    ['client.fiscal_id', { client: { id: 1, fiscal_id: '123456789' } }, '123456789'],
+    ['the root fiscal_id', { fiscal_id: '501442600', client: { id: 1 } }, '501442600'],
+    ['an empty value', { client: { fiscal_id: '' } }, null],
+    ['no value', { client: { name: 'Ana' } }, null],
+  ])('exposes the client tax number from %s', async (_, override, expected) => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json({ invoice_receipt: { ...summaryDocument.invoice_receipt, ...override } })),
+    )
+
+    await expect(getInvoiceReceipt(42)).resolves.toMatchObject({ clientTaxNumber: expected })
+    await expect(createInvoiceReceiptDraft(newInvoice)).resolves.toMatchObject({ clientTaxNumber: expected })
+  })
+
+  it.each([
+    ['0.07', 7],
+    ['19.99', 1999],
+    [0.29, 29],
+    [1.005001, 101],
+  ])('rounds %s euros to %i cents', async (total, cents) => {
+    fetchMock.mockResolvedValue(
+      json({
+        invoice_receipt: { ...summaryDocument.invoice_receipt, summary: { total, before_taxes: total, taxes: total } },
+      }),
+    )
+
+    await expect(getInvoiceReceipt(42)).resolves.toMatchObject({
+      totalCents: cents,
+      beforeTaxesCents: cents,
+      taxesCents: cents,
     })
   })
 
@@ -287,6 +321,22 @@ describe('requests', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    ['an empty body', ''],
+    ['another shape', '{"message":"wait"}'],
+    ['a body that is not JSON', '<html>'],
+  ])('returns "generating" on 202 with %s', async (_, body) => {
+    fetchMock.mockResolvedValue(new Response(body, { status: 202 }))
+
+    await expect(getInvoiceReceiptPdf(42)).resolves.toEqual({ status: 'generating' })
+  })
+
+  it('does not take a 200 without a URL as ready', async () => {
+    fetchMock.mockResolvedValue(json({ pdf: { message: 'PDF file is being generated' } }))
+
+    await expect(failure(getInvoiceReceiptPdf(42))).resolves.toMatchObject({ kind: 'temporary', status: 200 })
+  })
+
   it('lists taxes', async () => {
     fetchMock.mockResolvedValue(
       json({ taxes: [{ id: 1, name: 'IVA6', value: 6, code: 'RED', region: 'PT', default_tax: 0 }] }),
@@ -320,6 +370,25 @@ describe('requests', () => {
     expect(sent(1).query.page).toBe('2')
   })
 
+  it('reads up to ten pages of sequences', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(json({ sequences: [], totals: { pages: 10 } })))
+
+    await expect(listSequences()).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(10)
+  })
+
+  it('fails instead of returning a cut list of sequences', async () => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json({ sequences: [{ id: 1, serie_name: 'A' }], totals: { pages: 11 } })),
+    )
+
+    const error = await failure(listSequences())
+
+    expect(error.kind).toBe('rejected')
+    expect(error.message).toContain('too many sequences')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('checks the connection by reading the account', async () => {
     fetchMock.mockResolvedValue(json({ account: { organization_name: 'Casa Mo', other: 1 } }))
 
@@ -347,25 +416,47 @@ describe('errors', () => {
   })
 
   it.each([
-    [401, 'unauthorized'],
-    [403, 'unauthorized'],
-    [400, 'rejected'],
-    [404, 'rejected'],
-    [409, 'rejected'],
-    [422, 'rejected'],
-    [429, 'temporary'],
-    [500, 'temporary'],
-    [503, 'temporary'],
-  ])('HTTP %i is %s, without retrying', async (status, kind) => {
-    fetchMock.mockResolvedValue(json({ errors: [{ error: `bad key ${KEY} ${encodeURIComponent(KEY)}` }] }, status))
+    [401, 'unauthorized', 'unauthorized'],
+    [403, 'unauthorized', 'unauthorized'],
+    [400, 'rejected', 'rejected'],
+    [404, 'rejected', 'rejected'],
+    [422, 'rejected', 'rejected'],
+    [408, 'temporary', 'unknown_outcome'],
+    [409, 'rejected', 'unknown_outcome'],
+    [429, 'temporary', 'temporary'],
+    [500, 'temporary', 'unknown_outcome'],
+    [502, 'temporary', 'unknown_outcome'],
+    [503, 'temporary', 'unknown_outcome'],
+    [504, 'temporary', 'unknown_outcome'],
+  ])('HTTP %i is %s on a read and %s on a write, without retrying', async (status, read, write) => {
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(json({ errors: [{ error: `bad key ${KEY} ${encodeURIComponent(KEY)}` }] }, status)),
+    )
 
-    const error = await failure(createInvoiceReceiptDraft(newInvoice))
+    for (const [, call, mode] of operations) {
+      fetchMock.mockClear()
+      const error = await failure(call())
 
-    expect(error.kind).toBe(kind)
-    expect(error.status).toBe(status)
-    expect(error.providerMessages).toEqual(['bad key [redacted] [redacted]'])
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    expectNoKey(error)
+      expect(error.kind).toBe(mode === 'write' ? write : read)
+      expect(error.status).toBe(status)
+      expect(error.providerMessages).toEqual(['bad key [redacted] [redacted]'])
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expectNoKey(error)
+    }
+  })
+
+  it.each(['a b!\'()*~z', 'ab+/=cd+/=', 'clé ñ&?#%'])('redacts every encoding of the key %s', async (key) => {
+    process.env.INVOICEXPRESS_API_KEY = key
+    fetchMock.mockImplementation((input) => {
+      const inUrl = new URL(String(input)).search.replace('?api_key=', '')
+      const lower = (value: string) => value.replace(/%[0-9A-F]{2}/g, (code) => code.toLowerCase())
+      const forms = [key, inUrl, encodeURIComponent(key), lower(inUrl), lower(encodeURIComponent(key))]
+      return Promise.resolve(json({ errors: forms.map((form) => ({ error: `<${form}>` })) }, 422))
+    })
+
+    const error = await failure(getInvoiceReceipt(42))
+
+    expect(error.providerMessages).toEqual(Array(5).fill('<[redacted]>'))
   })
 
   it('truncates and limits the provider messages, redacting before cutting', async () => {
@@ -375,7 +466,7 @@ describe('errors', () => {
     const error = await failure(getInvoiceReceipt(42))
 
     expect(error.providerMessages).toHaveLength(5)
-    for (const message of error.providerMessages) expect(message.length).toBeLessThanOrEqual(200)
+    for (const message of error.providerMessages) expect(message).toBe(`${'x'.repeat(195)}[reda`)
     expectNoKey(error)
   })
 
@@ -411,6 +502,95 @@ describe('errors', () => {
     expect(error.kind).toBe(mode === 'write' ? 'unknown_outcome' : 'temporary')
     expectNoKey(error)
   })
+
+  it.each([
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'ECONNRESET',
+    'ECONNREFUSED',
+    'ETIMEDOUT',
+    'CERT_HAS_EXPIRED',
+    'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+    'ERR_TLS_CERT_ALTNAME_INVALID',
+  ])('keeps the network cause code %s', async (code) => {
+    fetchMock.mockImplementation((input) =>
+      Promise.reject(
+        new TypeError(`fetch failed ${String(input)}`, { cause: Object.assign(new Error(String(input)), { code }) }),
+      ),
+    )
+
+    for (const call of [() => getInvoiceReceipt(42), () => downloadPdf('https://files.example.test/a.pdf')]) {
+      const error = await failure(call())
+
+      expect(error.causeCode).toBe(code)
+      expect(error.message).toContain(code)
+      expectNoKey(error)
+    }
+  })
+
+  it('drops a cause code that is not on the list', async () => {
+    fetchMock.mockRejectedValue(new TypeError('fetch failed', { cause: { code: `E_${KEY}` } }))
+
+    const error = await failure(getInvoiceReceipt(42))
+
+    expect(error.causeCode).toBeNull()
+    expectNoKey(error)
+  })
+
+  it.each([
+    [{ status: KEY }, ['invoice_receipt.status']],
+    [{ id: null, date: KEY }, ['invoice_receipt.id', 'invoice_receipt.date']],
+    [{ summary: { total: KEY, before_taxes: 1 } }, ['invoice_receipt.summary.total', 'invoice_receipt.summary.taxes']],
+  ])('names the failing fields of %j without their values', async (override, fields) => {
+    fetchMock.mockResolvedValue(json({ invoice_receipt: { ...summaryDocument.invoice_receipt, ...override } }))
+
+    const error = await failure(getInvoiceReceipt(42))
+
+    expect(error.invalidFields).toEqual(fields)
+    expect(error.message).toContain(fields.join(', '))
+    expectNoKey(error)
+  })
+
+  it('names failing fields inside lists', async () => {
+    fetchMock.mockResolvedValue(json({ taxes: [{ id: 1, value: KEY }] }))
+
+    const error = await failure(listTaxes())
+
+    expect(error.invalidFields).toEqual(['taxes.0.value'])
+    expectNoKey(error)
+  })
+
+  /** Headers arrive, then the body never does, until the request is aborted. */
+  function stallBody(status = 200) {
+    fetchMock.mockImplementation((_, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          init?.signal?.addEventListener('abort', () => controller.error(new Error('aborted')))
+        },
+      })
+      return Promise.resolve(new Response(body, { status }))
+    })
+  }
+
+  it.each(operations)('%s: a stalled body times out', async (_, call, mode) => {
+    jest.useFakeTimers()
+    stallBody()
+
+    const pending = failure(call())
+    await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS)
+
+    await expect(pending).resolves.toMatchObject({ kind: mode === 'write' ? 'unknown_outcome' : 'temporary' })
+  }, 1000)
+
+  it('a stalled PDF body times out', async () => {
+    jest.useFakeTimers()
+    stallBody()
+
+    const pending = failure(downloadPdf('https://files.example.test/a.pdf'))
+    await jest.advanceTimersByTimeAsync(PDF_TIMEOUT_MS)
+
+    await expect(pending).resolves.toMatchObject({ kind: 'temporary' })
+  }, 1000)
 
   it.each(operations)('%s: malformed success body', async (_, call, mode) => {
     fetchMock.mockImplementation(() => Promise.resolve(json({ nothing: KEY })))
@@ -469,6 +649,21 @@ describe('downloadPdf', () => {
     fetchMock.mockResolvedValue(new Response('<html>error</html>', { headers: { 'content-type': 'application/pdf' } }))
 
     await expect(failure(downloadPdf(url))).resolves.toMatchObject({ kind: 'temporary' })
+  })
+
+  it('accepts exactly 10 MiB and refuses one byte more', async () => {
+    const limit = 10 * 1024 * 1024
+    expect(MAX_PDF_BYTES).toBe(limit)
+    const file = new Uint8Array(limit + 1)
+    file.set(pdf)
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(file.slice(0, limit), { headers: { 'content-length': String(limit) } }),
+    )
+    await expect(downloadPdf(url).then((bytes) => bytes.byteLength)).resolves.toBe(limit)
+
+    fetchMock.mockResolvedValueOnce(new Response(file))
+    await expect(failure(downloadPdf(url))).resolves.toMatchObject({ kind: 'rejected' })
   })
 
   it('refuses a declared size over the limit', async () => {

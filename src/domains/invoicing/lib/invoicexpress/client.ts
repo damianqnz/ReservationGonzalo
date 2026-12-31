@@ -3,7 +3,7 @@
  * No database access, business rules or retries. Failures are `InvoiceXpressError`.
  */
 import { InvoiceXpressError } from './errors'
-import { apiRequest } from './http'
+import { apiRequest, networkError } from './http'
 import {
   accountResponseSchema,
   documentResponseSchema,
@@ -11,10 +11,11 @@ import {
   sequencesResponseSchema,
   taxesResponseSchema,
   type InvoiceXpressDocument,
+  type InvoiceXpressPdf,
 } from './schemas'
 
 export { REQUEST_TIMEOUT_MS } from './http'
-export type { InvoiceXpressDocument, InvoiceXpressDocumentStatus } from './schemas'
+export type { InvoiceXpressDocument, InvoiceXpressDocumentStatus, InvoiceXpressPdf } from './schemas'
 
 export const PDF_TIMEOUT_MS = 30_000
 export const MAX_PDF_BYTES = 10 * 1024 * 1024
@@ -49,8 +50,6 @@ export interface NewInvoiceReceipt {
   }[]
 }
 
-export type InvoiceXpressPdf = { status: 'ready'; url: string } | { status: 'generating' }
-
 export interface InvoiceXpressTax {
   id: number
   name: string | null
@@ -69,7 +68,7 @@ export interface InvoiceXpressSequence {
 /** Creates an invoice_receipt as a draft. */
 export async function createInvoiceReceiptDraft(input: NewInvoiceReceipt): Promise<InvoiceXpressDocument> {
   const { client } = input
-  const { data } = await apiRequest({
+  return apiRequest({
     operation: 'create document',
     method: 'POST',
     path: DOCUMENTS,
@@ -101,45 +100,38 @@ export async function createInvoiceReceiptDraft(input: NewInvoiceReceipt): Promi
     },
     schema: documentResponseSchema,
   })
-  return data
 }
 
 /** Reads a document's current state. */
 export async function getInvoiceReceipt(id: number): Promise<InvoiceXpressDocument> {
-  const { data } = await apiRequest({
+  return apiRequest({
     operation: 'get document',
     method: 'GET',
     path: `${DOCUMENTS}/${id}`,
     schema: documentResponseSchema,
   })
-  return data
 }
 
 /** Turns a draft into an issued fiscal document. */
 export async function finalizeInvoiceReceipt(id: number): Promise<InvoiceXpressDocument> {
-  const { data } = await apiRequest({
+  return apiRequest({
     operation: 'finalize document',
     method: 'PUT',
     path: `${DOCUMENTS}/${id}/change-state.json`,
     body: { invoice_receipt: { state: 'finalized' } },
     schema: documentResponseSchema,
   })
-  return data
 }
 
 /** Asks for the PDF link once; `generating` means ask again later. */
 export async function getInvoiceReceiptPdf(id: number): Promise<InvoiceXpressPdf> {
-  const { status, data } = await apiRequest({
+  return apiRequest<InvoiceXpressPdf>({
     operation: 'get PDF',
     method: 'GET',
     path: `${DOCUMENTS}/${id}/pdf`,
     schema: pdfResponseSchema,
+    accepted: { status: 'generating' },
   })
-  if (status === 202) return { status: 'generating' }
-  if (!data.pdf.url) {
-    throw new InvoiceXpressError('temporary', 'InvoiceXpress get PDF returned no URL', status)
-  }
-  return { status: 'ready', url: data.pdf.url }
 }
 
 /** Downloads the PDF from the link the provider returned. The API key is not sent there. */
@@ -167,7 +159,7 @@ export async function downloadPdf(url: string): Promise<Uint8Array> {
     return bytes
   } catch (error) {
     if (error instanceof InvoiceXpressError) throw error
-    throw new InvoiceXpressError('temporary', `PDF download ${controller.signal.aborted ? 'timed out' : 'failed'}`)
+    throw networkError('temporary', 'PDF download', controller.signal.aborted, error)
   } finally {
     clearTimeout(timer)
   }
@@ -203,7 +195,7 @@ async function readLimited(response: Response): Promise<Uint8Array> {
 
 /** Tax rates configured in the account. */
 export async function listTaxes(): Promise<InvoiceXpressTax[]> {
-  const { data } = await apiRequest({
+  const data = await apiRequest({
     operation: 'list taxes',
     method: 'GET',
     path: '/api/v3/taxes',
@@ -219,12 +211,12 @@ export async function listTaxes(): Promise<InvoiceXpressTax[]> {
   }))
 }
 
-/** Series that are not archived, from every page. */
+/** Series that are not archived, from every page; fails rather than return part of them. */
 export async function listSequences(): Promise<InvoiceXpressSequence[]> {
   const sequences: InvoiceXpressSequence[] = []
   let pages = 1
-  for (let page = 1; page <= Math.min(pages, MAX_SEQUENCE_PAGES); page++) {
-    const { data } = await apiRequest({
+  for (let page = 1; page <= pages; page++) {
+    const data = await apiRequest({
       operation: 'list sequences',
       method: 'GET',
       path: '/api/v3/sequences',
@@ -232,6 +224,9 @@ export async function listSequences(): Promise<InvoiceXpressSequence[]> {
       schema: sequencesResponseSchema,
     })
     pages = data.totals.pages
+    if (pages > MAX_SEQUENCE_PAGES) {
+      throw new InvoiceXpressError('rejected', 'InvoiceXpress list sequences: too many sequences to read')
+    }
     for (const sequence of data.sequences) {
       sequences.push({ id: sequence.id, name: sequence.serie_name, isDefault: sequence.is_default ?? false })
     }
@@ -241,7 +236,7 @@ export async function listSequences(): Promise<InvoiceXpressSequence[]> {
 
 /** Read-only check that the key works. */
 export async function checkConnection(): Promise<{ organizationName: string | null }> {
-  const { data } = await apiRequest({
+  const data = await apiRequest({
     operation: 'check connection',
     method: 'GET',
     path: '/api/v3/accounts',
