@@ -88,6 +88,13 @@ class NotConfirmed extends Error {}
 
 /** A finalize was asked for and nothing has proved that it did not happen. */
 const UNCONFIRMED_CODE = 'FINALIZE_UNCONFIRMED'
+/** A draft read this long after an accepted or unanswered finalize shows that it did not happen. */
+const PROOF_AFTER_MS = 10 * 60 * 1000
+/** Logged when the host asks to issue again: the current settings apply until a draft carries them. */
+const SETTINGS_REFRESH = 'SETTINGS_REFRESH'
+
+/** The day in Lisbon moved on between preparing the draft and finalizing it. */
+class DayChanged extends Error {}
 
 /** Released jobs that are due, plus those whose worker died holding the lock. */
 function claimable(now: Date): Prisma.InvoiceWhereInput {
@@ -149,9 +156,10 @@ function assertPaid(booking: JobBooking): void {
 
 /**
  * Whether the job may still be issued, judged from the database alone. Returns the booking and the
- * fiscal settings: those of the first create are kept, so a retry describes the same document.
+ * fiscal settings: those of the first create are kept, so a retry describes the same document,
+ * unless the host asked to issue again.
  */
-async function precheck(job: Job) {
+async function precheck(job: Job, refresh: boolean) {
   const booking = await findBooking(job.bookingId)
   assertPaid(booking)
 
@@ -159,7 +167,7 @@ async function precheck(job: Job) {
   if (!settings || settings.ownerId !== booking.property.ownerId) {
     throw new Refusal('SETTINGS_OWNER', 'The invoicing settings do not belong to the owner of the property')
   }
-  const fiscal = job.vatRate === null ? settings : job
+  const fiscal = refresh || job.vatRate === null ? settings : job
   const { vatRate, exemptionCode, seriesId, seriesName } = fiscal
   if (vatRate === null || (Number(vatRate) === 0 && !exemptionCode)) {
     throw new Refusal('SETTINGS_INCOMPLETE', 'Set the VAT rate, and the exemption code when the rate is 0')
@@ -220,14 +228,19 @@ function newDocument(
   }
 }
 
-/** What must hold before a document is finalized or recorded as ours. */
-function assertMatches(job: Job, document: InvoiceXpressDocument, vatRate: number): void {
+/** A document that could be ours at all, whatever its content. */
+function assertUsable(document: InvoiceXpressDocument): void {
   if (document.status === 'canceled' || document.status === 'deleted') {
     throw new Refusal('DOCUMENT_VOID', `The InvoiceXpress document is ${document.status}`)
   }
   if (document.documentType !== null && document.documentType !== DOCUMENT_TYPE) {
     throw new Refusal('DOCUMENT_TYPE', 'The InvoiceXpress document is not an invoice-receipt')
   }
+}
+
+/** What must hold before a document is finalized or recorded as ours. */
+function assertMatches(job: Job, document: InvoiceXpressDocument, vatRate: number): void {
+  assertUsable(document)
   if (document.totalCents !== job.totalCents) {
     throw new Refusal('TOTAL_MISMATCH', 'The InvoiceXpress total differs from the booking total')
   }
@@ -266,7 +279,7 @@ async function issue(job: Job, document: InvoiceXpressDocument, now: Date): Prom
     // Finalized on an earlier day, the provider gives no time: the document date is what we know
     issuedAt: lisbonDay(now) === document.date ? now : new Date(document.date),
   }
-  const creditNote = await db.$transaction(async (tx) => {
+  await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${job.bookingId} FOR UPDATE`
     const booking = await tx.booking.findUniqueOrThrow({
       where: { id: job.bookingId },
@@ -274,14 +287,14 @@ async function issue(job: Job, document: InvoiceXpressDocument, now: Date): Prom
     })
     const undone = booking.status === BookingStatus.CANCELLED || booking.paymentStatus === PaymentStatus.REFUNDED
     await writeLocked(job, { ...data, status: undone ? CREDIT_NOTE_REQUIRED : ISSUED }, tx)
-    return undone
+    if (!undone) return
+    await notify(
+      tx,
+      job,
+      'Nota de crédito necessária',
+      `A fatura ${document.sequenceNumber} de ${job.customerName} foi emitida, mas a reserva está cancelada ou reembolsada. Emita a nota de crédito no InvoiceXpress.`,
+    )
   })
-  if (!creditNote) return
-  await notify(
-    job,
-    'Nota de crédito necessária',
-    `A fatura ${document.sequenceNumber} de ${job.customerName} foi emitida, mas a reserva está cancelada ou reembolsada. Emita a nota de crédito no InvoiceXpress.`,
-  )
 }
 
 function describe(error: unknown) {
@@ -296,6 +309,10 @@ function describe(error: unknown) {
       permanent: PERMANENT_KINDS.has(error.kind),
     }
   }
+  if (error instanceof DayChanged) {
+    const message = 'The day changed in Lisbon before the document could be finalized'
+    return { code: 'DATE_CHANGED', message, httpStatus: null, permanent: false }
+  }
   if (error instanceof NotConfirmed) {
     const message = 'InvoiceXpress has not confirmed a finalized document with a number'
     return { code: 'NOT_CONFIRMED', message, httpStatus: null, permanent: false }
@@ -303,22 +320,36 @@ function describe(error: unknown) {
   return { code: 'INTERNAL', message: 'Unexpected internal error', httpStatus: null, permanent: false }
 }
 
-async function notify(job: Job, title: string, message: string): Promise<void> {
-  try {
-    await createNotification({
-      type: NotificationType.SYSTEM,
-      title,
-      message,
-      data: { bookingId: job.bookingId, invoiceId: job.id },
-    })
-  } catch (error) {
-    logError('invoiceWorker notify', error, { invoiceId: job.id })
-  }
+/** Runs on the transaction that changes the state, so a notice is neither lost nor repeated. */
+async function notify(tx: Prisma.TransactionClient, job: Job, title: string, message: string): Promise<void> {
+  await createNotification(
+    { type: NotificationType.SYSTEM, title, message, data: { bookingId: job.bookingId, invoiceId: job.id } },
+    tx,
+  )
+}
+
+const notifyUnconfirmed = (tx: Prisma.TransactionClient, job: Job) =>
+  notify(
+    tx,
+    job,
+    'Fatura por confirmar',
+    `Não foi possível confirmar se a fatura de ${job.customerName} foi emitida. Verifique no InvoiceXpress antes de emitir outra fatura.`,
+  )
+
+/** Past the cap with a finalize pending: the owner hears before a step that may kill the worker again. */
+async function warnUnconfirmed(job: Job): Promise<void> {
+  if (job.lastErrorCode === UNCONFIRMED_CODE) return
+  await db.$transaction(async (tx) => {
+    await writeLocked(job, { lastErrorCode: UNCONFIRMED_CODE }, tx)
+    await notifyUnconfirmed(tx, job)
+  })
+  job.lastErrorCode = UNCONFIRMED_CODE
 }
 
 /**
  * Sends a failed step back to the queue, or gives the job up. A job whose finalize may have happened
- * is never given up: it keeps reading, and the owner is told once that the outcome is unknown.
+ * is never given up: it keeps reading, and the owner is told once that the outcome is unknown, at the
+ * first permanent error or when the attempts run out.
  */
 async function settleError(job: Job, step: InvoiceAttemptStep, error: unknown, clock: Clock): Promise<JobResult> {
   const { permanent, ...safe } = describe(error)
@@ -328,34 +359,45 @@ async function settleError(job: Job, step: InvoiceAttemptStep, error: unknown, c
   const exhausted = job.attempts >= MAX_ATTEMPTS
   const pending = job.finalizeRequestedAt !== null
   const failed = !pending && (permanent || exhausted)
-  const unconfirmed = pending && exhausted
+  const unconfirmed = pending && (permanent || exhausted)
+  // The stored code is what says the owner already heard, so later errors do not replace it
+  const heard = job.lastErrorCode === UNCONFIRMED_CODE
   const delay =
     permanent || exhausted ? MAX_BACKOFF_MS : Math.min(BACKOFF_MS * 2 ** (job.attempts - 1), MAX_BACKOFF_MS)
-  await writeLocked(job, {
-    status: failed ? FAILED : RETRYING,
-    lockedAt: null,
-    ...(!failed && { nextAttemptAt: new Date(clock().getTime() + delay) }),
-    lastErrorCode: unconfirmed ? UNCONFIRMED_CODE : safe.code,
-    lastErrorMessage: safe.message,
-  })
-  if (failed) {
-    await notify(job, 'Fatura não emitida', `Não foi possível emitir a fatura de ${job.customerName}: ${safe.message}.`)
-    return 'failed'
-  }
-  // The stored code is what says the owner already heard
-  if (unconfirmed && job.lastErrorCode !== UNCONFIRMED_CODE) {
-    await notify(
+  await db.$transaction(async (tx) => {
+    await writeLocked(
       job,
-      'Fatura por confirmar',
-      `Não foi possível confirmar se a fatura de ${job.customerName} foi emitida. Verifique no InvoiceXpress antes de emitir outra fatura.`,
+      {
+        status: failed ? FAILED : RETRYING,
+        lockedAt: null,
+        ...(!failed && { nextAttemptAt: new Date(clock().getTime() + delay) }),
+        lastErrorCode: !failed && (unconfirmed || heard) ? UNCONFIRMED_CODE : safe.code,
+        lastErrorMessage: safe.message,
+      },
+      tx,
     )
-  }
-  return 'retrying'
+    if (failed) {
+      const message = `Não foi possível emitir a fatura de ${job.customerName}: ${safe.message}.`
+      await notify(tx, job, 'Fatura não emitida', message)
+    } else if (unconfirmed && !heard) {
+      await notifyUnconfirmed(tx, job)
+    }
+  })
+  return failed ? 'failed' : 'retrying'
 }
 
-/** A read that shows anything but a finalized document proves the finalize did not happen. */
-async function clearFinalizeRequest(job: Job, document: InvoiceXpressDocument): Promise<void> {
+/**
+ * A finalize that was refused is disproved by any read that does not show it finalized. One that was
+ * accepted or unanswered may still be on its way: a draft read only disproves it after a while.
+ */
+async function clearFinalizeRequest(
+  job: Job,
+  document: InvoiceXpressDocument,
+  { now, refused = false }: { now: Date; refused?: boolean },
+): Promise<void> {
   if (!job.finalizeRequestedAt || document.status === 'finalized') return
+  const early = now.getTime() - job.finalizeRequestedAt.getTime() < PROOF_AFTER_MS
+  if (document.status === 'draft' && early && !refused) return
   await writeLocked(job, { finalizeRequestedAt: null })
   job.finalizeRequestedAt = null
 }
@@ -366,28 +408,69 @@ async function releaseFiscalSettings(job: Job, error: unknown): Promise<void> {
   await writeLocked(job, { vatRate: null, exemptionCode: null, seriesId: null, seriesName: null })
 }
 
+/** Whether the host asked to issue again and no draft update has applied the settings since. */
+async function refreshRequested(job: Job): Promise<boolean> {
+  const last = await db.invoiceAttempt.findFirst({
+    where: { invoiceId: job.id, step: UPDATE_DRAFT, OR: [{ errorCode: SETTINGS_REFRESH }, { outcome: SUCCESS }] },
+    orderBy: { createdAt: 'desc' },
+    select: { errorCode: true },
+  })
+  return last?.errorCode === SETTINGS_REFRESH
+}
+
+/**
+ * Brings a draft to today's date and, after a manual retry, to the current settings. The whole
+ * document is written with the documented PUT. Never called for a finalized one.
+ */
+async function updateDraft(
+  job: Job,
+  documentId: number,
+  refresh: boolean,
+  clock: Clock,
+): Promise<InvoiceXpressDocument> {
+  const update = newDocument(job, await findBooking(job.bookingId), job, clock())
+  // An omitted exemption would keep the old one: M00 clears it
+  if (refresh && Number(job.vatRate) !== 0) update.taxExemption = 'M00'
+  await writeLocked(job, { status: DRAFT_CREATED })
+  const document = await updateInvoiceReceiptDraft(documentId, update)
+  assertMatches(job, document, Number(job.vatRate))
+  if (document.date !== update.date) {
+    throw new Refusal('DATE_NOT_UPDATED', 'InvoiceXpress kept the old date of the draft')
+  }
+  await record(job, UPDATE_DRAFT)
+  return document
+}
+
 /** One claimed job. No InvoiceXpress call is made inside a database transaction. */
 async function runJob(job: Job, clock: Clock): Promise<JobResult> {
   let step: InvoiceAttemptStep = PRECHECK
   // Set while a create runs that is the first one able to have made a document
   let firstCreate = false
   try {
+    // Claimed past the cap: its worker kept dying, on this step or a later one
+    if (job.attempts > MAX_ATTEMPTS) {
+      if (!job.finalizeRequestedAt) throw new Refusal('ATTEMPTS_EXHAUSTED', 'No attempt is left')
+      await warnUnconfirmed(job)
+    }
+
     let document: InvoiceXpressDocument | null = null
     if (job.providerDocumentId) {
       step = READ_DOCUMENT
       document = await getInvoiceReceipt(Number(job.providerDocumentId))
       await record(job, step)
-      await clearFinalizeRequest(job, document)
+      await clearFinalizeRequest(job, document, { now: clock() })
+      // Too soon to tell: nothing is created, updated or finalized meanwhile
+      if (job.finalizeRequestedAt && document.status === 'draft') throw new NotConfirmed()
     }
 
     // An already finalized document exists whatever the booking says now: it is only recorded
+    let refresh = false
     if (document?.status !== 'finalized') {
       step = PRECHECK
-      // Claimed past the cap: its worker kept dying, so nothing more is created or finalized
-      if (job.attempts > MAX_ATTEMPTS) {
-        throw new Refusal('ATTEMPTS_EXHAUSTED', 'No attempt is left')
-      }
-      const { booking, fiscal } = await precheck(job)
+      // Past the cap nothing more is created or finalized
+      if (job.attempts > MAX_ATTEMPTS) throw new Refusal('ATTEMPTS_EXHAUSTED', 'No attempt is left')
+      refresh = await refreshRequested(job)
+      const { booking, fiscal } = await precheck(job, refresh)
       await record(job, step)
       if (!document) {
         step = CREATE_DRAFT
@@ -403,35 +486,34 @@ async function runJob(job: Job, clock: Clock): Promise<JobResult> {
           providerDocumentId: String(document.id),
           providerDocumentType: document.documentType,
         })
+      } else if (refresh) {
+        await writeLocked(job, fiscal)
+        Object.assign(job, fiscal)
       }
     }
 
-    const vatRate = Number(job.vatRate)
-    assertMatches(job, document, vatRate)
+    assertUsable(document)
+    // A draft that is about to be rewritten is judged on what comes back
+    const rewrite = refresh && document.status === 'draft'
+    if (!rewrite) assertMatches(job, document, Number(job.vatRate))
 
     if (document.status === 'draft') {
       step = PRECHECK
       assertPaid(await findBooking(job.bookingId))
       // The document date is the issue date, and a series may refuse an earlier one
-      if (document.date !== lisbonDay(clock())) {
+      if (rewrite || document.date !== lisbonDay(clock())) {
         step = UPDATE_DRAFT
-        const update = newDocument(job, await findBooking(job.bookingId), job, clock())
-        await writeLocked(job, { status: DRAFT_CREATED })
-        document = await updateInvoiceReceiptDraft(document.id, update)
-        assertMatches(job, document, vatRate)
-        if (document.date !== update.date) {
-          throw new Refusal('DATE_NOT_UPDATED', 'InvoiceXpress kept the old date of the draft')
-        }
-        await record(job, step)
+        document = await updateDraft(job, document.id, refresh, clock)
         step = PRECHECK
         assertPaid(await findBooking(job.bookingId))
       }
-      // A worker that lost its lock must not finalize either
       const requested = clock()
+      if (document.date !== lisbonDay(requested)) throw new DayChanged()
+      // A worker that lost its lock must not finalize either
       await writeLocked(job, { status: DRAFT_CREATED, finalizeRequestedAt: requested })
       job.finalizeRequestedAt = requested
       step = FINALIZE
-      document = await finalize(job, document.id)
+      document = await finalize(job, document.id, clock)
     }
 
     await issue(job, document, clock())
@@ -449,7 +531,7 @@ async function runJob(job: Job, clock: Clock): Promise<JobResult> {
 }
 
 /** Asks to finalize, and reads the document whenever the answer alone does not settle it. */
-async function finalize(job: Job, documentId: number): Promise<InvoiceXpressDocument> {
+async function finalize(job: Job, documentId: number, clock: Clock): Promise<InvoiceXpressDocument> {
   let document: InvoiceXpressDocument
   try {
     document = await finalizeInvoiceReceipt(documentId)
@@ -458,7 +540,7 @@ async function finalize(job: Job, documentId: number): Promise<InvoiceXpressDocu
     // It may be refused because the document is already finalized
     const current = await getInvoiceReceipt(documentId)
     await record(job, READ_DOCUMENT)
-    await clearFinalizeRequest(job, current)
+    await clearFinalizeRequest(job, current, { now: clock(), refused: true })
     if (current.status !== 'finalized') throw error
     await record(job, FINALIZE, PERMANENT_ERROR, describe(error))
     return current
@@ -467,8 +549,53 @@ async function finalize(job: Job, documentId: number): Promise<InvoiceXpressDocu
   if (document.status === 'finalized' && document.sequenceNumber) return document
   const current = await getInvoiceReceipt(documentId)
   await record(job, READ_DOCUMENT)
-  await clearFinalizeRequest(job, current)
+  await clearFinalizeRequest(job, current, { now: clock() })
   return current
+}
+
+/**
+ * The host's order to issue: releases a waiting job, queues a failed one again with its attempts
+ * reset, or brings a retrying one forward. A pending finalize stays on record, and the current
+ * fiscal settings apply to whatever is not finalized. It checks no permissions and never calls
+ * InvoiceXpress: the worker does. False for any other state. Safe to call concurrently.
+ */
+export async function requestInvoiceIssue(invoiceId: string): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    const now = new Date()
+    const revived = await tx.invoice.updateMany({
+      where: { id: invoiceId, status: FAILED },
+      data: {
+        status: PENDING,
+        attempts: 0,
+        nextAttemptAt: now,
+        releasedAt: now,
+        lockedAt: null,
+        lastErrorCode: null,
+        lastErrorMessage: null,
+      },
+    })
+    const queued =
+      revived.count > 0
+        ? revived
+        : await tx.invoice.updateMany({ where: { id: invoiceId, status: RETRYING }, data: { nextAttemptAt: now } })
+    if (queued.count > 0) {
+      await tx.invoiceAttempt.create({
+        data: {
+          invoiceId,
+          step: UPDATE_DRAFT,
+          outcome: RETRYABLE_ERROR,
+          errorCode: SETTINGS_REFRESH,
+          message: 'Issue requested again: the current settings apply',
+        },
+      })
+      return true
+    }
+    const released = await tx.invoice.updateMany({
+      where: { id: invoiceId, status: PENDING, releasedAt: null },
+      data: { releasedAt: now, nextAttemptAt: now },
+    })
+    return released.count > 0
+  })
 }
 
 /**
@@ -489,8 +616,11 @@ export async function processInvoiceJobs({
     select: { id: true },
   })
 
-  for (const { id } of due) {
-    if (Date.now() + LONGEST_JOB_MS > deadline) break
+  for (const [index, { id }] of due.entries()) {
+    if (Date.now() + LONGEST_JOB_MS > deadline) {
+      counts.deferred = due.length - index
+      break
+    }
     try {
       const job = await claim(id, clock())
       if (!job) continue

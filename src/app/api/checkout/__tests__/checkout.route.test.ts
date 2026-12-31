@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { POST } from '../route'
+import { maxDuration, POST } from '../route'
 import { db } from '@/shared/lib/db'
 import { createCheckoutSession, TermsRequiredError } from '@/domains/payment/services/paymentService'
 import { checkRateLimit } from '@/shared/lib/rateLimiter'
@@ -204,5 +204,11 @@ describe('POST /api/checkout terms for a free booking (T12 decision 4)', () => {
     const res = await post()
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ data: { clientSecret: 'cs', paymentIntentId: 'pi_1' }, error: null })
+  })
+})
+
+describe('POST /api/checkout duration', () => {
+  it('allows time for the invoicing run that follows a free confirmation', () => {
+    expect(maxDuration).toBe(150)
   })
 })

@@ -74,14 +74,14 @@ describe('GET /api/cron/invoices', () => {
     expect(await res.json()).toEqual({ data: { ...counts, emails: { ...noEmails, ...emails } }, error: null })
   })
 
-  it('delivers after issuing, within the same time budget', async () => {
+  it('delivers after issuing, keeping part of the budget for the emails', async () => {
     const before = Date.now()
     await call()
     const [[issuing]] = mockRun.mock.calls
     const [[delivering]] = mockDeliver.mock.calls
-    expect(delivering.deadline).toBe(issuing.deadline)
-    expect(issuing.deadline).toBeGreaterThanOrEqual(before + 110_000)
-    expect(issuing.deadline).toBeLessThanOrEqual(Date.now() + 110_000)
+    expect(delivering.deadline - issuing.deadline).toBe(55_000)
+    expect(delivering.deadline).toBeGreaterThanOrEqual(before + 170_000)
+    expect(delivering.deadline).toBeLessThanOrEqual(Date.now() + 170_000)
     expect(mockRun.mock.invocationCallOrder[0]).toBeLessThan(mockDeliver.mock.invocationCallOrder[0])
   })
 
@@ -96,7 +96,21 @@ describe('GET /api/cron/invoices', () => {
     expect(await res.json()).toEqual({ data: null, error: 'Internal server error.' })
   })
 
-  it('allows the function 120 seconds', () => {
-    expect(maxDuration).toBe(120)
+  it.each([
+    [{ deferred: 2 }, {}],
+    [{}, { deferred: 1 }],
+  ])('207 when work was left for the next run: %p %p', async (issuing, delivering) => {
+    mockRun.mockResolvedValue({ issued: 0, retrying: 0, failed: 0, ...issuing })
+    mockDeliver.mockResolvedValue({ ...noEmails, ...delivering })
+    const res = await call()
+    expect(res.status).toBe(207)
+    expect(await res.json()).toEqual({
+      data: { issued: 0, retrying: 0, failed: 0, ...issuing, emails: { ...noEmails, ...delivering } },
+      error: null,
+    })
+  })
+
+  it('allows the function 180 seconds', () => {
+    expect(maxDuration).toBe(180)
   })
 })

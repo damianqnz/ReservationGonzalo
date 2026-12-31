@@ -209,7 +209,7 @@ describeDb('invoice delivery on a real database', () => {
     expect(payload.attachments).toEqual([
       { filename: `fatura-${n}-T.pdf`, content: Buffer.from(PDF), contentType: 'application/pdf' },
     ])
-    expect(options.idempotencyKey).toMatch(new RegExp(`^invoice-email/${(await stored(id)).id}/`))
+    expect(options.idempotencyKey).toBe(`invoice-email/${(await stored(id)).id}`)
   })
 
   it('keeps the invoice ISSUED when the PDF fails, and backs off', async () => {
@@ -450,9 +450,184 @@ describeDb('invoice delivery on a real database', () => {
     const all = (extra: Record<string, unknown>) => delivery.processInvoiceDeliveries({ bookingIds: ids, now: T0, ...extra })
     // PDF link, download and send, each at its timeout
     const longest = 15_000 + 30_000 + 10_000
-    expect(await all({ deadline: Date.now() + longest - 1000 })).toEqual(none)
+    expect(await all({ deadline: Date.now() + longest - 1000 })).toEqual({ ...none, deferred: 3 })
     expect(ix.requests).toEqual([])
     expect(await all({ deadline: Date.now() + longest + 1000, limit: 1 })).toEqual({ ...none, sent: 1 })
     expect(await all({ limit: 2 })).toEqual({ ...none, sent: 2 })
+  })
+
+  const BLOCKED =
+    'Envio de faturas bloqueado | As faturas não estão a ser enviadas por email devido à configuração do envio. Verifique na Resend o domínio do remetente e as variáveis RESEND_API_KEY e RESEND_FROM_EMAIL. O envio é repetido automaticamente.'
+  const messages = async (bookingId: string) =>
+    (
+      await db.notification.findMany({
+        where: { userId: ownerId, data: { path: ['bookingId'], equals: bookingId } },
+        select: { title: true, message: true },
+      })
+    ).map((n) => `${n.title} | ${n.message}`)
+  const set = (bookingId: string, data: Record<string, unknown>) => db.invoice.update({ where: { bookingId }, data })
+
+  it.each([
+    ['an unverified sender', refused(403)],
+    ['a missing key', refused(401, 'missing_api_key')],
+  ])('%s spends no attempt, never fails and is told once', async (_label, fault) => {
+    const id = await issued()
+    mockSend.mockImplementation(fault)
+    let now = T0
+    for (let i = 0; i < worker.MAX_ATTEMPTS + 2; i++) {
+      expect(await run(id, now)).toEqual({ ...none, retrying: 1 })
+      now = (await stored(id)).nextAttemptAt
+    }
+    expect(await stored(id)).toMatchObject({ emailStatus: 'PENDING', emailAttempts: 0, lockedAt: null })
+    expect(await messages(id)).toEqual([BLOCKED])
+    mockSend.mockImplementation(resend)
+    expect(await run(id, now)).toEqual({ ...none, sent: 1 })
+  })
+
+  /** Runs `work` while the database refuses any notice about the booking. */
+  async function refusingNotices(bookingId: string, work: () => Promise<void>) {
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION t3_no_mail_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no notice'; END $$`,
+    )
+    await db.$executeRawUnsafe(
+      `CREATE TRIGGER t3_no_mail_notice BEFORE INSERT ON notifications FOR EACH ROW
+       WHEN (NEW.data->>'bookingId' = '${bookingId}') EXECUTE FUNCTION t3_no_mail_notice()`,
+    )
+    try {
+      await work()
+    } finally {
+      await db.$executeRawUnsafe('DROP TRIGGER t3_no_mail_notice ON notifications')
+      await db.$executeRawUnsafe('DROP FUNCTION t3_no_mail_notice')
+    }
+  }
+  const generatingSince = (invoiceId: string) =>
+    db.invoiceAttempt.create({
+      data: {
+        invoiceId, step: 'FETCH_PDF', outcome: 'RETRYABLE_ERROR', errorCode: 'PDF_GENERATING',
+        createdAt: later(-48 * HOUR),
+      },
+    })
+
+  it.each([
+    ['send cap', async (id: string) => {
+      await set(id, { emailAttempts: worker.MAX_ATTEMPTS - 1 })
+      mockSend.mockImplementation(refused(422))
+    }],
+    ['exhausted send', async (id: string) => void (await set(id, { emailAttempts: worker.MAX_ATTEMPTS }))],
+    ['PDF cap', async (id: string) => {
+      await set(id, { pdfAttempts: worker.MAX_ATTEMPTS - 1 })
+      ix.answers = [500]
+    }],
+    ['PDF wait', async (id: string) => {
+      await generatingSince((await stored(id)).id)
+      ix.answers = ['generating']
+    }],
+    ['configuration fault', async () => void mockSend.mockImplementation(refused(403))],
+  ])('the outcome of a %s is not saved without its notice', async (_label, arrange) => {
+    const id = await issued()
+    await arrange(id)
+    const answers = [...ix.answers]
+    await refusingNotices(id, async () => {
+      await run(id)
+      expect(await stored(id)).toMatchObject({ pdfStatus: expect.not.stringMatching('FAILED'), emailStatus: 'PENDING' })
+    })
+    ix.answers = answers
+    await run(id, later(worker.LOCK_MS + HOUR))
+    expect(await messages(id)).toHaveLength(1)
+  })
+
+  it('counts a PDF attempt before the step, so a worker that dies there reaches the cap', async () => {
+    const id = await issued()
+    let during = 0
+    ix.onDownload = async () => {
+      during = (await stored(id)).pdfAttempts
+    }
+    await run(id)
+    expect(during).toBe(1)
+    expect((await stored(id)).pdfAttempts).toBe(0)
+
+    // Every attempt was started and none came back
+    const dead = await issued()
+    await set(dead, { pdfAttempts: worker.MAX_ATTEMPTS })
+    ix.requests = []
+    expect(await run(dead)).toEqual({ ...none, failed: 1 })
+    expect(ix.requests).toEqual([])
+    expect(await stored(dead)).toMatchObject({ pdfStatus: 'FAILED' })
+    expect(await notices(dead)).toBe(1)
+  })
+
+  it('sends the same payload and key when the booking changed between retries', async () => {
+    const id = await issued()
+    await set(id, { customerName: 'Sousa Lda' })
+    mockSend.mockImplementationOnce(async (payload: Payload, options: { idempotencyKey: string }) => {
+      await resend(payload, options)
+      throw new Error('socket hang up')
+    })
+    await run(id)
+    await db.booking.update({ where: { id }, data: { guestName: 'Someone else' } })
+    await run(id, later(HOUR))
+    const [[first, one], [second, two]] = mockSend.mock.calls as [Payload, { idempotencyKey: string }][]
+    expect(two).toEqual(one)
+    expect(second.subject).toBe(first.subject)
+    expect(renderToStaticMarkup(second.react)).toBe(renderToStaticMarkup(first.react))
+    expect(second.react.props).toMatchObject({ data: { guestName: 'Sousa Lda' } })
+  })
+
+  describe('manual delivery', () => {
+    const ago = (ms: number) => new Date(Date.now() - ms)
+    const again = async (bookingId: string) => delivery.requestInvoiceDelivery((await stored(bookingId)).id)
+
+    it('waits for a PDF again after the wait was given up', async () => {
+      const id = await issued()
+      await set(id, { nextAttemptAt: ago(72 * HOUR) })
+      ix.answers = ['generating', 'generating']
+      await run(id, ago(72 * HOUR))
+      expect(await run(id, ago(40 * HOUR))).toEqual({ ...none, failed: 1 })
+      expect(await again(id)).toBe(true)
+      ix.answers = ['generating']
+      expect(await run(id, new Date())).toEqual({ ...none, waiting: 1 })
+      expect(await run(id, new Date(Date.now() + HOUR))).toEqual({ ...none, sent: 1 })
+    })
+
+    it('sends again after an unconfirmed send was given up, once for concurrent calls', async () => {
+      const id = await issued()
+      await set(id, { nextAttemptAt: ago(72 * HOUR) })
+      mockSend.mockImplementationOnce(async () => {
+        throw new Error('socket hang up')
+      })
+      await run(id, ago(72 * HOUR))
+      expect(await run(id, ago(40 * HOUR))).toEqual({ ...none, failed: 1 })
+      const answers = await Promise.all([again(id), again(id), again(id)])
+      expect(answers.filter(Boolean)).toHaveLength(1)
+      expect(await stored(id)).toMatchObject({ emailStatus: 'PENDING', emailAttempts: 0, pdfAttempts: 0 })
+      expect(await run(id, new Date())).toEqual({ ...none, sent: 1 })
+      // Sent: nothing left to ask for
+      expect(await again(id)).toBe(false)
+    })
+
+    it.each([
+      ['with nothing failed', {}],
+      ['already sent', { emailStatus: 'SENT', pdfStatus: 'FAILED' }],
+      ['under a credit note', { status: 'CREDIT_NOTE_REQUIRED', emailStatus: 'FAILED' }],
+      ['not issued', { status: 'RETRYING', emailStatus: 'FAILED' }],
+    ])('refuses an invoice %s', async (_label, data) => {
+      const id = await issued()
+      await set(id, data)
+      const before = await stored(id)
+      expect(await again(id)).toBe(false)
+      expect(await stored(id)).toEqual(before)
+    })
+  })
+
+  it('leaves an invoice another run took after it was listed', async () => {
+    const first = await issued()
+    const second = await issued()
+    await set(first, { nextAttemptAt: new Date(T0.getTime() - MINUTE) })
+    ix.onDownload = async () => {
+      ix.onDownload = undefined
+      await set(second, { lockedAt: T0 })
+    }
+    expect(await delivery.processInvoiceDeliveries({ bookingIds: [first, second], now: T0 })).toEqual({ ...none, sent: 1 })
+    expect(mockSend).toHaveBeenCalledTimes(1)
   })
 })

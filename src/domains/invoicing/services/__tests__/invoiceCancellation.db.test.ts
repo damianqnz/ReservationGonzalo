@@ -100,6 +100,8 @@ async function fakeFetch(input: string | URL, init: RequestInit = {}): Promise<R
   } else {
     doc = [...ix.docs.values()].find((d) => d.id === id)!
     if (step === 'finalize') doc.status = 'settled'
+    // Runs are hours apart, so a draft may be moved to a later day
+    if (step === 'update') doc.date = (JSON.parse(String(init.body)) as { invoice_receipt: { date: string } }).invoice_receipt.date
   }
   if (fault === 'lost') throw new TypeError('socket hang up')
 
@@ -579,7 +581,7 @@ describeDb('cancellations and refunds against invoices on a real database', () =
     it('tells the host once per partial refund, keeping the fiscal status', async () => {
       const b = await inState('issued')
       const before = await stored(b.id)
-      const event = refundEvent(b, 1050)
+      const event = refundEvent(b, 21050)
       await payments.processStripeEvent(event)
       await payments.processStripeEvent(event)
       expect(await current(b.id)).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'PAID' })
@@ -587,7 +589,7 @@ describeDb('cancellations and refunds against invoices on a real database', () =
       expect(await notices(b.id)).toEqual([
         expect.objectContaining({
           title: 'Reembolso parcial: verificar fatura',
-          message: `Foram reembolsados €10.50 da reserva ${b.confirmationCode}. Verifique se a fatura 13/T de Ana Sousa precisa de uma nota de crédito parcial no InvoiceXpress (a caução não é faturada).`,
+          message: `Foram reembolsados €210.50 da reserva ${b.confirmationCode}. Verifique se a fatura 13/T de Ana Sousa precisa de uma nota de crédito parcial no InvoiceXpress (a caução não é faturada).`,
           data: { bookingId: b.id, invoiceId: before.id },
         }),
       ])
@@ -595,7 +597,7 @@ describeDb('cancellations and refunds against invoices on a real database', () =
 
     it('treats partial refunds that add up to the total as a full one', async () => {
       const b = await inState('issued')
-      await refund(b, 20000)
+      await refund(b, 25000)
       await refund(b, 61000)
       expect(await current(b.id)).toMatchObject({ status: 'CONFIRMED', paymentStatus: 'REFUNDED' })
       expect(await stored(b.id)).toMatchObject({ status: 'CREDIT_NOTE_REQUIRED' })
@@ -624,6 +626,103 @@ describeDb('cancellations and refunds against invoices on a real database', () =
         expect(await notices(b.id)).toEqual([])
       },
     )
+
+    it.each([[20000, 0], [20001, 1]])(
+      'a partial refund of %i cents against a deposit of 200 € gives %i notices',
+      async (cents, count) => {
+        const b = await inState('issued')
+        await refund(b, cents)
+        expect(await notices(b.id)).toHaveLength(count)
+      },
+    )
+
+    it.each(['queued', 'retrying', 'draft', 'unknown', 'processing', 'failed'] as const)(
+      'tells the host once of a partial refund while the invoice is %s',
+      async (state) => {
+        const b = await inState(state)
+        const before = await invoice(b.id)
+        const event = refundEvent(b, 25000)
+        await payments.processStripeEvent(event)
+        await payments.processStripeEvent(event)
+        expect(await invoice(b.id)).toEqual(before)
+        expect(await notices(b.id)).toEqual([
+          expect.objectContaining({
+            title: 'Reembolso parcial antes da fatura',
+            message: `Foram reembolsados €250.00 da reserva ${b.confirmationCode}. A fatura de Ana Sousa ainda não foi emitida e seria emitida pelo valor total. Verifique antes de a emitir.`,
+          }),
+        ])
+      },
+    )
+
+    it('says nothing of an invoice that a cancelled booking will never get', async () => {
+      const b = await inState('failed')
+      await db.booking.update({ where: { id: b.id }, data: { status: 'CANCELLED' } })
+      await refund(b, 25000)
+      expect(await notices(b.id)).toEqual([])
+    })
+
+    it('a partial refund that meets the invoice being saved sees it issued', async () => {
+      const b = await releasedJob()
+      let release!: () => void
+      const released = new Promise<void>((resolve) => (release = resolve))
+      let holding: Promise<unknown> = Promise.resolve()
+      let holder = 0
+      // Holding the invoice row stops `issue` after it has locked the booking
+      ix.hooks.finalize = () =>
+        new Promise<void>((held) => {
+          holding = db.$transaction(async (tx) => {
+            holder = await backend(tx)
+            await tx.$queryRaw`SELECT id FROM invoices WHERE "bookingId" = ${b.id} FOR NO KEY UPDATE`
+            held()
+            await released
+          })
+        })
+      const running = run(b.id)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      const issuing = await blockedBy(holder)
+      const refunding = refund(b, 25000)
+      await blockedBy(issuing)
+      release()
+      await Promise.all([holding, running, refunding])
+      expect((await notices(b.id)).map((n) => n.title)).toEqual(['Reembolso parcial: verificar fatura'])
+    })
+
+    describe('a hold the host marked refunded by hand', () => {
+      const alerts = (bookingId: string) =>
+        db.notification.findMany({
+          where: { userId: ownerId, type: 'PAYMENT_RECEIVED', data: { path: ['bookingId'], equals: bookingId } },
+        })
+      const marked = async () => {
+        const b = await booking({ status: 'PENDING', paymentStatus: 'UNPAID', expiresAt: new Date('2099-01-01') })
+        await patch(b.id, { paymentStatus: 'REFUNDED' })
+        return b
+      }
+      async function sweepOwn() {
+        const findMany = db.booking.findMany.bind(db.booking)
+        jest.spyOn(db.booking, 'findMany').mockImplementationOnce(((args: Prisma.BookingFindManyArgs) =>
+          findMany({ ...args, where: { ...args.where, propertyId } })) as never)
+        return payments.releaseAbandonedHolds(new Date('2100-01-01'))
+      }
+
+      it.each([false, true])('flags money Stripe does not show as refunded (charge unreadable: %s)', async (forbidden) => {
+        const b = await marked()
+        Object.assign(mockCharge, { forbidden })
+        await succeeded(b)
+        expect(await current(b.id)).toMatchObject({ status: 'PENDING', paymentStatus: 'REFUNDED' })
+        expect((await alerts(b.id)).map((n) => n.title)).toEqual(['Pagamento inesperado: verificar'])
+        expect(await invoice(b.id)).toBeNull()
+        // Not left for the sweeps of the tests that follow
+        await db.booking.delete({ where: { id: b.id } })
+      })
+
+      it('is kept by the sweep, which flags the money', async () => {
+        const b = await marked()
+        expect(await sweepOwn()).toMatchObject({ released: 0, kept: 1 })
+        expect(await current(b.id)).toMatchObject({ status: 'PENDING' })
+        expect(await alerts(b.id)).toHaveLength(1)
+        await db.booking.delete({ where: { id: b.id } })
+      })
+    })
 
     it('ignores a payment it does not know', async () => {
       const b = await inState('issued')

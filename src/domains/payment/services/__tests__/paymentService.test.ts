@@ -916,8 +916,9 @@ describe('invoicing after the response', () => {
     jobs.mockResolvedValue({})
     deliveries.mockResolvedValue({})
     await mockAfter[0]()
-    expect(jobs).toHaveBeenCalledWith({ bookingIds: ['b1'] })
-    expect(deliveries).toHaveBeenCalledWith({ bookingIds: ['b1'] })
+    const filter = { bookingIds: ['b1'], deadline: expect.any(Number) }
+    expect(jobs).toHaveBeenCalledWith(filter)
+    expect(deliveries).toHaveBeenCalledWith(filter)
     expect(jobs.mock.invocationCallOrder[0]).toBeLessThan(deliveries.mock.invocationCallOrder[0])
   })
 

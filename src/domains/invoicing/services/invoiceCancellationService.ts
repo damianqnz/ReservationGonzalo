@@ -6,6 +6,7 @@ import {
   type Prisma,
 } from '@/generated/prisma/client'
 import { createNotification } from '@/domains/notification/services/notificationService'
+import { toStripeAmount } from '@/domains/pricing/services/finalPrice'
 
 const { PENDING, RETRYING, ISSUED, FAILED, CREDIT_NOTE_REQUIRED } = InvoiceStatus
 
@@ -73,12 +74,18 @@ export async function syncInvoiceWithBooking(tx: Prisma.TransactionClient, booki
   )
 }
 
-/** Tells the host that an issued invoice may need a partial credit note. The fiscal status stays. */
+/**
+ * Tells the host about a partial refund that reaches beyond the security deposit, which is not
+ * invoiced: an issued invoice may need a partial credit note, and one not issued yet would still be
+ * for the full amount. Nothing is changed. The booking row is locked, as the worker does before
+ * saving an issued invoice, so the refund sees the invoice either before or after that.
+ */
 export async function notifyPartialRefund(
   tx: Prisma.TransactionClient,
   bookingId: string,
   refundedCents: number,
 ): Promise<void> {
+  await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${bookingId} FOR UPDATE`
   const invoice = await tx.invoice.findUnique({
     where: { bookingId },
     select: {
@@ -86,17 +93,27 @@ export async function notifyPartialRefund(
       status: true,
       documentNumber: true,
       customerName: true,
-      booking: { select: { confirmationCode: true } },
+      booking: { select: { confirmationCode: true, securityDeposit: true, status: true } },
     },
   })
-  if (invoice?.status !== ISSUED) return
+  if (!invoice || invoice.status === CREDIT_NOTE_REQUIRED) return
+  if (refundedCents <= toStripeAmount(invoice.booking.securityDeposit)) return
+  // A cancelled booking is never issued, so there is nothing to warn about
+  if (invoice.status !== ISSUED && invoice.booking.status === BookingStatus.CANCELLED) return
+
+  const refunded = `Foram reembolsados €${(refundedCents / 100).toFixed(2)} da reserva ${invoice.booking.confirmationCode}.`
+  const notice =
+    invoice.status === ISSUED
+      ? {
+          title: 'Reembolso parcial: verificar fatura',
+          message: `${refunded} Verifique se a fatura ${invoice.documentNumber} de ${invoice.customerName} precisa de uma nota de crédito parcial no InvoiceXpress (a caução não é faturada).`,
+        }
+      : {
+          title: 'Reembolso parcial antes da fatura',
+          message: `${refunded} A fatura de ${invoice.customerName} ainda não foi emitida e seria emitida pelo valor total. Verifique antes de a emitir.`,
+        }
   await createNotification(
-    {
-      type: NotificationType.SYSTEM,
-      title: 'Reembolso parcial: verificar fatura',
-      message: `Foram reembolsados €${(refundedCents / 100).toFixed(2)} da reserva ${invoice.booking.confirmationCode}. Verifique se a fatura ${invoice.documentNumber} de ${invoice.customerName} precisa de uma nota de crédito parcial no InvoiceXpress (a caução não é faturada).`,
-      data: { bookingId, invoiceId: invoice.id },
-    },
+    { type: NotificationType.SYSTEM, ...notice, data: { bookingId, invoiceId: invoice.id } },
     tx,
   )
 }

@@ -54,7 +54,7 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
       },
       orderBy: { updatedAt: 'asc' },
       take: 20,
-      select: { id: true, paymentIntentId: true, paymentStatus: true },
+      select: { id: true, paymentIntentId: true },
     })
   })
 
@@ -81,16 +81,20 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
     expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledTimes(1)
   })
 
-  it('releases a hold already recorded as refunded without asking Stripe', async () => {
-    mockDb.booking.findMany.mockResolvedValue([{ id: 'b1', paymentIntentId: 'pi_1', paymentStatus: 'REFUNDED' }])
-    const updateMany = jest.fn()
-    mockDb.$transaction.mockImplementation((fn: (t: unknown) => unknown) => fn({ booking: { updateMany } }))
+  it.each([
+    ['refunded', { status: 'succeeded', latest_charge: { refunded: true } }, 0],
+    ['canceled', { status: 'canceled' }, 0],
+    ['still payable', { status: 'requires_payment_method' }, 1],
+  ])('releases a hold recorded as refunded once Stripe shows its intent %s', async (_label, intent, cancels) => {
+    mockDb.booking.findMany.mockResolvedValue([{ id: 'b1', paymentIntentId: 'pi_1' }])
+    mockStripe.paymentIntents.retrieve.mockResolvedValue(intent)
+    mockStripe.paymentIntents.cancel.mockResolvedValue({ status: 'canceled' })
+    mockDb.$transaction.mockImplementation((fn: (t: unknown) => unknown) => fn({ booking: { updateMany: jest.fn() } }))
     expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 0, missing: 0 })
-    expect(mockStripe.paymentIntents.retrieve).not.toHaveBeenCalled()
-    expect(updateMany).toHaveBeenCalledWith({ where: { id: 'b1' }, data: { paymentStatus: 'REFUNDED' } })
+    expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledTimes(1)
+    expect(mockStripe.paymentIntents.cancel).toHaveBeenCalledTimes(cancels)
   })
 
-  // succeeded and requires_capture are covered in moneyEdges.test.ts
   it.each(['processing'])('keeps a %s payment', async (status) => {
     mockStripe.paymentIntents.retrieve.mockResolvedValue({ status })
     expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 0, kept: 1, failed: 0, missing: 0 })
