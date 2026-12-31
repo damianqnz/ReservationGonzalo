@@ -2,6 +2,7 @@ import { createReservation, createManualBooking } from '../reservationService'
 import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import { resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 jest.mock('@/domains/pricing/services/pricingService', () => ({

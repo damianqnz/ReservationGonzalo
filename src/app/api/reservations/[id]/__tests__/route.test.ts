@@ -3,6 +3,7 @@ import { auth } from '@/shared/lib/auth'
 import { PATCH } from '../route'
 import { resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('@/domains/notification/services/guestMessageService', () => ({ sendAccessIfDue: jest.fn() }))
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))

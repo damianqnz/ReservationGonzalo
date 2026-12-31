@@ -1,6 +1,7 @@
 import { updateReservation, ReservationRuleError } from '../reservationService'
 import { resetTables, tables } from '@/shared/lib/__tests__/helpers/fakeDb'
 
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('@/shared/lib/db', () => jest.requireActual('@/shared/lib/__tests__/helpers/fakeDb'))
 jest.mock('@/shared/lib/logger', () => ({ logError: jest.fn() }))
 

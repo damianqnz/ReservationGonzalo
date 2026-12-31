@@ -8,6 +8,7 @@ import {
 } from '@/domains/notification/services/emailService'
 
 const mockStripe = { paymentIntents: { retrieve: jest.fn(), cancel: jest.fn() } }
+jest.mock('@/domains/invoicing/services/invoiceCancellationService', () => ({ syncInvoiceWithBooking: jest.fn() }))
 jest.mock('stripe', () => jest.fn())
 jest.mock('@/domains/invoicing/services/invoiceJobService', () => ({ createInvoiceJob: jest.fn() }))
 import { sendBookingConfirmation } from '@/domains/notification/services/guestMessageService'
@@ -40,6 +41,7 @@ jest.mock('@/shared/lib/db', () => {
     Object.entries(where).every(([key, cond]) => {
       if (cond === undefined) return true
       if (cond && typeof cond === 'object' && 'lt' in cond) return (row[key] as Date) < (cond.lt as Date)
+      if (cond && typeof cond === 'object' && 'in' in cond) return (cond.in as unknown[]).includes(row[key])
       return row[key] === cond
     })
   const find = (where: Row) => mockState.bookings.filter((b) => matches(b, where))

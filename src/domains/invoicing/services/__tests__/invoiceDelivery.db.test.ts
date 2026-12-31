@@ -387,6 +387,20 @@ describeDb('invoice delivery on a real database', () => {
     expect((await stored(id)).emailAttempts).toBe(0)
   })
 
+  it.each([
+    ['cancelled', { status: 'CANCELLED' }],
+    ['refunded', { paymentStatus: 'REFUNDED' }],
+  ])('does not email the invoice of a booking %s before the email left', async (_label, change) => {
+    const { updateReservation } = await import('@/domains/booking/services/reservationService')
+    const id = await issued()
+    mockSend.mockImplementationOnce(refused(422))
+    await run(id)
+    await updateReservation(id, change)
+    expect(await run(id, later(HOUR))).toEqual(none)
+    expect(mockSend).toHaveBeenCalledTimes(1)
+    expect(await stored(id)).toMatchObject({ status: 'CREDIT_NOTE_REQUIRED', emailStatus: 'PENDING', emailSentAt: null })
+  })
+
   it('a delivery under way is invisible to the issuing worker', async () => {
     const id = await issued()
     ix.onDownload = async () => {

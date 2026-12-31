@@ -49,12 +49,12 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
     await releaseAbandonedHolds(NOW)
     expect(mockDb.booking.findMany).toHaveBeenCalledWith({
       where: {
-        status: 'PENDING', paymentStatus: 'UNPAID', source: 'WEBSITE',
+        status: 'PENDING', paymentStatus: { in: ['UNPAID', 'REFUNDED'] }, source: 'WEBSITE',
         expiresAt: { lt: new Date('2027-01-10T11:45:00Z') },
       },
       orderBy: { updatedAt: 'asc' },
       take: 20,
-      select: { id: true, paymentIntentId: true },
+      select: { id: true, paymentIntentId: true, paymentStatus: true },
     })
   })
 
@@ -68,7 +68,7 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
 
       expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 0, missing: 0 })
       expect(order).toEqual(['stripe', 'booking'])
-      expect(mockCancel).toHaveBeenCalledWith(tx, 'b1', expect.objectContaining({ paymentIntentId: 'pi_1', paymentStatus: 'UNPAID' }))
+      expect(mockCancel).toHaveBeenCalledWith(tx, 'b1', expect.objectContaining({ paymentIntentId: 'pi_1', paymentStatus: { in: ['UNPAID', 'REFUNDED'] } }))
       expect(releaseCouponUsage).toHaveBeenCalledWith(tx, 'b1')
     },
   )
@@ -79,6 +79,15 @@ describe('releaseAbandonedHolds (S2, S7)', () => {
     expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 2, kept: 0, failed: 0, missing: 0 })
     expect(mockStripe.paymentIntents.cancel).not.toHaveBeenCalled()
     expect(mockStripe.paymentIntents.retrieve).toHaveBeenCalledTimes(1)
+  })
+
+  it('releases a hold already recorded as refunded without asking Stripe', async () => {
+    mockDb.booking.findMany.mockResolvedValue([{ id: 'b1', paymentIntentId: 'pi_1', paymentStatus: 'REFUNDED' }])
+    const updateMany = jest.fn()
+    mockDb.$transaction.mockImplementation((fn: (t: unknown) => unknown) => fn({ booking: { updateMany } }))
+    expect(await releaseAbandonedHolds(NOW)).toEqual({ released: 1, kept: 0, failed: 0, missing: 0 })
+    expect(mockStripe.paymentIntents.retrieve).not.toHaveBeenCalled()
+    expect(updateMany).toHaveBeenCalledWith({ where: { id: 'b1' }, data: { paymentStatus: 'REFUNDED' } })
   })
 
   // succeeded and requires_capture are covered in moneyEdges.test.ts

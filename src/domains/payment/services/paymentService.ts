@@ -36,6 +36,10 @@ import {
   sendBookingConfirmation,
 } from '@/domains/notification/services/guestMessageService'
 import { createInvoiceJob } from '@/domains/invoicing/services/invoiceJobService'
+import {
+  notifyPartialRefund,
+  syncInvoiceWithBooking,
+} from '@/domains/invoicing/services/invoiceCancellationService'
 import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
 import { processInvoiceDeliveries } from '@/domains/invoicing/services/invoiceDeliveryService'
 
@@ -338,6 +342,8 @@ async function claimOnce(tx: Prisma.TransactionClient, id: string, type: string)
  *
  * Handles:
  *   - payment_intent.succeeded → confirms a PENDING booking; money that cannot confirm one is flagged
+ *   - charge.refunded → a full refund marks the payment REFUNDED; a partial one only warns about the
+ *     invoice. Neither cancels the booking or frees its dates.
  *
  * A declined card (payment_intent.payment_failed) changes nothing: the guest may retry until
  * the hold expires, and releaseAbandonedHolds frees it afterwards.
@@ -354,10 +360,35 @@ export async function processStripeEvent(event: Stripe.Event): Promise<void> {
       break
     }
 
+    case 'charge.refunded':
+      await applyRefund(event.data.object as Stripe.Charge, event)
+      break
+
     default:
       // Ignore unhandled event types
       break
   }
+}
+
+/** A refund of a PaymentIntent that no booking holds changes nothing. */
+async function applyRefund(charge: Stripe.Charge, event: Stripe.Event): Promise<void> {
+  const intent = charge.payment_intent
+  const paymentIntentId = typeof intent === 'string' ? intent : intent?.id
+  if (!paymentIntentId) return
+  await db.$transaction(async (tx) => {
+    if (!(await claimOnce(tx, event.id, event.type))) return
+    const booking = await tx.booking.findFirst({ where: { paymentIntentId }, select: { id: true } })
+    if (!booking) return
+    if (!charge.refunded) {
+      await notifyPartialRefund(tx, booking.id, charge.amount_refunded)
+      return
+    }
+    await tx.booking.updateMany({
+      where: { id: booking.id, paymentIntentId },
+      data: { paymentStatus: PaymentStatus.REFUNDED },
+    })
+    await syncInvoiceWithBooking(tx, booking.id)
+  })
 }
 
 /** False too when the key may not read charges: unknown must not block a paid booking. */
@@ -607,6 +638,13 @@ async function confirmInTransaction(
     }
 
     if (!owned && booking.paymentIntentId !== null && booking.paymentIntentId !== paymentIntentId) return refuse()
+    // Recorded as given back by charge.refunded: this money confirms nothing
+    if (booking.paymentStatus === PaymentStatus.REFUNDED && booking.paymentIntentId === paymentIntentId) {
+      return {
+        kind: 'matched',
+        outcome: { bookingId: booking.id, ownerId: booking.property.ownerId, newlyConfirmed: false },
+      }
+    }
     if (money && booking.status === BookingStatus.PENDING && !matchesBookingPrice(money, booking)) {
       if (await isSettledMismatch(tx, booking.id, money)) return refuse()
       continue
@@ -809,7 +847,8 @@ async function succeededWithUnreadableCharge(
 export async function releaseAbandonedHolds(now = new Date(), deadline = Date.now() + SWEEP_BUDGET_MS) {
   const abandoned = {
     status: BookingStatus.PENDING,
-    paymentStatus: PaymentStatus.UNPAID,
+    // REFUNDED: a hold whose money was given back before it could be confirmed
+    paymentStatus: { in: [PaymentStatus.UNPAID, PaymentStatus.REFUNDED] },
     source: BookingSource.WEBSITE,
     expiresAt: { lt: new Date(now.getTime() - HOLD_GRACE_MINUTES * 60 * 1000) },
   }
@@ -817,7 +856,7 @@ export async function releaseAbandonedHolds(now = new Date(), deadline = Date.no
     where: abandoned,
     orderBy: { updatedAt: 'asc' },
     take: SWEEP_BATCH_SIZE,
-    select: { id: true, paymentIntentId: true },
+    select: { id: true, paymentIntentId: true, paymentStatus: true },
   })
 
   // `missing`: Stripe does not know the PaymentIntent. The hold stays, as a wrong key must never cancel bookings.
@@ -828,11 +867,12 @@ export async function releaseAbandonedHolds(now = new Date(), deadline = Date.no
       .updateMany({ where: { id, status: BookingStatus.PENDING }, data: { updatedAt: new Date() } })
       .catch((error: unknown) => logError('paymentService sweep', error, { bookingId: id }))
 
-  for (const { id, paymentIntentId } of holds) {
+  for (const { id, paymentIntentId, paymentStatus } of holds) {
     if (Date.now() >= deadline) break
     try {
-      let settling: Awaited<ReturnType<typeof voidPaymentIntent>> = null
-      if (paymentIntentId) {
+      let settling: Awaited<ReturnType<typeof voidPaymentIntent>> =
+        paymentStatus === PaymentStatus.REFUNDED ? 'refunded' : null
+      if (paymentIntentId && !settling) {
         const stripe = sweepStripe()
         settling = await voidPaymentIntent(stripe, paymentIntentId).catch((error: unknown) =>
           succeededWithUnreadableCharge(stripe, paymentIntentId, error),

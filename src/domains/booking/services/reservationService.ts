@@ -9,6 +9,7 @@ import { calculateTotalPrice } from '@/domains/pricing/services/pricingService'
 import { PaymentUnverifiedError } from '@/domains/payment/errors'
 import { guestCountMatchesBreakdown } from '@/domains/booking/lib/guestBreakdown'
 import type { CreateReservationInput, CreateManualBookingInput } from '@/domains/booking/types'
+import { syncInvoiceWithBooking } from '@/domains/invoicing/services/invoiceCancellationService'
 
 export type { CreateReservationInput, CreateManualBookingInput }
 
@@ -417,6 +418,7 @@ export async function cancelReservation(id: string) {
     if (previous?.status !== BookingStatus.CANCELLED) {
       await releaseRoomsForCancelledBooking(tx, cancelled)
     }
+    await syncInvoiceWithBooking(tx, id)
 
     return { id: cancelled.id }
   })
@@ -440,6 +442,7 @@ export async function cancelPendingReservation(
 
   const cancelled = await tx.booking.findUnique({ where: { id }, select: BOOKING_SELECT })
   if (cancelled) await releaseRoomsForCancelledBooking(tx, cancelled)
+  await syncInvoiceWithBooking(tx, id)
   return true
 }
 
@@ -526,6 +529,9 @@ export async function updateReservation(
       data: changes as Prisma.BookingUpdateInput,
       select: BOOKING_SELECT,
     })
+
+    // After the write above: see syncInvoiceWithBooking
+    if (data.status !== undefined || data.paymentStatus !== undefined) await syncInvoiceWithBooking(tx, id)
 
     // Release the whole-house blocks only on the transition into CANCELLED
     if (booking.status === BookingStatus.CANCELLED && previous.status !== BookingStatus.CANCELLED) {
