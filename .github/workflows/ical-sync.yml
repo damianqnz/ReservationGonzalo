@@ -140,3 +140,45 @@ jobs:
 
           echo "::error::Access details endpoint could not be reached."
           exit 1
+
+      - name: Issue due invoices
+        # Runs even when an earlier step failed
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          INVOICES_URL: https://reservation-gonzalo.vercel.app/api/cron/invoices
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::CRON_SECRET repository secret is not set; invoicing skipped."
+            exit 0
+          fi
+
+          for attempt in 1 2 3; do
+            curl_exit=0
+            # The header goes through stdin so the secret is not in the process arguments.
+            status=$(printf 'Authorization: Bearer %s\n' "$CRON_SECRET" |
+              curl --silent --header @- --output /dev/null --write-out '%{http_code}' \
+                --connect-timeout 10 --max-time 60 "$INVOICES_URL" 2>/dev/null) || curl_exit=$?
+
+            if [ "$curl_exit" -eq 0 ]; then
+              echo "HTTP status: $status"
+              if [ "$status" = "200" ]; then
+                exit 0
+              fi
+              if [ "$status" = "207" ]; then
+                echo "::warning::Some invoices could not be issued yet."
+                exit 0
+              fi
+              echo "::error::Issuing invoices failed with HTTP status $status."
+              exit 1
+            fi
+
+            echo "Network error (curl exit $curl_exit), attempt $attempt of 3."
+            if [ "$attempt" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+
+          echo "::error::Invoices endpoint could not be reached."
+          exit 1

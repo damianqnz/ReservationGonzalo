@@ -35,6 +35,8 @@ import {
   sendAccessIfDue,
   sendBookingConfirmation,
 } from '@/domains/notification/services/guestMessageService'
+import { createInvoiceJob } from '@/domains/invoicing/services/invoiceJobService'
+import { processInvoiceJobs } from '@/domains/invoicing/services/invoiceWorker'
 
 // ─── Shared booking select ────────────────────────────────────────────────────
 
@@ -554,6 +556,7 @@ async function finishConfirmation(
     tx,
   )
   await markConfirmationOwed(tx, booking.id)
+  await createInvoiceJob(tx, booking.id)
 
   return { ...outcome, newlyConfirmed: true }
 }
@@ -645,6 +648,19 @@ async function confirmFreeInTransaction(
   return finishConfirmation(tx, count, booking, null)
 }
 
+/** Best effort once the response is out; the cron takes whatever this leaves. */
+function issueInvoiceAfterResponse(bookingId: string): void {
+  try {
+    after(() =>
+      processInvoiceJobs({ bookingIds: [bookingId] }).catch((error: unknown) =>
+        logError('paymentService invoice', error, { bookingId }),
+      ),
+    )
+  } catch {
+    // Outside a request (the hold sweep run by hand, tests) there is no response to wait for
+  }
+}
+
 /**
  * Emails + push after a confirmation commits. Best-effort (L13 R3-002/R4-004, L14
  * R3-003/R4-002): a failure here — including the booking read below — is only logged.
@@ -656,6 +672,7 @@ async function dispatchConfirmationEffects(
   outcome: ConfirmOutcome,
   deadline = Date.now() + EMAIL_WAIT_MS,
 ): Promise<void> {
+  issueInvoiceAfterResponse(outcome.bookingId)
   // Queued first: whatever is not sent in time, the cron finds here
   try {
     await queueBookingConfirmation(outcome.bookingId)

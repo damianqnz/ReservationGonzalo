@@ -65,39 +65,59 @@ export interface InvoiceXpressSequence {
   isDefault: boolean
 }
 
+/** The document fields, which create and update share. */
+function invoiceReceiptBody(input: NewInvoiceReceipt) {
+  const { client } = input
+  return {
+    date: input.date,
+    prices_include_tax: true,
+    sequence_id: input.sequenceId,
+    tax_exemption: input.taxExemption,
+    client: {
+      name: client.name,
+      code: client.code,
+      email: client.email,
+      fiscal_id: client.fiscalId,
+      address: client.address,
+      postal_code: client.postalCode,
+      city: client.city,
+      country: client.country,
+    },
+    items: input.items.map((item) => ({
+      name: item.name,
+      description: item.description,
+      unit_price: item.unitPriceCents / 100,
+      quantity: '1',
+      tax: item.tax,
+    })),
+  }
+}
+
 /** Creates an invoice_receipt as a draft. */
 export async function createInvoiceReceiptDraft(input: NewInvoiceReceipt): Promise<InvoiceXpressDocument> {
-  const { client } = input
   return apiRequest({
     operation: 'create document',
     method: 'POST',
     path: DOCUMENTS,
-    body: {
-      proprietary_uid: input.proprietaryUid,
-      invoice_receipt: {
-        date: input.date,
-        prices_include_tax: true,
-        sequence_id: input.sequenceId,
-        tax_exemption: input.taxExemption,
-        client: {
-          name: client.name,
-          code: client.code,
-          email: client.email,
-          fiscal_id: client.fiscalId,
-          address: client.address,
-          postal_code: client.postalCode,
-          city: client.city,
-          country: client.country,
-        },
-        items: input.items.map((item) => ({
-          name: item.name,
-          description: item.description,
-          unit_price: item.unitPriceCents / 100,
-          quantity: '1',
-          tax: item.tax,
-        })),
-      },
-    },
+    body: { proprietary_uid: input.proprietaryUid, invoice_receipt: invoiceReceiptBody(input) },
+    schema: documentResponseSchema,
+  })
+}
+
+/**
+ * Replaces a draft's content. The whole document is sent: the items replace the stored ones, and
+ * what a partial body keeps is not documented. No `proprietary_uid`: a repeated one is documented
+ * to return the existing document instead of writing.
+ */
+export async function updateInvoiceReceiptDraft(
+  id: number,
+  input: NewInvoiceReceipt,
+): Promise<InvoiceXpressDocument> {
+  return apiRequest({
+    operation: 'update document',
+    method: 'PUT',
+    path: `${DOCUMENTS}/${id}`,
+    body: { invoice_receipt: invoiceReceiptBody(input) },
     schema: documentResponseSchema,
   })
 }

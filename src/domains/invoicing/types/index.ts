@@ -18,3 +18,9 @@ export type InvoiceAmounts =
 export type TaxNumberError = 'EMPTY' | 'INVALID_CHARACTERS' | 'INVALID_LENGTH' | 'INVALID_CHECK_DIGIT'
 
 export type TaxNumberResult = { ok: true; value: string } | { ok: false; reason: TaxNumberError }
+
+export type InvoiceRunCounts = {
+  issued: number
+  retrying: number
+  failed: number
+}

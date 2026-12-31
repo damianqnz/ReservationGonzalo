@@ -14,6 +14,7 @@ import {
   MAX_PDF_BYTES,
   PDF_TIMEOUT_MS,
   REQUEST_TIMEOUT_MS,
+  updateInvoiceReceiptDraft,
   type NewInvoiceReceipt,
 } from '@/domains/invoicing/lib/invoicexpress/client'
 import { InvoiceXpressError } from '@/domains/invoicing/lib/invoicexpress/errors'
@@ -132,6 +133,7 @@ const newInvoice: NewInvoiceReceipt = {
 const operations: [string, () => Promise<unknown>, 'read' | 'write'][] = [
   ['create', () => createInvoiceReceiptDraft(newInvoice), 'write'],
   ['finalize', () => finalizeInvoiceReceipt(42), 'write'],
+  ['update', () => updateInvoiceReceiptDraft(42, newInvoice), 'write'],
   ['get', () => getInvoiceReceipt(42), 'read'],
   ['pdf', () => getInvoiceReceiptPdf(42), 'read'],
   ['taxes', () => listTaxes(), 'read'],
@@ -187,6 +189,7 @@ describe('requests', () => {
       atcud: null,
       permalink: 'https://example.test/documents/tok',
       clientTaxNumber: null,
+      documentType: null,
     })
   })
 
@@ -202,6 +205,42 @@ describe('requests', () => {
 
     await expect(getInvoiceReceipt(42)).resolves.toMatchObject({ clientTaxNumber: expected })
     await expect(createInvoiceReceiptDraft(newInvoice)).resolves.toMatchObject({ clientTaxNumber: expected })
+  })
+
+  it.each([
+    ['a number in client.fiscal_id', { client: { fiscal_id: 501442600 } }, '501442600'],
+    ['a number in the root fiscal_id', { fiscal_id: 501442600 }, '501442600'],
+    ['an object', { client: { fiscal_id: { value: '1' } } }, null],
+    ['a boolean', { fiscal_id: true }, null],
+    ['a list', { client: { fiscal_id: ['501442600'] } }, null],
+  ])('stays readable with %s as the tax number', async (_, override, expected) => {
+    fetchMock.mockResolvedValue(json({ invoice_receipt: { ...summaryDocument.invoice_receipt, ...override } }))
+
+    await expect(getInvoiceReceipt(42)).resolves.toMatchObject({ id: 42, clientTaxNumber: expected })
+  })
+
+  it.each([
+    [{ type: 'InvoiceReceipt' }, 'InvoiceReceipt'],
+    [{ type: 'Invoice' }, 'Invoice'],
+    [{ type: 5 }, '5'],
+    [{ type: '' }, null],
+    [{ type: null }, null],
+    [{}, null],
+  ])('exposes the document type of %j', async (override, expected) => {
+    fetchMock.mockResolvedValue(json({ invoice_receipt: { ...summaryDocument.invoice_receipt, ...override } }))
+
+    await expect(getInvoiceReceipt(42)).resolves.toMatchObject({ documentType: expected })
+  })
+
+  it('updates a draft with the whole body of a create, without the proprietary uid', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(json(summaryDocument)))
+    await createInvoiceReceiptDraft(newInvoice)
+
+    await expect(updateInvoiceReceiptDraft(42, newInvoice)).resolves.toMatchObject({ id: 42 })
+
+    expect(sent(1)).toMatchObject({ method: 'PUT', path: '/api/v3/invoice_receipts/42', query: { api_key: KEY } })
+    const { invoice_receipt } = sent(0).body as { invoice_receipt: unknown }
+    expect(sent(1).body).toStrictEqual({ invoice_receipt })
   })
 
   it.each([

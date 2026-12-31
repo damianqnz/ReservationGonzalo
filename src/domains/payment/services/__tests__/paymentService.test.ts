@@ -20,6 +20,7 @@ const mockStripe = {
   paymentIntents: { create: jest.fn(), retrieve: jest.fn(), update: jest.fn(), cancel: jest.fn() },
 }
 jest.mock('stripe', () => jest.fn())
+jest.mock('@/domains/invoicing/services/invoiceJobService', () => ({ createInvoiceJob: jest.fn() }))
 jest.mock('@/domains/notification/services/guestMessageService', () => ({
   markConfirmationOwed: jest.fn(),
   queueBookingConfirmation: jest.fn(),

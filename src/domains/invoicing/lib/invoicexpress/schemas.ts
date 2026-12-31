@@ -19,6 +19,8 @@ export interface InvoiceXpressDocument {
   permalink: string | null
   /** Tax number of the client on the document; null when the answer does not carry one. */
   clientTaxNumber: string | null
+  /** Provider class name, e.g. `InvoiceReceipt`; null when the answer does not carry one. */
+  documentType: string | null
 }
 
 const STATUSES = {
@@ -49,6 +51,9 @@ const dateSchema = z
 
 const idSchema = z.union([z.number(), z.string().regex(/^\d+$/).transform(Number)]).pipe(z.number().int().positive())
 
+// An unexpected shape must not make the document unreadable: every retry would fail the same way
+const taxNumber = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : null)
+
 const totalsSchema = z.object({ total: centsSchema, before_taxes: centsSchema, taxes: centsSchema })
 
 const rawDocumentSchema = z.looseObject({
@@ -59,8 +64,9 @@ const rawDocumentSchema = z.looseObject({
   sequence_id: idSchema.nullish(),
   atcud: z.string().nullish(),
   permalink: z.string().nullish(),
-  fiscal_id: z.string().nullish(),
-  client: z.object({ fiscal_id: z.string().nullish() }).nullish(),
+  type: z.unknown().optional(),
+  fiscal_id: z.unknown().optional(),
+  client: z.object({ fiscal_id: z.unknown().optional() }).nullish(),
 })
 
 const documentSchema = rawDocumentSchema.transform((raw, context): InvoiceXpressDocument => {
@@ -85,7 +91,9 @@ const documentSchema = rawDocumentSchema.transform((raw, context): InvoiceXpress
     // "N/D" is the placeholder of a document with no ATCUD
     atcud: raw.atcud && raw.atcud !== 'N/D' ? raw.atcud : null,
     permalink: raw.permalink || null,
-    clientTaxNumber: raw.client?.fiscal_id || raw.fiscal_id || null,
+    clientTaxNumber: taxNumber(raw.client?.fiscal_id) || taxNumber(raw.fiscal_id) || null,
+    // Anything present is kept, so that a type we do not know is never taken for no type
+    documentType: raw.type == null || raw.type === '' ? null : String(raw.type),
   }
 })
 
