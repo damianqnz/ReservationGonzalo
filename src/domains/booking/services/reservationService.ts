@@ -322,6 +322,14 @@ export async function createReservation(input: CreateReservationInput) {
         acceptedPrivacy: input.acceptedPrivacy ?? false,
         acceptedMarketing: input.acceptedMarketing ?? false,
         termsAcceptedAt: input.acceptedTerms ? new Date() : null,
+        ...(input.fiscal && {
+          fiscalName: input.fiscal.name,
+          fiscalTaxNumber: input.fiscal.taxNumber,
+          fiscalAddress: input.fiscal.address,
+          fiscalPostalCode: input.fiscal.postalCode,
+          fiscalCity: input.fiscal.city,
+          fiscalCountry: input.fiscal.country,
+        }),
       },
       select: BOOKING_SELECT,
     })

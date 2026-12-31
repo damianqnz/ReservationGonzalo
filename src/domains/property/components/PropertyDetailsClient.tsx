@@ -4,12 +4,14 @@ import { useState, useEffect, useRef, type ComponentType } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import type { ImageCategory } from "@/generated/prisma/enums";
 import PropertyMapWrapper from "@/domains/property/components/PropertyMapWrapper";
 import PropertyGallery from "@/domains/property/components/PropertyGallery";
+import FiscalFields from "@/domains/invoicing/components/FiscalFields";
+import { buildFiscalDataSchema } from "@/domains/invoicing/validations/fiscalSchema";
 import StayDayPicker from "@/domains/calendar/components/StayDayPicker";
 import { isCompleteStay, isStayFree } from "@/domains/calendar/lib/stayRange";
 import { enGB as rdpEn, es as rdpEs, pt as rdpPt } from "react-day-picker/locale";
@@ -316,6 +318,13 @@ const OTHER_COUNTRY_CODES = [
 // ─── Guest modal schema ───────────────────────────────────────────────────────
 
 function buildGuestSchema(t: (key: string, values?: Record<string, string | number>) => string, maxGuests: number) {
+  const fiscalSchema = buildFiscalDataSchema({
+    name: t("fiscal.validation.name"),
+    taxNumber: t("fiscal.validation.taxNumber"),
+    country: t("fiscal.validation.country"),
+    tooLong: t("fiscal.validation.tooLong"),
+  });
+
   return z
     .object({
       guestName: z.string().min(2, t("validation.nameMin")),
@@ -332,11 +341,31 @@ function buildGuestSchema(t: (key: string, values?: Record<string, string | numb
         message: t("validation.privacyRequired"),
       }),
       acceptedMarketing: z.boolean().optional(),
+      wantsNif: z.boolean(),
+      fiscal: z.object({
+        name: z.string(),
+        taxNumber: z.string(),
+        address: z.string(),
+        postalCode: z.string(),
+        city: z.string(),
+        country: z.string(),
+      }),
     })
     .refine((values) => values.adults + values.children <= maxGuests, {
       path: ["adults"],
       message: t("validation.guestCountMax", { count: maxGuests }),
-    });
+    })
+    .superRefine(
+      (values, ctx) => {
+        if (!values.wantsNif) return;
+        const parsed = fiscalSchema.safeParse(values.fiscal);
+        for (const issue of parsed.error?.issues ?? []) {
+          ctx.addIssue({ code: "custom", path: ["fiscal", ...issue.path], message: issue.message });
+        }
+      },
+      // Fiscal errors show together with the rest, not only once everything else is valid.
+      { when: () => true },
+    );
 }
 type GuestFormValues = z.infer<ReturnType<typeof buildGuestSchema>>;
 
@@ -581,7 +610,7 @@ function DatePickerPanel({
 
 // ─── Guest Modal ──────────────────────────────────────────────────────────────
 
-function GuestModal({
+export function GuestModal({
   property,
   checkIn,
   checkOut,
@@ -610,6 +639,9 @@ function GuestModal({
   const {
     register,
     handleSubmit,
+    control,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<GuestFormValues>({
     resolver: zodResolver(guestSchema),
@@ -620,8 +652,30 @@ function GuestModal({
       acceptedTerms: false,
       acceptedPrivacy: false,
       acceptedMarketing: false,
+      wantsNif: false,
+      fiscal: { name: "", taxNumber: "", address: "", postalCode: "", city: "", country: "" },
     },
   });
+
+  const wantsNif = useWatch({ control, name: "wantsNif" });
+
+  function prefillFiscal(event: { target: { checked: boolean } }) {
+    if (!event.target.checked) return;
+    if (!getValues("fiscal.name").trim()) setValue("fiscal.name", getValues("guestName") ?? "");
+    if (!getValues("fiscal.country")) setValue("fiscal.country", getValues("guestCountry"));
+  }
+
+  const countryOptions = (
+    <>
+      {PRIORITY_COUNTRY_CODES.map((code) => (
+        <option key={code} value={code}>{t(`countries.${code}`)}</option>
+      ))}
+      <option disabled>──────────────</option>
+      {OTHER_COUNTRY_CODES.map((code) => (
+        <option key={code} value={code}>{t(`countries.${code}`)}</option>
+      ))}
+    </>
+  );
 
   async function onSubmit(values: GuestFormValues) {
     setApiError(null);
@@ -645,6 +699,7 @@ function GuestModal({
           acceptedTerms: values.acceptedTerms,
           acceptedPrivacy: values.acceptedPrivacy,
           acceptedMarketing: values.acceptedMarketing ?? false,
+          fiscal: values.wantsNif ? values.fiscal : undefined,
         }),
       });
 
@@ -800,18 +855,20 @@ function GuestModal({
               className="w-full h-11 px-3 rounded-lg border border-white/10 bg-surface text-[14px] text-text-main focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition"
             >
               <option value="" disabled>{t("countryPlaceholder")}</option>
-              {PRIORITY_COUNTRY_CODES.map((code) => (
-                <option key={code} value={code}>{t(`countries.${code}`)}</option>
-              ))}
-              <option disabled>──────────────</option>
-              {OTHER_COUNTRY_CODES.map((code) => (
-                <option key={code} value={code}>{t(`countries.${code}`)}</option>
-              ))}
+              {countryOptions}
             </select>
             {errors.guestCountry && (
               <p className="text-[12px] text-red-400 mt-1">{errors.guestCountry.message}</p>
             )}
           </div>
+
+          <FiscalFields
+            enabled={wantsNif}
+            toggle={register("wantsNif", { onChange: prefillFiscal })}
+            field={(name) => register(`fiscal.${name}`)}
+            errors={errors.fiscal}
+            countryOptions={countryOptions}
+          />
 
           {/* RGPD checkboxes */}
           <div className="space-y-3 pt-1">

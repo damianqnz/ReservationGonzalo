@@ -352,3 +352,38 @@ describe('POST /api/reservations keeps the language chosen at booking (S8)', () 
     expect(mockCreate.mock.calls[0][0].guestLocale).toBeUndefined()
   })
 })
+
+describe('POST /api/reservations — fiscal block', () => {
+  const body = {
+    propertyId: 'p1',
+    checkIn: '2027-03-01',
+    checkOut: '2027-03-04',
+    guestName: 'Ana',
+    guestEmail: 'ana@example.com',
+    guestCount: 2,
+    guestCountry: 'PT',
+    acceptedTerms: true,
+    acceptedPrivacy: true,
+  }
+  const post = (payload: unknown) =>
+    create(req('/api/reservations', { method: 'POST', body: JSON.stringify(payload) }))
+
+  it('400 on a partial block or an invalid NIF, and no booking is created', async () => {
+    for (const fiscal of [{ name: 'Ana Silva' }, { name: 'Ana Silva', taxNumber: '000000000', country: 'PT' }]) {
+      const res = await post({ ...body, fiscal })
+      expect(res.status).toBe(400)
+      const json = await res.json()
+      expect(json.data).toBeNull()
+      expect(json.details.fiscal).toBeDefined()
+    }
+    expect(mockCreate).not.toHaveBeenCalled()
+  })
+
+  it('hands the normalized block to the service without echoing it', async () => {
+    mockCreate.mockResolvedValue({ id: 'b1' })
+    const res = await post({ ...body, fiscal: { name: 'Ana Silva', taxNumber: 'pt 501 964 843', country: 'pt' } })
+    expect(res.status).toBe(201)
+    expect(mockCreate.mock.calls[0][0].fiscal).toEqual({ name: 'Ana Silva', taxNumber: '501964843', country: 'PT' })
+    expect(await res.json()).toEqual({ data: { id: 'b1' }, error: null })
+  })
+})

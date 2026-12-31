@@ -1,6 +1,7 @@
 import { generateConfirmationCode, createReservation, cancelReservation, updateReservation } from '../reservationService'
 import { db } from '@/shared/lib/db'
 import { evaluateBookingOption } from '../availabilityService'
+import type { CreateReservationInput } from '@/domains/booking/types'
 import { randomInt } from 'crypto'
 
 jest.mock('crypto', () => {
@@ -321,5 +322,47 @@ describe('createReservation — SearchEvent conversion', () => {
   it('does not touch SearchEvents without a sessionId (preserved)', async () => {
     await createReservation(input)
     expect(searchEventUpdate()).not.toHaveBeenCalled()
+  })
+})
+
+describe('createReservation — fiscal data', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  async function createdData(fiscal?: CreateReservationInput['fiscal']) {
+    const create = jest.fn().mockResolvedValue({ id: 'b1' })
+    mockCreateEnv('DOUBLE', {
+      $executeRaw: jest.fn(),
+      booking: { findFirst: jest.fn().mockResolvedValue(null), findUnique: jest.fn().mockResolvedValue(null), create },
+      roomBlockedDate: { findFirst: jest.fn().mockResolvedValue(null) },
+    })
+    await createReservation({ ...input, ...(fiscal && { fiscal }) })
+    return create.mock.calls[0][0]
+  }
+
+  const fiscalKeys = (data: object) => Object.keys(data).filter((key) => key.startsWith('fiscal'))
+
+  it('writes no fiscal column without a block', async () => {
+    const { data } = await createdData()
+    expect(fiscalKeys(data)).toEqual([])
+  })
+
+  it('stores a full block in the fiscal columns and never selects them back', async () => {
+    const { data, select } = await createdData({
+      name: 'Ana Silva',
+      taxNumber: '501964843',
+      address: 'Rua das Flores 1',
+      postalCode: '2775-000',
+      city: 'Parede',
+      country: 'PT',
+    })
+    expect(data).toMatchObject({
+      fiscalName: 'Ana Silva',
+      fiscalTaxNumber: '501964843',
+      fiscalAddress: 'Rua das Flores 1',
+      fiscalPostalCode: '2775-000',
+      fiscalCity: 'Parede',
+      fiscalCountry: 'PT',
+    })
+    expect(fiscalKeys(select)).toEqual([])
   })
 })

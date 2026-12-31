@@ -6,6 +6,7 @@ import {
   RoomType,
 } from '@/generated/prisma/client'
 import type { Locale } from '@/i18n/config'
+import type { FiscalData } from '@/domains/invoicing/validations/fiscalSchema'
 
 // ─── GuestBooking ─────────────────────────────────────────────────────────────
 
@@ -74,6 +75,8 @@ export interface CreateReservationInput {
   acceptedPrivacy?: boolean
   acceptedMarketing?: boolean
   sessionId?: string
+  /** Already parsed by `fiscalDataSchema`; absent when the guest asked for no NIF on the invoice */
+  fiscal?: FiscalData
 }
 
 export interface CreateManualBookingInput {

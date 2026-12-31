@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { BookingStatus, PaymentStatus } from '@/generated/prisma/client'
 import { guestBreakdownIssue } from '@/domains/booking/lib/guestBreakdown'
 import { MAX_STAY_NIGHTS } from '@/domains/pricing/validations/pricingSchema'
+import { fiscalDataSchema } from '@/domains/invoicing/validations/fiscalSchema'
 
 /** guestCount must stay the total (adults + children) with at least one adult; legacy payloads without a breakdown pass. */
 function refineGuestBreakdown(
@@ -66,6 +67,7 @@ export const createReservationSchema = z.object({
   acceptedTerms: z.boolean().refine((v) => v === true, { message: 'Terms must be accepted' }),
   acceptedPrivacy: z.boolean().refine((v) => v === true, { message: 'Privacy policy must be accepted' }),
   acceptedMarketing: z.boolean().default(false),
+  fiscal: fiscalDataSchema.optional(),
 }).superRefine(refineGuestBreakdown).superRefine(refineStayLength)
 
 export const listReservationsQuerySchema = z.object({

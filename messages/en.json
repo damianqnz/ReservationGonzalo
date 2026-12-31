@@ -259,6 +259,25 @@
         "childrenMin": "Minimum 0 children",
         "guestCountMax": "Maximum {count, plural, =1 {# guest} other {# guests}}"
       },
+      "fiscal": {
+        "toggle": "I want my tax number (NIF) on the invoice",
+        "hint": "Optional. An invoice is issued either way; this only adds your tax number to it.",
+        "legend": "Invoice details",
+        "name": "Name on the invoice",
+        "taxNumber": "Tax number (NIF)",
+        "address": "Address",
+        "postalCode": "Postcode",
+        "city": "City",
+        "country": "Country",
+        "countryPlaceholder": "Select your country…",
+        "optional": "optional",
+        "validation": {
+          "name": "Enter the name for the invoice",
+          "taxNumber": "Invalid tax number. Please check it (a Portuguese NIF has 9 digits).",
+          "country": "Select a country",
+          "tooLong": "This text is too long"
+        }
+      },
       "countries": {
         "PT": "Portugal",
         "ES": "Spain",
@@ -602,7 +621,7 @@
           },
           "q3": {
             "q": "Can I request an invoice with a tax number?",
-            "a": "Yes. Provide your tax number and billing details during the booking process or contact us after confirmation. The simplified invoice is issued within 5 business days."
+            "a": "Yes. An invoice is issued for every booking paid on this site. To have your tax number (NIF) on it, add it while making the booking."
           }
         }
       },
