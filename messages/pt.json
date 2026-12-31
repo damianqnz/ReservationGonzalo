@@ -259,6 +259,25 @@
         "childrenMin": "Mínimo 0 crianças",
         "guestCountMax": "Máximo {count, plural, =1 {# hóspede} other {# hóspedes}}"
       },
+      "fiscal": {
+        "toggle": "Quero o meu NIF na fatura",
+        "hint": "Opcional. A fatura é emitida de qualquer forma; aqui só escolhe se leva o seu NIF.",
+        "legend": "Dados para a fatura",
+        "name": "Nome fiscal",
+        "taxNumber": "NIF",
+        "address": "Morada",
+        "postalCode": "Código postal",
+        "city": "Localidade",
+        "country": "País",
+        "countryPlaceholder": "Selecione o país…",
+        "optional": "opcional",
+        "validation": {
+          "name": "Indique o nome para a fatura",
+          "taxNumber": "NIF inválido. Verifique o número (em Portugal tem 9 dígitos).",
+          "country": "Selecione o país",
+          "tooLong": "Texto demasiado longo"
+        }
+      },
       "countries": {
         "PT": "Portugal",
         "ES": "Espanha",
@@ -601,8 +620,8 @@
             "a": "Os reembolsos são processados em 5 a 10 dias úteis após a confirmação do cancelamento, dependendo do banco emissor do cartão."
           },
           "q3": {
-            "q": "Posso solicitar uma fatura com NIF?",
-            "a": "Sim. Indica o teu NIF e dados de faturação durante o processo de reserva ou contacta-nos após a confirmação. A fatura simplificada é emitida em até 5 dias úteis."
+            "q": "Posso pedir fatura com NIF?",
+            "a": "Sim. É emitida fatura para todas as reservas pagas no site. Se quiseres o teu NIF na fatura, indica-o ao fazer a reserva."
           }
         }
       },
