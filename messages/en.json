@@ -3145,7 +3145,9 @@
           "invalid": "One of the values is not valid. Check the fields.",
           "network": "The server could not be reached. Your changes are still here; try again."
         },
-        "subtitle": "InvoiceXpress account and automatic issuing"
+        "subtitle": "InvoiceXpress account and automatic issuing",
+        "saving": "Saving... The fields are locked until it finishes.",
+        "reloading": "Reloading... The fields are locked until it finishes."
       }
     }
   },

@@ -3145,7 +3145,9 @@
           "invalid": "Há um valor que não é válido. Reveja os campos.",
           "network": "Sem ligação ao servidor. As suas alterações continuam aqui; tente novamente."
         },
-        "subtitle": "Conta InvoiceXpress e emissão automática"
+        "subtitle": "Conta InvoiceXpress e emissão automática",
+        "saving": "A guardar... Os campos ficam bloqueados até terminar.",
+        "reloading": "A recarregar... Os campos ficam bloqueados até terminar."
       }
     }
   },

@@ -48,6 +48,10 @@ jest.mock('@radix-ui/react-dropdown-menu', () => {
   const Pass = ({ children }: { children?: ReactNode }) => <>{children}</>
   return { Root: Pass, Trigger: Pass, Portal: Pass, Content: Pass, Item: Pass }
 })
+jest.mock('@/domains/invoicing/lib/dashboard/settingsStore', () => {
+  const actual = jest.requireActual('@/domains/invoicing/lib/dashboard/settingsStore')
+  return { ...actual, createSettingsStore: jest.fn(actual.createSettingsStore) }
+})
 jest.mock('@/shared/lib/auth', () => ({ auth: jest.fn() }))
 jest.mock('@/domains/invoicing/services/invoiceQueryService', () => ({
   listInvoices: jest.fn(),
@@ -59,6 +63,7 @@ jest.mock('@/domains/invoicing/services/invoicingSettingsService', () => ({
   listInvoicingOwners: jest.fn(),
 }))
 
+import { createSettingsStore } from '@/domains/invoicing/lib/dashboard/settingsStore'
 import ErrorsPage, { generateMetadata as errorsMetadata } from '@/app/dashboard/facturacion/errores/page'
 import SettingsPage, { generateMetadata as settingsMetadata } from '@/app/dashboard/facturacion/configuracion/page'
 import { generateMetadata as detailMetadata } from '@/app/dashboard/facturacion/[id]/page'
@@ -253,6 +258,29 @@ describe('settings page (S8, S11)', () => {
     expect(html).toMatch(/role="switch" aria-checked="false"/)
     expect(html).toContain('href="/dashboard/facturacion?status=PENDING"')
     expect(html).not.toContain('type="password"')
+  })
+
+  it.each([
+    ['saving', en.Dashboard.invoicing.settings.saving],
+    ['reloading', en.Dashboard.invoicing.settings.reloading],
+  ] as const)('blocks every field and says so while %s', async (busy, text) => {
+    const { createSettingsStore: create } = jest.requireActual<
+      typeof import('@/domains/invoicing/lib/dashboard/settingsStore')
+    >('@/domains/invoicing/lib/dashboard/settingsStore')
+    jest.mocked(createSettingsStore).mockImplementationOnce((saved) => {
+      const store = create(saved)
+      const state = { ...store.getState(), busy }
+      return { ...store, getState: () => state }
+    })
+    const html = await settingsPage()
+    expect(html).toMatch(/<fieldset[^>]*disabled=""[^>]*aria-busy="true"/)
+    expect(html).toContain(text)
+  })
+
+  it('leaves the fields open otherwise', async () => {
+    const html = await settingsPage()
+    expect(html).toContain('<fieldset')
+    expect(html).not.toMatch(/<fieldset[^>]* disabled=""/)
   })
 
   it('says where the missing key goes and offers no field for it', async () => {
